@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 # if you want to add some new plugins, add them to librime_jni/rime_jni.cc too
-set(RIME_PLUGINS librime-lua librime-octagram librime-user-predict librime-calculator librime-ids-reverse)
+set(RIME_PLUGINS librime-lua librime-octagram librime-user-predict librime-calculator librime-ids-reverse librime-rewrite)
 
 # symlink plugins
 foreach(plugin ${RIME_PLUGINS})
@@ -42,3 +42,6 @@ target_compile_options(
 
 target_compile_options(
   rime-ids-reverse-objs PRIVATE "-ffile-prefix-map=${CMAKE_CURRENT_SOURCE_DIR}=.")
+
+target_compile_options(
+  rime-rewrite-objs PRIVATE "-ffile-prefix-map=${CMAKE_CURRENT_SOURCE_DIR}=.")

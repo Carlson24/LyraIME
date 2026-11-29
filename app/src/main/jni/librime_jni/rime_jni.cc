@@ -20,6 +20,7 @@ extern void rime_require_module_octagram();
 extern void rime_require_module_user_predict();
 extern void rime_require_module_calculator();
 extern void rime_require_module_ids_reverse();
+extern void rime_require_module_rewrite();
 // librime is compiled as a static library, we have to link modules explicitly
 static void declare_librime_module_dependencies() {
   rime_require_module_lua();
@@ -27,6 +28,7 @@ static void declare_librime_module_dependencies() {
   rime_require_module_user_predict();
   rime_require_module_calculator();
   rime_require_module_ids_reverse();
+  rime_require_module_rewrite();
 }
 
 class Rime {

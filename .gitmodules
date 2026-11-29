@@ -39,6 +39,9 @@
 [submodule "librime-ids-reverse"]
 	path = app/src/main/jni/librime-plugins/librime-ids-reverse
 	url = https://github.com/Carlson24/librime-ids-reverse.git
+[submodule "librime-rewrite"]
+	path = app/src/main/jni/librime-plugins/librime-rewrite
+	url = https://github.com/Carlson24/librime-rewrite.git
 [submodule "sherpa-onnx"]
 	path = app/src/main/jni/sherpa-onnx
 	url = https://github.com/k2-fsa/sherpa-onnx.git
