@@ -2,24 +2,30 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-cmake_minimum_required(VERSION 3.18.0)
+cmake_minimum_required(VERSION 4.1)
 
 project(lyraime VERSION 5.5.0)
 
-# for reproducible build
-add_link_options("LINKER:--hash-style=both,--build-id=none")
+list(PREPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 
-set(CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake" ${CMAKE_MODULE_PATH})
+# For reproducible builds: strip absolute source paths from debug info, and omit
+# the linker build-id (GNU hash is enough above API 22).
+add_library(lyraime-reproducible-build INTERFACE)
+target_compile_options(
+  lyraime-reproducible-build INTERFACE
+  "-ffile-prefix-map=${CMAKE_CURRENT_SOURCE_DIR}=.")
+target_link_options(lyraime-reproducible-build INTERFACE
+                    "LINKER:--build-id=none")
 
 # general options
-option(BUILD_SHARED_LIBS "" OFF)
-option(BUILD_TESTING "" OFF)
+option(BUILD_SHARED_LIBS "Build shared libraries" OFF)
+option(BUILD_TESTING "Build tests" OFF)
 option(ENABLE_LOGGING "Enable logging with spdlog library" ON)
 
 # ---- shared: yaml-cpp (used by both rime and lua theme) ----
-option(YAML_CPP_BUILD_TOOLS "" OFF)
-option(YAML_CPP_BUILD_TESTS "" OFF)
-option(YAML_CPP_INSTALL "" OFF)
+option(YAML_CPP_BUILD_TOOLS "Build yaml-cpp tools" OFF)
+option(YAML_CPP_BUILD_TESTS "Build yaml-cpp tests" OFF)
+option(YAML_CPP_INSTALL "Install yaml-cpp" OFF)
 add_subdirectory(yaml-cpp)
 
 # ---- lua55 (lua theme) ----
@@ -27,46 +33,54 @@ file(GLOB LUA55_SOURCES "${CMAKE_SOURCE_DIR}/lua55/*.c")
 list(FILTER LUA55_SOURCES EXCLUDE REGEX "/(lua|luac)\\.c$")
 add_library(lua55 STATIC ${LUA55_SOURCES})
 target_include_directories(lua55 PUBLIC "${CMAKE_SOURCE_DIR}/lua55")
+target_link_libraries(lua55 PRIVATE lyraime-reproducible-build)
 
 # ---- rime (glog, snappy, leveldb, marisa, opencc, boost, rime, librime_jni) ----
 include(Boost)
 
 # spdlog is owned by librime and is linked statically into rime-static.
 if(ENABLE_LOGGING)
-  set(SPDLOG_BUILD_SHARED OFF CACHE BOOL "" FORCE)
-  set(SPDLOG_BUILD_PIC ON CACHE BOOL "" FORCE)
-  set(SPDLOG_BUILD_EXAMPLE OFF CACHE BOOL "" FORCE)
-  set(SPDLOG_BUILD_TESTS OFF CACHE BOOL "" FORCE)
-  set(SPDLOG_INSTALL OFF CACHE BOOL "" FORCE)
-  set(SPDLOG_FMT_EXTERNAL OFF CACHE BOOL "" FORCE)
+  set(SPDLOG_BUILD_SHARED OFF)
+  set(SPDLOG_BUILD_PIC ON)
+  set(SPDLOG_BUILD_EXAMPLE OFF)
+  set(SPDLOG_BUILD_TESTS OFF)
+  set(SPDLOG_INSTALL OFF)
+  set(SPDLOG_FMT_EXTERNAL OFF)
   add_subdirectory(librime/deps/spdlog EXCLUDE_FROM_ALL)
-  target_compile_options(
-    spdlog PRIVATE "-ffile-prefix-map=${CMAKE_CURRENT_SOURCE_DIR}=.")
+  target_link_libraries(spdlog PRIVATE lyraime-reproducible-build)
 endif()
 
-# enable compress for leveldb
-option(SNAPPY_BUILD_TESTS "" OFF)
-option(SNAPPY_BUILD_BENCHMARKS "" OFF)
-option(SNAPPY_INSTALL "" OFF)
+# snappy: enable compression for leveldb
+option(SNAPPY_BUILD_TESTS "Build snappy tests" OFF)
+option(SNAPPY_BUILD_BENCHMARKS "Build snappy benchmarks" OFF)
+option(SNAPPY_INSTALL "Install snappy" OFF)
 add_subdirectory(librime-plugins/snappy)
 
+# leveldb
 set(HAVE_SNAPPY TRUE)
-option(LEVELDB_BUILD_TESTS "" OFF)
-option(LEVELDB_BUILD_BENCHMARKS "" OFF)
-option(LEVELDB_INSTALL "" OFF)
+option(LEVELDB_BUILD_TESTS "Build leveldb tests" OFF)
+option(LEVELDB_BUILD_BENCHMARKS "Build leveldb benchmarks" OFF)
+option(LEVELDB_INSTALL "Install leveldb" OFF)
 add_subdirectory(librime-plugins/leveldb)
 
+# marisa
 add_subdirectory(librime/deps/marisa-trie)
+set(LIBMARISA marisa)
+option(USE_SYSTEM_MARISA "Use the system marisa library" ON)
+# marisa exports its build tree (export(EXPORT MarisaTargets)), so it cannot
+# depend on a non-exported target here; set the option directly instead.
 target_compile_options(
   marisa PRIVATE "-ffile-prefix-map=${CMAKE_CURRENT_SOURCE_DIR}=.")
 
-set(LIBMARISA marisa)
-option(USE_SYSTEM_MARISA "" ON)
+# opencc
 add_subdirectory(OpenCC)
+# OpenCC uses the plain signature, so this one must be plain as well.
+target_link_libraries(libopencc lyraime-reproducible-build)
 include(OpenccWorkarounds)
 
+# keysym.h is shipped in librime/include for cross-compilation; the include
+# directory is added to the targets that actually need it (see librime_jni).
 set(X11Keysym "${CMAKE_SOURCE_DIR}/librime/include")
-include_directories("${X11Keysym}")
 
 include(Rime)
 

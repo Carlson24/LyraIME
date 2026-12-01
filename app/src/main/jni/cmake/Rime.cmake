@@ -20,28 +20,24 @@ if(NOT EXISTS "${CMAKE_SOURCE_DIR}/librime/plugins/librime-lua/thirdparty")
        COPY_ON_ERROR SYMBOLIC)
 endif()
 
-option(BUILD_TEST "" OFF)
-option(BUILD_STATIC "" ON)
+option(BUILD_TEST "Build librime tests" OFF)
+option(BUILD_STATIC "Build librime statically" ON)
 set(BUILD_TOOLS OFF CACHE BOOL "" FORCE)
 add_compile_definitions(KENLM_MAX_ORDER=16)
 add_subdirectory(librime)
-target_compile_options(
-  rime-static PRIVATE "-ffile-prefix-map=${CMAKE_CURRENT_SOURCE_DIR}=." "-Wno-deprecated-declarations")
 
-target_compile_options(
-  rime-lua-objs PRIVATE "-ffile-prefix-map=${CMAKE_CURRENT_SOURCE_DIR}=.")
+# librime
+target_compile_options(rime-static PRIVATE "-Wno-deprecated-declarations")
+target_link_libraries(rime-static PRIVATE lyraime-reproducible-build)
 
-target_compile_options(
-  rime-octagram-objs PRIVATE "-ffile-prefix-map=${CMAKE_CURRENT_SOURCE_DIR}=.")
-
-target_compile_options(
-  rime-user-predict-objs PRIVATE "-ffile-prefix-map=${CMAKE_CURRENT_SOURCE_DIR}=.")
-
-target_compile_options(
-  rime-calculator-objs PRIVATE "-ffile-prefix-map=${CMAKE_CURRENT_SOURCE_DIR}=.")
-
-target_compile_options(
-  rime-ids-reverse-objs PRIVATE "-ffile-prefix-map=${CMAKE_CURRENT_SOURCE_DIR}=.")
-
-target_compile_options(
-  rime-rewrite-objs PRIVATE "-ffile-prefix-map=${CMAKE_CURRENT_SOURCE_DIR}=.")
+# plugins
+foreach(
+  __objs
+  rime-lua-objs
+  rime-octagram-objs
+  rime-user-predict-objs
+  rime-calculator-objs
+  rime-ids-reverse-objs
+  rime-rewrite-objs)
+  target_link_libraries(${__objs} PRIVATE lyraime-reproducible-build)
+endforeach()
