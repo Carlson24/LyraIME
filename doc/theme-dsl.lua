@@ -873,6 +873,7 @@
 ---@field lock?                     boolean        # 是否锁定该键盘（不随模式切换）
 ---@field ascii_keyboard?           string         # 英文模式下关联的键盘 ID
 ---@field landscape_keyboard?       string         # 横屏时切换的键盘 ID
+---@field sound_theme?              string         # 绑定到该键盘布局的按键音效主题名称（空 = 使用用户设置）
 ---@field landscape_split_percent?  integer        # 横屏分割百分比
 ---@field key_text_offset_x?        number         # 按键文字 X 偏移
 ---@field key_text_offset_y?        number         # 按键文字 Y 偏移

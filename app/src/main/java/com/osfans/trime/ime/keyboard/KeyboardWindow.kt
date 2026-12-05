@@ -16,6 +16,7 @@ import com.osfans.trime.core.SchemaItem
 import com.osfans.trime.daemon.RimeSession
 import com.osfans.trime.data.prefs.AppPrefs
 import com.osfans.trime.data.prefs.PreferenceDelegate
+import com.osfans.trime.data.soundeffect.SoundEffectManager
 import com.osfans.trime.data.theme.KeyActionManager
 import com.osfans.trime.data.theme.Theme
 import com.osfans.trime.data.theme.ThemeManager
@@ -159,6 +160,7 @@ class KeyboardWindow :
         lastKeyboardId = target
 
         val config = getKeyboardConfig(target)
+        SoundEffectManager.applyLayoutSoundTheme(config?.soundTheme.orEmpty())
         val keyboard = currentKeyboard ?: Keyboard(context, theme, config)
 
         val newSidebarController =
@@ -380,6 +382,7 @@ class KeyboardWindow :
                 }
                 currentKeyboardId = target
                 lastKeyboardId = target
+                SoundEffectManager.applyLayoutSoundTheme(targetConfig.soundTheme)
                 currentKeyboard?.refreshKeyBehaviors(targetConfig)
                 currentKeyboardView?.invalidateAllKeys()
                 return@execute

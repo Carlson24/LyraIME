@@ -67,6 +67,7 @@ data class TextKeyboard(
     val lock: Boolean = false,
     val asciiKeyboard: String = "",
     val landscapeKeyboard: String = "",
+    val soundTheme: String = "",
     val landscapeSplitPercent: Int = 0,
     val keyTextOffsetX: Float = 0f,
     val keyTextOffsetY: Float = 0f,
@@ -367,6 +368,7 @@ internal object TextKeyboardSerializer : KSerializer<TextKeyboard> {
         map["lock"] = JsonPrimitive(value.lock)
         map["ascii_keyboard"] = JsonPrimitive(value.asciiKeyboard)
         map["landscape_keyboard"] = JsonPrimitive(value.landscapeKeyboard)
+        map["sound_theme"] = JsonPrimitive(value.soundTheme)
         map["landscape_split_percent"] = JsonPrimitive(value.landscapeSplitPercent)
         map["key_text_offset_x"] = JsonPrimitive(value.keyTextOffsetX)
         map["key_text_offset_y"] = JsonPrimitive(value.keyTextOffsetY)
@@ -455,6 +457,7 @@ internal object TextKeyboardSerializer : KSerializer<TextKeyboard> {
             lock = bool(obj, "lock"),
             asciiKeyboard = str(obj, "ascii_keyboard"),
             landscapeKeyboard = str(obj, "landscape_keyboard"),
+            soundTheme = str(obj, "sound_theme"),
             landscapeSplitPercent = int(obj, "landscape_split_percent"),
             keyTextOffsetX = flt(obj, "key_text_offset_x"),
             keyTextOffsetY = flt(obj, "key_text_offset_y"),
