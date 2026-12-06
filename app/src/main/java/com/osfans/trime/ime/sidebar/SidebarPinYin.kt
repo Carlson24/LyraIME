@@ -321,9 +321,10 @@ object SidebarPinYin {
         }
 
         val initial = pinyin.firstOrNull() ?: return null
+        // 单字母缩写（b/c/m/n 等）直接使用单键编码；a/o/e 已由 zeroInitialMap 处理。
+        if (pinyin.length == 1) return pinyin
         if (initial !in singleInitials) return null
         val rest = pinyin.drop(1)
-        if (rest.isEmpty()) return null
         val finalKey = finalKey(rest, initial, scheme) ?: return null
         return "$initial$finalKey"
     }

@@ -86,6 +86,7 @@ data class TextKeyboard(
     val sidebarPosition: String = "left",
     val sidebarSpanRows: Int = 3,
     val sidebarShowItems: Int = 4,
+    val sidebarTextSize: Float = 0f,
     val sidebarSymbols: List<String> = emptyList(),
     val dynamicMode: Boolean = false,
     val dynamicOriginal: String = "",
@@ -104,6 +105,7 @@ data class TextKeyboard(
         if (roundCorner != other.roundCorner) return false
         if (keyBorder != other.keyBorder) return false
         if (sidebarMode != other.sidebarMode) return false
+        if (sidebarTextSize != other.sidebarTextSize) return false
         if (dynamicMode != other.dynamicMode) return false
         if (rows.size != other.rows.size) return false
         for (i in rows.indices) {
@@ -387,6 +389,7 @@ internal object TextKeyboardSerializer : KSerializer<TextKeyboard> {
         map["sidebar_position"] = JsonPrimitive(value.sidebarPosition)
         map["sidebar_span_rows"] = JsonPrimitive(value.sidebarSpanRows)
         map["sidebar_show_items"] = JsonPrimitive(value.sidebarShowItems)
+        map["sidebar_text_size"] = JsonPrimitive(value.sidebarTextSize)
         map["sidebar_symbols"] = JsonArray(value.sidebarSymbols.map { JsonPrimitive(it) })
         map["dynamic_mode"] = JsonPrimitive(value.dynamicMode)
         map["dynamic_original"] = JsonPrimitive(value.dynamicOriginal)
@@ -476,6 +479,7 @@ internal object TextKeyboardSerializer : KSerializer<TextKeyboard> {
             sidebarPosition = str(obj, "sidebar_position", "left"),
             sidebarSpanRows = int(obj, "sidebar_span_rows", 3),
             sidebarShowItems = int(obj, "sidebar_show_items", 4),
+            sidebarTextSize = flt(obj, "sidebar_text_size"),
             sidebarSymbols = strList(obj, "sidebar_symbols"),
             dynamicMode = bool(obj, "dynamic_mode"),
             dynamicOriginal = str(obj, "dynamic_original"),

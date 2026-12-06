@@ -176,11 +176,10 @@ class Keyboard(
     val sidebarShowItems: Int = selfConfig?.sidebarShowItems ?: 4
     val sidebarSymbols: List<String> = selfConfig?.sidebarSymbols ?: emptyList()
 
-    val sidebarTextSize: Float
-        get() {
-            val v = theme.generalStyle.fonts.sidebar_size
-            return if (v > 0f) v else theme.generalStyle.fonts.key_size
-        }
+    val sidebarTextSize: Float =
+        selfConfig?.sidebarTextSize?.takeIf { it > 0f }
+            ?: theme.generalStyle.fonts.sidebar_size.takeIf { it > 0f }
+            ?: theme.generalStyle.fonts.key_size
     val sidebarRoundCorner: Float
         get() {
             val v = theme.generalStyle.sidebarRoundCorner

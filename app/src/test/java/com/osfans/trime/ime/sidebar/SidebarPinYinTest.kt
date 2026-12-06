@@ -6,7 +6,9 @@ package com.osfans.trime.ime.sidebar
 
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 
 // 双拼方案只定义了标准韵母，allPinyin 中的非常规韵母音节（eh/io/ung/va 等）无法编码。
 private val doublePinyinFinals =
@@ -151,16 +153,38 @@ class SidebarPinYinTest :
         }
 
         "every pinyin syllable maps to a key code in each layout" {
+            val singleLetters = SidebarPinYin.allPinyin.filter { it.length == 1 }.toSet()
             for (layout in SidebarLayout.entries) {
                 val expected =
                     when (layout.scheme) {
                         PinyinScheme.FULL -> SidebarPinYin.allPinyin
 
                         PinyinScheme.ZRM, PinyinScheme.FLYPY ->
-                            SidebarPinYin.allPinyin.filterTo(mutableSetOf()) { isDoublePinyinSyllable(it) }
+                            SidebarPinYin.allPinyin.filterTo(mutableSetOf()) { isDoublePinyinSyllable(it) } +
+                                singleLetters
                     }
                 val covered = layout.pinyinMap.values.flatten().toSet()
                 covered shouldBe expected
             }
+        }
+
+        "double pinyin layouts map single-letter abbreviations" {
+            val singleLetters = SidebarPinYin.allPinyin.filter { it.length == 1 }
+            for (layout in SidebarLayout.entries.filter { it.scheme != PinyinScheme.FULL }) {
+                for (pinyin in singleLetters) {
+                    layout.physicalCodeOf(pinyin) shouldNotBe null
+                }
+            }
+        }
+
+        "double pinyin single-key input shows single-letter abbreviations" {
+            val flypyKey2 = SidebarPinYin.possibleCombinations("2", SidebarLayout.T9_FLYPY)
+            flypyKey2 shouldContain "b"
+            flypyKey2 shouldContain "c"
+            flypyKey2 shouldNotContain "a"
+
+            val key18B = SidebarPinYin.possibleCombinations("b", SidebarLayout.KEY18_FLYPY)
+            key18B shouldContain "b"
+            key18B shouldContain "n"
         }
     })
