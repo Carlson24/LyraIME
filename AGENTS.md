@@ -40,7 +40,7 @@ If the QNN SDK is not available at build time, the DSP libs are not packaged and
 - **CMake**: 4.1.2 (override with `$CMAKE_VERSION` env or `cmakeVersion` gradle property)
 - **ABIs**: arm64-v8a, x86_64 (split APKs, no universal; maintained in `Versions.kt`)
 - **Default ABI**: `buildABI=arm64-v8a` in `gradle.properties` limits builds to arm64-v8a only. Build for emulator (x86_64) with `BUILD_ABI=x86_64 make debug` or change the property. Set to empty or comma-separated list for multi-ABI.
-- Native source: `app/src/main/jni/` — submodules: librime, OpenCC, yaml-cpp, sherpa-onnx; Rime plugins, snappy, and leveldb under `librime-plugins/`
+- Native source: `app/src/main/jni/` — submodules: librime, OpenCC, yaml-cpp, sherpa-onnx; Rime plugins, snappy, leveldb and spdlog under `librime-plugins/`
 - Output: `librime_jni.so` + `libsherpa-onnx-jni.so` + `libonnxruntime.so` (and others)
 
 **Prebuilt JNI caching**: if `app/prebuilt/` exists, the build reuses pre-compiled `.so` files instead of rebuilding native code. To force a full native rebuild, delete `app/prebuilt/`.
@@ -133,6 +133,7 @@ keyBase64=<base64-encoded-keystore>
 ## Key gotchas
 
 - `librime-plugins/librime-lua-deps` submodule tracks branch `thirdparty` (not `master`) — verify after clone
+- `spdlog` and `leveldb` are top-level submodules under `librime-plugins/`; the copies in `librime/deps/` are not used by the build
 - `build-logic/` is a composite build; changing convention plugins requires stopping Gradle daemons
 - OpenCC data generation runs a Python script from the JNI submodule — Python 3 required
 - Symlinks are used in the native build tree; on Windows, enable Developer Mode + `git config core.symlinks true`

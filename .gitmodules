@@ -14,6 +14,9 @@
 [submodule "leveldb"]
 	path = app/src/main/jni/librime-plugins/leveldb
 	url = https://github.com/google/leveldb.git
+[submodule "spdlog"]
+	path = app/src/main/jni/librime-plugins/spdlog
+	url = https://github.com/gabime/spdlog.git
 [submodule "librime"]
 	path = app/src/main/jni/librime
 	url = https://github.com/Carlson24/librime-custom.git

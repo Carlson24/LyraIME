@@ -38,7 +38,7 @@ target_link_libraries(lua55 PRIVATE lyraime-reproducible-build)
 # ---- rime (glog, snappy, leveldb, marisa, opencc, boost, rime, librime_jni) ----
 include(Boost)
 
-# spdlog is owned by librime and is linked statically into rime-static.
+# spdlog: logging backend provided by an independent submodule (like leveldb).
 if(ENABLE_LOGGING)
   set(SPDLOG_BUILD_SHARED OFF)
   set(SPDLOG_BUILD_PIC ON)
@@ -46,7 +46,7 @@ if(ENABLE_LOGGING)
   set(SPDLOG_BUILD_TESTS OFF)
   set(SPDLOG_INSTALL OFF)
   set(SPDLOG_FMT_EXTERNAL OFF)
-  add_subdirectory(librime/deps/spdlog EXCLUDE_FROM_ALL)
+  add_subdirectory(librime-plugins/spdlog EXCLUDE_FROM_ALL)
   target_link_libraries(spdlog PRIVATE lyraime-reproducible-build)
 endif()
 

@@ -215,7 +215,7 @@ enum class SidebarLayout(
         }
     }
 
-    fun isValidKeyChar(c: Char): Boolean = c in keyMap || c == '\''
+    fun isPinyinKeyChar(c: Char): Boolean = c in keyMap
 
     fun physicalCodeOf(pinyin: String): String? = SidebarPinYin.keyCodeOf(pinyin, this)?.let { code ->
         String(code.map { keyArray[it.code] }.toCharArray())

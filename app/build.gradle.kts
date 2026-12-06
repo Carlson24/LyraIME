@@ -77,6 +77,13 @@ android {
         }
     }
 
+    sourceSets {
+        getByName("main") {
+            // Bundled read-only assets that should not be extracted to Android/data
+            assets.directories.add("src/main/builtin-assets")
+        }
+    }
+
     buildFeatures {
         buildConfig = true
         viewBinding = true

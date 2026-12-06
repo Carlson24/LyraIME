@@ -23,6 +23,7 @@ class SidebarInputController(
         SEGMENT,
         SELECT_PINYIN,
         SELECT_CANDIDATE,
+        PASSTHROUGH,
     }
 
     private val inputQueue = ArrayDeque<String>()
@@ -32,7 +33,13 @@ class SidebarInputController(
     var onCandidatesChanged: ((List<PinYinToken>) -> Unit)? = null
 
     private var cachedInputString = ""
-    private var lastRimeInput = ""
+    private var expectedRaw = ""
+
+    var stateVersion = 0
+        private set
+
+    @Volatile
+    private var pendingRawSets = 0
     private var messageJob: Job? = null
 
     companion object {
@@ -60,21 +67,40 @@ class SidebarInputController(
 
     fun onKeyChar(char: String) {
         if (char.length != 1) return
+        stateVersion++
         val c = char[0]
         if (c == SEGMENT_KEY_CHAR_ALIAS && layout.isT9Style) {
-            onSegmentKey()
+            if (!addSegmentToModel()) {
+                // Keep the literal alias in the model so it mirrors Rime's raw input.
+                inputQueue.add(char)
+                cachedInputString += char
+                behaviorQueue.add(Behavior.PASSTHROUGH)
+            }
+            expectedRaw += c
+            fireCandidatesChanged()
             return
         }
-        val valid =
-            if (layout.isT9Style) {
-                layout.isValidKeyChar(c)
-            } else {
-                layout.isValidKeyChar(c) || !c.isLowerCase()
-            }
-        if (!valid) return
         inputQueue.add(char)
         cachedInputString += char
-        behaviorQueue.add(Behavior.NORMAL)
+        behaviorQueue.add(
+            if (layout.isPinyinKeyChar(c)) Behavior.NORMAL else Behavior.PASSTHROUGH,
+        )
+        expectedRaw += char
+        fireCandidatesChanged()
+    }
+
+    /**
+     * Called after Rime processed a key, so the sidebar model follows any raw
+     * input changes made by Rime or other processors (e.g. ids-reverse).
+     */
+    fun onRimeInputChanged(
+        raw: String,
+        version: Int = stateVersion,
+    ) {
+        if (version != stateVersion) return
+        if (pendingRawSets > 0) return
+        if (raw == expectedRaw) return
+        resyncFromRaw(raw)
         fireCandidatesChanged()
     }
 
@@ -82,8 +108,20 @@ class SidebarInputController(
         if (behaviorQueue.isEmpty()) {
             return false
         }
+        syncWithRime()
+        if (behaviorQueue.isEmpty()) {
+            return false
+        }
+        if (behaviorQueue.last() == Behavior.PASSTHROUGH) {
+            // This character did not come from the sidebar's own pinyin model.
+            // Let Rime apply its own backspace semantics, e.g. ids-reverse may
+            // remove a whole component instead of a single character.
+            removeLastOptimistically()
+            return false
+        }
+
         var modified = false
-        when (behaviorQueue.removeLast()) {
+        when (val behavior = behaviorQueue.removeLast()) {
             Behavior.SELECT_PINYIN -> {
                 if (selectedQueue.isNotEmpty()) {
                     val lastSelected = selectedQueue.last()
@@ -91,7 +129,8 @@ class SidebarInputController(
                         layout.codeMatchingPhysical(lastSelected.pinYin, lastSelected.raw)
                             ?: SidebarPinYin.keyCodeOf(lastSelected.pinYin, layout)
                             ?: lastSelected.pinYin
-                    if (!lastRimeInput.contains(code)) {
+                    if (!expectedRaw.contains(code)) {
+                        behaviorQueue.addLast(behavior)
                         return false
                     }
                     selectedQueue.removeLast()
@@ -111,26 +150,17 @@ class SidebarInputController(
             }
         }
         if (modified) {
+            stateVersion++
             fireCandidatesChanged()
         }
         return modified
     }
 
     fun onSegmentKey(): Boolean {
-        if (inputQueue.isEmpty()) {
+        if (!addSegmentToModel()) {
             return true
         }
-        if (inputQueue.last() == SEGMENT_KEY_CHAR.toString()) {
-            return true
-        }
-        var selectedSize = 0
-        selectedQueue.forEach { selectedSize += it.raw.length }
-        if (selectedSize == inputQueue.size) {
-            return true
-        }
-        inputQueue.add(SEGMENT_KEY_CHAR.toString())
-        cachedInputString += SEGMENT_KEY_CHAR.toString()
-        behaviorQueue.add(Behavior.SEGMENT)
+        expectedRaw += SEGMENT_KEY_CHAR
         fireCandidatesChanged()
         return false
     }
@@ -142,7 +172,19 @@ class SidebarInputController(
         raw: String,
         pinYin: String,
     ) {
-        selectedQueue.add(PinYinToken(pos, raw, pinYin))
+        val resynced = syncWithRime()
+        val token =
+            if (resynced) {
+                computeCandidates().firstOrNull { it.pinYin == pinYin && it.raw == raw }
+                    ?: run {
+                        fireCandidatesChanged()
+                        return
+                    }
+            } else {
+                PinYinToken(pos, raw, pinYin)
+            }
+        stateVersion++
+        selectedQueue.add(token)
         behaviorQueue.add(Behavior.SELECT_PINYIN)
         updateRimeInput()
         fireCandidatesChanged()
@@ -151,7 +193,7 @@ class SidebarInputController(
     fun computeCandidates(): List<PinYinToken> {
         if (inputQueue.isEmpty()) return emptyList()
         val position = nextSequencePosition()
-        if (position < 0) return emptyList()
+        if (position >= cachedInputString.length) return emptyList()
         val sequence = cachedInputString.substring(position)
         return SidebarPinYin.possibleCombinations(sequence, layout).mapNotNull { pinYin ->
             val code = layout.physicalCodeOf(pinYin) ?: return@mapNotNull null
@@ -213,20 +255,73 @@ class SidebarInputController(
 
     fun updateRimeInput() {
         val input = buildRimeInput()
-        lastRimeInput = input
-        rime.lifecycleScope.launch {
-            rime.runOnReady {
-                setRawInput(input)
+        expectedRaw = input
+        pendingRawSets++
+        val job =
+            rime.lifecycleScope.launch {
+                rime.runOnReady {
+                    setRawInput(input)
+                }
             }
-        }
+        job.invokeOnCompletion { pendingRawSets-- }
     }
 
     fun clear() {
+        stateVersion++
         inputQueue.clear()
         selectedQueue.clear()
         behaviorQueue.clear()
         cachedInputString = ""
+        expectedRaw = ""
         fireCandidatesChanged()
+    }
+
+    private fun syncWithRime(): Boolean {
+        if (pendingRawSets > 0) return false
+        val actual = runCatching { rime.run { getRawInput() } }.getOrNull() ?: return false
+        if (actual == expectedRaw) return false
+        resyncFromRaw(actual)
+        fireCandidatesChanged()
+        return true
+    }
+
+    private fun resyncFromRaw(raw: String) {
+        stateVersion++
+        inputQueue.clear()
+        selectedQueue.clear()
+        behaviorQueue.clear()
+        cachedInputString = raw
+        for (c in raw) {
+            inputQueue.add(c.toString())
+            behaviorQueue.add(Behavior.PASSTHROUGH)
+        }
+        expectedRaw = raw
+    }
+
+    private fun removeLastOptimistically() {
+        stateVersion++
+        behaviorQueue.removeLast()
+        inputQueue.removeLast()
+        cachedInputString = cachedInputString.dropLast(1)
+        if (expectedRaw.isNotEmpty()) {
+            expectedRaw = expectedRaw.dropLast(1)
+        }
+        fireCandidatesChanged()
+    }
+
+    private fun addSegmentToModel(): Boolean {
+        if (inputQueue.isEmpty()) return false
+        if (behaviorQueue.lastOrNull() == Behavior.SEGMENT) return false
+        if (!hasUnselectedCode()) return false
+        stateVersion++
+        inputQueue.add(SEGMENT_KEY_CHAR.toString())
+        cachedInputString += SEGMENT_KEY_CHAR.toString()
+        behaviorQueue.add(Behavior.SEGMENT)
+        return true
+    }
+
+    private fun hasUnselectedCode(): Boolean = cachedInputString.indices.any { idx ->
+        layout.isPinyinKeyChar(cachedInputString[idx]) && !isSelected(idx)
     }
 
     private fun fireCandidatesChanged() {
@@ -234,14 +329,21 @@ class SidebarInputController(
     }
 
     private fun nextSequencePosition(): Int {
-        if (selectedQueue.isEmpty()) return 0
         var pos = 0
-        for (token in selectedQueue) {
-            if (token.pos > pos) return pos
-            val end = token.pos + token.raw.length
-            if (end > pos) pos = end
+        while (pos < cachedInputString.length) {
+            if (isSelected(pos)) {
+                pos++
+                continue
+            }
+            if (layout.isPinyinKeyChar(cachedInputString[pos])) {
+                return pos
+            }
+            pos++
         }
-        if (pos >= inputQueue.size) return pos
         return pos
+    }
+
+    private fun isSelected(pos: Int): Boolean = selectedQueue.any {
+        pos >= it.pos && pos < it.pos + it.raw.length
     }
 }
