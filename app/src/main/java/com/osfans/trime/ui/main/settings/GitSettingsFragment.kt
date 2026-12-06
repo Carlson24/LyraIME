@@ -42,6 +42,9 @@ import com.osfans.trime.data.git.GitPullMode
 import com.osfans.trime.data.git.GitPushOutcome
 import com.osfans.trime.data.git.GitSshSessionFactory
 import com.osfans.trime.data.git.GitStatus
+import com.osfans.trime.data.git.OpenPgpException
+import com.osfans.trime.data.git.OpenPgpKey
+import com.osfans.trime.data.git.OpenPgpPassphraseException
 import com.osfans.trime.data.packaging.SchemaPackageManager
 import com.osfans.trime.ui.common.buildDialog
 import com.osfans.trime.ui.common.confirmDialog
@@ -56,6 +59,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.eclipse.jgit.lib.Signer
 import timber.log.Timber
 import java.io.File
 import java.net.URI
@@ -65,6 +69,8 @@ import java.util.Locale
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+
+private const val MAX_OPENPGP_KEY_BYTES = 2 * 1024 * 1024
 
 class GitSettingsFragment : ProgressFragment() {
     private lateinit var prefs: GitPrefs
@@ -77,6 +83,7 @@ class GitSettingsFragment : ProgressFragment() {
     private var operationJob: Job? = null
     private var refreshJob: Job? = null
     private var sshKeyCallback: ((String) -> Unit)? = null
+    private var openPgpKeyCallback: ((Uri) -> Unit)? = null
 
     private lateinit var tvPath: TextView
     private lateinit var tvStatus: TextView
@@ -124,6 +131,18 @@ class GitSettingsFragment : ProgressFragment() {
         }
         sshKeyCallback?.invoke(uri.toString())
         sshKeyCallback = null
+    }
+
+    private val pickOpenPgpKey = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@registerForActivityResult
+        runCatching {
+            requireContext().contentResolver.takePersistableUriPermission(
+                uri,
+                Intent.FLAG_GRANT_READ_URI_PERMISSION,
+            )
+        }
+        openPgpKeyCallback?.invoke(uri)
+        openPgpKeyCallback = null
     }
 
     override suspend fun initialize(): View {
@@ -877,14 +896,23 @@ class GitSettingsFragment : ProgressFragment() {
                     dialog.dismiss()
                     val push = pushAfter.isChecked
                     runGitOperation(R.string.git_commit, operation = {
+                        val signer = openPgpSigner()
                         GitManager.stage(dir, selected)
                         if (unstagePaths.isNotEmpty()) GitManager.unstage(dir, unstagePaths)
-                        GitManager.commit(
-                            dir,
-                            message,
-                            prefs.defaultAuthorName,
-                            prefs.defaultAuthorEmail,
-                        )
+                        try {
+                            GitManager.commit(
+                                dir,
+                                message,
+                                prefs.defaultAuthorName,
+                                prefs.defaultAuthorEmail,
+                                signer,
+                            )
+                        } catch (e: OpenPgpPassphraseException) {
+                            throw IllegalStateException(
+                                getString(R.string.git_openpgp_passphrase_error),
+                                e,
+                            )
+                        }
                         if (push) {
                             val outcome = GitManager.push(
                                 dir,
@@ -897,7 +925,10 @@ class GitSettingsFragment : ProgressFragment() {
                             }
                         }
                     }, onSuccess = {
-                        ctx.toast(R.string.git_commit_success)
+                        val signed = credentialStore.loadOpenPgpKey() != null
+                        ctx.toast(
+                            if (signed) R.string.git_openpgp_signed else R.string.git_commit_success,
+                        )
                     })
                 }
             }
@@ -1242,6 +1273,7 @@ class GitSettingsFragment : ProgressFragment() {
             getString(R.string.git_remote_address),
             getString(R.string.git_https_credentials),
             getString(R.string.git_ssh_credentials),
+            getString(R.string.git_openpgp_signing),
             getString(R.string.git_credentials_clear),
         )
         requireContext().buildDialog(R.string.git_remote_settings)
@@ -1250,6 +1282,7 @@ class GitSettingsFragment : ProgressFragment() {
                     0 -> showRemoteAddressDialog(dir)
                     1 -> showHttpsCredentialsDialog(dir)
                     2 -> showSshCredentialsDialog()
+                    3 -> showOpenPgpSigningDialog()
                     else -> confirmClearCredentials()
                 }
             }
@@ -1365,6 +1398,203 @@ class GitSettingsFragment : ProgressFragment() {
             }
             .setNegativeButton(android.R.string.cancel, null)
             .show()
+    }
+
+    private fun showOpenPgpSigningDialog() {
+        val ctx = requireContext()
+        val storedKey = credentialStore.loadOpenPgpKey()
+        var pendingKey: String? = storedKey
+        val statusView = TextView(ctx).apply {
+            text = openPgpKeyStatus(storedKey?.let(::parseOpenPgpKey))
+            textSize = 13f
+            setTextColor(ContextCompat.getColor(ctx, R.color.text))
+            setPadding(0, dp(4), 0, dp(8))
+        }
+        val passphraseInput = EditText(ctx).apply {
+            setText(credentialStore.loadOpenPgpPassphrase().orEmpty())
+            hint = getString(R.string.git_openpgp_passphrase)
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+        }
+        val hintView = TextView(ctx).apply {
+            text = getString(R.string.git_openpgp_hint)
+            textSize = 12f
+            alpha = 0.7f
+            setTextColor(ContextCompat.getColor(ctx, R.color.text))
+            setPadding(0, dp(8), 0, 0)
+        }
+        val content = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), 0)
+            addView(statusView)
+            addView(
+                button(R.string.git_openpgp_choose_key) {
+                    openPgpKeyCallback = { uri ->
+                        importOpenPgpKey(uri) { parsed, armored ->
+                            pendingKey = armored
+                            statusView.text = openPgpKeyStatus(parsed)
+                        }
+                    }
+                    pickOpenPgpKey.launch(arrayOf("*/*"))
+                }.apply {
+                    layoutParams = LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        dp(44),
+                    )
+                },
+            )
+            addView(passphraseInput)
+            addView(
+                button(R.string.git_openpgp_export_public) {
+                    shareOpenPgpPublicKey(pendingKey)
+                }.apply {
+                    layoutParams = LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        dp(44),
+                    )
+                },
+            )
+            addView(hintView)
+            addView(
+                button(R.string.git_openpgp_remove_key) {
+                    ctx.confirmDialog(
+                        title = R.string.git_openpgp_remove_key,
+                        message = R.string.git_openpgp_remove_confirm,
+                        onConfirm = {
+                            credentialStore.removeOpenPgpKey()
+                            pendingKey = null
+                            passphraseInput.setText("")
+                            statusView.text = openPgpKeyStatus(null)
+                            ctx.toast(R.string.git_openpgp_key_removed)
+                        },
+                    )
+                }.apply {
+                    layoutParams = LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        dp(44),
+                    )
+                },
+            )
+        }
+        val dialog = ctx.buildDialog(R.string.git_openpgp_signing)
+            .setView(content)
+            .setPositiveButton(android.R.string.ok, null)
+            .setNegativeButton(android.R.string.cancel, null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val armored = pendingKey
+                if (armored == null) {
+                    ctx.toast(R.string.git_openpgp_key_not_set)
+                    return@setOnClickListener
+                }
+                val passphrase = passphraseInput.text.toString()
+                viewLifecycleOwner.lifecycleScope.launch {
+                    val result = withContext(Dispatchers.IO) {
+                        runCatching {
+                            val parsed = OpenPgpKey.parse(armored.toByteArray(Charsets.US_ASCII))
+                            parsed.privateKey(passphrase)
+                            parsed
+                        }
+                    }
+                    result.onSuccess {
+                        credentialStore.saveOpenPgpKey(armored)
+                        credentialStore.saveOpenPgpPassphrase(passphrase)
+                        ctx.toast(R.string.git_openpgp_key_saved)
+                        dialog.dismiss()
+                    }.onFailure { error ->
+                        ctx.toast(
+                            if (error is OpenPgpPassphraseException) {
+                                R.string.git_openpgp_passphrase_error
+                            } else {
+                                R.string.git_openpgp_key_unreadable
+                            },
+                        )
+                    }
+                }
+            }
+        }
+        dialog.show()
+    }
+
+    private fun importOpenPgpKey(
+        uri: Uri,
+        onImported: (OpenPgpKey, String) -> Unit,
+    ) {
+        val ctx = requireContext()
+        viewLifecycleOwner.lifecycleScope.launch {
+            val bytes = withContext(Dispatchers.IO) {
+                runCatching {
+                    ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                }.getOrNull()
+            }
+            if (bytes == null || bytes.size > MAX_OPENPGP_KEY_BYTES) {
+                ctx.toast(R.string.git_openpgp_key_unreadable)
+                return@launch
+            }
+            val parsed = withContext(Dispatchers.IO) {
+                runCatching { OpenPgpKey.parse(bytes) }.getOrNull()
+            }
+            if (parsed == null) {
+                ctx.toast(R.string.git_openpgp_key_unreadable)
+                return@launch
+            }
+            val armored = withContext(Dispatchers.IO) {
+                runCatching { parsed.secretKeyArmored() }.getOrNull()
+            }
+            if (armored == null) {
+                ctx.toast(R.string.git_openpgp_key_unreadable)
+                return@launch
+            }
+            onImported(parsed, armored)
+        }
+    }
+
+    private fun parseOpenPgpKey(armored: String): OpenPgpKey? = runCatching {
+        OpenPgpKey.parse(armored.toByteArray(Charsets.US_ASCII))
+    }.getOrNull()
+
+    private fun openPgpKeyStatus(key: OpenPgpKey?): String = if (key == null) {
+        getString(R.string.git_openpgp_key_not_set)
+    } else {
+        getString(
+            R.string.git_openpgp_key_info,
+            key.algorithm,
+            key.userId ?: getString(R.string.git_openpgp_no_uid),
+            key.displayFingerprint,
+        )
+    }
+
+    private fun shareOpenPgpPublicKey(armored: String?) {
+        if (armored.isNullOrBlank()) {
+            requireContext().toast(R.string.git_openpgp_key_not_set)
+            return
+        }
+        val publicKey = runCatching {
+            OpenPgpKey.parse(armored.toByteArray(Charsets.US_ASCII)).publicKeyArmored()
+        }.getOrElse {
+            requireContext().toast(R.string.git_openpgp_key_unreadable)
+            return
+        }
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_SUBJECT, getString(R.string.git_openpgp_share_title))
+            putExtra(Intent.EXTRA_TEXT, publicKey)
+        }
+        runCatching {
+            startActivity(Intent.createChooser(intent, getString(R.string.git_openpgp_export_public)))
+        }.onFailure { Timber.w(it, "Unable to share OpenPGP public key") }
+    }
+
+    private fun openPgpSigner(): Signer? {
+        val armored = credentialStore.loadOpenPgpKey() ?: return null
+        val passphrase = credentialStore.loadOpenPgpPassphrase().orEmpty()
+        return try {
+            OpenPgpKey.parse(armored.toByteArray(Charsets.US_ASCII)).signer(passphrase)
+        } catch (e: OpenPgpPassphraseException) {
+            throw IllegalStateException(getString(R.string.git_openpgp_passphrase_error), e)
+        } catch (e: OpenPgpException) {
+            throw IllegalStateException(getString(R.string.git_openpgp_key_unreadable), e)
+        }
     }
 
     private fun confirmClearCredentials() {

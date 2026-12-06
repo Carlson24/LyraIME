@@ -119,6 +119,7 @@ android {
                     "/META-INF/*.kotlin_module",
                     "/META-INF/androidx/**",
                     "/META-INF/com/android/build/gradle/app-metadata.properties",
+                    "/META-INF/LICENSE.md",
                     "/DebugProbesKt.bin",
                     "/kotlin-tooling-metadata.json",
                 )
@@ -214,6 +215,7 @@ dependencies {
     }
     implementation(libs.jsch)
     implementation(libs.bouncycastle)
+    implementation(libs.bouncycastle.pgp)
     implementation(libs.slf4j.nop)
 
     // Testing

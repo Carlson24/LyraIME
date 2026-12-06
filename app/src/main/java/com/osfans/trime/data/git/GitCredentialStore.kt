@@ -60,6 +60,25 @@ class GitCredentialStore(context: Context) {
 
     fun loadSshPassphrase(keyUri: String): String? = prefs.getString(sshKey(sshKeyName(keyUri)), null)?.let(::decrypt)
 
+    fun saveOpenPgpKey(armored: String) {
+        prefs.edit().putString(KEY_OPENPGP_KEY, encrypt(armored)).apply()
+    }
+
+    fun loadOpenPgpKey(): String? = prefs.getString(KEY_OPENPGP_KEY, null)?.let(::decrypt)
+
+    fun saveOpenPgpPassphrase(passphrase: String) {
+        prefs.edit().putString(KEY_OPENPGP_PASSPHRASE, encrypt(passphrase)).apply()
+    }
+
+    fun loadOpenPgpPassphrase(): String? = prefs.getString(KEY_OPENPGP_PASSPHRASE, null)?.let(::decrypt)
+
+    fun removeOpenPgpKey() {
+        prefs.edit()
+            .remove(KEY_OPENPGP_KEY)
+            .remove(KEY_OPENPGP_PASSPHRASE)
+            .apply()
+    }
+
     fun clear() {
         prefs.edit().clear().apply()
     }
@@ -119,5 +138,7 @@ class GitCredentialStore(context: Context) {
         private const val KEY_ALIAS = "lyraime.git.credentials"
         private const val TRANSFORMATION = "AES/GCM/NoPadding"
         private const val IV_LENGTH = 12
+        private const val KEY_OPENPGP_KEY = "openpgp.key"
+        private const val KEY_OPENPGP_PASSPHRASE = "openpgp.passphrase"
     }
 }

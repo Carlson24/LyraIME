@@ -19,6 +19,7 @@ import org.eclipse.jgit.lib.ObjectId
 import org.eclipse.jgit.lib.PersonIdent
 import org.eclipse.jgit.lib.ProgressMonitor
 import org.eclipse.jgit.lib.Repository
+import org.eclipse.jgit.lib.Signer
 import org.eclipse.jgit.revwalk.RevCommit
 import org.eclipse.jgit.revwalk.RevWalk
 import org.eclipse.jgit.transport.CredentialsProvider
@@ -191,17 +192,21 @@ object GitManager {
         message: String,
         authorName: String,
         authorEmail: String,
+        signer: Signer? = null,
     ): GitCommitInfo {
         require(message.isNotBlank()) { "Commit message is empty" }
         Git.open(dir).use { git ->
             val ident = PersonIdent(authorName, authorEmail)
-            val commit = git.commit()
+            val command = git.commit()
                 .setMessage(message)
                 .setAuthor(ident)
                 .setCommitter(ident)
-                .setSign(false)
-                .call()
-            return commit.toInfo()
+            if (signer == null) {
+                command.setSign(false)
+            } else {
+                command.setSign(true).setSigner(signer)
+            }
+            return command.call().toInfo()
         }
     }
 

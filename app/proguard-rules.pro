@@ -47,6 +47,8 @@
 -keep class com.jcraft.jsch.** { *; }
 -keep class org.bouncycastle.crypto.** { *; }
 -keep class org.bouncycastle.math.** { *; }
+-keep class org.bouncycastle.bcpg.** { *; }
+-keep class org.bouncycastle.openpgp.** { *; }
 -dontwarn org.eclipse.jgit.**
 -dontwarn com.jcraft.jsch.**
 -dontwarn org.slf4j.**
