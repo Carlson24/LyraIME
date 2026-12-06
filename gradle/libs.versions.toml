@@ -15,6 +15,9 @@ gson = "2.15.0"
 jcodings = "1.0.64"
 joni = "2.2.9"
 snakeyaml-engine = "3.2"
+jgit = "7.8.1.202611041320-r"
+jsch = "2.28.9"
+bouncycastle = "1.87"
 
 [libraries]
 android-gradlePlugin = { group = "com.android.tools.build", name = "gradle", version.ref = "androidGradlePlugin" }
@@ -69,6 +72,11 @@ eclipse-jdt-annotation = { module = "org.eclipse.jdt:org.eclipse.jdt.annotation"
 documentfile = { module = "androidx.documentfile:documentfile", version = "1.1.0" }
 splitties-resources = { module = "com.louiscad.splitties:splitties-resources", version.ref = "splitties" }
 coordinatorlayout = { module = "androidx.coordinatorlayout:coordinatorlayout", version = "1.3.0" }
+jgit = { module = "org.eclipse.jgit:org.eclipse.jgit", version.ref = "jgit" }
+jgit-ssh-jsch = { module = "org.eclipse.jgit:org.eclipse.jgit.ssh.jsch", version.ref = "jgit" }
+jsch = { module = "com.github.mwiede:jsch", version.ref = "jsch" }
+bouncycastle = { module = "org.bouncycastle:bcprov-jdk18on", version.ref = "bouncycastle" }
+slf4j-nop = { module = "org.slf4j:slf4j-nop", version = "2.0.18" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "androidGradlePlugin" }

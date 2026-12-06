@@ -27,7 +27,7 @@ android {
 
     defaultConfig {
         applicationId = "com.carlson.lyraime"
-        minSdk = 29
+        minSdk = 34
         targetSdk = 37
         versionCode = LocalDate.now(ZoneId.of("Asia/Shanghai")).format(DateTimeFormatter.BASIC_ISO_DATE).toInt()
         versionName = "5.5.2"
@@ -206,6 +206,15 @@ dependencies {
     implementation(libs.documentfile)
     implementation(libs.splitties.resources)
     implementation(libs.coordinatorlayout)
+
+    // Git (JGit 7 requires Android 14 / API 34 APIs natively)
+    implementation(libs.jgit)
+    implementation(libs.jgit.ssh.jsch) {
+        exclude(group = "com.jcraft", module = "jsch")
+    }
+    implementation(libs.jsch)
+    implementation(libs.bouncycastle)
+    implementation(libs.slf4j.nop)
 
     // Testing
     testImplementation(libs.kotest.runner.junit5)

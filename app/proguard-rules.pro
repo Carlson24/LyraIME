@@ -41,3 +41,15 @@
 
 -dontwarn io.github.rosemoe.sora.langs.textmate.**
 -keep class io.github.rosemoe.sora.langs.textmate.** { *; }
+
+# Git support (JGit, JSch, BouncyCastle)
+-keep class org.eclipse.jgit.** { *; }
+-keep class com.jcraft.jsch.** { *; }
+-keep class org.bouncycastle.crypto.** { *; }
+-keep class org.bouncycastle.math.** { *; }
+-dontwarn org.eclipse.jgit.**
+-dontwarn com.jcraft.jsch.**
+-dontwarn org.slf4j.**
+-dontwarn javax.naming.**
+-dontwarn org.ietf.jgss.**
+-dontwarn org.bouncycastle.**

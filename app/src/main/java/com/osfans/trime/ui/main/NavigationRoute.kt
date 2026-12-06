@@ -15,6 +15,7 @@ import com.osfans.trime.ui.main.settings.CandidatesSettingsFragment
 import com.osfans.trime.ui.main.settings.ClipboardSettingsFragment
 import com.osfans.trime.ui.main.settings.CustomTasksFragment
 import com.osfans.trime.ui.main.settings.GeneralSettingsFragment
+import com.osfans.trime.ui.main.settings.GitSettingsFragment
 import com.osfans.trime.ui.main.settings.InputStatsFragment
 import com.osfans.trime.ui.main.settings.KeyboardSettingsFragment
 import com.osfans.trime.ui.main.settings.PackageListFragment
@@ -67,6 +68,9 @@ sealed class NavigationRoute : Parcelable {
 
     @Serializable
     data object Advanced : NavigationRoute()
+
+    @Serializable
+    data object Git : NavigationRoute()
 
     @Serializable
     data object CustomTaskSettings : NavigationRoute()
@@ -125,6 +129,9 @@ sealed class NavigationRoute : Parcelable {
             }
             fragment<AdvancedSettingsFragment, Advanced> {
                 label = ctx.getString(R.string.advanced)
+            }
+            fragment<GitSettingsFragment, Git> {
+                label = ctx.getString(R.string.git_title)
             }
             fragment<CustomTasksFragment, CustomTaskSettings> {
                 label = ctx.getString(R.string.custom_title)

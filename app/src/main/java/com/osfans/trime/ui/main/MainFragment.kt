@@ -111,6 +111,11 @@ class MainFragment : PaddingPreferenceFragment() {
                 ) {
                     requireContext().startActivity(android.content.Intent(requireContext(), FileBrowserActivity::class.java))
                 }
+                addDestinationPreference(
+                    R.string.git_title,
+                    R.drawable.ic_baseline_git_branch_24,
+                    NavigationRoute.Git,
+                )
                 addPreference(
                     title = R.string.custom_title,
                     icon = R.drawable.ic_baseline_download_24,
