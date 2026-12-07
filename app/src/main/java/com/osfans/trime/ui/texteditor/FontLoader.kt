@@ -4,32 +4,25 @@
  */
 package com.osfans.trime.ui.texteditor
 
-import android.content.Context
 import android.graphics.Typeface
 import android.graphics.fonts.Font
 import android.graphics.fonts.FontFamily
 import android.os.Build
+import com.osfans.trime.data.base.DataManager
 import timber.log.Timber
 import java.io.File
 
 object FontLoader {
 
-    private const val FONTS_DIR = "fonts"
+    private val FONT_EXTENSIONS = setOf("ttf", "otf", "ttc", "otc")
 
-    fun fontsDir(context: Context): File {
-        val newDir = File(context.getExternalFilesDir(null) ?: context.filesDir, FONTS_DIR).apply { mkdirs() }
-        val oldDir = File(context.filesDir, FONTS_DIR)
-        if (newDir.canonicalPath != oldDir.canonicalPath && oldDir.isDirectory) {
-            oldDir.listFiles()?.forEach { file ->
-                if (file.isFile) {
-                    val target = File(newDir, file.name)
-                    if (!target.exists()) runCatching { file.copyTo(target) }
-                }
-            }
-            runCatching { oldDir.deleteRecursively() }
-        }
-        return newDir
-    }
+    fun fontsDir(): File = DataManager.fontsDir
+
+    fun listFontFiles(): List<String> = fontsDir()
+        .listFiles { file -> file.isFile && file.extension.lowercase() in FONT_EXTENSIONS }
+        ?.map { it.name }
+        ?.sorted()
+        ?: emptyList()
 
     // Cache key is the in-order list of resolved absolute paths + their lastModified stamps, so
     // re-importing a same-named font (different bytes) still invalidates correctly.
@@ -38,8 +31,8 @@ object FontLoader {
     @Volatile
     private var cached: Pair<CacheKey, Typeface>? = null
 
-    fun loadTypeface(context: Context, fileNames: List<String>): Typeface {
-        val dir = fontsDir(context)
+    fun loadTypeface(fileNames: List<String>): Typeface {
+        val dir = fontsDir()
         val resolved = fileNames
             .map { it.trim() }
             .filter { it.isNotEmpty() }

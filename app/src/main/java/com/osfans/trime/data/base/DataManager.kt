@@ -62,6 +62,18 @@ object DataManager {
     val userThemesDir get() = File(userDataBaseDir, "themes").also { it.mkdirs() }
 
     /**
+     * Shared custom font directory, fixed at `<externalFilesDir>/fonts`.
+     *
+     * Both the keyboard theme and the text editor resolve font files here.
+     */
+    val fontsDir = File(externalFilesDir, "fonts").also { it.mkdirs() }
+
+    /**
+     * Crash/deploy log directory, fixed at `<externalFilesDir>/logs`.
+     */
+    val logsDir = File(externalFilesDir, "logs").also { it.mkdirs() }
+
+    /**
      * Rime shared data directory, fixed at `<externalFilesDir>/shared`.
      *
      * It must not follow [userDataBaseDir], otherwise librime's shared data
@@ -85,7 +97,7 @@ object DataManager {
     private fun File.isUsableUserDataDir(): Boolean = runCatching {
         val path = canonicalPath
         val roots = listOf(externalFilesDir, appContext.filesDir).map { it.canonicalPath }
-        val reserved = listOf(themesDir, voiceDataDir, sharedDataDir).map { it.canonicalPath }
+        val reserved = listOf(themesDir, voiceDataDir, sharedDataDir, fontsDir, logsDir).map { it.canonicalPath }
         if (roots.any { path == it }) return false
         if (reserved.any { path == it || path.startsWith("$it${File.separator}") }) return false
         roots.any { path.startsWith("$it${File.separator}") }

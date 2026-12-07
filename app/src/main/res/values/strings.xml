@@ -586,13 +586,7 @@
     <string name="text_editor_font_size_hint">Editor font size in sp (10–24).</string>
     <string name="text_editor_font_fallback">Font fallback</string>
     <string name="text_editor_font_fallback_hint">Drag to reorder. The first enabled font is primary; missing glyphs fall through to the next.</string>
-    <string name="text_editor_font_fallback_empty">No fonts imported yet. Imported fonts are stored in the app\'s private data directory.</string>
-    <string name="text_editor_import_font">Import font…</string>
-    <string name="text_editor_remove_font">Remove</string>
-    <string name="text_editor_confirm_remove_font">Remove \"%1$s\"?</string>
-    <string name="text_editor_invalid_font_file">Not a valid font file</string>
-    <string name="text_editor_font_imported">Imported %1$s</string>
-    <string name="text_editor_font_in_use">in fallback chain</string>
+    <string name="text_editor_font_fallback_empty">No fonts found in files/fonts. Put font files (.ttf/.otf/.ttc/.otc) there to use them.</string>
     <string name="text_editor_grant_access_message">Select a folder in the system file picker, then tap \"Use this folder\" to allow editing files inside it.</string>
     <string name="text_editor_grant_access_denied">Access not granted; the editor cannot start.</string>
     <string name="text_editor_change_root_folder">Change root folder</string>

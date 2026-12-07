@@ -585,13 +585,7 @@
     <string name="text_editor_font_size_hint">编辑器字号，单位 sp（10–24）。</string>
     <string name="text_editor_font_fallback">字体回退</string>
     <string name="text_editor_font_fallback_hint">拖动排序。第一项为主字体，缺失的字形会依次向下回退。</string>
-    <string name="text_editor_font_fallback_empty">尚未导入字体。导入的字体保存在应用的私有数据目录中。</string>
-    <string name="text_editor_import_font">导入字体…</string>
-    <string name="text_editor_remove_font">删除</string>
-    <string name="text_editor_confirm_remove_font">删除「%1$s」？</string>
-    <string name="text_editor_invalid_font_file">不是合法的字体文件</string>
-    <string name="text_editor_font_imported">已导入 %1$s</string>
-    <string name="text_editor_font_in_use">在回退链中</string>
+    <string name="text_editor_font_fallback_empty">未在 files/fonts 中找到字体。将字体文件（.ttf/.otf/.ttc/.otc）放入该目录即可使用。</string>
     <string name="text_editor_grant_access_message">在系统文件选择器中选中一个目录，然后点「使用此文件夹」授权编辑该目录下的文件。</string>
     <string name="text_editor_grant_access_denied">未授权，无法启动编辑器。</string>
     <string name="text_editor_change_root_folder">切换根目录</string>

@@ -35,13 +35,4 @@
         android:textSize="14sp"
         tools:text="NotoSansCJKsc-Regular.otf" />
 
-    <ImageButton
-        android:id="@+id/deleteFont"
-        android:layout_width="40dp"
-        android:layout_height="40dp"
-        android:background="?attr/selectableItemBackgroundBorderless"
-        android:contentDescription="@string/text_editor_remove_font"
-        android:src="@drawable/ic_baseline_delete_24"
-        app:tint="?android:attr/textColorSecondary" />
-
 </LinearLayout>

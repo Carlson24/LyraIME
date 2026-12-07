@@ -23,7 +23,6 @@ import java.util.Locale
 import java.util.TimeZone
 
 object CrashLogExporter {
-    private const val LOG_DIR_NAME = "logs"
     private const val RETENTION_MS = 3L * 24 * 60 * 60 * 1000
 
     private val excludedTags = listOf("InsetsSource", "ViewRootImplStubImpl", "MIUIInput")
@@ -34,11 +33,7 @@ object CrashLogExporter {
         }
     }
 
-    private fun getLogDir(): File {
-        val dir = File(DataManager.userDataBaseDir, LOG_DIR_NAME)
-        dir.mkdirs()
-        return dir
-    }
+    private fun getLogDir(): File = DataManager.logsDir
 
     private fun collectLogcatSync(pid: Int): String = runCatching {
         subprocess("logcat", "--pid=$pid", "-v", "time", "-d")

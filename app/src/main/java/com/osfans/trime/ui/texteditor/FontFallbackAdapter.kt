@@ -10,7 +10,6 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.CheckBox
-import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.recyclerview.widget.ItemTouchHelper
@@ -23,7 +22,6 @@ data class FontEntry(val name: String, var enabled: Boolean)
 class FontFallbackAdapter(
     private val entries: MutableList<FontEntry>,
     private val onChanged: () -> Unit,
-    private val onDelete: (String) -> Unit,
     private val onStartDrag: (RecyclerView.ViewHolder) -> Unit,
 ) : RecyclerView.Adapter<FontFallbackAdapter.VH>() {
 
@@ -31,7 +29,6 @@ class FontFallbackAdapter(
         val dragHandle: ImageView = view.findViewById(R.id.dragHandle)
         val enableCheck: CheckBox = view.findViewById(R.id.enableCheck)
         val fontName: TextView = view.findViewById(R.id.fontName)
-        val deleteFont: ImageButton = view.findViewById(R.id.deleteFont)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
@@ -63,12 +60,6 @@ class FontFallbackAdapter(
             }
             false
         }
-        holder.deleteFont.setOnClickListener {
-            val current = holder.bindingAdapterPosition
-            if (current != RecyclerView.NO_POSITION) {
-                onDelete(entries[current].name)
-            }
-        }
     }
 
     override fun getItemCount(): Int = entries.size
@@ -82,17 +73,10 @@ class FontFallbackAdapter(
         notifyItemMoved(from, to)
     }
 
-    fun removeByName(name: String): Boolean {
-        val idx = entries.indexOfFirst { it.name == name }
-        if (idx < 0) return false
-        entries.removeAt(idx)
-        notifyItemRemoved(idx)
-        return true
-    }
-
-    fun add(entry: FontEntry) {
-        entries.add(entry)
-        notifyItemInserted(entries.size - 1)
+    fun replaceAll(newEntries: List<FontEntry>) {
+        entries.clear()
+        entries.addAll(newEntries)
+        notifyDataSetChanged()
     }
 
     fun snapshot(): List<FontEntry> = entries.toList()

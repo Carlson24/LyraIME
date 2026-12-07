@@ -46,12 +46,14 @@
    或图片文件路径（如 "background.png"）。
 
  目录结构：
-   themes/
-   ├── catppuccin.lua       (内建主题示例)
-   ├── lib/                 (可递归搜索的 Lua 模块)
-   ├── fonts/               (自定义字体)
-   ├── backgrounds/         (背景图片)
-   └── build/               (缓存 JSON 输出)
+   files/
+   ├── themes/
+   │   ├── catppuccin.lua   (内建主题示例)
+   │   ├── lib/             (可递归搜索的 Lua 模块)
+   │   ├── backgrounds/     (背景图片)
+   │   └── build/           (缓存 JSON 输出)
+   ├── fonts/               (主题与文本编辑器共用的自定义字体)
+   └── logs/                (崩溃与部署日志)
    doc/
    └── theme-dsl.lua        (本文件——类型补全)
 

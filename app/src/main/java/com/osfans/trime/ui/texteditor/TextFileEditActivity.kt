@@ -423,7 +423,7 @@ class TextFileEditActivity : AppCompatActivity() {
     private fun applyUserTypeface(editor: io.github.rosemoe.sora.widget.CodeEditor) {
         val raw = prefs.getString(EditorOptionsActivity.PREF_FONT_FALLBACK, null).orEmpty()
         val files = EditorOptionsActivity.enabledFontFiles(raw)
-        val tf = FontLoader.loadTypeface(this, files)
+        val tf = FontLoader.loadTypeface(files)
         if (editor.typefaceText !== tf) editor.typefaceText = tf
         if (editor.typefaceLineNumber !== tf) editor.typefaceLineNumber = tf
     }

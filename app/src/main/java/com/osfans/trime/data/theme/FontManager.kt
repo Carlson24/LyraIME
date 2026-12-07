@@ -16,8 +16,7 @@ import java.io.File
 object FontManager {
     private lateinit var theme: Theme
 
-    private val fontDir get() = File(DataManager.userDataBaseDir, "themes/fonts")
-    private val fontDirFallback get() = File(DataManager.userDataBaseDir, "fonts")
+    private val fontDir get() = DataManager.fontsDir
 
     private var typeface: Typeface? = null
     private val fontFamilyCache = mutableMapOf<String, FontFamily>()
@@ -67,10 +66,6 @@ object FontManager {
         if (fontFile.exists()) {
             return Typeface.createFromFile(fontFile)
         }
-        val fallbackFile = File(fontDirFallback, fontName)
-        if (fallbackFile.exists()) {
-            return Typeface.createFromFile(fallbackFile)
-        }
         Timber.w("font %s not found", fontFile)
         return null
     }
@@ -85,10 +80,6 @@ object FontManager {
         val fontFile = File(fontDir, fontName)
         if (fontFile.exists()) {
             return FontFamily.Builder(Font.Builder(fontFile).build()).build()
-        }
-        val fallbackFile = File(fontDirFallback, fontName)
-        if (fallbackFile.exists()) {
-            return FontFamily.Builder(Font.Builder(fallbackFile).build()).build()
         }
         Timber.w("font %s not found", fontFile)
         return null
