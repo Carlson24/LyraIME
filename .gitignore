@@ -483,6 +483,9 @@ app/src/main/jni/boost/
 # onnx-runtime
 app/onnxruntime-android-*.zip
 
+# OpenCC resources
+app/opencc-v*-resources.zip
+
 # kotlin
 .kotlin
 

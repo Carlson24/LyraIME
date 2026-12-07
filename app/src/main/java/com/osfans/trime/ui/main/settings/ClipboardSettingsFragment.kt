@@ -7,7 +7,6 @@ package com.osfans.trime.ui.main.settings
 
 import android.Manifest
 import android.content.pm.PackageManager
-import android.os.Build
 import android.widget.Toast
 import androidx.core.content.ContextCompat
 import androidx.preference.Preference
@@ -37,13 +36,8 @@ class ClipboardSettingsFragment : PreferenceDelegateFragment(AppPrefs.defaultIns
             }
     }
 
-    private fun hasImageReadPermission(): Boolean {
-        val permission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            Manifest.permission.READ_MEDIA_IMAGES
-        } else {
-            Manifest.permission.READ_EXTERNAL_STORAGE
-        }
-        return Build.VERSION.SDK_INT < Build.VERSION_CODES.M ||
-            ContextCompat.checkSelfPermission(requireContext(), permission) == PackageManager.PERMISSION_GRANTED
-    }
+    private fun hasImageReadPermission(): Boolean = ContextCompat.checkSelfPermission(
+        requireContext(),
+        Manifest.permission.READ_MEDIA_IMAGES,
+    ) == PackageManager.PERMISSION_GRANTED
 }

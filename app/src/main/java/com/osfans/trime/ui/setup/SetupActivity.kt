@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2015 - 2024 Rime community
+// SPDX-FileCopyrightText: 2015 - 2026 Rime community
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -7,41 +7,35 @@ package com.osfans.trime.ui.setup
 import android.app.PendingIntent
 import android.content.Intent
 import android.os.Bundle
-import android.view.View
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.viewModels
 import androidx.appcompat.app.AlertDialog
 import androidx.core.app.NotificationCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
-import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentActivity
-import androidx.viewpager2.adapter.FragmentStateAdapter
-import androidx.viewpager2.widget.ViewPager2
 import com.osfans.trime.R
 import com.osfans.trime.databinding.ActivitySetupBinding
-import com.osfans.trime.ui.setup.SetupPage.Companion.firstUndonePage
-import com.osfans.trime.ui.setup.SetupPage.Companion.isLastPage
+import com.osfans.trime.util.InputMethodUtils
 import com.osfans.trime.util.appContext
 import com.osfans.trime.util.createNotificationChannel
 import splitties.systemservices.notificationManager
 
 class SetupActivity : FragmentActivity() {
-    private lateinit var viewPager: ViewPager2
-    private val viewModel: SetupViewModel by viewModels()
+    private lateinit var binding: ActivitySetupBinding
 
     companion object {
         private var binaryCount = false
         private const val CHANNEL_ID = "setup"
         private const val NOTIFY_ID = 87463
 
-        fun shouldSetup() = !binaryCount && SetupPage.hasUndonePage()
+        fun shouldSetup() = !binaryCount &&
+            (!InputMethodUtils.checkIsTrimeEnabled() || !InputMethodUtils.checkIsTrimeSelected())
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        val binding = ActivitySetupBinding.inflate(layoutInflater)
+        binding = ActivitySetupBinding.inflate(layoutInflater)
         ViewCompat.setOnApplyWindowInsetsListener(binding.root) { _, windowInsets ->
             val sysBars = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
             binding.root.setPadding(
@@ -53,64 +47,17 @@ class SetupActivity : FragmentActivity() {
             windowInsets
         }
         setContentView(binding.root)
-        val prevButton =
-            binding.prevButton.apply {
-                text = getString(R.string.setup__prev)
-                setOnClickListener { viewPager.currentItem -= 1 }
-            }
-        binding.skipButton.apply {
-            text = getString(R.string.setup__skip)
-            setOnClickListener {
-                AlertDialog
-                    .Builder(this@SetupActivity)
-                    .setMessage(R.string.setup__skip_hint)
-                    .setPositiveButton(R.string.setup__skip_hint_yes) { _, _ ->
-                        finish()
-                    }.setNegativeButton(R.string.setup__skip_hint_no, null)
-                    .show()
-            }
+
+        binding.enableButton.setOnClickListener {
+            InputMethodUtils.showImeEnablerActivity(this)
         }
-        val nextButton =
-            binding.nextButton.apply {
-                setOnClickListener {
-                    if (viewPager.currentItem != SetupPage.entries.size - 1) {
-                        viewPager.currentItem += 1
-                    } else {
-                        finish()
-                    }
-                }
-            }
-        viewPager = binding.viewpager
-        viewPager.adapter = Adapter()
-        viewPager.registerOnPageChangeCallback(
-            object : ViewPager2.OnPageChangeCallback() {
-                override fun onPageSelected(position: Int) {
-                    // Manually call following observer when page changed
-                    // intentionally before changing the text of nextButton
-                    viewModel.isAllDone.value = viewModel.isAllDone.value
-                    // Hide prev button for the first page
-                    prevButton.visibility = if (position != 0) View.VISIBLE else View.GONE
-                    nextButton.text =
-                        getString(
-                            if (position.isLastPage()) {
-                                R.string.done
-                            } else {
-                                R.string.setup__next
-                            },
-                        )
-                }
-            },
-        )
-        viewModel.isAllDone.observe(this) { allDone ->
-            nextButton.apply {
-                // Hide next button for the last page when allDone == false
-                (allDone || !viewPager.currentItem.isLastPage()).let {
-                    visibility = if (it) View.VISIBLE else View.GONE
-                }
-            }
+        binding.selectButton.setOnClickListener {
+            InputMethodUtils.showImePicker()
         }
-        // Skip to undone page
-        firstUndonePage()?.let { viewPager.currentItem = it.ordinal }
+        binding.skipButton.setOnClickListener {
+            showSkipDialog()
+        }
+
         binaryCount = true
         createNotificationChannel(
             CHANNEL_ID,
@@ -118,14 +65,14 @@ class SetupActivity : FragmentActivity() {
         )
     }
 
-    override fun onWindowFocusChanged(hasFocus: Boolean) {
-        super.onWindowFocusChanged(hasFocus)
-        val fragment = supportFragmentManager.findFragmentByTag("f${viewPager.currentItem}")
-        (fragment as SetupFragment).sync()
+    override fun onResume() {
+        super.onResume()
+        notificationManager.cancel(NOTIFY_ID)
+        refreshState()
     }
 
     override fun onPause() {
-        if (SetupPage.hasUndonePage()) {
+        if (!InputMethodUtils.checkIsTrimeEnabled() || !InputMethodUtils.checkIsTrimeSelected()) {
             NotificationCompat
                 .Builder(this, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_trime_status)
@@ -146,16 +93,31 @@ class SetupActivity : FragmentActivity() {
         super.onPause()
     }
 
-    override fun onResume() {
-        notificationManager.cancel(NOTIFY_ID)
-        super.onResume()
+    private fun refreshState() {
+        val enabled = InputMethodUtils.checkIsTrimeEnabled()
+        val selected = InputMethodUtils.checkIsTrimeSelected()
+
+        binding.enableStatus.setText(
+            if (enabled) R.string.setup__enabled else R.string.setup__not_enabled,
+        )
+        binding.enableButton.isEnabled = !enabled
+        binding.selectStatus.setText(
+            if (selected) R.string.setup__selected else R.string.setup__not_selected,
+        )
+        binding.selectButton.isEnabled = enabled && !selected
+
+        if (enabled && selected) {
+            finish()
+        }
     }
 
-    private inner class Adapter : FragmentStateAdapter(this) {
-        override fun getItemCount(): Int = SetupPage.entries.size
-
-        override fun createFragment(position: Int): Fragment = SetupFragment().apply {
-            arguments = Bundle().apply { putSerializable("page", SetupPage.entries[position]) }
-        }
+    private fun showSkipDialog() {
+        AlertDialog
+            .Builder(this)
+            .setMessage(R.string.setup__skip_hint)
+            .setPositiveButton(R.string.setup__skip_hint_yes) { _, _ ->
+                finish()
+            }.setNegativeButton(R.string.setup__skip_hint_no, null)
+            .show()
     }
 }

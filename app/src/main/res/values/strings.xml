@@ -69,6 +69,7 @@
     <string name="ui_mode">UI mode</string>
     <string name="advanced">Advanced</string>
     <string name="user_data_dir">User directory</string>
+    <string name="file_manager_unavailable">No file manager available to open this folder</string>
     <string name="periodic_background_sync">Periodic background sync</string>
     <string name="periodic_background_sync_status">Last: %1$s (%2$s)</string>
     <string name="effects">Effects</string>
@@ -90,20 +91,17 @@
     <string name="system_default">System default</string>
     <string name="key_swipe_travel">Min travel for gesture</string>
     <string name="trime_app_slogan">Rimes with Your Keystrokes on Android</string>
-    <string name="external_storage_permission_not_available">External storage permission is not available</string>
-    <string name="external_storage_permission_granted">External storage permission is granted</string>
-    <string name="external_storage_permission_denied">External storage permission was denied, deployment or reading schemas and config may not be available</string>
     <string name="custom_sound_effect_name">Custom key Sound Effect</string>
-    <string name="setup__next">Next</string>
     <string name="done">Done</string>
-    <string name="setup__enable_ime_hint">Enable <b>LyraIME</b> in Language and input settings</string>
-    <string name="setup__select_ime_hint">Select <b>LyraIME</b> as your default input method</string>
+    <string name="setup__title">Set up LyraIME</string>
+    <string name="setup__hint">Enable LyraIME in language and input settings, then switch to it as the current input method.</string>
+    <string name="setup__enabled">Enabled</string>
+    <string name="setup__not_enabled">Not enabled</string>
+    <string name="setup__selected">Switched</string>
+    <string name="setup__not_selected">Not switched</string>
     <string name="setup__enable_ime">Enable Input Method</string>
-    <string name="setup__select_ime">Select Input Method</string>
-    <string name="setup__prev">Prev</string>
+    <string name="setup__select_ime">Switch Input Method</string>
     <string name="setup__notify_hint">Finish setting up the keyboard</string>
-    <string name="setup__step_one">Step 1</string>
-    <string name="setup__step_two">Step 2</string>
     <string name="setup__skip">Skip</string>
     <string name="setup__skip_hint">"Do you want to skip the setup wizard? "</string>
     <string name="setup__skip_hint_yes">OK, thanks</string>
@@ -212,9 +210,6 @@
     <string name="enable_landscape_mode">Enable Landscape Mode</string>
     <string name="auto_float_landscape">Auto-float in landscape</string>
     <string name="split_space_percent">Auto Split Keyboard Space Ratio</string>
-    <string name="setup__step_three">Setup 3</string>
-    <string name="setup__request_permission_hint">Currently LyraIME requests storage permissions to access its configuration and allow users to modify easily.</string>
-    <string name="setup__request_permission">Request storage permission</string>
     <string name="grant_permission">Grant permission</string>
     <string name="notification_permission_title">No Notification Permission</string>
     <string name="notification_permission_message">Without the permission to post notifications, we are not able to notify you when some time-consuming operations are done.</string>
@@ -526,8 +521,6 @@
     <string name="custom_dl_file_conflict">File conflict, cannot create: %s</string>
     <string name="custom_dl_file_stream_busy">File stream busy, write denied: %s</string>
     <string name="custom_dl_failed_item" formatted="false">%s(%s)</string>
-    <string name="app_data_folder">App data folder</string>
-    <string name="app_data_folder_summary">Open the app\'s data directory in file manager</string>
     <string name="webdav_sync">WebDAV Sync</string>
     <string name="webdav_enabled">Enable WebDAV sync</string>
     <string name="webdav_url">Server URL</string>
@@ -626,8 +619,18 @@
 
     <!-- Git -->
     <string name="git_title">Manage files with Git</string>
-    <string name="git_desc">Manage schema packages or any local directory with Git</string>
+    <string name="git_desc">Manage schema packages or repositories under the app files directory</string>
     <string name="git_select_repo">Select repository</string>
+    <string name="git_choose_dir_title">Select repository directory</string>
+    <string name="git_dir_parent">Parent folder</string>
+    <string name="git_dir_new_folder">New folder</string>
+    <string name="git_dir_name">Folder name</string>
+    <string name="git_dir_use">Use this folder</string>
+    <string name="git_dir_select_subdir">Select a subdirectory under the app files directory</string>
+    <string name="git_dir_invalid_name">Invalid folder name</string>
+    <string name="git_dir_exists">Folder already exists</string>
+    <string name="git_dir_create_failed">Cannot create folder</string>
+    <string name="git_browse">Browse</string>
     <string name="git_select_package">Choose package</string>
     <string name="git_choose_package">Choose an installed package</string>
     <string name="git_no_packages">No installed packages</string>
@@ -671,7 +674,7 @@
     <string name="git_clean_untracked">Clean untracked files</string>
     <string name="git_remove_repo">Remove Git repository</string>
     <string name="git_repo_url">Repository URL</string>
-    <string name="git_target_dir">Target directory (blank = automatic)</string>
+    <string name="git_target_dir">Target directory (blank = automatic, under app files)</string>
     <string name="git_branch_optional">Branch (optional)</string>
     <string name="git_auth_https">HTTPS</string>
     <string name="git_auth_ssh">SSH</string>
@@ -786,6 +789,9 @@
     <string name="git_error_auth">Authentication failed. Check your username/token or SSH key.</string>
     <string name="git_cancelled">Operation cancelled</string>
     <string name="git_open_editor">Open text editor</string>
-    <string name="git_path_unsupported">This directory cannot be mapped to a local path. Choose local storage.</string>
-    <string name="git_storage_permission_required">All files access permission is required to manage repositories</string>
+    <string name="git_path_unsupported">This directory is outside the app files directory. Choose a subdirectory under the app files directory.</string>
+    <string name="git_storage_unavailable">Cannot access the app files directory</string>
+    <string name="git_repo_path_restricted">The saved repository is outside the app files directory. Select or clone a repository inside it.</string>
+    <string name="git_clone_target_restricted">Target directory must be inside the app files directory</string>
+    <string name="git_package_restricted">No installed package is inside the app files directory</string>
 </resources>

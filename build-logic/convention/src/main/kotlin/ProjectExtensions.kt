@@ -47,6 +47,20 @@ val Project.qnnVariant: String?
         envOrPropOrNull("QNN_VARIANT", "qnnVariant")
             ?.trim()?.lowercase()?.removePrefix("v")?.let { "v$it" }
 
+val Project.openccVersion: String
+    get() = envOrPropOrNull("OPENCC_VERSION", "openccVersion")
+        ?: error(
+            "Missing openccVersion. Set it in gradle.properties " +
+                "or via the OPENCC_VERSION environment variable.",
+        )
+
+val Project.openccResourcesSha256: String
+    get() = envOrPropOrNull("OPENCC_RESOURCES_SHA256", "openccResourcesSha256")
+        ?: error(
+            "Missing openccResourcesSha256. Set it in gradle.properties " +
+                "or via the OPENCC_RESOURCES_SHA256 environment variable.",
+        )
+
 val Project.builder
     get() =
         envOrProp("CI_NAME", "ciName") {

@@ -11,14 +11,12 @@ import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.logging.LogLevel
 import org.gradle.api.tasks.Delete
 import org.gradle.api.tasks.InputDirectory
+import org.gradle.api.tasks.Optional
 import org.gradle.api.tasks.OutputFile
 import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
 import org.gradle.kotlin.dsl.register
-import org.gradle.work.ChangeType
-import org.gradle.work.Incremental
-import org.gradle.work.InputChanges
 import org.jetbrains.kotlin.com.google.common.hash.Hashing
 import org.jetbrains.kotlin.com.google.common.io.ByteSource
 import java.io.File
@@ -32,11 +30,14 @@ class DataChecksumsPlugin : Plugin<Project> {
         const val TASK = "generateDataChecksums"
         const val CLEAN_TASK = "cleanDatacheksums"
         const val FILE_NAME = "checksums.json"
+        const val EXTENSION_NAME = "dataChecksums"
     }
 
     override fun apply(target: Project) {
+        val extension = target.extensions.create(EXTENSION_NAME, DataChecksumsExtension::class.java)
         val task = target.tasks.register<DataChecksumsTask>(TASK) {
             inputDir.set(target.assetsDir)
+            extraInputDir.set(extension.extraInputDir)
             outputFile.set(target.assetsDir.resolve(FILE_NAME))
         }
         target.tasks.register<Delete>(CLEAN_TASK) {
@@ -51,6 +52,11 @@ class DataChecksumsPlugin : Plugin<Project> {
         }
     }
 
+    abstract class DataChecksumsExtension {
+        /** Additional generated assets directory, relative paths are kept in checksums. */
+        abstract val extraInputDir: DirectoryProperty
+    }
+
     abstract class DataChecksumsTask : DefaultTask() {
         @Serializable
         data class DataChecksums(
@@ -58,10 +64,14 @@ class DataChecksumsPlugin : Plugin<Project> {
             val files: Map<String, String>,
         )
 
-        @get:Incremental
-        @get:PathSensitive(PathSensitivity.NAME_ONLY)
+        @get:PathSensitive(PathSensitivity.RELATIVE)
         @get:InputDirectory
         abstract val inputDir: DirectoryProperty
+
+        @get:Optional
+        @get:PathSensitive(PathSensitivity.RELATIVE)
+        @get:InputDirectory
+        abstract val extraInputDir: DirectoryProperty
 
         @get:OutputFile
         abstract val outputFile: RegularFileProperty
@@ -82,51 +92,35 @@ class DataChecksumsPlugin : Plugin<Project> {
             file.writeText(json.encodeToString(checksums))
         }
 
-        private fun deserialize(): Map<String, String> = json.decodeFromString<DataChecksums>(file.readText()).files
+        private fun scan(
+            root: File?,
+            files: MutableMap<String, String>,
+        ) {
+            if (root == null || !root.isDirectory) return
+            logger.log(LogLevel.DEBUG, "Scanning data assets: ${root.absolutePath}")
+            root.walkTopDown()
+                .filter { it.isFile && it.name != FILE_NAME }
+                .forEach { dataFile ->
+                    val relativePath = dataFile.relativeTo(root).invariantSeparatorsPath
+                    files[relativePath] = sha256(dataFile)
+                    var parent = dataFile.parentFile
+                    while (parent != null && parent != root) {
+                        files[parent.relativeTo(root).invariantSeparatorsPath] = ""
+                        parent = parent.parentFile
+                    }
+                }
+        }
 
         companion object {
             fun sha256(file: File): String = ByteSource.wrap(file.readBytes()).hash(Hashing.sha256()).toString()
         }
 
         @TaskAction
-        fun execute(inputChanges: InputChanges) {
-            val map =
-                file
-                    .exists()
-                    .takeIf { it }
-                    ?.runCatching {
-                        deserialize()
-                            // remove all old dirs
-                            .filterValues { it.isNotBlank() }
-                            .toMutableMap()
-                    }?.getOrNull()
-                    ?: mutableMapOf()
-
-            fun File.allParents(): List<File> = if (parentFile == null || parentFile.invariantSeparatorsPath in map) {
-                listOf()
-            } else {
-                listOf(parentFile) + parentFile.allParents()
-            }
-            inputChanges.getFileChanges(inputDir).forEach { change ->
-                if (change.file.name == file.name) {
-                    return@forEach
-                }
-                logger.log(LogLevel.DEBUG, "${change.changeType}: ${change.normalizedPath}")
-                val relativeFile = change.file.relativeTo(file.parentFile)
-                val key = relativeFile.invariantSeparatorsPath
-                if (change.changeType == ChangeType.REMOVED) {
-                    map.remove(key)
-                } else {
-                    map[key] = sha256(change.file)
-                }
-            }
-            // calculate dirs
-            inputDir.asFileTree.forEach {
-                it.relativeTo(file.parentFile).allParents().forEach { p ->
-                    map[p.invariantSeparatorsPath] = ""
-                }
-            }
-            serialize(map.toSortedMap())
+        fun execute() {
+            val files = mutableMapOf<String, String>()
+            scan(inputDir.orNull?.asFile, files)
+            scan(extraInputDir.orNull?.asFile, files)
+            serialize(files.toSortedMap())
         }
     }
 }

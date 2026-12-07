@@ -183,11 +183,11 @@ class FileBrowserActivity : AppCompatActivity() {
                 return
             }
         }
-        // Default to native user data directory
-        val userDir = DataManager.defaultDataDir
-        browseRoot = BrowseRoot.Native(userDir)
-        currentDir = userDir
-        navigateToNative(userDir)
+        // Default to the app's external files root
+        val rootDir = DataManager.externalFilesDir
+        browseRoot = BrowseRoot.Native(rootDir)
+        currentDir = rootDir
+        navigateToNative(rootDir)
     }
 
     override fun onSupportNavigateUp(): Boolean {

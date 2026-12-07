@@ -4,17 +4,18 @@
 
 package com.osfans.trime.util
 
+import android.content.ComponentName
 import android.content.ContentResolver
 import android.content.ContentUris
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.os.storage.StorageManager
 import android.provider.DocumentsContract
 import android.provider.MediaStore
-import androidx.annotation.RequiresApi
 import androidx.core.content.FileProvider
 import androidx.core.net.toUri
 import timber.log.Timber
@@ -243,19 +244,41 @@ private fun Context.getFileFromUri(
     }
 }
 
-@RequiresApi(Build.VERSION_CODES.Q)
-fun Context.buildAppDataFolderIntent(): Intent {
-    val storageManager = getSystemService(Context.STORAGE_SERVICE) as StorageManager
-    val intent = storageManager.primaryStorageVolume.createOpenDocumentTreeIntent()
+/**
+ * Opens [dir] directly in Android's DocumentsUI.
+ *
+ * Uses the external storage documents provider, which DocumentsUI can navigate
+ * to, and targets the DocumentsUI activity explicitly to avoid an app chooser.
+ *
+ * Returns false when [dir] is outside primary external storage or DocumentsUI
+ * is unavailable.
+ */
+fun Context.openFolderInDocumentsUi(dir: File): Boolean {
+    if (!dir.isDirectory) return false
 
-    @Suppress("DEPRECATION")
-    val initialUri = intent.getParcelableExtra<Uri>(DocumentsContract.EXTRA_INITIAL_URI)!!
-    val uri = Uri.Builder()
-        .scheme(initialUri.scheme)
-        .authority(initialUri.authority)
-        .encodedPath(
-            initialUri.path!!.replaceFirst("/root/", "/document/") +
-                Uri.encode(":Android/data/${applicationInfo.packageName}/files"),
-        ).build()
-    return Intent(Intent.ACTION_VIEW, uri)
+    val externalRoot = Environment.getExternalStorageDirectory().absolutePath
+    val relativePath = dir.absolutePath
+        .takeIf { it.startsWith("$externalRoot${File.separator}") }
+        ?.removePrefix("$externalRoot${File.separator}")
+        ?: return false
+
+    val uri = DocumentsContract.buildDocumentUri(
+        "com.android.externalstorage.documents",
+        "primary:$relativePath",
+    )
+    val intent = Intent(Intent.ACTION_VIEW).apply {
+        setDataAndType(uri, DocumentsContract.Document.MIME_TYPE_DIR)
+    }
+    val documentsUi = packageManager
+        .queryIntentActivities(intent, PackageManager.ResolveInfoFlags.of(0))
+        .firstOrNull {
+            it.activityInfo.packageName.contains("documentsui", ignoreCase = true)
+        }
+        ?: return false
+
+    intent.component = ComponentName(
+        documentsUi.activityInfo.packageName,
+        documentsUi.activityInfo.name,
+    )
+    return runCatching { startActivity(intent) }.isSuccess
 }

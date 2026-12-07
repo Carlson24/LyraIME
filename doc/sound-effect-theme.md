@@ -16,18 +16,18 @@ SPDX-License-Identifier: GPL-3.0-or-later
 
 1. 打开用户数据目录。
 
-   默认目录是 `Documents/LyraIME`，调试版是 `Documents/LyraIMEDebug`。如果你在设置中修改过“用户文件夹”，请使用修改后的目录。
+   默认目录是 `Android/data/com.carlson.lyraime/files/user`，调试版是 `Android/data/com.carlson.lyraime.debug/files/user`。可以在应用内“设置 → 存储 → 用户文件夹”中直接打开该目录。
 
 2. 创建音效目录：
 
    ```text
-   Documents/LyraIME/themes/soundeffect/
+   Android/data/com.carlson.lyraime/files/user/themes/soundeffect/
    ```
 
 3. 在 `themes/soundeffect/` 下创建描述文件 `my.sound.lua`，并准备音频文件：
 
    ```text
-   Documents/LyraIME/
+   Android/data/com.carlson.lyraime/files/user/
    └── themes/
        └── soundeffect/
            ├── my.sound.lua

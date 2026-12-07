@@ -13,8 +13,6 @@ import com.osfans.trime.data.packaging.SchemaPackageManager
 import com.osfans.trime.data.prefs.AppPrefs
 import com.osfans.trime.data.theme.ThemeManager
 import com.osfans.trime.ime.core.InlinePreeditMode
-import com.osfans.trime.util.appContext
-import com.osfans.trime.util.isStorageAvailable
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.delay
@@ -505,8 +503,8 @@ class Rime :
     }
 
     fun startup() {
-        if (!appContext.isStorageAvailable()) {
-            Timber.w("Skip starting rime: storage not available!")
+        if (!DataManager.userDataBaseDir.canWrite()) {
+            Timber.w("Skip starting rime: user data directory is not writable!")
             return
         }
         if (lifecycle.currentState != RimeLifecycle.State.STOPPED) {

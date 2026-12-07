@@ -6,8 +6,6 @@ package com.osfans.trime.data.base
 
 import android.content.res.AssetManager
 import android.os.Build
-import android.os.Environment
-import com.osfans.trime.BuildConfig
 import com.osfans.trime.data.packaging.SchemaPackageManager
 import com.osfans.trime.data.prefs.AppPrefs
 import com.osfans.trime.util.FileUtils
@@ -53,22 +51,45 @@ object DataManager {
 
     private val prefs by lazy { AppPrefs.defaultInstance() }
 
-    val defaultDataDir = File(Environment.getExternalStorageDirectory(), "Documents/LyraIME${if (BuildConfig.DEBUG) "Debug" else ""}")
-
     internal val externalFilesDir: File
-        get() = appContext.getExternalFilesDir(null)!!
+        get() = appContext.getExternalFilesDir(null) ?: appContext.filesDir
+
+    val defaultDataDir: File
+        get() = File(externalFilesDir, "user")
 
     val themesDir = File(externalFilesDir, "themes").also { it.mkdirs() }
 
     val userThemesDir get() = File(userDataBaseDir, "themes").also { it.mkdirs() }
 
-    val sharedDataDir
-        get() = File(userDataBaseDir, "shared").also { it.mkdirs() }
+    /**
+     * Rime shared data directory, fixed at `<externalFilesDir>/shared`.
+     *
+     * It must not follow [userDataBaseDir], otherwise librime's shared data
+     * would move together with a custom user data directory.
+     */
+    val sharedDataDir: File
+        get() = File(externalFilesDir, "shared").also { it.mkdirs() }
 
     val voiceDataDir = File(externalFilesDir, "voice").also { it.mkdirs() }
 
-    val userDataBaseDir
-        get() = File(prefs.profile.userDataDir.getValue()).also { it.mkdirs() }
+    val userDataBaseDir: File
+        get() {
+            val configured = File(prefs.profile.userDataDir.getValue())
+            val resolved = if (configured.isUsableUserDataDir()) configured else defaultDataDir
+            if (configured.path != resolved.path) {
+                prefs.profile.userDataDir.setValue(resolved.path)
+            }
+            return resolved.also { it.mkdirs() }
+        }
+
+    private fun File.isUsableUserDataDir(): Boolean = runCatching {
+        val path = canonicalPath
+        val roots = listOf(externalFilesDir, appContext.filesDir).map { it.canonicalPath }
+        val reserved = listOf(themesDir, voiceDataDir, sharedDataDir).map { it.canonicalPath }
+        if (roots.any { path == it }) return false
+        if (reserved.any { path == it || path.startsWith("$it${File.separator}") }) return false
+        roots.any { path.startsWith("$it${File.separator}") }
+    }.getOrDefault(false)
 
     val userDataDir: File
         get() {

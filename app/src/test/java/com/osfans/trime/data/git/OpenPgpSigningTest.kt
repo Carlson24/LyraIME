@@ -142,9 +142,9 @@ private fun generateKey(
     val pgpAlgorithm = if (algorithm == "RSA") {
         PublicKeyAlgorithmTags.RSA_GENERAL
     } else {
-        PublicKeyAlgorithmTags.EDDSA
+        PublicKeyAlgorithmTags.EDDSA_LEGACY
     }
-    val pgpKeyPair = JcaPGPKeyPair(pgpAlgorithm, keyPair, Date())
+    val pgpKeyPair = JcaPGPKeyPair(4, pgpAlgorithm, keyPair, Date())
     val digestCalculator = BcPGPDigestCalculatorProvider().get(HashAlgorithmTags.SHA1)
     val encryptor = passphrase?.let {
         BcPBESecretKeyEncryptorBuilder(

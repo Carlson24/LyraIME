@@ -9,16 +9,19 @@ import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Typeface
 import android.net.Uri
-import android.provider.DocumentsContract
 import android.text.InputType
 import android.view.Gravity
+import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.BaseAdapter
 import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.HorizontalScrollView
+import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ListView
 import android.widget.RadioButton
 import android.widget.RadioGroup
 import android.widget.ScrollView
@@ -29,7 +32,6 @@ import androidx.core.graphics.ColorUtils
 import androidx.lifecycle.lifecycleScope
 import com.osfans.trime.R
 import com.osfans.trime.daemon.launchOnReady
-import com.osfans.trime.data.base.DataManager
 import com.osfans.trime.data.git.CallbackProgressMonitor
 import com.osfans.trime.data.git.GitBranchInfo
 import com.osfans.trime.data.git.GitChangeKind
@@ -41,6 +43,7 @@ import com.osfans.trime.data.git.GitManager
 import com.osfans.trime.data.git.GitPrefs
 import com.osfans.trime.data.git.GitPullMode
 import com.osfans.trime.data.git.GitPushOutcome
+import com.osfans.trime.data.git.GitRepoStorage
 import com.osfans.trime.data.git.GitSshSessionFactory
 import com.osfans.trime.data.git.GitStatus
 import com.osfans.trime.data.git.GitUnstagedChangesException
@@ -54,9 +57,6 @@ import com.osfans.trime.ui.common.buildDialog
 import com.osfans.trime.ui.common.confirmDialog
 import com.osfans.trime.ui.common.progressDialog
 import com.osfans.trime.ui.texteditor.FileBrowserActivity
-import com.osfans.trime.util.getFileFromUri
-import com.osfans.trime.util.isStorageAvailable
-import com.osfans.trime.util.requestExternalStoragePermission
 import com.osfans.trime.util.toast
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -76,6 +76,12 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 private const val MAX_OPENPGP_KEY_BYTES = 2 * 1024 * 1024
 private const val MAX_SSH_KEY_BYTES = 1024 * 1024
+
+private data class RepoDirEntry(
+    val label: String,
+    val dir: File,
+    val iconRes: Int,
+)
 
 class GitSettingsFragment : ProgressFragment() {
     private lateinit var prefs: GitPrefs
@@ -110,22 +116,6 @@ class GitSettingsFragment : ProgressFragment() {
 
     private val dateFormat = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault())
 
-    private val pickRepoDir = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-        if (uri == null) return@registerForActivityResult
-        val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-        runCatching { requireContext().contentResolver.takePersistableUriPermission(uri, flags) }
-        val docUri = DocumentsContract.buildDocumentUriUsingTree(
-            uri,
-            DocumentsContract.getTreeDocumentId(uri),
-        )
-        val file = requireContext().getFileFromUri(docUri)
-        if (file == null) {
-            requireContext().toast(R.string.git_path_unsupported)
-            return@registerForActivityResult
-        }
-        selectRepo(file)
-    }
-
     private val pickSshKey = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@registerForActivityResult
         sshKeyCallback?.invoke(uri)
@@ -150,10 +140,15 @@ class GitSettingsFragment : ProgressFragment() {
         prefs = GitPrefs(ctx)
         credentialStore = GitCredentialStore(ctx)
         withContext(Dispatchers.IO) { migrateLegacySshKey() }
-        repoDir = prefs.repoPath
+        val storedRepoPath = prefs.repoPath
+        repoDir = storedRepoPath
             .takeIf { it.isNotBlank() }
             ?.let(::File)
-            ?.takeIf { it.isDirectory }
+            ?.takeIf { it.isDirectory && GitRepoStorage.isAllowed(ctx, it) }
+        if (storedRepoPath.isNotBlank() && repoDir == null) {
+            prefs.repoPath = ""
+            ctx.toast(R.string.git_repo_path_restricted)
+        }
 
         val scroll = ScrollView(ctx)
         val root = LinearLayout(ctx).apply {
@@ -168,7 +163,7 @@ class GitSettingsFragment : ProgressFragment() {
         root.addView(tvPath)
         root.addView(
             row(
-                button(R.string.git_select_repo) { pickRepoDir.launch(null) },
+                button(R.string.git_select_repo) { showRepoDirectoryPicker() },
                 button(R.string.git_select_package) { showPackagePicker() },
             ),
         )
@@ -356,9 +351,26 @@ class GitSettingsFragment : ProgressFragment() {
     // ---- Status ----
 
     private fun selectRepo(dir: File) {
+        if (!GitRepoStorage.isAllowed(requireContext(), dir)) {
+            requireContext().toast(R.string.git_path_unsupported)
+            return
+        }
         repoDir = dir
         prefs.repoPath = dir.absolutePath
         refreshStatus()
+    }
+
+    private fun displayRepoPath(path: String): String {
+        val root = GitRepoStorage.root(requireContext()) ?: return path
+        val rootPath = root.absolutePath
+        return when {
+            path == rootPath -> root.name
+
+            path.startsWith(rootPath + File.separator) ->
+                root.name + "/" + path.removePrefix(rootPath + File.separator)
+
+            else -> path
+        }
     }
 
     private fun refreshStatus() {
@@ -380,7 +392,9 @@ class GitSettingsFragment : ProgressFragment() {
     }
 
     private fun render(newStatus: GitStatus) {
-        tvPath.text = newStatus.workTree.ifBlank { repoDir?.absolutePath.orEmpty() }
+        tvPath.text = displayRepoPath(
+            newStatus.workTree.ifBlank { repoDir?.absolutePath.orEmpty() },
+        )
         if (!newStatus.isRepository) {
             tvStatus.text = getString(R.string.git_not_repo)
             tvHead.text = ""
@@ -541,22 +555,161 @@ class GitSettingsFragment : ProgressFragment() {
 
     // ---- Directory / package selection ----
 
-    private fun ensureStorage(): Boolean {
-        if (requireContext().isStorageAvailable()) return true
-        requireContext().requestExternalStoragePermission()
-        requireContext().toast(R.string.git_storage_permission_required)
-        return false
+    private fun showRepoDirectoryPicker(onSelected: ((File) -> Unit)? = null) {
+        val ctx = requireContext()
+        val root = GitRepoStorage.root(ctx)
+        if (root == null) {
+            ctx.toast(R.string.git_storage_unavailable)
+            return
+        }
+        var current = repoDir
+            ?.takeIf { it.isDirectory && GitRepoStorage.isAllowed(ctx, it) }
+            ?.canonicalFile
+            ?: root
+
+        val pathView = TextView(ctx).apply {
+            textSize = 12f
+            alpha = 0.8f
+            setTextColor(ContextCompat.getColor(ctx, R.color.text))
+            setPadding(0, dp(4), 0, dp(8))
+        }
+        val listView = ListView(ctx)
+        val entries = mutableListOf<RepoDirEntry>()
+        val adapter = object : BaseAdapter() {
+            override fun getCount(): Int = entries.size
+
+            override fun getItem(position: Int): RepoDirEntry = entries[position]
+
+            override fun getItemId(position: Int): Long = position.toLong()
+
+            override fun getView(
+                position: Int,
+                convertView: View?,
+                parent: ViewGroup,
+            ): View {
+                val view = convertView ?: LayoutInflater.from(ctx)
+                    .inflate(R.layout.item_repo_directory, parent, false)
+                val entry = entries[position]
+                view.findViewById<ImageView>(R.id.repo_dir_icon).apply {
+                    setImageResource(entry.iconRes)
+                    setColorFilter(ContextCompat.getColor(ctx, R.color.text))
+                }
+                view.findViewById<TextView>(android.R.id.text1).text = entry.label
+                return view
+            }
+        }
+        listView.adapter = adapter
+
+        fun refresh() {
+            pathView.text = displayRepoPath(current.absolutePath)
+            entries.clear()
+            if (!GitRepoStorage.isRoot(root, current)) {
+                entries += RepoDirEntry(
+                    getString(R.string.git_dir_parent),
+                    current.parentFile?.canonicalFile ?: root,
+                    R.drawable.ic_baseline_keyboard_arrow_up_24,
+                )
+            }
+            GitRepoStorage.listSubdirectories(current).forEach {
+                entries += RepoDirEntry(
+                    it.name,
+                    it,
+                    R.drawable.ic_baseline_folder_24,
+                )
+            }
+            adapter.notifyDataSetChanged()
+        }
+
+        listView.setOnItemClickListener { _, _, position, _ ->
+            val target = entries.getOrNull(position)?.dir ?: return@setOnItemClickListener
+            if (GitRepoStorage.isRoot(root, target) || GitRepoStorage.isAllowed(root, target)) {
+                current = target.canonicalFile
+                refresh()
+            }
+        }
+        refresh()
+
+        val content = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), 0)
+            addView(pathView)
+            addView(
+                listView,
+                LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    dp(300),
+                ),
+            )
+        }
+        val dialog = ctx.buildDialog(R.string.git_choose_dir_title)
+            .setView(content)
+            .setPositiveButton(R.string.git_dir_use, null)
+            .setNeutralButton(R.string.git_dir_new_folder, null)
+            .setNegativeButton(android.R.string.cancel, null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                if (GitRepoStorage.isRoot(root, current)) {
+                    ctx.toast(R.string.git_dir_select_subdir)
+                    return@setOnClickListener
+                }
+                dialog.dismiss()
+                if (onSelected != null) {
+                    onSelected(current)
+                } else {
+                    selectRepo(current)
+                }
+            }
+            dialog.getButton(android.app.AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
+                showNewRepoDirectoryDialog(current) { created ->
+                    current = created
+                    refresh()
+                }
+            }
+        }
+        dialog.show()
+    }
+
+    private fun showNewRepoDirectoryDialog(
+        parent: File,
+        onCreated: (File) -> Unit,
+    ) {
+        val ctx = requireContext()
+        val input = EditText(ctx).apply { hint = getString(R.string.git_dir_name) }
+        ctx.buildDialog(R.string.git_dir_new_folder)
+            .setView(paddedInput(input))
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                val name = input.text.toString().trim()
+                if (name.isEmpty() ||
+                    name == "." ||
+                    name == ".." ||
+                    name.contains('/') ||
+                    name.contains('\\')
+                ) {
+                    ctx.toast(R.string.git_dir_invalid_name)
+                    return@setPositiveButton
+                }
+                val dir = File(parent, name)
+                when {
+                    dir.exists() -> ctx.toast(R.string.git_dir_exists)
+                    dir.mkdirs() -> onCreated(dir.canonicalFile)
+                    else -> ctx.toast(R.string.git_dir_create_failed)
+                }
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
     private fun showPackagePicker() {
-        if (!ensureStorage()) return
+        val ctx = requireContext()
         val packages = SchemaPackageManager.discoverPackages()
+            .filter { GitRepoStorage.isAllowed(ctx, it.path) }
         if (packages.isEmpty()) {
-            requireContext().toast(R.string.git_no_packages)
+            ctx.toast(R.string.git_package_restricted)
             return
         }
         val labels = packages.map { "${it.name}\n${it.path.absolutePath}" }.toTypedArray()
-        requireContext().buildDialog(R.string.git_choose_package)
+        ctx.buildDialog(R.string.git_choose_package)
             .setItems(labels) { _, which ->
                 selectRepo(packages[which].path)
             }
@@ -582,7 +735,6 @@ class GitSettingsFragment : ProgressFragment() {
     }
 
     private fun showCloneDialog() {
-        if (!ensureStorage()) return
         val ctx = requireContext()
         val urlInput = EditText(ctx).apply {
             hint = getString(R.string.git_repo_url)
@@ -590,6 +742,21 @@ class GitSettingsFragment : ProgressFragment() {
         }
         val targetInput = EditText(ctx).apply {
             hint = getString(R.string.git_target_dir)
+        }
+        val targetRow = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(
+                targetInput,
+                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f),
+            )
+            addView(
+                dialogTextButton(R.string.git_browse) {
+                    showRepoDirectoryPicker { dir ->
+                        targetInput.setText(dir.absolutePath)
+                    }
+                },
+            )
         }
         val branchInput = EditText(ctx).apply {
             hint = getString(R.string.git_branch_optional)
@@ -650,7 +817,7 @@ class GitSettingsFragment : ProgressFragment() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), dp(8), dp(20), 0)
             addView(urlInput)
-            addView(targetInput)
+            addView(targetRow)
             addView(branchInput)
             addView(radioGroup)
             addView(httpsGroup)
@@ -668,13 +835,26 @@ class GitSettingsFragment : ProgressFragment() {
                     ctx.toast(R.string.git_clone_url_required)
                     return@setOnClickListener
                 }
+                val storageRoot = GitRepoStorage.root(ctx)
+                if (storageRoot == null) {
+                    ctx.toast(R.string.git_storage_unavailable)
+                    return@setOnClickListener
+                }
                 val defaultTarget = repoDir
-                    ?.takeIf { it.isDirectory && it.listFiles().isNullOrEmpty() }
-                    ?: File(DataManager.userDataBaseDir, repoNameFromUrl(url))
+                    ?.takeIf {
+                        it.isDirectory &&
+                            it.listFiles().isNullOrEmpty() &&
+                            GitRepoStorage.isAllowed(ctx, it)
+                    }
+                    ?: File(storageRoot, repoNameFromUrl(url))
                 val target = targetInput.text.toString().trim()
                     .takeIf { it.isNotBlank() }
                     ?.let(::File)
                     ?: defaultTarget
+                if (!GitRepoStorage.isAllowed(ctx, target)) {
+                    ctx.toast(R.string.git_clone_target_restricted)
+                    return@setOnClickListener
+                }
                 if (target.exists() && target.listFiles()?.isNotEmpty() == true) {
                     ctx.toast(R.string.git_clone_target_not_empty)
                     return@setOnClickListener
@@ -716,7 +896,6 @@ class GitSettingsFragment : ProgressFragment() {
     }
 
     private fun showInitDialog() {
-        if (!ensureStorage()) return
         val dir = repoDir
         if (dir == null) {
             requireContext().toast(R.string.git_no_repo_selected)

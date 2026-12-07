@@ -69,6 +69,7 @@
     <string name="ui_mode">使用者界面模式</string>
     <string name="advanced">高級</string>
     <string name="user_data_dir">使用者資料夾</string>
+    <string name="file_manager_unavailable">沒有可用的檔案管理器開啟此資料夾</string>
     <string name="periodic_background_sync">後台定時同步</string>
     <string name="periodic_background_sync_status">上次同步時間（狀態）：%1$s（%2$s）</string>
     <string name="effects">效果</string>
@@ -90,20 +91,17 @@
     <string name="system_default">系統預設</string>
     <string name="key_swipe_travel">觸發滑動手勢的最短距離</string>
     <string name="trime_app_slogan">擊響中文之韻</string>
-    <string name="external_storage_permission_not_available">儲存許可權不可用</string>
-    <string name="external_storage_permission_granted">已授予儲存許可權</string>
-    <string name="external_storage_permission_denied">已拒絕授權儲存許可權，部署或讀取方案和配置功能或不可用</string>
     <string name="custom_sound_effect_name">自訂按鍵音效</string>
-    <string name="setup__next">下一步</string>
     <string name="done">完成</string>
-    <string name="setup__enable_ime_hint">在語言和輸入設定中啟用<b>靈韻輸入法</b></string>
-    <string name="setup__select_ime_hint">選擇<b>靈韻輸入法</b>作為預設輸入法</string>
+    <string name="setup__title">設定靈韻輸入法</string>
+    <string name="setup__hint">請在語言和輸入設定中啟用<b>靈韻輸入法</b>，然後將其切換為目前輸入法。</string>
+    <string name="setup__enabled">已啟用</string>
+    <string name="setup__not_enabled">未啟用</string>
+    <string name="setup__selected">已切換</string>
+    <string name="setup__not_selected">未切換</string>
     <string name="setup__enable_ime">啟用輸入法</string>
-    <string name="setup__select_ime">選擇輸入法</string>
-    <string name="setup__prev">上一步</string>
+    <string name="setup__select_ime">切換輸入法</string>
     <string name="setup__notify_hint">請完成鍵盤設定</string>
-    <string name="setup__step_one">第 1 步</string>
-    <string name="setup__step_two">第 2 步</string>
     <string name="setup__skip">跳過</string>
     <string name="setup__skip_hint">您確定要跳過嚮導嗎？</string>
     <string name="setup__skip_hint_yes">好的，謝謝</string>
@@ -212,9 +210,6 @@
     <string name="enable_landscape_mode">啟用橫屏模式</string>
     <string name="auto_float_landscape">橫屏時自動適用懸浮模式</string>
     <string name="split_space_percent">自動分割鍵盤比例</string>
-    <string name="setup__step_three">第 3 步</string>
-    <string name="setup__request_permission_hint">靈韻輸入法當前須要存儲權限以訪問配置檔案、使得使用者容易修改。</string>
-    <string name="setup__request_permission">請求儲存權限</string>
     <string name="grant_permission">授予權限</string>
     <string name="notification_permission_title">沒有通知權限</string>
     <string name="notification_permission_message">尚未賦予通知權限，因此無法在耗時較長的操作完成後給您發送通知。</string>
@@ -526,8 +521,6 @@
     <string name="custom_dl_file_conflict">檔案衝突無法建立: %s</string>
     <string name="custom_dl_file_stream_busy">檔案流被占用拒絕寫入: %s</string>
     <string name="custom_dl_failed_item" formatted="false">%s(%s)</string>
-    <string name="app_data_folder">應用數據文件夾</string>
-    <string name="app_data_folder_summary">在文件管理器中打開應用數據目錄</string>
     <string name="webdav_sync">WebDAV 同步</string>
     <string name="webdav_enabled">啟用 WebDAV 同步</string>
     <string name="webdav_url">伺服器位址</string>
@@ -626,8 +619,18 @@
 
     <!-- Git -->
     <string name="git_title">使用 Git 管理檔案</string>
-    <string name="git_desc">用 Git 管理方案包或任意本機目錄</string>
+    <string name="git_desc">用 Git 管理方案包或應用程式 files 目錄中的倉庫</string>
     <string name="git_select_repo">選擇倉庫目錄</string>
+    <string name="git_choose_dir_title">選擇倉庫目錄</string>
+    <string name="git_dir_parent">上一層</string>
+    <string name="git_dir_new_folder">新增資料夾</string>
+    <string name="git_dir_name">資料夾名稱</string>
+    <string name="git_dir_use">使用此目錄</string>
+    <string name="git_dir_select_subdir">請選擇應用程式 files 目錄下的子目錄</string>
+    <string name="git_dir_invalid_name">資料夾名稱無效</string>
+    <string name="git_dir_exists">資料夾已存在</string>
+    <string name="git_dir_create_failed">無法建立資料夾</string>
+    <string name="git_browse">瀏覽</string>
     <string name="git_select_package">從方案包選擇</string>
     <string name="git_choose_package">選擇已安裝的方案包</string>
     <string name="git_no_packages">沒有已安裝的方案包</string>
@@ -671,7 +674,7 @@
     <string name="git_clean_untracked">清理未追蹤檔案</string>
     <string name="git_remove_repo">移除 Git 倉庫</string>
     <string name="git_repo_url">倉庫位址</string>
-    <string name="git_target_dir">目標目錄（留空則自動選擇）</string>
+    <string name="git_target_dir">目標目錄（留空則自動選擇，位於應用程式 files 目錄）</string>
     <string name="git_branch_optional">分支（選填）</string>
     <string name="git_auth_https">HTTPS</string>
     <string name="git_auth_ssh">SSH</string>
@@ -786,6 +789,9 @@
     <string name="git_error_auth">認證失敗，請檢查使用者名稱/Token 或 SSH 私鑰。</string>
     <string name="git_cancelled">操作已取消</string>
     <string name="git_open_editor">開啟文字編輯器</string>
-    <string name="git_path_unsupported">此目錄無法轉換為本機路徑，請選擇本機儲存目錄。</string>
-    <string name="git_storage_permission_required">需要「所有檔案存取權限」才能操作倉庫</string>
+    <string name="git_path_unsupported">此目錄不在應用程式 files 目錄內，請選擇應用程式 files 目錄下的子目錄。</string>
+    <string name="git_storage_unavailable">無法存取應用程式 files 目錄</string>
+    <string name="git_repo_path_restricted">已儲存的倉庫不在應用程式 files 目錄內，請重新選擇或複製到該目錄</string>
+    <string name="git_clone_target_restricted">目標目錄必須位於應用程式 files 目錄內</string>
+    <string name="git_package_restricted">沒有位於應用程式 files 目錄內的已安裝方案包</string>
 </resources>

@@ -47,6 +47,7 @@
     <string name="ui_mode">用户界面模式</string>
     <string name="advanced">高级</string>
     <string name="user_data_dir">用户文件夹</string>
+    <string name="file_manager_unavailable">没有可用的文件管理器打开该文件夹</string>
     <string name="periodic_background_sync">后台定时同步</string>
     <string name="periodic_background_sync_status">上次同步时间（状态）：%1$s（%2$s）</string>
     <string name="effects">效果</string>
@@ -67,20 +68,17 @@
     <string name="system_default">系统默认</string>
     <string name="key_swipe_travel">触发按键滑动手势的距离</string>
     <string name="trime_app_slogan">击响中文之韵</string>
-    <string name="external_storage_permission_not_available">存储权限不可用</string>
-    <string name="external_storage_permission_granted">已授予存储权限</string>
-    <string name="external_storage_permission_denied">已拒绝授权存储权限，部署或读取方案和配置功能或不可用</string>
     <string name="custom_sound_effect_name">自定义按键音效</string>
-    <string name="setup__next">下一步</string>
     <string name="done">完成</string>
-    <string name="setup__enable_ime_hint">在语言和输入设置中启用<b>灵韵输入法</b></string>
-    <string name="setup__select_ime_hint">选择<b>灵韵输入法</b>作为默认输入法</string>
+    <string name="setup__title">设置灵韵输入法</string>
+    <string name="setup__hint">请在语言和输入设置中启用<b>灵韵输入法</b>，然后将其切换为当前输入法。</string>
+    <string name="setup__enabled">已启用</string>
+    <string name="setup__not_enabled">未启用</string>
+    <string name="setup__selected">已切换</string>
+    <string name="setup__not_selected">未切换</string>
     <string name="setup__enable_ime">启用输入法</string>
-    <string name="setup__select_ime">选择输入法</string>
-    <string name="setup__prev">上一步</string>
+    <string name="setup__select_ime">切换输入法</string>
     <string name="setup__notify_hint">请完成键盘设置</string>
-    <string name="setup__step_one">第 1 步</string>
-    <string name="setup__step_two">第 2 步</string>
     <string name="setup__skip">跳过</string>
     <string name="setup__skip_hint">您确定要跳过向导吗？</string>
     <string name="setup__skip_hint_yes">好的，谢谢</string>
@@ -211,9 +209,6 @@
     <string name="enable_landscape_mode">启用横屏模式</string>
     <string name="auto_float_landscape">横屏时自动使用悬浮模式</string>
     <string name="split_space_percent">自动分割键盘比例</string>
-    <string name="setup__step_three">第 3 步</string>
-    <string name="setup__request_permission_hint">灵韵输入法当前需要存储权限以访问配置、使得用户容易更改。</string>
-    <string name="setup__request_permission">请求存储权限</string>
     <string name="grant_permission">授予权限</string>
     <string name="notification_permission_title">没有通知权限</string>
     <string name="notification_permission_message">没有发送通知的权限，我们无法在一些耗时操作完成时通知您。</string>
@@ -525,8 +520,6 @@
     <string name="custom_dl_file_conflict">文件冲突无法创建: %s</string>
     <string name="custom_dl_file_stream_busy">文件流被占用拒绝写入: %s</string>
     <string name="custom_dl_failed_item" formatted="false">%s(%s)</string>
-    <string name="app_data_folder">应用数据文件夹</string>
-    <string name="app_data_folder_summary">在文件管理器中打开应用数据目录</string>
     <string name="webdav_sync">WebDAV 同步</string>
     <string name="webdav_enabled">启用 WebDAV 同步</string>
     <string name="webdav_url">服务器地址</string>
@@ -625,8 +618,18 @@
 
     <!-- Git -->
     <string name="git_title">使用 Git 管理文件</string>
-    <string name="git_desc">用 Git 管理方案包或任意本地目录</string>
+    <string name="git_desc">用 Git 管理方案包或应用 files 目录中的仓库</string>
     <string name="git_select_repo">选择仓库目录</string>
+    <string name="git_choose_dir_title">选择仓库目录</string>
+    <string name="git_dir_parent">上一级</string>
+    <string name="git_dir_new_folder">新建文件夹</string>
+    <string name="git_dir_name">文件夹名称</string>
+    <string name="git_dir_use">使用此目录</string>
+    <string name="git_dir_select_subdir">请选择应用 files 目录下的子目录</string>
+    <string name="git_dir_invalid_name">文件夹名称无效</string>
+    <string name="git_dir_exists">文件夹已存在</string>
+    <string name="git_dir_create_failed">无法创建文件夹</string>
+    <string name="git_browse">浏览</string>
     <string name="git_select_package">从方案包选择</string>
     <string name="git_choose_package">选择已安装的方案包</string>
     <string name="git_no_packages">没有已安装的方案包</string>
@@ -670,7 +673,7 @@
     <string name="git_clean_untracked">清理未跟踪文件</string>
     <string name="git_remove_repo">移除 Git 仓库</string>
     <string name="git_repo_url">仓库地址</string>
-    <string name="git_target_dir">目标目录（留空则自动选择）</string>
+    <string name="git_target_dir">目标目录（留空则自动选择，位于应用 files 目录）</string>
     <string name="git_branch_optional">分支（可选）</string>
     <string name="git_auth_https">HTTPS</string>
     <string name="git_auth_ssh">SSH</string>
@@ -785,6 +788,9 @@
     <string name="git_error_auth">认证失败，请检查用户名/Token 或 SSH 私钥。</string>
     <string name="git_cancelled">操作已取消</string>
     <string name="git_open_editor">打开文本编辑器</string>
-    <string name="git_path_unsupported">该目录无法转换为本地路径，请选择本机存储目录。</string>
-    <string name="git_storage_permission_required">需要“所有文件访问权限”才能操作仓库</string>
+    <string name="git_path_unsupported">该目录不在应用 files 目录内，请选择应用 files 目录下的子目录。</string>
+    <string name="git_storage_unavailable">无法访问应用 files 目录</string>
+    <string name="git_repo_path_restricted">已保存的仓库不在应用 files 目录内，请重新选择或克隆到该目录</string>
+    <string name="git_clone_target_restricted">目标目录必须位于应用 files 目录内</string>
+    <string name="git_package_restricted">没有位于应用 files 目录内的已安装方案包</string>
 </resources>

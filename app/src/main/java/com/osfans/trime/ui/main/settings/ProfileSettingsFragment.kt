@@ -6,12 +6,7 @@
 package com.osfans.trime.ui.main.settings
 
 import android.app.TimePickerDialog
-import android.net.Uri
 import android.os.Bundle
-import android.provider.DocumentsContract
-import android.view.ViewGroup
-import androidx.activity.result.ActivityResultLauncher
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.lifecycleScope
 import androidx.preference.EditTextPreference
@@ -33,34 +28,13 @@ import com.osfans.trime.ui.main.MainViewModel
 import com.osfans.trime.util.ResourceUtils
 import com.osfans.trime.util.addCategory
 import com.osfans.trime.util.addPreference
-import com.osfans.trime.util.buildAppDataFolderIntent
 import com.osfans.trime.util.customFormatTimeInDefault
-import com.osfans.trime.util.getFileFromUri
-import com.osfans.trime.util.getUriForFile
+import com.osfans.trime.util.openFolderInDocumentsUi
 import com.osfans.trime.util.toast
 import com.osfans.trime.worker.BackgroundSyncWork
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import splitties.dimensions.dp
-import splitties.resources.drawable
-import splitties.resources.styledColor
-import splitties.views.dsl.constraintlayout.centerVertically
-import splitties.views.dsl.constraintlayout.constraintLayout
-import splitties.views.dsl.constraintlayout.endOfParent
-import splitties.views.dsl.constraintlayout.endToStartOf
-import splitties.views.dsl.constraintlayout.lParams
-import splitties.views.dsl.constraintlayout.matchConstraints
-import splitties.views.dsl.constraintlayout.startOfParent
-import splitties.views.dsl.constraintlayout.startToEndOf
-import splitties.views.dsl.core.add
-import splitties.views.dsl.core.editText
-import splitties.views.dsl.core.imageButton
-import splitties.views.dsl.core.matchParent
-import splitties.views.dsl.core.wrapContent
-import splitties.views.imageDrawable
-import splitties.views.topPadding
-import java.io.File
 
 class ProfileSettingsFragment : PaddingPreferenceFragment() {
     private val viewModel: MainViewModel by activityViewModels()
@@ -107,13 +81,6 @@ class ProfileSettingsFragment : PaddingPreferenceFragment() {
             }
         }
 
-    private val onUserDataDirChange = PreferenceDelegate.OnChangeListener<String> { _, newValue ->
-        findPreference<Preference>(AppPrefs.Profile.USER_DATA_DIR)?.summary = newValue
-    }
-
-    private lateinit var browseLauncher: ActivityResultLauncher<Uri?>
-    private var launcherResultCallback: ((path: String) -> Unit)? = null
-
     private lateinit var editSyncTimePreference: TimePreference
     private lateinit var webdavUrlPreference: EditTextPreference
     private lateinit var webdavUsernamePreference: EditTextPreference
@@ -127,19 +94,7 @@ class ProfileSettingsFragment : PaddingPreferenceFragment() {
         backupRestoreDialog.setupLaunchers()
         prefs.periodicBackgroundSync.registerOnChangeListener(onBackgroundSyncEnable)
         prefs.periodicBackgroundSyncTime.registerOnChangeListener(onSyncTimeChange)
-        prefs.userDataDir.registerOnChangeListener(onUserDataDirChange)
         prefs.webdavEnabled.registerOnChangeListener(onWebdavEnable)
-
-        browseLauncher = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) {
-            it ?: return@registerForActivityResult
-            val uri =
-                DocumentsContract.buildDocumentUriUsingTree(
-                    it,
-                    DocumentsContract.getTreeDocumentId(it),
-                ) ?: return@registerForActivityResult
-            val path = requireContext().getFileFromUri(uri)?.absolutePath ?: return@registerForActivityResult
-            launcherResultCallback?.invoke(path)
-        }
     }
 
     override fun onCreatePreferences(
@@ -151,69 +106,19 @@ class ProfileSettingsFragment : PaddingPreferenceFragment() {
             addCategory(R.string.storage) {
                 isIconSpaceReserved = false
                 addPreference(
-                    Preference(requireContext()).apply {
-                        key = AppPrefs.Profile.USER_DATA_DIR
+                    Preference(ctx).apply {
                         isIconSpaceReserved = false
+                        isPersistent = false
                         setTitle(R.string.user_data_dir)
-                        setDefaultValue(DataManager.defaultDataDir.absolutePath)
-                        summary = prefs.userDataDir.getValue()
+                        summary = DataManager.userDataBaseDir.absolutePath
                         setOnPreferenceClickListener {
-                            val dirNameText = ctx.editText {
-                                setText(prefs.userDataDir.getValue())
+                            if (!ctx.openFolderInDocumentsUi(DataManager.userDataBaseDir)) {
+                                ctx.toast(R.string.file_manager_unavailable)
                             }
-                            launcherResultCallback = { path ->
-                                dirNameText.setText(path)
-                            }
-                            val browseButton = ctx.imageButton {
-                                imageDrawable = ctx.drawable(R.drawable.ic_baseline_more_horiz_24)!!.apply {
-                                    setTint(styledColor(android.R.attr.colorControlNormal))
-                                }
-                                setOnClickListener {
-                                    val currentValue = prefs.userDataDir.getValue()
-                                    browseLauncher.launch(ctx.getUriForFile(File(currentValue)))
-                                }
-                            }
-                            val dialogContent = ctx.constraintLayout {
-                                layoutParams = ViewGroup.LayoutParams(matchParent, wrapContent)
-                                topPadding = dp(8)
-                                add(
-                                    dirNameText,
-                                    lParams(matchConstraints, wrapContent) {
-                                        centerVertically()
-                                        startOfParent(dp(20))
-                                        endToStartOf(browseButton, dp(2))
-                                    },
-                                )
-                                val size = dp(48)
-                                add(
-                                    browseButton,
-                                    lParams(size, size) {
-                                        centerVertically()
-                                        startToEndOf(dirNameText, dp(2))
-                                        endOfParent(dp(20))
-                                    },
-                                )
-                            }
-                            ctx.buildDialog(R.string.user_data_dir)
-                                .setView(dialogContent)
-                                .setPositiveButton(android.R.string.ok) { _, _ ->
-                                    prefs.userDataDir.setValue(dirNameText.text.toString())
-                                }
-                                .setNegativeButton(android.R.string.cancel, null)
-                                .setNeutralButton(R.string.default_) { _, _ ->
-                                    prefs.userDataDir.setValue(DataManager.defaultDataDir.absolutePath)
-                                }
-                                .setOnDismissListener {
-                                    launcherResultCallback = null
-                                }
-                                .show()
                             true
                         }
                     },
                 )
-                addPreference(R.string.app_data_folder, R.string.app_data_folder_summary) {
-                    startActivity(requireContext().buildAppDataFolderIntent())
-                }
             }
             addCategory(R.string.synchronization) {
                 isIconSpaceReserved = false
@@ -465,7 +370,6 @@ class ProfileSettingsFragment : PaddingPreferenceFragment() {
         super.onDestroy()
         prefs.periodicBackgroundSync.unregisterOnChangeListener(onBackgroundSyncEnable)
         prefs.periodicBackgroundSyncTime.unregisterOnChangeListener(onSyncTimeChange)
-        prefs.userDataDir.unregisterOnChangeListener(onUserDataDirChange)
         prefs.webdavEnabled.unregisterOnChangeListener(onWebdavEnable)
     }
 }
