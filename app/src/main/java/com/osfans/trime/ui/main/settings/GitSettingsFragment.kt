@@ -45,6 +45,8 @@ import com.osfans.trime.data.git.GitStatus
 import com.osfans.trime.data.git.OpenPgpException
 import com.osfans.trime.data.git.OpenPgpKey
 import com.osfans.trime.data.git.OpenPgpPassphraseException
+import com.osfans.trime.data.git.SshKeyPassphraseException
+import com.osfans.trime.data.git.SshKeyUtils
 import com.osfans.trime.data.packaging.SchemaPackageManager
 import com.osfans.trime.ui.common.buildDialog
 import com.osfans.trime.ui.common.confirmDialog
@@ -71,6 +73,7 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
 private const val MAX_OPENPGP_KEY_BYTES = 2 * 1024 * 1024
+private const val MAX_SSH_KEY_BYTES = 1024 * 1024
 
 class GitSettingsFragment : ProgressFragment() {
     private lateinit var prefs: GitPrefs
@@ -82,7 +85,7 @@ class GitSettingsFragment : ProgressFragment() {
     private var cancelRequested = false
     private var operationJob: Job? = null
     private var refreshJob: Job? = null
-    private var sshKeyCallback: ((String) -> Unit)? = null
+    private var sshKeyCallback: ((Uri) -> Unit)? = null
     private var openPgpKeyCallback: ((Uri) -> Unit)? = null
 
     private lateinit var tvPath: TextView
@@ -123,13 +126,7 @@ class GitSettingsFragment : ProgressFragment() {
 
     private val pickSshKey = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@registerForActivityResult
-        runCatching {
-            requireContext().contentResolver.takePersistableUriPermission(
-                uri,
-                Intent.FLAG_GRANT_READ_URI_PERMISSION,
-            )
-        }
-        sshKeyCallback?.invoke(uri.toString())
+        sshKeyCallback?.invoke(uri)
         sshKeyCallback = null
     }
 
@@ -150,6 +147,7 @@ class GitSettingsFragment : ProgressFragment() {
         GitManager.initialize(ctx)
         prefs = GitPrefs(ctx)
         credentialStore = GitCredentialStore(ctx)
+        withContext(Dispatchers.IO) { migrateLegacySshKey() }
         repoDir = prefs.repoPath
             .takeIf { it.isNotBlank() }
             ?.let(::File)
@@ -588,9 +586,7 @@ class GitSettingsFragment : ProgressFragment() {
             addView(tokenInput)
         }
         val sshLabel = TextView(ctx).apply {
-            text = getString(
-                if (prefs.sshKeyUri.isBlank()) R.string.git_ssh_key_not_set else R.string.git_ssh_key_set,
-            )
+            text = sshKeySummaryText()
             textSize = 12f
             setPadding(0, dp(4), 0, dp(4))
         }
@@ -599,11 +595,10 @@ class GitSettingsFragment : ProgressFragment() {
             visibility = View.GONE
             addView(sshLabel)
             addView(
-                button(R.string.git_choose_ssh_key) {
-                    sshKeyCallback = {
-                        sshLabel.text = getString(R.string.git_ssh_key_set)
+                button(R.string.git_ssh_settings) {
+                    showSshCredentialsDialog {
+                        sshLabel.text = sshKeySummaryText()
                     }
-                    pickSshKey.launch(arrayOf("*/*"))
                 }.apply {
                     layoutParams = LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT,
@@ -652,7 +647,7 @@ class GitSettingsFragment : ProgressFragment() {
                     return@setOnClickListener
                 }
                 val useSsh = sshRadio.isChecked
-                if (useSsh && prefs.sshKeyUri.isBlank()) {
+                if (useSsh && !credentialStore.hasSshKey()) {
                     ctx.toast(R.string.git_ssh_key_not_set)
                     return@setOnClickListener
                 }
@@ -982,17 +977,12 @@ class GitSettingsFragment : ProgressFragment() {
     }
 
     private fun buildSshFactory(): GitSshSessionFactory? {
-        val uri = prefs.sshKeyUri
-        if (uri.isBlank()) {
+        val key = credentialStore.loadSshKey()
+        if (key == null) {
             requireContext().toast(R.string.git_ssh_key_not_set)
             return null
         }
-        val key = readSshKey(uri)
-        if (key == null) {
-            requireContext().toast(R.string.git_ssh_key_unreadable)
-            return null
-        }
-        val passphrase = credentialStore.loadSshPassphrase(uri)?.toByteArray(Charsets.UTF_8)
+        val passphrase = credentialStore.loadSshPassphrase()?.toByteArray(Charsets.UTF_8)
         val knownHosts = GitSshSessionFactory.defaultKnownHostsFile(requireContext().filesDir)
         return GitSshSessionFactory(key, passphrase, knownHosts) { message ->
             confirmHostKeyBlocking(message)
@@ -1352,21 +1342,27 @@ class GitSettingsFragment : ProgressFragment() {
             .show()
     }
 
-    private fun showSshCredentialsDialog() {
+    private fun showSshCredentialsDialog(onChanged: (() -> Unit)? = null) {
         val ctx = requireContext()
+        val storedPassphrase = credentialStore.loadSshPassphrase().orEmpty()
+        var pendingKey: ByteArray? = credentialStore.loadSshKey()
         val statusView = TextView(ctx).apply {
-            text = if (prefs.sshKeyUri.isBlank()) {
-                getString(R.string.git_ssh_key_not_set)
-            } else {
-                getString(R.string.git_ssh_key_set)
-            }
+            text = sshKeyStatusText(pendingKey, storedPassphrase)
             textSize = 12f
-            setPadding(0, dp(4), 0, dp(4))
+            setTextColor(ContextCompat.getColor(ctx, R.color.text))
+            setPadding(0, dp(4), 0, dp(8))
         }
         val passphraseInput = EditText(ctx).apply {
-            setText(prefs.sshKeyUri.takeIf { it.isNotBlank() }?.let(credentialStore::loadSshPassphrase).orEmpty())
+            setText(storedPassphrase)
             hint = getString(R.string.git_ssh_passphrase)
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+        }
+        val hintView = TextView(ctx).apply {
+            text = getString(R.string.git_ssh_key_hint)
+            textSize = 12f
+            alpha = 0.7f
+            setTextColor(ContextCompat.getColor(ctx, R.color.text))
+            setPadding(0, dp(8), 0, 0)
         }
         val content = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
@@ -1374,8 +1370,11 @@ class GitSettingsFragment : ProgressFragment() {
             addView(statusView)
             addView(
                 button(R.string.git_choose_ssh_key) {
-                    sshKeyCallback = {
-                        statusView.text = getString(R.string.git_ssh_key_set)
+                    sshKeyCallback = { uri ->
+                        importSshKey(uri) { bytes ->
+                            pendingKey = bytes
+                            statusView.text = sshKeyStatusText(bytes, passphraseInput.text.toString())
+                        }
                     }
                     pickSshKey.launch(arrayOf("*/*"))
                 }.apply {
@@ -1386,18 +1385,130 @@ class GitSettingsFragment : ProgressFragment() {
                 },
             )
             addView(passphraseInput)
+            addView(hintView)
+            addView(
+                button(R.string.git_ssh_remove_key) {
+                    ctx.confirmDialog(
+                        title = R.string.git_ssh_remove_key,
+                        message = R.string.git_ssh_remove_confirm,
+                        onConfirm = {
+                            credentialStore.removeSshKey()
+                            pendingKey = null
+                            passphraseInput.setText("")
+                            statusView.text = getString(R.string.git_ssh_key_not_set)
+                            ctx.toast(R.string.git_ssh_key_removed)
+                            onChanged?.invoke()
+                        },
+                    )
+                }.apply {
+                    layoutParams = LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        dp(44),
+                    )
+                },
+            )
         }
-        requireContext().buildDialog(R.string.git_ssh_credentials)
+        val dialog = ctx.buildDialog(R.string.git_ssh_credentials)
             .setView(content)
-            .setPositiveButton(android.R.string.ok) { _, _ ->
-                val uri = prefs.sshKeyUri
-                if (uri.isNotBlank()) {
-                    credentialStore.saveSshPassphrase(uri, passphraseInput.text.toString())
-                }
-                requireContext().toast(R.string.git_credentials_saved)
-            }
+            .setPositiveButton(android.R.string.ok, null)
             .setNegativeButton(android.R.string.cancel, null)
-            .show()
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val key = pendingKey
+                if (key == null) {
+                    ctx.toast(R.string.git_ssh_key_not_set)
+                    return@setOnClickListener
+                }
+                val passphrase = passphraseInput.text.toString()
+                viewLifecycleOwner.lifecycleScope.launch {
+                    val result = withContext(Dispatchers.IO) {
+                        runCatching {
+                            SshKeyUtils.inspect(
+                                key,
+                                passphrase.toByteArray(Charsets.UTF_8),
+                                unlock = true,
+                            )
+                        }
+                    }
+                    result.onSuccess {
+                        credentialStore.saveSshKey(key)
+                        credentialStore.saveSshPassphrase(passphrase)
+                        ctx.toast(R.string.git_ssh_key_saved)
+                        dialog.dismiss()
+                        onChanged?.invoke()
+                    }.onFailure { error ->
+                        ctx.toast(
+                            if (error is SshKeyPassphraseException) {
+                                R.string.git_ssh_passphrase_error
+                            } else {
+                                R.string.git_ssh_key_unreadable
+                            },
+                        )
+                    }
+                }
+            }
+        }
+        dialog.show()
+    }
+
+    private fun importSshKey(
+        uri: Uri,
+        onImported: (ByteArray) -> Unit,
+    ) {
+        val ctx = requireContext()
+        viewLifecycleOwner.lifecycleScope.launch {
+            val bytes = withContext(Dispatchers.IO) {
+                runCatching {
+                    ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                }.getOrNull()
+            }
+            if (bytes == null || bytes.size > MAX_SSH_KEY_BYTES) {
+                ctx.toast(R.string.git_ssh_key_unreadable)
+                return@launch
+            }
+            val valid = withContext(Dispatchers.IO) {
+                runCatching { SshKeyUtils.inspect(bytes) }.isSuccess
+            }
+            if (!valid) {
+                ctx.toast(R.string.git_ssh_key_unreadable)
+                return@launch
+            }
+            onImported(bytes)
+        }
+    }
+
+    private fun sshKeyStatusText(
+        key: ByteArray?,
+        passphrase: String,
+    ): String {
+        if (key == null) return getString(R.string.git_ssh_key_not_set)
+        val info = runCatching {
+            SshKeyUtils.inspect(key, passphrase.toByteArray(Charsets.UTF_8))
+        }.getOrNull() ?: return getString(R.string.git_ssh_key_set)
+        if (info.fingerprint.isBlank()) return info.type
+        return getString(R.string.git_ssh_key_info, info.type, info.fingerprint)
+    }
+
+    private fun sshKeySummaryText(): String = getString(
+        if (credentialStore.hasSshKey()) R.string.git_ssh_key_set else R.string.git_ssh_key_not_set,
+    )
+
+    private fun migrateLegacySshKey() {
+        val uri = prefs.sshKeyUri
+        if (uri.isBlank()) return
+        try {
+            if (!credentialStore.hasSshKey()) {
+                val bytes = readSshKey(uri)
+                if (bytes != null && runCatching { SshKeyUtils.inspect(bytes) }.isSuccess) {
+                    credentialStore.saveSshKey(bytes)
+                    credentialStore.loadLegacySshPassphrase(uri)
+                        ?.let(credentialStore::saveSshPassphrase)
+                }
+            }
+        } finally {
+            prefs.sshKeyUri = ""
+        }
     }
 
     private fun showOpenPgpSigningDialog() {

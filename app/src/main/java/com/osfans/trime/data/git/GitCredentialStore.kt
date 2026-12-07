@@ -51,14 +51,36 @@ class GitCredentialStore(context: Context) {
             .apply()
     }
 
-    fun saveSshPassphrase(
-        keyUri: String,
-        passphrase: String,
-    ) {
-        prefs.edit().putString(sshKey(sshKeyName(keyUri)), encrypt(passphrase)).apply()
+    fun saveSshKey(privateKey: ByteArray) {
+        val encoded = Base64.encodeToString(privateKey, Base64.NO_WRAP)
+        prefs.edit().putString(KEY_SSH_KEY, encrypt(encoded)).apply()
     }
 
-    fun loadSshPassphrase(keyUri: String): String? = prefs.getString(sshKey(sshKeyName(keyUri)), null)?.let(::decrypt)
+    fun loadSshKey(): ByteArray? {
+        val encoded = prefs.getString(KEY_SSH_KEY, null)?.let(::decrypt) ?: return null
+        return runCatching {
+            Base64.decode(encoded, Base64.NO_WRAP)
+        }.onFailure {
+            Timber.w(it, "Failed to decode SSH private key")
+        }.getOrNull()
+    }
+
+    fun hasSshKey(): Boolean = prefs.contains(KEY_SSH_KEY)
+
+    fun saveSshPassphrase(passphrase: String) {
+        prefs.edit().putString(KEY_SSH_PASSPHRASE, encrypt(passphrase)).apply()
+    }
+
+    fun loadSshPassphrase(): String? = prefs.getString(KEY_SSH_PASSPHRASE, null)?.let(::decrypt)
+
+    fun loadLegacySshPassphrase(keyUri: String): String? = prefs.getString(sshKey(sshKeyName(keyUri)), null)?.let(::decrypt)
+
+    fun removeSshKey() {
+        prefs.edit()
+            .remove(KEY_SSH_KEY)
+            .remove(KEY_SSH_PASSPHRASE)
+            .apply()
+    }
 
     fun saveOpenPgpKey(armored: String) {
         prefs.edit().putString(KEY_OPENPGP_KEY, encrypt(armored)).apply()
@@ -138,6 +160,8 @@ class GitCredentialStore(context: Context) {
         private const val KEY_ALIAS = "lyraime.git.credentials"
         private const val TRANSFORMATION = "AES/GCM/NoPadding"
         private const val IV_LENGTH = 12
+        private const val KEY_SSH_KEY = "ssh.key"
+        private const val KEY_SSH_PASSPHRASE = "ssh.passphrase"
         private const val KEY_OPENPGP_KEY = "openpgp.key"
         private const val KEY_OPENPGP_PASSPHRASE = "openpgp.passphrase"
     }

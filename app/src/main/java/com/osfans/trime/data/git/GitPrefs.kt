@@ -31,6 +31,10 @@ class GitPrefs(context: Context) {
         get() = prefs.getBoolean(KEY_REMEMBER_CREDENTIALS, true)
         set(value) = prefs.edit().putBoolean(KEY_REMEMBER_CREDENTIALS, value).apply()
 
+    /**
+     * Legacy location of the SSH private key. New imports are copied into
+     * [GitCredentialStore]; this is only kept for a one-time migration.
+     */
     var sshKeyUri: String
         get() = prefs.getString(KEY_SSH_KEY_URI, "").orEmpty()
         set(value) = prefs.edit().putString(KEY_SSH_KEY_URI, value).apply()
