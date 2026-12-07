@@ -34,6 +34,7 @@ import com.osfans.trime.data.git.CallbackProgressMonitor
 import com.osfans.trime.data.git.GitBranchInfo
 import com.osfans.trime.data.git.GitChangeKind
 import com.osfans.trime.data.git.GitCommitInfo
+import com.osfans.trime.data.git.GitConflictException
 import com.osfans.trime.data.git.GitCredentialStore
 import com.osfans.trime.data.git.GitCredentials
 import com.osfans.trime.data.git.GitManager
@@ -42,6 +43,7 @@ import com.osfans.trime.data.git.GitPullMode
 import com.osfans.trime.data.git.GitPushOutcome
 import com.osfans.trime.data.git.GitSshSessionFactory
 import com.osfans.trime.data.git.GitStatus
+import com.osfans.trime.data.git.GitUnstagedChangesException
 import com.osfans.trime.data.git.OpenPgpException
 import com.osfans.trime.data.git.OpenPgpKey
 import com.osfans.trime.data.git.OpenPgpPassphraseException
@@ -292,6 +294,20 @@ class GitSettingsFragment : ProgressFragment() {
         }
     }
 
+    private fun dialogTextButton(
+        textRes: Int,
+        onClick: () -> Unit,
+    ): Button = Button(requireContext(), null, android.R.attr.borderlessButtonStyle).apply {
+        text = getString(textRes)
+        textSize = 14f
+        isAllCaps = false
+        minWidth = 0
+        minimumWidth = 0
+        setPadding(dp(12), dp(8), dp(12), dp(8))
+        setTextColor(ContextCompat.getColor(requireContext(), R.color.blue))
+        setOnClickListener { onClick() }
+    }
+
     private fun row(vararg views: View): LinearLayout = LinearLayout(requireContext()).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
@@ -474,7 +490,18 @@ class GitSettingsFragment : ProgressFragment() {
                     val error = failure
                     when {
                         cancelRequested -> requireContext().toast(R.string.git_cancelled)
+
                         error is GitConflictException -> showConflictDialog(error.paths)
+
+                        error is GitUnstagedChangesException -> {
+                            val dir = repoDir
+                            if (dir != null) {
+                                showUnstagedDialog(dir, error.paths)
+                            } else {
+                                showError(error)
+                            }
+                        }
+
                         error != null -> showError(error)
                     }
                     refreshStatus()
@@ -486,8 +513,14 @@ class GitSettingsFragment : ProgressFragment() {
     private fun showError(error: Throwable) {
         Timber.w(error, "Git operation failed")
         val message = when {
-            error is org.eclipse.jgit.api.errors.CheckoutConflictException ->
-                getString(R.string.git_conflict_message)
+            error is org.eclipse.jgit.api.errors.CheckoutConflictException -> buildString {
+                append(getString(R.string.git_checkout_conflict_message))
+                val paths = error.conflictingPaths
+                if (paths.isNotEmpty()) {
+                    append("\n\n")
+                    append(paths.joinToString("\n"))
+                }
+            }
 
             error is org.eclipse.jgit.api.errors.CanceledException ->
                 getString(R.string.git_cancelled)
@@ -809,16 +842,19 @@ class GitSettingsFragment : ProgressFragment() {
 
     private fun showCommitDialog() {
         val dir = repoDir ?: return
-        if ((status?.conflicting ?: 0) > 0) {
-            showConflictDialog(emptyList())
-            return
-        }
         viewLifecycleOwner.lifecycleScope.launch {
             val changes = runCatching { withContext(Dispatchers.IO) { GitManager.changes(dir) } }
                 .getOrElse {
                     showError(it)
                     return@launch
                 }
+            val conflicts = changes
+                .filter { it.kind == GitChangeKind.CONFLICTING }
+                .map { it.path }
+            if (conflicts.isNotEmpty()) {
+                showConflictDialog(conflicts)
+                return@launch
+            }
             if (changes.isEmpty()) {
                 requireContext().toast(R.string.git_commit_nothing)
                 return@launch
@@ -1853,6 +1889,90 @@ class GitSettingsFragment : ProgressFragment() {
 
     // ---- Conflict / package / deploy ----
 
+    private fun showUnstagedDialog(
+        dir: File,
+        paths: List<String>,
+    ) {
+        val ctx = requireContext()
+        var dialog: androidx.appcompat.app.AlertDialog? = null
+        val messageView = TextView(ctx).apply {
+            text = buildString {
+                append(getString(R.string.git_unstaged_message))
+                if (paths.isNotEmpty()) {
+                    append("\n\n")
+                    append(paths.joinToString("\n"))
+                }
+            }
+            textSize = 14f
+            setTextColor(ContextCompat.getColor(ctx, R.color.text))
+            setPadding(dp(20), dp(8), dp(20), dp(8))
+        }
+        val actionRow = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.END
+            setPadding(dp(8), 0, dp(8), dp(4))
+            addView(
+                dialogTextButton(android.R.string.cancel) {
+                    dialog?.dismiss()
+                },
+            )
+            addView(
+                dialogTextButton(R.string.git_stage) {
+                    dialog?.dismiss()
+                    viewLifecycleOwner.lifecycleScope.launch {
+                        runCatching {
+                            withContext(Dispatchers.IO) { GitManager.stage(dir, paths) }
+                        }.onSuccess {
+                            ctx.toast(R.string.git_staged_done)
+                            refreshStatus()
+                        }.onFailure {
+                            showError(it)
+                        }
+                    }
+                },
+            )
+            addView(
+                dialogTextButton(R.string.git_discard) {
+                    dialog?.dismiss()
+                    ctx.confirmDialog(
+                        title = R.string.git_discard,
+                        message = R.string.git_discard_selected_confirm,
+                        onConfirm = {
+                            viewLifecycleOwner.lifecycleScope.launch {
+                                runCatching {
+                                    withContext(Dispatchers.IO) {
+                                        GitManager.discardPaths(dir, paths)
+                                    }
+                                }.onSuccess {
+                                    ctx.toast(R.string.git_discarded_done)
+                                    refreshStatus()
+                                }.onFailure {
+                                    showError(it)
+                                }
+                            }
+                        },
+                    )
+                },
+            )
+            addView(
+                dialogTextButton(R.string.git_commit) {
+                    dialog?.dismiss()
+                    showCommitDialog()
+                },
+            )
+        }
+        val content = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(messageView)
+            addView(actionRow)
+            setPadding(0, 0, 0, dp(4))
+        }
+        dialog = ctx.buildDialog(R.string.git_unstaged_title)
+            .setView(content)
+            .create()
+        dialog.show()
+    }
+
     private fun showConflictDialog(paths: List<String>) {
         val message = buildString {
             append(getString(R.string.git_conflict_message))
@@ -1906,10 +2026,6 @@ class GitSettingsFragment : ProgressFragment() {
         val staged: Boolean,
         val kind: GitChangeKind,
     )
-
-    private class GitConflictException(
-        val paths: List<String>,
-    ) : Exception()
 
     private fun kindPriority(kind: GitChangeKind): Int = when (kind) {
         GitChangeKind.CONFLICTING -> 6

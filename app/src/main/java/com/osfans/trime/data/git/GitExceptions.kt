@@ -1,0 +1,20 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Rime community
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+package com.osfans.trime.data.git
+
+/**
+ * The pull produced real merge conflicts that must be resolved manually.
+ */
+class GitConflictException(
+    val paths: List<String>,
+) : Exception("Merge conflicts: ${paths.joinToString()}")
+
+/**
+ * Local working tree changes prevent pull/checkout from overwriting files.
+ */
+class GitUnstagedChangesException(
+    val paths: List<String>,
+) : Exception("Unstaged changes: ${paths.joinToString()}")

@@ -642,6 +642,14 @@
     <string name="git_conflicts_status">衝突檔案 %1$d 個</string>
     <string name="git_conflict_title">存在衝突檔案</string>
     <string name="git_conflict_message">請用文字編輯器解決這些檔案中的衝突標記，然後重新提交。</string>
+    <string name="git_unstaged_title">存在未暫存修改</string>
+    <string name="git_unstaged_message">以下檔案有尚未暫存的本機修改。請先提交、暫存或放棄這些修改，再執行拉取。</string>
+    <string name="git_stage">暫存</string>
+    <string name="git_discard">放棄</string>
+    <string name="git_staged_done">已暫存所選檔案</string>
+    <string name="git_discarded_done">已放棄所選檔案的本機修改</string>
+    <string name="git_discard_selected_confirm">放棄這些檔案的本機修改？此操作無法復原。</string>
+    <string name="git_checkout_conflict_message">本機修改會被覆蓋，請先提交、暫存或放棄這些變更。</string>
     <string name="git_clean">工作區乾淨</string>
     <string name="git_head">HEAD %1$s  %2$s</string>
     <string name="git_head_time">提交時間：%1$s</string>

@@ -5,7 +5,9 @@
 
 package com.osfans.trime.data.git
 
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.StringSpec
+import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
 import org.eclipse.jgit.api.Git
 import java.io.File
@@ -105,6 +107,120 @@ class GitManagerTest :
                 File(firstTarget, "b.txt").exists() shouldBe true
                 GitManager.status(firstTarget).behind shouldBe 0
                 GitManager.status(firstTarget).ahead shouldBe 0
+            } finally {
+                origin.deleteRecursively()
+                first.deleteRecursively()
+                second.deleteRecursively()
+            }
+        }
+
+        "discard paths restores tracked files and removes untracked paths" {
+            val dir = Files.createTempDirectory("lyra-git-discard").toFile()
+            try {
+                GitManager.init(dir, "master", null)
+                File(dir, "a.txt").writeText("base\n")
+                GitManager.stage(dir, listOf("a.txt"))
+                GitManager.commit(dir, "base", "Test", "test@example.com")
+
+                File(dir, "a.txt").writeText("changed\n")
+                File(dir, "untracked.txt").writeText("untracked\n")
+                File(dir, "untracked-dir").mkdirs()
+                File(dir, "untracked-dir/b.txt").writeText("nested\n")
+
+                GitManager.discardPaths(
+                    dir,
+                    listOf("a.txt", "untracked.txt", "untracked-dir"),
+                )
+
+                File(dir, "a.txt").readText() shouldBe "base\n"
+                File(dir, "untracked.txt").exists() shouldBe false
+                File(dir, "untracked-dir").exists() shouldBe false
+            } finally {
+                dir.deleteRecursively()
+            }
+        }
+
+        "fast-forward pull with unstaged changes reports the modified files" {
+            val origin = Files.createTempDirectory("lyra-git-dirty-origin").toFile()
+            val first = Files.createTempDirectory("lyra-git-dirty-first").toFile()
+            val second = Files.createTempDirectory("lyra-git-dirty-second").toFile()
+            val firstTarget = File(first, "repo")
+            val secondTarget = File(second, "repo")
+            try {
+                Git.init().setBare(true).setDirectory(origin).call().use {}
+                val url = origin.toURI().toString()
+
+                GitManager.clone(url, firstTarget, "", null, null, null)
+                File(firstTarget, "a.txt").writeText("base\n")
+                GitManager.stage(firstTarget, listOf("a.txt"))
+                GitManager.commit(firstTarget, "base", "Test", "test@example.com")
+                GitManager.push(firstTarget, null, null, null).successful shouldBe true
+
+                GitManager.clone(url, secondTarget, "", null, null, null)
+
+                File(firstTarget, "a.txt").writeText("remote\n")
+                GitManager.stage(firstTarget, listOf("a.txt"))
+                GitManager.commit(firstTarget, "remote change", "Test", "test@example.com")
+                GitManager.push(firstTarget, null, null, null).successful shouldBe true
+
+                File(secondTarget, "a.txt").writeText("local\n")
+
+                val error = shouldThrow<GitUnstagedChangesException> {
+                    GitManager.pull(
+                        secondTarget,
+                        null,
+                        null,
+                        GitPullMode.FAST_FORWARD,
+                        null,
+                    )
+                }
+                error.paths shouldContain "a.txt"
+            } finally {
+                origin.deleteRecursively()
+                first.deleteRecursively()
+                second.deleteRecursively()
+            }
+        }
+
+        "merge pull reports conflicting files" {
+            val origin = Files.createTempDirectory("lyra-git-conflict-origin").toFile()
+            val first = Files.createTempDirectory("lyra-git-conflict-first").toFile()
+            val second = Files.createTempDirectory("lyra-git-conflict-second").toFile()
+            val firstTarget = File(first, "repo")
+            val secondTarget = File(second, "repo")
+            try {
+                Git.init().setBare(true).setDirectory(origin).call().use {}
+                val url = origin.toURI().toString()
+
+                GitManager.clone(url, firstTarget, "", null, null, null)
+                File(firstTarget, "a.txt").writeText("base\n")
+                GitManager.stage(firstTarget, listOf("a.txt"))
+                GitManager.commit(firstTarget, "base", "Test", "test@example.com")
+                GitManager.push(firstTarget, null, null, null).successful shouldBe true
+
+                GitManager.clone(url, secondTarget, "", null, null, null)
+
+                File(firstTarget, "a.txt").writeText("remote\n")
+                GitManager.stage(firstTarget, listOf("a.txt"))
+                GitManager.commit(firstTarget, "remote change", "Test", "test@example.com")
+                GitManager.push(firstTarget, null, null, null).successful shouldBe true
+
+                File(secondTarget, "a.txt").writeText("local\n")
+                GitManager.stage(secondTarget, listOf("a.txt"))
+                GitManager.commit(secondTarget, "local change", "Test", "test@example.com")
+
+                val outcome = GitManager.pull(
+                    secondTarget,
+                    null,
+                    null,
+                    GitPullMode.MERGE,
+                    null,
+                )
+                outcome.successful shouldBe false
+                outcome.conflicts shouldContain "a.txt"
+                GitManager.changes(secondTarget).any {
+                    it.path == "a.txt" && it.kind == GitChangeKind.CONFLICTING
+                } shouldBe true
             } finally {
                 origin.deleteRecursively()
                 first.deleteRecursively()

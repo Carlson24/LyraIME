@@ -12,6 +12,7 @@ import org.eclipse.jgit.api.ListBranchCommand
 import org.eclipse.jgit.api.MergeCommand
 import org.eclipse.jgit.api.ResetCommand
 import org.eclipse.jgit.api.TransportConfigCallback
+import org.eclipse.jgit.api.errors.CheckoutConflictException
 import org.eclipse.jgit.diff.DiffFormatter
 import org.eclipse.jgit.lib.BranchTrackingStatus
 import org.eclipse.jgit.lib.Constants
@@ -19,6 +20,7 @@ import org.eclipse.jgit.lib.ObjectId
 import org.eclipse.jgit.lib.PersonIdent
 import org.eclipse.jgit.lib.ProgressMonitor
 import org.eclipse.jgit.lib.Repository
+import org.eclipse.jgit.lib.RepositoryState
 import org.eclipse.jgit.lib.Signer
 import org.eclipse.jgit.revwalk.RevCommit
 import org.eclipse.jgit.revwalk.RevWalk
@@ -183,6 +185,37 @@ object GitManager {
         Git.open(dir).use { git ->
             for (path in paths) {
                 git.reset().addPath(path).call()
+            }
+        }
+    }
+
+    fun discardPaths(
+        dir: File,
+        paths: Collection<String>,
+    ) {
+        if (paths.isEmpty()) return
+        Git.open(dir).use { git ->
+            val status = git.status().call()
+            val untracked = buildSet {
+                status.untracked.forEach { add(it.removeSuffix("/")) }
+                status.untrackedFolders.forEach { add(it.removeSuffix("/")) }
+            }
+            val root = dir.canonicalFile
+            for (path in paths) {
+                val normalized = path.removeSuffix("/")
+                val isUntracked = normalized in untracked ||
+                    untracked.any { it.startsWith("$normalized/") }
+                if (isUntracked) {
+                    runCatching {
+                        val target = File(dir, normalized).canonicalFile
+                        if (target != root && target.path.startsWith(root.path + File.separator)) {
+                            target.deleteRecursively()
+                        }
+                    }.onFailure { Timber.w(it, "Failed to delete untracked path $path") }
+                } else {
+                    runCatching { git.checkout().addPath(path).call() }
+                        .onFailure { Timber.w(it, "Failed to discard changes in $path") }
+                }
             }
         }
     }
@@ -448,11 +481,36 @@ object GitManager {
                         message = listOfNotNull(message, "stash 恢复失败").joinToString(" / ")
                     }
                 }
+                if (conflicts.isEmpty() &&
+                    !result.isSuccessful &&
+                    (mode == GitPullMode.FAST_FORWARD || mode == GitPullMode.MERGE)
+                ) {
+                    val status = runCatching { git.status().call() }.getOrNull()
+                    if (status != null) {
+                        if (status.conflicting.isNotEmpty()) {
+                            conflicts += status.conflicting
+                        } else {
+                            val unstaged = buildSet {
+                                status.modified.forEach { add(it) }
+                                status.missing.forEach { add(it) }
+                                status.untracked.forEach { add(it) }
+                            }.sorted()
+                            if (unstaged.isNotEmpty()) {
+                                throw GitUnstagedChangesException(unstaged)
+                            }
+                        }
+                    }
+                }
                 return GitPullOutcome(
                     successful = result.isSuccessful && conflicts.isEmpty(),
                     conflicts = conflicts.distinct(),
                     message = message,
                 )
+            } catch (error: CheckoutConflictException) {
+                if (stashed != null) {
+                    runCatching { git.stashApply().call() }
+                }
+                throw classifyPullConflict(git, error)
             } catch (error: Exception) {
                 if (stashed != null) {
                     runCatching { git.stashApply().call() }
@@ -460,6 +518,26 @@ object GitManager {
                 throw error
             }
         }
+    }
+
+    private fun classifyPullConflict(
+        git: Git,
+        error: CheckoutConflictException,
+    ): Exception {
+        val status = runCatching { git.status().call() }.getOrNull()
+        val conflictPaths = status?.conflicting.orEmpty()
+        if (conflictPaths.isNotEmpty() || git.repository.repositoryState == RepositoryState.MERGING) {
+            return GitConflictException(
+                (conflictPaths + error.conflictingPaths).distinct().sorted(),
+            )
+        }
+        val paths = buildSet {
+            status?.modified?.forEach { add(it) }
+            status?.missing?.forEach { add(it) }
+            status?.untracked?.forEach { add(it) }
+            error.conflictingPaths.forEach { add(it) }
+        }.sorted()
+        return GitUnstagedChangesException(paths)
     }
 
     fun push(

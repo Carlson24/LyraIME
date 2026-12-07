@@ -642,6 +642,14 @@
     <string name="git_conflicts_status">Conflicts: %1$d</string>
     <string name="git_conflict_title">Conflicts</string>
     <string name="git_conflict_message">Resolve conflict markers in these files with the text editor, then commit again.</string>
+    <string name="git_unstaged_title">Unstaged changes</string>
+    <string name="git_unstaged_message">These files have local changes that are not staged. Commit, stash, or discard them before pulling.</string>
+    <string name="git_stage">Stage</string>
+    <string name="git_discard">Discard</string>
+    <string name="git_staged_done">Files staged</string>
+    <string name="git_discarded_done">Local changes discarded</string>
+    <string name="git_discard_selected_confirm">Discard local changes in these files? This cannot be undone.</string>
+    <string name="git_checkout_conflict_message">Local changes would be overwritten. Commit, stash, or discard them first.</string>
     <string name="git_clean">Working tree clean</string>
     <string name="git_head">HEAD %1$s  %2$s</string>
     <string name="git_head_time">Committed at %1$s</string>

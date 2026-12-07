@@ -641,6 +641,14 @@
     <string name="git_conflicts_status">冲突文件 %1$d 个</string>
     <string name="git_conflict_title">存在冲突文件</string>
     <string name="git_conflict_message">请用文本编辑器解决这些文件中的冲突标记，然后重新提交。</string>
+    <string name="git_unstaged_title">存在未暂存修改</string>
+    <string name="git_unstaged_message">以下文件有尚未暂存的本地修改。请先提交、暂存或放弃这些修改，再执行拉取。</string>
+    <string name="git_stage">暂存</string>
+    <string name="git_discard">放弃</string>
+    <string name="git_staged_done">已暂存所选文件</string>
+    <string name="git_discarded_done">已放弃所选文件的修改</string>
+    <string name="git_discard_selected_confirm">放弃这些文件的本地修改？此操作不可撤销。</string>
+    <string name="git_checkout_conflict_message">本地修改会被覆盖，请先提交、暂存或放弃这些更改。</string>
     <string name="git_clean">工作区干净</string>
     <string name="git_head">HEAD %1$s  %2$s</string>
     <string name="git_head_time">提交时间：%1$s</string>
