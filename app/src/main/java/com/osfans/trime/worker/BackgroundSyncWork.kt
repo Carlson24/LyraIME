@@ -52,6 +52,7 @@ class BackgroundSyncWork(
             pullWebDavIfEnabled()
         }
 
+        InputStatsRepository.refreshExternalStats()
         backupSettingsToSyncDir()
 
         val rime = RimeDaemon.createSession(javaClass.name)
@@ -77,15 +78,17 @@ class BackgroundSyncWork(
         private var lastSyncStatus by prefs.lastBackgroundSyncStatus
         private var lastSyncTime by prefs.lastBackgroundSyncTime
         private var lastSyncSettingsHash by prefs.lastSyncSettingsHash
+        private var lastSyncStatsHash by prefs.lastSyncStatsHash
         private val webdavEnabled by prefs.webdavEnabled
 
         suspend fun backupSettingsToSyncDir() {
+            backupSettingsOnly()
+            backupInputStatsToSyncDir()
+        }
+
+        private suspend fun backupSettingsOnly() {
             try {
-                val currentHash = buildString {
-                    append(BackupManager.computeSettingsFingerprint())
-                    append(':')
-                    append(InputStatsRepository.computeFingerprint())
-                }
+                val currentHash = BackupManager.computeSettingsFingerprint()
                 if (currentHash == lastSyncSettingsHash && lastSyncSettingsHash.isNotEmpty()) {
                     Timber.d("Settings unchanged, skipping backup")
                     return
@@ -99,7 +102,7 @@ class BackgroundSyncWork(
                     includePreferences = true,
                     includeClipboard = true,
                     includeCustomTasks = true,
-                    includeInputStats = true,
+                    includeInputStats = false,
                     onlyPinnedClipboard = true,
                 )
                 BackupManager.saveBackupToFile(backupData, backupFile)
@@ -107,6 +110,21 @@ class BackgroundSyncWork(
                 Timber.d("Settings backup saved to sync dir: ${backupFile.absolutePath}")
             } catch (e: Exception) {
                 Timber.e(e, "Failed to backup settings to sync dir")
+            }
+        }
+
+        suspend fun backupInputStatsToSyncDir() {
+            try {
+                val currentHash = InputStatsRepository.computeFingerprint()
+                if (currentHash == lastSyncStatsHash && lastSyncStatsHash.isNotEmpty()) {
+                    Timber.d("Input statistics unchanged, skipping backup")
+                    return
+                }
+                InputStatsRepository.writeSyncFile().getOrThrow()
+                lastSyncStatsHash = currentHash
+                Timber.d("Input statistics saved to sync dir")
+            } catch (e: Exception) {
+                Timber.e(e, "Failed to backup input statistics to sync dir")
             }
         }
 

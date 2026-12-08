@@ -10,7 +10,7 @@ import timber.log.Timber
 import java.io.File
 
 internal object InstallationId {
-    private const val UNKNOWN = "unknown"
+    const val UNKNOWN = "unknown"
     private val regex = Regex("""installation_id:\s*["']?([^"'\n\r]+)""")
 
     fun read(): String {

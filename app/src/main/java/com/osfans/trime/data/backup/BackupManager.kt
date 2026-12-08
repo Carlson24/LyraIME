@@ -45,6 +45,7 @@ object BackupManager {
     private val fingerprintIgnoredKeys = setOf(
         AppPrefs.Internal.PID,
         AppPrefs.Profile.LAST_SYNC_SETTINGS_HASH,
+        AppPrefs.Profile.LAST_SYNC_STATS_HASH,
         AppPrefs.Profile.LAST_BACKGROUND_SYNC_TIME,
         AppPrefs.Profile.LAST_BACKGROUND_SYNC_STATUS,
     )
@@ -225,7 +226,10 @@ object BackupManager {
         val filteredPrefs = mutableMapOf<String, BackupPreference>()
 
         for ((key, value) in allPrefs) {
-            if (key != AppPrefs.Internal.PID && key != "screenshot_sync_handled_items") {
+            if (key != AppPrefs.Internal.PID &&
+                key != "screenshot_sync_handled_items" &&
+                key != AppPrefs.Profile.LAST_SYNC_STATS_HASH
+            ) {
                 filteredPrefs[key] = valueToBackupPreference(key, value)
             }
         }

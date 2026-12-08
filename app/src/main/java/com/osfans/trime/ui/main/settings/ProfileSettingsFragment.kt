@@ -19,6 +19,7 @@ import com.osfans.trime.data.base.DataManager
 import com.osfans.trime.data.packaging.SchemaPackageManager
 import com.osfans.trime.data.prefs.AppPrefs
 import com.osfans.trime.data.prefs.PreferenceDelegate
+import com.osfans.trime.data.stats.InputStatsRepository
 import com.osfans.trime.ui.common.PaddingPreferenceFragment
 import com.osfans.trime.ui.common.buildDialog
 import com.osfans.trime.ui.common.pickMultiple
@@ -76,6 +77,7 @@ class ProfileSettingsFragment : PaddingPreferenceFragment() {
     private fun triggerFullSync() {
         lifecycleScope.launch {
             BackgroundSyncWork.pullWebDavIfEnabled()
+            InputStatsRepository.refreshExternalStats()
             withContext(Dispatchers.IO) {
                 BackgroundSyncWork.backupSettingsToSyncDir()
             }
@@ -102,6 +104,7 @@ class ProfileSettingsFragment : PaddingPreferenceFragment() {
                         return@launch
                     },
                 )
+                InputStatsRepository.refreshExternalStats()
             }
             if (merge) {
                 viewModel.rime.runOnReady { syncUserData() }

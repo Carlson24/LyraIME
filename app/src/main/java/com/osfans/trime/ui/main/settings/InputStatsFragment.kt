@@ -5,8 +5,10 @@
 
 package com.osfans.trime.ui.main.settings
 
+import android.net.Uri
 import android.os.Bundle
 import android.view.View
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.lifecycle.lifecycleScope
 import androidx.preference.Preference
@@ -21,12 +23,34 @@ import com.osfans.trime.ui.common.confirmDialog
 import com.osfans.trime.util.addCategory
 import com.osfans.trime.util.formatDateTime
 import com.osfans.trime.util.toast
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
 import java.text.NumberFormat
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 class InputStatsFragment : PaddingPreferenceFragment() {
     private val numberFormat = NumberFormat.getIntegerInstance()
+
+    private var pendingExportFile: File? = null
+
+    private val exportLauncher =
+        registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+            if (uri != null) {
+                handleExportSave(uri)
+            } else {
+                pendingExportFile?.delete()
+                pendingExportFile = null
+            }
+        }
+
+    private val importLauncher =
+        registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri != null) handleImportOpen(uri)
+        }
 
     private var keyboardTotalPref: Preference? = null
     private var keyboardTodayPref: Preference? = null
@@ -77,6 +101,30 @@ class InputStatsFragment : PaddingPreferenceFragment() {
                     Preference(requireContext()).apply {
                         isIconSpaceReserved = false
                         isSingleLineTitle = false
+                        setTitle(R.string.stats_export)
+                        setSummary(R.string.stats_export_summary)
+                        setOnPreferenceClickListener {
+                            startExport()
+                            true
+                        }
+                    },
+                )
+                addPreference(
+                    Preference(requireContext()).apply {
+                        isIconSpaceReserved = false
+                        isSingleLineTitle = false
+                        setTitle(R.string.stats_import)
+                        setSummary(R.string.stats_import_summary)
+                        setOnPreferenceClickListener {
+                            importLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
+                            true
+                        }
+                    },
+                )
+                addPreference(
+                    Preference(requireContext()).apply {
+                        isIconSpaceReserved = false
+                        isSingleLineTitle = false
                         setTitle(R.string.stats_clear)
                         setSummary(R.string.stats_clear_summary)
                         setOnPreferenceClickListener {
@@ -96,6 +144,87 @@ class InputStatsFragment : PaddingPreferenceFragment() {
         }
     }
 
+    private fun startExport() {
+        val context = requireContext()
+        lifecycleScope.launch {
+            val exportFile = withContext(Dispatchers.IO) {
+                File(context.cacheDir, "input_stats_export.json").apply { delete() }
+            }
+            val result = withContext(Dispatchers.IO) {
+                InputStatsRepository.exportToFile(exportFile)
+            }
+            if (result.isFailure) {
+                exportFile.delete()
+                context.toast(R.string.stats_export_failure)
+                return@launch
+            }
+            pendingExportFile = exportFile
+            exportLauncher.launch(suggestedFileName())
+        }
+    }
+
+    private fun suggestedFileName(): String {
+        val timestamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss"))
+        return "input_stats_$timestamp.json"
+    }
+
+    private fun handleExportSave(uri: Uri) {
+        val context = requireContext()
+        val exportFile = pendingExportFile
+        pendingExportFile = null
+        if (exportFile == null || !exportFile.isFile) {
+            context.toast(R.string.stats_export_failure)
+            return
+        }
+        lifecycleScope.launch {
+            val success = withContext(Dispatchers.IO) {
+                runCatching {
+                    context.contentResolver.openOutputStream(uri)?.use { output ->
+                        exportFile.inputStream().use { input -> input.copyTo(output) }
+                    } ?: error("Cannot open output stream")
+                }.isSuccess
+            }
+            exportFile.delete()
+            context.toast(if (success) R.string.stats_export_success else R.string.stats_export_failure)
+        }
+    }
+
+    private fun handleImportOpen(uri: Uri) {
+        val context = requireContext()
+        lifecycleScope.launch {
+            val importFile = withContext(Dispatchers.IO) {
+                runCatching {
+                    File(context.cacheDir, "input_stats_import.json").also { target ->
+                        context.contentResolver.openInputStream(uri)?.use { input ->
+                            target.outputStream().use { output -> input.copyTo(output) }
+                        } ?: error("Cannot open input stream")
+                    }
+                }.getOrNull()
+            }
+            if (importFile == null || !importFile.isFile || importFile.length() == 0L) {
+                importFile?.delete()
+                context.toast(R.string.stats_import_invalid)
+                return@launch
+            }
+            context.confirmDialog(
+                title = R.string.stats_import,
+                message = R.string.stats_import_confirm,
+                onConfirm = {
+                    lifecycleScope.launch {
+                        val result = withContext(Dispatchers.IO) {
+                            InputStatsRepository.importFromFile(importFile)
+                        }
+                        importFile.delete()
+                        context.toast(
+                            if (result.isSuccess) R.string.stats_import_success else R.string.stats_import_failure,
+                        )
+                    }
+                },
+                onCancel = { importFile.delete() },
+            )
+        }
+    }
+
     override fun onViewCreated(
         view: View,
         savedInstanceState: Bundle?,
@@ -103,6 +232,7 @@ class InputStatsFragment : PaddingPreferenceFragment() {
         super.onViewCreated(view, savedInstanceState)
         InputStatsRepository.flushAsync()
         viewLifecycleOwner.lifecycleScope.launch {
+            InputStatsRepository.refreshExternalStats()
             InputStatsRepository.observeSnapshot().collect { snapshot ->
                 render(snapshot)
             }

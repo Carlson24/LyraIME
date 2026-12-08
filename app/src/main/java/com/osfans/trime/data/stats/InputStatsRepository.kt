@@ -7,6 +7,7 @@ package com.osfans.trime.data.stats
 
 import android.os.SystemClock
 import androidx.room.withTransaction
+import com.osfans.trime.data.backup.InstallationId
 import com.osfans.trime.data.prefs.AppPrefs
 import com.osfans.trime.util.appContext
 import kotlinx.coroutines.CoroutineScope
@@ -15,12 +16,15 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import timber.log.Timber
+import java.io.File
 import java.security.MessageDigest
 import java.time.LocalDate
 
@@ -58,9 +62,11 @@ object InputStatsRepository {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val flushMutex = Mutex()
+    private val externalRefreshMutex = Mutex()
     private val lock = Any()
     private val pendingDaily = HashMap<DailyKey, DailyDelta>()
     private val pendingSchemas = HashMap<String, SchemaDelta>()
+    private val externalStats = MutableStateFlow<List<InputStatsMerger.DeviceStats>>(emptyList())
 
     @Volatile
     private var flushJob: Job? = null
@@ -194,13 +200,92 @@ object InputStatsRepository {
         return combine(
             dao.observeDailyStats(),
             dao.observeSchemaUsage(),
-        ) { daily, schemas ->
+            externalStats,
+        ) { daily, schemas, external ->
+            val merged = InputStatsMerger.merge(
+                listOf(InputStatsMerger.DeviceStats(daily, schemas)) + external,
+            )
             InputStatsSnapshot.build(
-                daily = daily,
-                schemas = schemas,
+                daily = merged.daily,
+                schemas = merged.schemas,
                 today = LocalDate.now().toString(),
             )
         }.distinctUntilChanged()
+    }
+
+    /**
+     * Reloads the snapshots written by other devices in the sync directory.
+     *
+     * Devices are identified by their installation id; snapshots cannot be merged
+     * when the local installation id is unknown, because every such device would
+     * share the same sync directory.
+     */
+    suspend fun refreshExternalStats() {
+        val installationId = InstallationId.read()
+        if (installationId == InstallationId.UNKNOWN) {
+            Timber.w("Installation id unavailable, skip merging external input statistics")
+            externalStats.value = emptyList()
+            return
+        }
+        externalRefreshMutex.withLock {
+            val stats = withContext(Dispatchers.IO) {
+                InputStatsSyncStore.readExternalStats(installationId)
+            }
+            externalStats.value = stats
+        }
+    }
+
+    /**
+     * Writes this device's snapshot to `sync/<installation id>/input_stats.json`.
+     */
+    suspend fun writeSyncFile(): Result<Unit> {
+        val installationId = InstallationId.read()
+        if (installationId == InstallationId.UNKNOWN) {
+            Timber.w("Installation id unavailable, skip writing input statistics file")
+            return Result.failure(IllegalStateException("Installation id unavailable"))
+        }
+        return runCatching {
+            InputStatsSyncStore.writeStatsFile(
+                file = InputStatsSyncStore.ownStatsFile(installationId),
+                installationId = installationId,
+                data = exportBackupData(),
+            ).getOrThrow()
+        }.onFailure {
+            Timber.e(it, "Failed to write input statistics file")
+        }
+    }
+
+    /**
+     * Exports this device's statistics to an arbitrary file, e.g. picked by the user.
+     */
+    suspend fun exportToFile(file: File): Result<Unit> = runCatching {
+        InputStatsSyncStore.writeStatsFile(
+            file = file,
+            installationId = InstallationId.read(),
+            data = exportBackupData(),
+        ).getOrThrow()
+    }.onFailure {
+        Timber.e(it, "Failed to export input statistics")
+    }
+
+    /**
+     * Replaces this device's statistics with the given statistics file and updates
+     * the sync file so that the imported data propagates to other devices.
+     */
+    suspend fun importFromFile(file: File): Result<Unit> = runCatching {
+        val parsed = InputStatsSyncStore.readStatsFile(file).getOrThrow()
+        importBackupData(
+            InputStatsBackupData(
+                daily = parsed.daily,
+                schemas = parsed.schemas,
+            ),
+        )
+        writeSyncFile().onFailure {
+            Timber.w(it, "Imported input statistics but failed to update sync file")
+        }
+        Unit
+    }.onFailure {
+        Timber.e(it, "Failed to import input statistics")
     }
 
     suspend fun exportBackupData(): InputStatsBackupData {

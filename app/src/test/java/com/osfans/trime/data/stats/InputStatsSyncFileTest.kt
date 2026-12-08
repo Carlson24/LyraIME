@@ -1,0 +1,99 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Rime community
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+package com.osfans.trime.data.stats
+
+import io.kotest.core.spec.style.StringSpec
+import io.kotest.matchers.shouldBe
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import java.io.File
+import java.nio.file.Files
+
+class InputStatsSyncFileTest :
+    StringSpec({
+        val daily =
+            InputStatsBackupDaily(
+                day = "2026-11-01",
+                origin = InputStats.ORIGIN_RIME,
+                dimension = "luna_pinyin",
+                bucket = 2,
+                entryCount = 3,
+                charCount = 6,
+                activeMs = 5_000,
+                timedChars = 4,
+            )
+
+        val schema =
+            InputStatsBackupSchema(
+                schemaId = "luna_pinyin",
+                schemaName = "Luna Pinyin",
+                entryCount = 3,
+                charCount = 6,
+                lastUsedAt = 1_760_000_000_000,
+            )
+
+        "round trips through JSON" {
+            val data =
+                InputStatsSyncFile(
+                    installationId = "device-a",
+                    exportedAt = 123L,
+                    daily = listOf(daily),
+                    schemas = listOf(schema),
+                )
+
+            val json = Json { encodeDefaults = true }
+            val encoded = json.encodeToString(data)
+            json.decodeFromString<InputStatsSyncFile>(encoded) shouldBe data
+        }
+
+        "writes and reads back a statistics file" {
+            val dir = Files.createTempDirectory("input-stats").toFile()
+            try {
+                val file = File(dir, InputStatsSyncFile.FILE_NAME)
+                val data = InputStatsBackupData(daily = listOf(daily), schemas = listOf(schema))
+
+                InputStatsSyncStore.writeStatsFile(
+                    file = file,
+                    installationId = "device-a",
+                    data = data,
+                    exportedAt = 123L,
+                ).getOrThrow()
+
+                val parsed = InputStatsSyncStore.readStatsFile(file).getOrThrow()
+                parsed.installationId shouldBe "device-a"
+                parsed.exportedAt shouldBe 123L
+                parsed.daily shouldBe data.daily
+                parsed.schemas shouldBe data.schemas
+            } finally {
+                dir.deleteRecursively()
+            }
+        }
+
+        "rejects unsupported versions" {
+            val dir = Files.createTempDirectory("input-stats").toFile()
+            try {
+                val file = File(dir, InputStatsSyncFile.FILE_NAME)
+                file.writeText("""{"version":999,"daily":[],"schemas":[]}""")
+
+                InputStatsSyncStore.readStatsFile(file).isFailure shouldBe true
+            } finally {
+                dir.deleteRecursively()
+            }
+        }
+
+        "rejects broken JSON" {
+            val dir = Files.createTempDirectory("input-stats").toFile()
+            try {
+                val file = File(dir, InputStatsSyncFile.FILE_NAME)
+                file.writeText("not a json")
+
+                InputStatsSyncStore.readStatsFile(file).isFailure shouldBe true
+            } finally {
+                dir.deleteRecursively()
+            }
+        }
+    })

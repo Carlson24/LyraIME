@@ -1,0 +1,120 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Rime community
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+package com.osfans.trime.data.stats
+
+/**
+ * Merges input statistics snapshots collected from multiple devices.
+ *
+ * Every device contributes a full snapshot, so merging is a pure aggregation over
+ * the statistics primary keys. Re-merging the same set of snapshots always yields
+ * the same result, which keeps background synchronization idempotent.
+ */
+object InputStatsMerger {
+    data class DeviceStats(
+        val daily: List<InputStatsDailyEntity>,
+        val schemas: List<InputStatsSchemaEntity>,
+    )
+
+    data class MergedStats(
+        val daily: List<InputStatsDailyEntity>,
+        val schemas: List<InputStatsSchemaEntity>,
+    )
+
+    private data class DailyKey(
+        val day: String,
+        val origin: String,
+        val dimension: String,
+        val bucket: Int,
+    )
+
+    private class DailyAccumulator {
+        var entries = 0L
+        var chars = 0L
+        var activeMs = 0L
+        var timedChars = 0L
+
+        fun toEntity(key: DailyKey) = InputStatsDailyEntity(
+            day = key.day,
+            origin = key.origin,
+            dimension = key.dimension,
+            bucket = key.bucket,
+            entryCount = entries,
+            charCount = chars,
+            activeMs = activeMs,
+            timedChars = timedChars,
+        )
+    }
+
+    private class SchemaAccumulator {
+        var name = ""
+        var entries = 0L
+        var chars = 0L
+        var lastUsedAt = Long.MIN_VALUE
+
+        fun add(
+            name: String,
+            entries: Long,
+            chars: Long,
+            lastUsedAt: Long,
+        ) {
+            this.entries += entries
+            this.chars += chars
+            when {
+                lastUsedAt > this.lastUsedAt -> {
+                    this.lastUsedAt = lastUsedAt
+                    this.name = name
+                }
+
+                lastUsedAt == this.lastUsedAt && this.name.isBlank() && name.isNotBlank() -> {
+                    this.name = name
+                }
+            }
+        }
+
+        fun toEntity(schemaId: String) = InputStatsSchemaEntity(
+            schemaId = schemaId,
+            schemaName = name,
+            entryCount = entries,
+            charCount = chars,
+            lastUsedAt = lastUsedAt,
+        )
+    }
+
+    fun merge(devices: List<DeviceStats>): MergedStats {
+        val daily = LinkedHashMap<DailyKey, DailyAccumulator>()
+        val schemas = LinkedHashMap<String, SchemaAccumulator>()
+
+        devices.forEach { device ->
+            device.daily.forEach { row ->
+                val key = DailyKey(row.day, row.origin, row.dimension, row.bucket)
+                daily.getOrPut(key) { DailyAccumulator() }.apply {
+                    entries += row.entryCount
+                    chars += row.charCount
+                    activeMs += row.activeMs
+                    timedChars += row.timedChars
+                }
+            }
+            device.schemas.forEach { row ->
+                schemas.getOrPut(row.schemaId) { SchemaAccumulator() }.add(
+                    name = row.schemaName,
+                    entries = row.entryCount,
+                    chars = row.charCount,
+                    lastUsedAt = row.lastUsedAt,
+                )
+            }
+        }
+
+        return MergedStats(
+            daily = daily.map { (key, accumulator) -> accumulator.toEntity(key) },
+            schemas = schemas
+                .map { (schemaId, accumulator) -> accumulator.toEntity(schemaId) }
+                .sortedWith(
+                    compareByDescending<InputStatsSchemaEntity> { it.charCount }
+                        .thenByDescending { it.lastUsedAt },
+                ),
+        )
+    }
+}
