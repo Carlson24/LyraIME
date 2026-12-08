@@ -529,13 +529,14 @@
     <string name="webdav_sync_now">Sync now</string>
     <string name="webdav_sync_success">WebDAV sync succeeded</string>
     <string name="webdav_sync_failure">WebDAV sync failed: %s</string>
-    <string name="webdav_sync_hint">Sync user data via WebDAV server</string>
+    <string name="webdav_sync_hint">Sync every folder under the remote path, merge locally, then upload this device data</string>
     <string name="webdav_test_connection">Test connection</string>
     <string name="webdav_test_success">Connection successful</string>
     <string name="webdav_test_failure">Connection failed: %s</string>
     <string name="webdav_sync_direction">Sync direction</string>
-    <string name="webdav_push">Upload to server</string>
-    <string name="webdav_pull">Download from server</string>
+    <string name="webdav_full_sync">Full sync (download, merge, upload)</string>
+    <string name="webdav_push">Upload this device data</string>
+    <string name="webdav_pull">Download and merge remote data</string>
     <string name="webdav_invalid_url">Invalid server URL</string>
     <string name="webdav_connecting">Connecting to WebDAV server…</string>
     <string name="webdav_remote_path">WebDAV Remote path</string>

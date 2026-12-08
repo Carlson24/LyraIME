@@ -8,24 +8,32 @@ package com.osfans.trime.data.backup
 import com.osfans.trime.data.base.DataManager
 import com.osfans.trime.data.prefs.AppPrefs
 import okhttp3.Credentials
+import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import okhttp3.RequestBody.Companion.toRequestBody
-import org.w3c.dom.Element
+import okhttp3.RequestBody.Companion.asRequestBody
 import timber.log.Timber
 import java.io.File
 import java.io.FileOutputStream
 import java.security.SecureRandom
 import java.security.cert.X509Certificate
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.locks.ReentrantLock
 import javax.net.ssl.SSLContext
 import javax.net.ssl.TrustManager
 import javax.net.ssl.X509TrustManager
-import javax.xml.parsers.DocumentBuilderFactory
+import kotlin.concurrent.withLock
 
 object WebDavSync {
+    private const val DEFAULT_REMOTE_FOLDER = "Rime"
+    private const val SETTINGS_BACKUP_FILENAME = "trime_settings_backup.json"
+    private const val MAX_DOWNLOAD_DEPTH = 5
+    private const val MAX_DOWNLOAD_FILE_SIZE = 32L * 1024 * 1024
+
     private val prefs get() = AppPrefs.defaultInstance().profile
+    private val lock = ReentrantLock()
 
     private val client: OkHttpClient by lazy {
         val trustAllCerts = arrayOf<TrustManager>(
@@ -64,24 +72,62 @@ object WebDavSync {
             .build()
     }
 
-    private fun buildBaseUrl(): String {
-        val url = prefs.webdavUrl.getValue().trimEnd('/')
+    private fun baseUrl(): HttpUrl {
+        val url = prefs.webdavUrl.getValue().trim()
         if (url.isEmpty()) throw IllegalStateException("WebDAV URL not configured")
-        return "$url/"
+        return url.toHttpUrlOrNull() ?: throw IllegalStateException("Invalid WebDAV URL: $url")
     }
 
-    private fun joinUrl(
-        base: String,
-        path: String,
-    ): String = "$base$path"
+    private fun remotePathSegments(): List<String> = prefs.webdavRemotePath.getValue()
+        .split('/')
+        .map { it.trim() }
+        .filter { it.isNotEmpty() }
+        .ifEmpty { listOf(DEFAULT_REMOTE_FOLDER) }
+
+    private fun remoteRootUrl(): HttpUrl = appendDirectories(baseUrl(), remotePathSegments())
+
+    private fun remoteOwnDirUrl(): HttpUrl = appendDirectories(remoteRootUrl(), listOf(installationId()))
+
+    private fun installationId(): String = InstallationId.read()
+
+    private fun appendDirectories(
+        base: HttpUrl,
+        segments: List<String>,
+    ): HttpUrl {
+        var url = base.withTrailingSlash()
+        for (segment in segments) {
+            url = url.appendDirectory(segment)
+        }
+        return url
+    }
+
+    private fun HttpUrl.withTrailingSlash(): HttpUrl = if (encodedPath.endsWith("/")) {
+        this
+    } else {
+        newBuilder().addPathSegment("").build()
+    }
+
+    private fun HttpUrl.appendDirectory(segment: String): HttpUrl = newBuilder().addPathSegment(segment).addPathSegment("").build()
+
+    private fun appendRelativePath(
+        base: HttpUrl,
+        relativePath: String,
+    ): HttpUrl {
+        var url = base
+        for (segment in relativePath.split('/')) {
+            if (segment.isEmpty()) continue
+            url = url.newBuilder().addPathSegment(segment).build()
+        }
+        return url
+    }
 
     private fun newRequest(
-        url: String,
+        url: HttpUrl,
         method: String,
     ): Request.Builder = Request.Builder().url(url).method(method, null)
 
     fun testConnection(): Result<String> = runCatching {
-        val baseUrl = buildBaseUrl()
+        val baseUrl = baseUrl().withTrailingSlash()
         var lastError: String? = null
 
         for (method in listOf("PROPFIND", "OPTIONS", "GET")) {
@@ -101,73 +147,79 @@ object WebDavSync {
         throw Exception(lastError ?: "Unknown error")
     }
 
-    fun pushToServer(): Result<Int> = runCatching {
-        val baseUrl = buildBaseUrl()
-        val syncDir = getSyncDir()
-        if (!syncDir.exists() || !syncDir.isDirectory) {
-            throw Exception("Sync directory not found")
-        }
-
-        val remoteBase = joinUrl(baseUrl, remoteSyncPath())
-        ensureRemoteDir(remoteBase)
-
-        var count = 0
-        syncDir.walkTopDown().filter { it.isFile }.forEach { file ->
-            val relativePath = file.relativeTo(syncDir).path.replace(File.separatorChar, '/')
-            val remoteUrl = joinUrl(remoteBase, relativePath)
-            try {
-                uploadFile(file, remoteUrl)
-                count++
-            } catch (e: Exception) {
-                Timber.e(e, "Failed to upload: $remoteUrl")
-            }
-        }
-
-        count
-    }
-
+    /**
+     * Downloads every directory under the configured remote path into the local
+     * `sync/` directory, keeping the remote relative structure.
+     *
+     * Nothing is deleted, neither locally nor remotely.
+     */
     fun pullFromServer(): Result<Int> = runCatching {
-        val baseUrl = buildBaseUrl()
-        val syncDir = getSyncDir()
-        syncDir.mkdirs()
-
-        val remoteBase = joinUrl(baseUrl, remoteSyncPath())
-
-        var count = 0
-        downloadDir(remoteBase, syncDir) { count++ }
-        count
+        lock.withLock {
+            val localRoot = syncRootDir().apply { mkdirs() }
+            var count = 0
+            downloadCollection(remoteRootUrl(), localRoot, 0) { count++ }
+            count
+        }
     }
 
-    private fun ensureRemoteDir(url: String) {
-        val baseUrl = buildBaseUrl()
-        if (url == baseUrl || !url.startsWith(baseUrl)) return
+    /**
+     * Uploads this installation's sync directory to `<remote path>/<installation id>/`.
+     */
+    fun pushToServer(): Result<Int> = runCatching {
+        lock.withLock {
+            val ownDir = ownSyncDir()
+            if (!ownDir.exists() || !ownDir.isDirectory) {
+                throw IllegalStateException("Sync directory not found")
+            }
 
-        val relative = url.removePrefix(baseUrl).trim('/')
-        if (relative.isEmpty()) return
+            ensureRemoteDirectories(remotePathSegments() + installationId())
+            val remoteBase = remoteOwnDirUrl()
+            val ensuredDirs = hashSetOf<String>()
 
-        var current = baseUrl
-        for (part in relative.split('/')) {
-            if (part.isEmpty()) continue
-            current = joinUrl(current, "$part/")
+            var count = 0
+            ownDir.walkTopDown().filter { it.isFile }.forEach { file ->
+                val relativePath = file.relativeTo(ownDir).invariantSeparatorsPath
+                try {
+                    val parentSegments = relativePath.split('/').dropLast(1)
+                    if (parentSegments.isNotEmpty() &&
+                        ensuredDirs.add(parentSegments.joinToString("/"))
+                    ) {
+                        ensureRemoteDirectories(
+                            remotePathSegments() + installationId() + parentSegments,
+                        )
+                    }
+                    uploadFile(file, appendRelativePath(remoteBase, relativePath))
+                    count++
+                } catch (e: Exception) {
+                    Timber.e(e, "Failed to upload: $relativePath")
+                }
+            }
+
+            count
+        }
+    }
+
+    private fun ensureRemoteDirectories(segments: List<String>) {
+        var current = baseUrl().withTrailingSlash()
+        for (segment in segments) {
+            current = current.appendDirectory(segment)
             if (!probeDir(current)) {
                 createDir(current)
             }
         }
     }
 
-    private fun probeDir(url: String): Boolean {
-        try {
-            val request = newRequest(url, "PROPFIND").apply {
-                header("Depth", "0")
-            }.build()
-            return client.newCall(request).execute().use { it.isSuccessful }
-        } catch (e: Exception) {
-            Timber.d("PROPFIND not supported for $url")
-            return false
-        }
+    private fun probeDir(url: HttpUrl): Boolean = try {
+        val request = newRequest(url, "PROPFIND").apply {
+            header("Depth", "0")
+        }.build()
+        client.newCall(request).execute().use { it.isSuccessful }
+    } catch (e: Exception) {
+        Timber.d(e, "PROPFIND not supported for $url")
+        false
     }
 
-    private fun createDir(url: String): Boolean {
+    private fun createDir(url: HttpUrl): Boolean {
         if (tryRequest("MKCOL", url)) return true
         Timber.w("Failed to create directory: $url")
         return false
@@ -175,99 +227,87 @@ object WebDavSync {
 
     private fun tryRequest(
         method: String,
-        url: String,
-    ): Boolean {
-        try {
-            val request = newRequest(url, method).build()
-            client.newCall(request).execute().use { response ->
-                if (response.isSuccessful) {
-                    Timber.i("$method $url -> HTTP ${response.code}")
-                    return true
-                }
+        url: HttpUrl,
+    ): Boolean = try {
+        val request = newRequest(url, method).build()
+        client.newCall(request).execute().use { response ->
+            if (response.isSuccessful) {
+                Timber.i("$method $url -> HTTP ${response.code}")
+                true
+            } else {
                 Timber.w("$method $url -> HTTP ${response.code}")
+                false
             }
-        } catch (e: Exception) {
-            Timber.e("$method $url failed: ${e.message}")
         }
-        return false
+    } catch (e: Exception) {
+        Timber.e(e, "$method $url failed")
+        false
     }
 
-    private fun downloadDir(
-        url: String,
+    private fun downloadCollection(
+        url: HttpUrl,
         localDir: File,
+        depth: Int,
         onFile: () -> Unit,
     ) {
-        try {
-            val request = newRequest(url, "PROPFIND").apply {
-                header("Depth", "1")
-            }.build()
-            client.newCall(request).execute().use { response ->
-                if (response.isSuccessful) {
-                    val xml = response.body.string()
-                    parsePropfind(xml).forEach { item ->
-                        if (item.isDirectory) {
-                            if (item.href != url.substringAfterLast('/') &&
-                                item.href.endsWith("/")
-                            ) {
-                                val subDir = localDir.resolve(item.name)
-                                subDir.mkdirs()
-                                downloadDir(joinUrl(url, item.name + "/"), subDir, onFile)
-                            }
-                        } else {
-                            val localFile = localDir.resolve(item.name)
-                            downloadFile(joinUrl(url, item.name), localFile)
-                            onFile()
-                        }
-                    }
-                } else {
-                    Timber.e("PROPFIND failed: HTTP ${response.code} for $url")
+        if (depth > MAX_DOWNLOAD_DEPTH) {
+            Timber.w("Skip directory deeper than $MAX_DOWNLOAD_DEPTH: $url")
+            return
+        }
+        for (item in listCollection(url)) {
+            val childUrl = childUrl(url, item)
+            if (item.isCollection) {
+                val subDir = localDir.resolve(item.name)
+                if (!subDir.isDirectory && !subDir.mkdirs()) {
+                    Timber.w("Failed to create local directory: ${subDir.absolutePath}")
+                    continue
+                }
+                downloadCollection(childUrl, subDir, depth + 1, onFile)
+            } else {
+                if (item.name == SETTINGS_BACKUP_FILENAME) {
+                    Timber.d("Skip remote settings backup: $childUrl")
+                    continue
+                }
+                if (downloadFile(childUrl, localDir.resolve(item.name))) {
+                    onFile()
                 }
             }
-        } catch (e: Exception) {
-            Timber.w(e, "PROPFIND not supported for $url, skipping directory listing")
         }
     }
 
-    private fun parsePropfind(xml: String): List<DavItem> {
-        val items = mutableListOf<DavItem>()
-        try {
-            val factory = DocumentBuilderFactory.newInstance()
-            factory.isNamespaceAware = true
-            val builder = factory.newDocumentBuilder()
-            val doc = builder.parse(xml.byteInputStream())
-            val responses = doc.getElementsByTagNameNS("DAV:", "response")
-            for (i in 0 until responses.length) {
-                val response = responses.item(i) as Element
-                val href =
-                    response.getElementsByTagNameNS("DAV:", "href").item(0)?.textContent?.trimStart('/')
-                        ?: continue
-                val propstat = response.getElementsByTagNameNS("DAV:", "propstat").item(0) as? Element ?: continue
-                val prop = propstat.getElementsByTagNameNS("DAV:", "prop").item(0) as? Element ?: continue
-                val isCollection = prop.getElementsByTagNameNS("DAV:", "resourcetype").item(0)
-                    ?.let {
-                        (
-                            (it as? Element)?.getElementsByTagNameNS("DAV:", "collection")?.length
-                                ?: 0
-                            ) > 0
-                    } ?: false
+    private fun childUrl(
+        parent: HttpUrl,
+        item: DavItem,
+    ): HttpUrl = parent.newBuilder()
+        .addPathSegment(item.name)
+        .apply { if (item.isCollection) addPathSegment("") }
+        .build()
 
-                val name = href.substringAfterLast('/').ifEmpty { href }
-                if (name.isNotEmpty() && name != href) {
-                    items.add(DavItem(name, href, isCollection))
-                }
+    private fun listCollection(url: HttpUrl): List<DavItem> = try {
+        val request = newRequest(url, "PROPFIND").apply {
+            header("Depth", "1")
+        }.build()
+        client.newCall(request).execute().use { response ->
+            if (response.isSuccessful) {
+                parsePropfind(response.body.string(), url)
+            } else {
+                Timber.w("PROPFIND $url -> HTTP ${response.code}")
+                emptyList()
             }
-        } catch (e: Exception) {
-            Timber.w(e, "Failed to parse PROPFIND response")
         }
-        return items
+    } catch (e: Exception) {
+        Timber.w(e, "PROPFIND failed for $url")
+        emptyList()
     }
 
     private fun uploadFile(
         localFile: File,
-        remoteUrl: String,
+        remoteUrl: HttpUrl,
     ) {
-        val requestBody = localFile.readBytes().toRequestBody("application/octet-stream".toMediaType())
-        val request = Request.Builder().url(remoteUrl).put(requestBody).build()
+        val request = Request.Builder()
+            .url(remoteUrl)
+            .put(localFile.asRequestBody("application/octet-stream".toMediaType()))
+            .build()
         client.newCall(request).execute().use { response ->
             if (!response.isSuccessful) {
                 throw Exception("Upload failed: HTTP ${response.code} for $remoteUrl")
@@ -277,46 +317,38 @@ object WebDavSync {
     }
 
     private fun downloadFile(
-        remoteUrl: String,
+        remoteUrl: HttpUrl,
         localFile: File,
-    ) {
+    ): Boolean = try {
         val request = Request.Builder().url(remoteUrl).get().build()
         client.newCall(request).execute().use { response ->
-            if (response.isSuccessful) {
-                localFile.parentFile?.mkdirs()
-                FileOutputStream(localFile).use { output ->
-                    response.body.byteStream().copyTo(output)
+            when {
+                !response.isSuccessful -> {
+                    Timber.e("Download failed: HTTP ${response.code} for $remoteUrl")
+                    false
                 }
-                Timber.i("Downloaded: $remoteUrl -> $localFile")
-            } else {
-                Timber.e("Download failed: HTTP ${response.code} for $remoteUrl")
+
+                response.body.contentLength() > MAX_DOWNLOAD_FILE_SIZE -> {
+                    Timber.w("Skip remote file larger than limit: $remoteUrl")
+                    false
+                }
+
+                else -> {
+                    localFile.parentFile?.mkdirs()
+                    FileOutputStream(localFile).use { output ->
+                        response.body.byteStream().copyTo(output)
+                    }
+                    Timber.i("Downloaded: $remoteUrl -> ${localFile.absolutePath}")
+                    true
+                }
             }
         }
+    } catch (e: Exception) {
+        Timber.e(e, "Download failed: $remoteUrl")
+        false
     }
 
-    private fun getSyncDir(): File {
-        val installationId = readInstallationId()
-        return File(DataManager.userDataDir, "sync").resolve(installationId)
-    }
+    private fun syncRootDir(): File = File(DataManager.userDataDir, "sync")
 
-    private fun remoteSyncPath(): String {
-        val folder = prefs.webdavRemotePath.getValue().trimEnd('/')
-        return "${folder.ifEmpty { "Trime" }}/${readInstallationId()}/"
-    }
-
-    private fun readInstallationId(): String {
-        val file = File(DataManager.userDataDir, "installation.yaml")
-        if (file.exists()) {
-            val content = file.readText()
-            Regex("""installation_id:\s*["']?([^"'\n\r]+)""").find(content)
-                ?.groupValues?.get(1)?.trim()?.let { return it }
-        }
-        return "unknown"
-    }
-
-    private data class DavItem(
-        val name: String,
-        val href: String,
-        val isDirectory: Boolean,
-    )
+    private fun ownSyncDir(): File = syncRootDir().resolve(installationId())
 }

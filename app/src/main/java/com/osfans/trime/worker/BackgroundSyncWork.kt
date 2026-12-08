@@ -13,10 +13,13 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.osfans.trime.daemon.RimeDaemon
 import com.osfans.trime.data.backup.BackupManager
+import com.osfans.trime.data.backup.InstallationId
 import com.osfans.trime.data.backup.WebDavSync
 import com.osfans.trime.data.base.DataManager
 import com.osfans.trime.data.prefs.AppPrefs
 import com.osfans.trime.data.stats.InputStatsRepository
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.File
 import java.util.Calendar
@@ -42,6 +45,13 @@ class BackgroundSyncWork(
     private suspend fun doBackgroundSync(): Result {
         if (!enable) return Result.failure()
 
+        val webDavConfigured = isWebDavConfigured()
+        if (webDavConfigured) {
+            // Pull snapshots from every device folder first, so that the
+            // following syncUserData() call merges them locally.
+            pullWebDavIfEnabled()
+        }
+
         backupSettingsToSyncDir()
 
         val rime = RimeDaemon.createSession(javaClass.name)
@@ -50,7 +60,9 @@ class BackgroundSyncWork(
         lastSyncStatus = success
         RimeDaemon.destroySession(javaClass.name)
 
-        syncWebDavIfEnabled()
+        if (webDavConfigured) {
+            pushWebDavIfEnabled()
+        }
 
         return if (success) Result.success() else Result.retry()
     }
@@ -79,7 +91,7 @@ class BackgroundSyncWork(
                     return
                 }
 
-                val userId = readInstallationId()
+                val userId = InstallationId.read()
                 val syncDir = File(DataManager.userDataDir, "sync").resolve(userId)
                 syncDir.mkdirs()
                 val backupFile = File(syncDir, SETTINGS_BACKUP_FILENAME)
@@ -98,23 +110,22 @@ class BackgroundSyncWork(
             }
         }
 
-        suspend fun syncWebDavIfEnabled() {
-            if (!webdavEnabled) return
-            if (prefs.webdavUrl.getValue().isEmpty()) return
-            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                WebDavSync.pushToServer()
-                    .onFailure { Timber.w(it, "WebDAV sync failed") }
+        private fun isWebDavConfigured(): Boolean = webdavEnabled && prefs.webdavUrl.getValue().isNotEmpty()
+
+        suspend fun pullWebDavIfEnabled() {
+            if (!isWebDavConfigured()) return
+            withContext(Dispatchers.IO) {
+                WebDavSync.pullFromServer()
+                    .onFailure { Timber.w(it, "WebDAV pull failed") }
             }
         }
 
-        private fun readInstallationId(): String {
-            val file = File(DataManager.userDataDir, "installation.yaml")
-            if (file.exists()) {
-                val content = file.readText()
-                Regex("""installation_id:\s*["']?([^"'\n\r]+)""").find(content)
-                    ?.groupValues?.get(1)?.trim()?.let { return it }
+        suspend fun pushWebDavIfEnabled() {
+            if (!isWebDavConfigured()) return
+            withContext(Dispatchers.IO) {
+                WebDavSync.pushToServer()
+                    .onFailure { Timber.w(it, "WebDAV push failed") }
             }
-            return "unknown"
         }
 
         fun start(context: Context) {

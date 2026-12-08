@@ -13,7 +13,6 @@ import androidx.preference.EditTextPreference
 import androidx.preference.Preference
 import androidx.preference.SwitchPreferenceCompat
 import com.osfans.trime.R
-import com.osfans.trime.daemon.launchOnReady
 import com.osfans.trime.data.backup.BackupRestoreDialog
 import com.osfans.trime.data.backup.WebDavSync
 import com.osfans.trime.data.base.DataManager
@@ -51,15 +50,7 @@ class ProfileSettingsFragment : PaddingPreferenceFragment() {
         editSyncTimePreference.isEnabled = v
         if (v) {
             BackgroundSyncWork.scheduleNext(requireContext())
-            lifecycleScope.launch {
-                withContext(Dispatchers.IO) {
-                    BackgroundSyncWork.backupSettingsToSyncDir()
-                }
-                viewModel.rime.launchOnReady { it.syncUserData() }
-                withContext(Dispatchers.IO) {
-                    BackgroundSyncWork.syncWebDavIfEnabled()
-                }
-            }
+            triggerFullSync()
         } else {
             BackgroundSyncWork.scheduleNext(requireContext())
         }
@@ -80,6 +71,61 @@ class ProfileSettingsFragment : PaddingPreferenceFragment() {
                 BackgroundSyncWork.scheduleNext(requireContext())
             }
         }
+
+    /** Pull remote device folders, merge locally, then upload this device folder. */
+    private fun triggerFullSync() {
+        lifecycleScope.launch {
+            BackgroundSyncWork.pullWebDavIfEnabled()
+            withContext(Dispatchers.IO) {
+                BackgroundSyncWork.backupSettingsToSyncDir()
+            }
+            viewModel.rime.runOnReady { syncUserData() }
+            BackgroundSyncWork.pushWebDavIfEnabled()
+        }
+    }
+
+    private fun runWebDavAction(
+        pull: Boolean,
+        merge: Boolean,
+        push: Boolean,
+    ) {
+        val ctx = requireContext()
+        lifecycleScope.launch {
+            var downloaded = 0
+            var uploaded = 0
+            if (pull) {
+                val result = withContext(Dispatchers.IO) { WebDavSync.pullFromServer() }
+                result.fold(
+                    onSuccess = { downloaded = it },
+                    onFailure = {
+                        ctx.toast(ctx.getString(R.string.webdav_sync_failure, it.message))
+                        return@launch
+                    },
+                )
+            }
+            if (merge) {
+                viewModel.rime.runOnReady { syncUserData() }
+            }
+            if (push) {
+                val result = withContext(Dispatchers.IO) { WebDavSync.pushToServer() }
+                result.fold(
+                    onSuccess = { uploaded = it },
+                    onFailure = {
+                        ctx.toast(ctx.getString(R.string.webdav_sync_failure, it.message))
+                        return@launch
+                    },
+                )
+            }
+            val detail = when {
+                pull && push -> "$downloaded downloaded, $uploaded uploaded"
+                pull -> "$downloaded files"
+                else -> "$uploaded files"
+            }
+            ctx.toast(
+                ctx.getString(R.string.webdav_sync_success) + " ($detail)",
+            )
+        }
+    }
 
     private lateinit var editSyncTimePreference: TimePreference
     private lateinit var webdavUrlPreference: EditTextPreference
@@ -123,15 +169,7 @@ class ProfileSettingsFragment : PaddingPreferenceFragment() {
             addCategory(R.string.synchronization) {
                 isIconSpaceReserved = false
                 addPreference(R.string.sync_user_data_immediately) {
-                    lifecycleScope.launch {
-                        withContext(Dispatchers.IO) {
-                            BackgroundSyncWork.backupSettingsToSyncDir()
-                        }
-                        viewModel.rime.launchOnReady { it.syncUserData() }
-                        withContext(Dispatchers.IO) {
-                            BackgroundSyncWork.syncWebDavIfEnabled()
-                        }
-                    }
+                    triggerFullSync()
                 }
                 addPreference(
                     SwitchPreferenceCompat(ctx).apply {
@@ -281,42 +319,26 @@ class ProfileSettingsFragment : PaddingPreferenceFragment() {
                         setSummary(R.string.webdav_sync_hint)
                         isEnabled = webdavEnabled.getValue()
                         setOnPreferenceClickListener {
-                            ctx.buildDialog(R.string.webdav_sync_direction)
-                                .setItems(
-                                    arrayOf(
-                                        getString(R.string.webdav_push),
-                                        getString(R.string.webdav_pull),
-                                    ),
-                                ) { _, which ->
-                                    lifecycleScope.launch {
-                                        val result =
-                                            withContext(Dispatchers.IO) {
-                                                if (which == 0) {
-                                                    WebDavSync.pushToServer()
-                                                } else {
-                                                    WebDavSync.pullFromServer()
-                                                }
-                                            }
-                                        result.fold(
-                                            onSuccess = { count ->
-                                                ctx.toast(
-                                                    getString(R.string.webdav_sync_success) +
-                                                        " ($count files)",
-                                                )
-                                            },
-                                            onFailure = {
-                                                ctx.toast(
-                                                    ctx.getString(
-                                                        R.string.webdav_sync_failure,
-                                                        it.message,
-                                                    ),
-                                                )
-                                            },
-                                        )
+                            if (prefs.webdavUrl.getValue().isEmpty()) {
+                                ctx.toast(R.string.webdav_invalid_url)
+                            } else {
+                                ctx.buildDialog(R.string.webdav_sync_direction)
+                                    .setItems(
+                                        arrayOf(
+                                            getString(R.string.webdav_full_sync),
+                                            getString(R.string.webdav_push),
+                                            getString(R.string.webdav_pull),
+                                        ),
+                                    ) { _, which ->
+                                        when (which) {
+                                            0 -> runWebDavAction(pull = true, merge = true, push = true)
+                                            1 -> runWebDavAction(pull = false, merge = false, push = true)
+                                            else -> runWebDavAction(pull = true, merge = true, push = false)
+                                        }
                                     }
-                                }
-                                .setNegativeButton(android.R.string.cancel, null)
-                                .show()
+                                    .setNegativeButton(android.R.string.cancel, null)
+                                    .show()
+                            }
                             true
                         }
                     },

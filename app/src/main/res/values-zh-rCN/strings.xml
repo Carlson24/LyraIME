@@ -528,13 +528,14 @@
     <string name="webdav_sync_now">立即同步</string>
     <string name="webdav_sync_success">WebDAV 同步成功</string>
     <string name="webdav_sync_failure">WebDAV 同步失败：%s</string>
-    <string name="webdav_sync_hint">通过 WebDAV 服务器同步用户数据</string>
+    <string name="webdav_sync_hint">同步远程路径下的全部文件夹，在本机合并后上传本机数据</string>
     <string name="webdav_test_connection">测试连接</string>
     <string name="webdav_test_success">连接成功</string>
     <string name="webdav_test_failure">连接失败：%s</string>
     <string name="webdav_sync_direction">同步方向</string>
-    <string name="webdav_push">上传至服务器</string>
-    <string name="webdav_pull">从服务器下载</string>
+    <string name="webdav_full_sync">完整同步（下载、合并、上传）</string>
+    <string name="webdav_push">上传本机数据</string>
+    <string name="webdav_pull">下载并合并远程数据</string>
     <string name="webdav_invalid_url">服务器地址无效</string>
     <string name="webdav_connecting">正在连接 WebDAV 服务器…</string>
     <string name="webdav_remote_path">WebDAV 远程路径</string>
