@@ -714,6 +714,11 @@
     <string name="git_pull_stash">先暂存本地更改再拉取</string>
     <string name="git_pull_reset">放弃本地更改后拉取</string>
     <string name="git_pull_confirm_reset">将放弃所有本地更改，确定继续？</string>
+    <string name="git_pull_force">强制拉取（重置到远程）</string>
+    <string name="git_pull_confirm_force">本地提交和未提交的更改都会被丢弃，分支将重置为远程最新提交。确定继续？</string>
+    <string name="git_non_fast_forward_title">远程历史已被重写</string>
+    <string name="git_non_fast_forward_message">远程分支历史已被重写（可能是 force push），无法快进。是否将本地分支重置到远程最新提交？本地提交和更改都会丢失。</string>
+    <string name="git_pull_force_action">重置到远程</string>
     <string name="git_pulled">拉取完成</string>
     <string name="git_pull_failed">拉取失败</string>
     <string name="git_commit_title">提交更改</string>

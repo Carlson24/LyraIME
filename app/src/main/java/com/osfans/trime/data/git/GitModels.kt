@@ -70,6 +70,7 @@ enum class GitPullMode {
     MERGE,
     STASH,
     RESET,
+    FORCE_RESET,
 }
 
 data class GitPullOutcome(

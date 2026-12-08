@@ -18,3 +18,8 @@ class GitConflictException(
 class GitUnstagedChangesException(
     val paths: List<String>,
 ) : Exception("Unstaged changes: ${paths.joinToString()}")
+
+/**
+ * The remote branch history was rewritten, so a fast-forward pull is impossible.
+ */
+class GitNonFastForwardException : Exception("Remote history diverged from the local branch")

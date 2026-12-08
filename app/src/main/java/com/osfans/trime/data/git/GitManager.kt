@@ -10,6 +10,7 @@ import org.eclipse.jgit.api.CreateBranchCommand
 import org.eclipse.jgit.api.Git
 import org.eclipse.jgit.api.ListBranchCommand
 import org.eclipse.jgit.api.MergeCommand
+import org.eclipse.jgit.api.MergeResult
 import org.eclipse.jgit.api.ResetCommand
 import org.eclipse.jgit.api.TransportConfigCallback
 import org.eclipse.jgit.api.errors.CheckoutConflictException
@@ -432,7 +433,10 @@ object GitManager {
     ) {
         Git.open(dir).use { git ->
             git.fetch()
+                .setRemote(ORIGIN)
+                .setRefSpecs(RefSpec("+refs/heads/*:refs/remotes/$ORIGIN/*"))
                 .setRemoveDeletedRefs(true)
+                .setForceUpdate(true)
                 .applyTransport(credentials, sshFactory, monitor)
                 .call()
         }
@@ -446,6 +450,9 @@ object GitManager {
         monitor: ProgressMonitor?,
     ): GitPullOutcome {
         Git.open(dir).use { git ->
+            if (mode == GitPullMode.FORCE_RESET) {
+                return forceResetToRemote(git, credentials, sshFactory, monitor)
+            }
             var stashed: RevCommit? = null
             if (mode == GitPullMode.STASH) {
                 if (!git.status().call().isClean) {
@@ -458,6 +465,7 @@ object GitManager {
             try {
                 val result = git.pull()
                     .setRemote(ORIGIN)
+                    .setRebase(false)
                     .setFastForward(
                         if (mode == GitPullMode.FAST_FORWARD) {
                             MergeCommand.FastForwardMode.FF_ONLY
@@ -480,6 +488,11 @@ object GitManager {
                     } else {
                         message = listOfNotNull(message, "stash 恢复失败").joinToString(" / ")
                     }
+                }
+                if (mode == GitPullMode.FAST_FORWARD &&
+                    result.mergeResult?.mergeStatus == MergeResult.MergeStatus.ABORTED
+                ) {
+                    throw GitNonFastForwardException()
                 }
                 if (conflicts.isEmpty() &&
                     !result.isSuccessful &&
@@ -518,6 +531,32 @@ object GitManager {
                 throw error
             }
         }
+    }
+
+    private fun forceResetToRemote(
+        git: Git,
+        credentials: GitCredentials?,
+        sshFactory: GitSshSessionFactory?,
+        monitor: ProgressMonitor?,
+    ): GitPullOutcome {
+        val repo = git.repository
+        val branch = repo.branch ?: throw IllegalStateException("Detached HEAD is not supported")
+        git.fetch()
+            .setRemote(ORIGIN)
+            .setRefSpecs(RefSpec("+refs/heads/*:refs/remotes/$ORIGIN/*"))
+            .setRemoveDeletedRefs(true)
+            .setForceUpdate(true)
+            .applyTransport(credentials, sshFactory, monitor)
+            .call()
+        val mergeRef = repo.config.getString("branch", branch, "merge")
+        val remoteBranch = mergeRef?.let { Repository.shortenRefName(it) } ?: branch
+        val target = repo.resolve("refs/remotes/$ORIGIN/$remoteBranch")
+            ?: throw IllegalStateException("Remote branch not found: $remoteBranch")
+        git.reset()
+            .setMode(ResetCommand.ResetType.HARD)
+            .setRef(target.name)
+            .call()
+        return GitPullOutcome(successful = true)
     }
 
     private fun classifyPullConflict(

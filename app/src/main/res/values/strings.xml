@@ -715,6 +715,11 @@
     <string name="git_pull_stash">Stash local changes, then pull</string>
     <string name="git_pull_reset">Discard local changes and pull</string>
     <string name="git_pull_confirm_reset">All local changes will be discarded. Continue?</string>
+    <string name="git_pull_force">Force pull (reset to remote)</string>
+    <string name="git_pull_confirm_force">Local commits and uncommitted changes will be discarded, and the branch will be reset to the latest remote commit. Continue?</string>
+    <string name="git_non_fast_forward_title">Remote history rewritten</string>
+    <string name="git_non_fast_forward_message">The remote branch history was rewritten (possibly by a force push), so it cannot be fast-forwarded. Reset the local branch to the latest remote commit? Local commits and changes will be lost.</string>
+    <string name="git_pull_force_action">Reset to remote</string>
     <string name="git_pulled">Pull finished</string>
     <string name="git_pull_failed">Pull failed</string>
     <string name="git_commit_title">Commit changes</string>

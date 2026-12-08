@@ -40,6 +40,7 @@ import com.osfans.trime.data.git.GitConflictException
 import com.osfans.trime.data.git.GitCredentialStore
 import com.osfans.trime.data.git.GitCredentials
 import com.osfans.trime.data.git.GitManager
+import com.osfans.trime.data.git.GitNonFastForwardException
 import com.osfans.trime.data.git.GitPrefs
 import com.osfans.trime.data.git.GitPullMode
 import com.osfans.trime.data.git.GitPushOutcome
@@ -505,6 +506,15 @@ class GitSettingsFragment : ProgressFragment() {
                     when {
                         cancelRequested -> requireContext().toast(R.string.git_cancelled)
 
+                        error is GitNonFastForwardException -> {
+                            val dir = repoDir
+                            if (dir != null) {
+                                showNonFastForwardDialog(dir)
+                            } else {
+                                showError(error)
+                            }
+                        }
+
                         error is GitConflictException -> showConflictDialog(error.paths)
 
                         error is GitUnstagedChangesException -> {
@@ -958,6 +968,7 @@ class GitSettingsFragment : ProgressFragment() {
             getString(R.string.git_pull_merge),
             getString(R.string.git_pull_stash),
             getString(R.string.git_pull_reset),
+            getString(R.string.git_pull_force),
         )
         requireContext().buildDialog(R.string.git_pull)
             .setItems(modes) { _, which ->
@@ -970,11 +981,13 @@ class GitSettingsFragment : ProgressFragment() {
 
                     3 -> pull(dir, GitPullMode.STASH)
 
-                    else -> requireContext().confirmDialog(
+                    4 -> requireContext().confirmDialog(
                         title = R.string.git_pull,
                         message = R.string.git_pull_confirm_reset,
                         onConfirm = { pull(dir, GitPullMode.RESET) },
                     )
+
+                    else -> confirmForcePull(dir)
                 }
             }
             .setNegativeButton(android.R.string.cancel, null)
@@ -1017,6 +1030,24 @@ class GitSettingsFragment : ProgressFragment() {
             requireContext().toast(R.string.git_pulled)
             if (prefs.autoDeploy) deployRime()
         })
+    }
+
+    private fun confirmForcePull(dir: File) {
+        requireContext().confirmDialog(
+            title = R.string.git_pull,
+            message = R.string.git_pull_confirm_force,
+            positiveText = R.string.git_pull_force_action,
+            onConfirm = { pull(dir, GitPullMode.FORCE_RESET) },
+        )
+    }
+
+    private fun showNonFastForwardDialog(dir: File) {
+        requireContext().confirmDialog(
+            title = R.string.git_non_fast_forward_title,
+            message = R.string.git_non_fast_forward_message,
+            positiveText = R.string.git_pull_force_action,
+            onConfirm = { pull(dir, GitPullMode.FORCE_RESET) },
+        )
     }
 
     private fun showCommitDialog() {

@@ -715,6 +715,11 @@
     <string name="git_pull_stash">先暫存本機變更再拉取</string>
     <string name="git_pull_reset">放棄本機變更後拉取</string>
     <string name="git_pull_confirm_reset">將放棄所有本機變更，確定繼續？</string>
+    <string name="git_pull_force">強制拉取（重置到遠端）</string>
+    <string name="git_pull_confirm_force">本機提交和未提交的變更都會被丟棄，分支將重置為遠端最新提交。確定繼續？</string>
+    <string name="git_non_fast_forward_title">遠端歷史已被重寫</string>
+    <string name="git_non_fast_forward_message">遠端分支歷史已被重寫（可能是 force push），無法快進。是否將本機分支重置到遠端最新提交？本機提交和變更都會遺失。</string>
+    <string name="git_pull_force_action">重置到遠端</string>
     <string name="git_pulled">拉取完成</string>
     <string name="git_pull_failed">拉取失敗</string>
     <string name="git_commit_title">提交變更</string>

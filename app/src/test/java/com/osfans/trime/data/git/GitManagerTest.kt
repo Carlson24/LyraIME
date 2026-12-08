@@ -10,6 +10,9 @@ import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
 import org.eclipse.jgit.api.Git
+import org.eclipse.jgit.lib.Constants
+import org.eclipse.jgit.lib.PersonIdent
+import org.eclipse.jgit.transport.RefSpec
 import java.io.File
 import java.nio.file.Files
 
@@ -221,6 +224,93 @@ class GitManagerTest :
                 GitManager.changes(secondTarget).any {
                     it.path == "a.txt" && it.kind == GitChangeKind.CONFLICTING
                 } shouldBe true
+            } finally {
+                origin.deleteRecursively()
+                first.deleteRecursively()
+                second.deleteRecursively()
+            }
+        }
+
+        "force push requires reset to remote and force pull restores remote history" {
+            val origin = Files.createTempDirectory("lyra-git-force-origin").toFile()
+            val first = Files.createTempDirectory("lyra-git-force-first").toFile()
+            val second = Files.createTempDirectory("lyra-git-force-second").toFile()
+            val firstTarget = File(first, "repo")
+            val secondTarget = File(second, "repo")
+            try {
+                Git.init().setBare(true).setDirectory(origin).call().use {}
+                val url = origin.toURI().toString()
+                val ident = PersonIdent("Test", "test@example.com")
+
+                GitManager.clone(url, firstTarget, "", null, null, null)
+                File(firstTarget, "a.txt").writeText("base\n")
+                GitManager.stage(firstTarget, listOf("a.txt"))
+                GitManager.commit(firstTarget, "base", "Test", "test@example.com")
+                GitManager.push(firstTarget, null, null, null).successful shouldBe true
+
+                GitManager.clone(url, secondTarget, "", null, null, null)
+                File(secondTarget, "b.txt").writeText("local\n")
+                GitManager.stage(secondTarget, listOf("b.txt"))
+                GitManager.commit(secondTarget, "local", "Test", "test@example.com")
+
+                File(firstTarget, "a.txt").writeText("rewritten\n")
+                Git.open(firstTarget).use { git ->
+                    git.add().addFilepattern("a.txt").call()
+                    git.commit()
+                        .setAmend(true)
+                        .setSign(false)
+                        .setMessage("rewritten base")
+                        .setAuthor(ident)
+                        .setCommitter(ident)
+                        .call()
+                    git.push()
+                        .setRemote("origin")
+                        .setRefSpecs(RefSpec("+refs/heads/master:refs/heads/master"))
+                        .call()
+                }
+                val remoteHead = Git.open(origin).use { git ->
+                    git.repository.resolve("refs/heads/master")?.name
+                } ?: error("remote head missing")
+
+                // Force fetch must update the tracking ref even with a non-forced refspec.
+                Git.open(secondTarget).use { git ->
+                    val config = git.repository.config
+                    config.setString("remote", "origin", "fetch", "refs/heads/*:refs/remotes/origin/*")
+                    config.save()
+                }
+                GitManager.fetch(secondTarget, null, null, null)
+                Git.open(secondTarget).use { git ->
+                    git.repository.resolve("refs/remotes/origin/master")?.name shouldBe remoteHead
+                }
+
+                shouldThrow<GitNonFastForwardException> {
+                    GitManager.pull(
+                        secondTarget,
+                        null,
+                        null,
+                        GitPullMode.FAST_FORWARD,
+                        null,
+                    )
+                }
+
+                val outcome = GitManager.pull(
+                    secondTarget,
+                    null,
+                    null,
+                    GitPullMode.FORCE_RESET,
+                    null,
+                )
+                outcome.successful shouldBe true
+                Git.open(secondTarget).use { git ->
+                    git.repository.resolve(Constants.HEAD)?.name shouldBe remoteHead
+                }
+                File(secondTarget, "a.txt").readText() shouldBe "rewritten\n"
+                File(secondTarget, "b.txt").exists() shouldBe false
+                GitManager.log(secondTarget).map { it.message } shouldBe listOf("rewritten base")
+                val status = GitManager.status(secondTarget)
+                status.ahead shouldBe 0
+                status.behind shouldBe 0
+                status.clean shouldBe true
             } finally {
                 origin.deleteRecursively()
                 first.deleteRecursively()
