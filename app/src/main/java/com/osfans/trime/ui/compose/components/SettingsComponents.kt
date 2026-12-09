@@ -71,6 +71,7 @@ fun HomePage(
     title: String,
     subtitle: String,
     actions: @Composable RowScope.() -> Unit = {},
+    bottomBar: @Composable () -> Unit = {},
     content: @Composable (PaddingValues, ScrollBehavior) -> Unit,
 ) {
     val scrollBehavior = MiuixScrollBehavior()
@@ -83,6 +84,7 @@ fun HomePage(
                 scrollBehavior = scrollBehavior,
             )
         },
+        bottomBar = bottomBar,
     ) { padding ->
         content(padding, scrollBehavior)
     }

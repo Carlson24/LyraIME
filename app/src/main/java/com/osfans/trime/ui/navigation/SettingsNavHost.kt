@@ -5,6 +5,7 @@
 package com.osfans.trime.ui.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import com.osfans.trime.ui.settings.AboutScreen
@@ -12,7 +13,6 @@ import com.osfans.trime.ui.settings.AdvancedSettingsScreen
 import com.osfans.trime.ui.settings.CandidatesSettingsScreen
 import com.osfans.trime.ui.settings.ClipboardSettingsScreen
 import com.osfans.trime.ui.settings.CustomTasksSettingsScreen
-import com.osfans.trime.ui.settings.DeveloperSettingsScreen
 import com.osfans.trime.ui.settings.GeneralSettingsScreen
 import com.osfans.trime.ui.settings.GitSettingsScreen
 import com.osfans.trime.ui.settings.HomeScreen
@@ -27,8 +27,65 @@ import com.osfans.trime.ui.settings.UserDictSettingsScreen
 import com.osfans.trime.ui.settings.VoiceInputSettingsScreen
 import top.yukonga.miuix.kmp.nav.core.NavController
 import top.yukonga.miuix.kmp.nav.core.NavDisplay
+import top.yukonga.miuix.kmp.nav.core.NavDisplayEffects
+import top.yukonga.miuix.kmp.nav.core.rememberNavSystemCornerRadius
+import top.yukonga.miuix.kmp.nav.transition.NavMotion
+import top.yukonga.miuix.kmp.nav.transition.NavSettleSpec
 import top.yukonga.miuix.kmp.nav.transition.NavSwipeDirection
-import top.yukonga.miuix.kmp.nav.transition.NavTransitions
+import top.yukonga.miuix.kmp.nav.transition.NavTransition
+import top.yukonga.miuix.kmp.nav.transition.navDirectionalTransition
+import top.yukonga.miuix.kmp.nav.transition.navGraphicsTransition
+import kotlin.math.roundToInt
+
+/**
+ * Critically damped settle: the motion runs long enough to decelerate into place instead of
+ * stopping abruptly. `navDirectionalTransition` takes the programmatic curve from the pop branch.
+ */
+private val SettleMotion = NavMotion(
+    programmatic = NavSettleSpec.Spring(dampingRatio = 1f, stiffness = 200f),
+)
+
+/**
+ * Forward navigation: the entering page slides in from the trailing edge at full width while the
+ * covered page parallaxes a quarter width toward the leading edge.
+ */
+private val PushTransition: NavTransition = navGraphicsTransition(
+    opaqueDepth = 1f,
+    motion = SettleMotion,
+) { scope ->
+    val width = scope.layoutSize.width.toFloat()
+    val depth = scope.relativeDepth
+    val rtl = scope.layoutDirection == LayoutDirection.Rtl
+    if (depth <= 0f) {
+        val progress = (-depth).coerceIn(0f, 1f)
+        translationX = ((if (rtl) -1f else 1f) * progress * width).roundToInt().toFloat()
+    } else {
+        val progress = depth.coerceIn(0f, 1f)
+        translationX = (if (rtl) 1f else -1f) * progress * width * 0.25f
+        alpha = 1f - 0.1f * progress
+    }
+}
+
+/**
+ * Back navigation: the leaving page fades out while drifting a short distance toward the trailing
+ * edge, and the revealed page stays still and fully opaque so the return reads as a soft dissolve
+ * instead of the full-width slide used when entering.
+ */
+private val PopTransition: NavTransition = navGraphicsTransition(
+    opaqueDepth = 1f,
+    motion = SettleMotion,
+) { scope ->
+    val width = scope.layoutSize.width.toFloat()
+    val depth = scope.relativeDepth
+    val rtl = scope.layoutDirection == LayoutDirection.Rtl
+    if (depth <= 0f) {
+        val progress = (-depth).coerceIn(0f, 1f)
+        translationX = (if (rtl) -1f else 1f) * progress * width * 0.30f
+        alpha = 1f - progress
+        scaleX = 1f - 0.02f * progress
+        scaleY = 1f - 0.02f * progress
+    }
+}
 
 @Composable
 fun SettingsNavHost(
@@ -42,13 +99,25 @@ fun SettingsNavHost(
     } else {
         NavSwipeDirection.RightToLeft
     }
+    val cornerRadius = rememberNavSystemCornerRadius()
+    val effects = remember(cornerRadius) {
+        NavDisplayEffects(
+            enableCornerClip = true,
+            cornerClipRadius = cornerRadius,
+            dimAmount = 0f,
+        )
+    }
 
     NavDisplay(
         navController = nav,
         onBack = {
             if (!nav.pop()) onExit()
         },
-        transition = NavTransitions.MiuixDefault,
+        transition = navDirectionalTransition(
+            push = PushTransition,
+            pop = PopTransition,
+        ),
+        effects = effects,
     ) {
         entry<SettingsRoute.Main> {
             HomeScreen(
@@ -104,9 +173,6 @@ fun SettingsNavHost(
         }
         entry<SettingsRoute.CustomTasks>(swipeDismiss = swipeDismiss) {
             CustomTasksSettingsScreen(onBack = { nav.pop() })
-        }
-        entry<SettingsRoute.Developer>(swipeDismiss = swipeDismiss) {
-            DeveloperSettingsScreen(onBack = { nav.pop() })
         }
         entry<SettingsRoute.License>(swipeDismiss = swipeDismiss) {
             LicenseSettingsScreen(onBack = { nav.pop() })

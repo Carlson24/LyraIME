@@ -142,6 +142,8 @@
     <string name="real_time_logs">Real-time logs</string>
     <string name="real_time_logs_clear">Clear All Logs</string>
     <string name="real_time_logs_confirm">Do you want to clear all Logs? (This action cannot be undone)</string>
+    <string name="log_wrap_lines">Word wrap</string>
+    <string name="log_more_actions">More</string>
     <string name="crash_logs">Crash logs</string>
     <string name="clear">Clear Screen</string>
     <string name="export">Export</string>
@@ -643,8 +645,6 @@
     <string name="git_not_repo">This directory is not a Git repository</string>
     <string name="git_branch">Branch: %1$s</string>
     <string name="git_detached">detached HEAD</string>
-    <string name="git_remote">Remote: %1$s</string>
-    <string name="git_no_remote">not configured</string>
     <string name="git_sync_status">Ahead %1$d / behind %2$d</string>
     <string name="git_changes_status">Staged %1$d · Unstaged %2$d · Untracked %3$d</string>
     <string name="git_conflicts_status">Conflicts: %1$d</string>
@@ -686,18 +686,20 @@
     <string name="git_username">Username</string>
     <string name="git_token">Password / token</string>
     <string name="git_ssh_key_not_set">No SSH key imported</string>
+    <string name="git_ssh_passphrase_unset">No passphrase</string>
+    <string name="git_ssh_passphrase_set">Passphrase protected</string>
     <string name="git_ssh_key_set">SSH key imported</string>
     <string name="git_ssh_key_info">%1$s\n%2$s</string>
     <string name="git_ssh_key_hint">The key is encrypted and stored in the app. You can delete the original file.</string>
     <string name="git_ssh_settings">SSH key settings</string>
     <string name="git_choose_ssh_key">Choose private key</string>
     <string name="git_ssh_passphrase">Key passphrase (optional)</string>
-    <string name="git_ssh_credentials">SSH private key</string>
+    <string name="git_ssh_credentials">SSH key</string>
     <string name="git_ssh_key_unreadable">Cannot read SSH private key</string>
     <string name="git_ssh_key_saved">SSH key saved</string>
     <string name="git_ssh_key_removed">SSH key removed</string>
     <string name="git_ssh_remove_key">Remove SSH key</string>
-    <string name="git_ssh_remove_confirm">Remove the SSH private key? SSH operations will stop working.</string>
+    <string name="git_ssh_remove_confirm">Remove the SSH key? SSH operations will stop working.</string>
     <string name="git_ssh_passphrase_error">Wrong passphrase or the private key is corrupted</string>
     <string name="git_openpgp_signing">OpenPGP commit signing</string>
     <string name="git_openpgp_key_not_set">No signing key imported</string>
@@ -733,6 +735,7 @@
     <string name="git_pull_force_action">Reset to remote</string>
     <string name="git_pulled">Pull finished</string>
     <string name="git_pull_failed">Pull failed</string>
+    <string name="git_operation_failed">Operation failed</string>
     <string name="git_commit_title">Commit changes</string>
     <string name="git_commit_message">Commit message</string>
     <string name="git_commit_message_required">Commit message is required</string>
@@ -762,11 +765,17 @@
     <string name="git_remote_url">origin URL</string>
     <string name="git_remote_saved">Remote address saved</string>
     <string name="git_https_credentials">HTTPS credentials</string>
-    <string name="git_credentials_title">Credentials</string>
+    <string name="git_https_not_applicable">Remote is not HTTPS</string>
+    <string name="git_credentials_title">Authentication &amp; credentials</string>
     <string name="git_credentials_required">HTTPS credentials are required. Configure them first.</string>
     <string name="git_credentials_saved">Credentials saved</string>
     <string name="git_credentials_clear">Clear credentials</string>
     <string name="git_credentials_clear_confirm">Clear saved HTTPS credentials, SSH private key and OpenPGP signing key?</string>
+    <string name="git_gitignore_confirm">Create the recommended .gitignore in the repository root? Existing files are never overwritten.</string>
+    <string name="git_discard_all_confirm">Discard all local changes? Staged and unstaged changes will be lost. This cannot be undone.</string>
+    <string name="git_ssh_choose_key">Choose private key file</string>
+    <string name="git_ssh_export_public">Export public key</string>
+    <string name="git_ssh_share_title">SSH public key</string>
     <string name="git_credentials_cleared">Credentials cleared</string>
     <string name="git_author_name">Commit author name</string>
     <string name="git_author_email">Commit author email</string>
@@ -807,5 +816,6 @@
     <string name="settings_section_config">Configuration</string>
     <string name="settings_section_input">Input</string>
     <string name="settings_section_tools">Tools</string>
+    <string name="settings_tab_settings">Settings</string>
     <string name="git_init_success">Repository initialized</string>
 </resources>

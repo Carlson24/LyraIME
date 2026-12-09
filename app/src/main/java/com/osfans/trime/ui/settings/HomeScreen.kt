@@ -4,7 +4,15 @@
  */
 package com.osfans.trime.ui.settings
 
+import android.content.Context
+import android.content.Intent
+import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -12,24 +20,40 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.osfans.trime.R
 import com.osfans.trime.ui.compose.components.HomePage
 import com.osfans.trime.ui.compose.components.SettingsList
 import com.osfans.trime.ui.compose.components.settingsSection
 import com.osfans.trime.ui.navigation.SettingsRoute
+import com.osfans.trime.ui.texteditor.FileBrowserActivity
+import com.osfans.trime.util.AppUtils
+import top.yukonga.miuix.kmp.basic.FloatingNavigationBar
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.AccountsSync
 import top.yukonga.miuix.kmp.icon.symbol.Book
@@ -43,13 +67,26 @@ import top.yukonga.miuix.kmp.icon.symbol.Keyboard
 import top.yukonga.miuix.kmp.icon.symbol.ListView
 import top.yukonga.miuix.kmp.icon.symbol.Log1
 import top.yukonga.miuix.kmp.icon.symbol.Mic
-import top.yukonga.miuix.kmp.icon.symbol.More
+import top.yukonga.miuix.kmp.icon.symbol.Refresh
 import top.yukonga.miuix.kmp.icon.symbol.Settings
+import top.yukonga.miuix.kmp.icon.symbol.Tasks
 import top.yukonga.miuix.kmp.icon.symbol.Theme
 import top.yukonga.miuix.kmp.icon.symbol.Tune
-import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.preference.ArrowPreference
+import top.yukonga.miuix.kmp.symbol.VariableSymbol
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
+import top.yukonga.miuix.kmp.symbol.toImageVector
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+
+private enum class HomeTab(
+    @StringRes val labelRes: Int,
+    val symbol: VariableSymbol,
+) {
+    Config(R.string.settings_section_config, MiuixIcons.Symbol.Tune),
+    Input(R.string.settings_section_input, MiuixIcons.Symbol.Keyboard),
+    Tools(R.string.settings_section_tools, MiuixIcons.Symbol.Tasks),
+    Settings(R.string.settings_tab_settings, MiuixIcons.Symbol.Settings),
+}
 
 @Composable
 fun HomeScreen(
@@ -57,18 +94,22 @@ fun HomeScreen(
     onDeploy: () -> Unit,
     onTestInput: () -> Unit,
 ) {
-    var showMore by remember { mutableStateOf(false) }
     val context = LocalContext.current
-    val configSection = stringResource(R.string.settings_section_config)
-    val inputSection = stringResource(R.string.settings_section_input)
-    val toolsSection = stringResource(R.string.settings_section_tools)
+    var tab by rememberSaveable { mutableStateOf(HomeTab.Config) }
+    val stateHolder = rememberSaveableStateHolder()
+    val iconVectors = remember {
+        HomeTab.entries.associateWith { it.symbol.toImageVector() }
+    }
+
+    BackHandler(enabled = tab != HomeTab.Config) { tab = HomeTab.Config }
+
     HomePage(
         title = stringResource(R.string.trime_app_name),
         subtitle = stringResource(R.string.trime_app_slogan),
         actions = {
             IconButton(onClick = onDeploy) {
                 Icon(
-                    painter = painterResource(R.drawable.ic_baseline_refresh_reversed_24),
+                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Refresh),
                     contentDescription = stringResource(R.string.deploy),
                 )
             }
@@ -78,16 +119,31 @@ fun HomeScreen(
                     contentDescription = stringResource(R.string.test_input),
                 )
             }
-            IconButton(onClick = { showMore = true }) {
-                Icon(
-                    painter = rememberSymbolPainter(MiuixIcons.Symbol.More),
-                    contentDescription = null,
-                )
-            }
+        },
+        bottomBar = {
+            SettingsTabBar(
+                selected = tab,
+                icons = iconVectors,
+                onSelect = { tab = it },
+            )
         },
     ) { padding, scrollBehavior ->
-        SettingsList(padding, scrollBehavior = scrollBehavior) {
-            settingsSection(title = configSection) {
+        stateHolder.SaveableStateProvider(tab.name) {
+            SettingsList(padding, scrollBehavior = scrollBehavior) {
+                homeTabContent(tab, context, onNavigate)
+            }
+        }
+    }
+}
+
+private fun LazyListScope.homeTabContent(
+    tab: HomeTab,
+    context: Context,
+    onNavigate: (SettingsRoute) -> Unit,
+) {
+    when (tab) {
+        HomeTab.Config -> {
+            settingsSection(key = "config") {
                 HomeRow(
                     title = stringResource(R.string.packages_title),
                     icon = { Icon(rememberSymbolPainter(MiuixIcons.Symbol.Folder), null) },
@@ -103,33 +159,20 @@ fun HomeScreen(
                     icon = { Icon(rememberSymbolPainter(MiuixIcons.Symbol.AccountsSync), null) },
                     onClick = { onNavigate(SettingsRoute.Profile) },
                 )
-            }
-
-            settingsSection(title = inputSection) {
                 HomeRow(
-                    title = stringResource(R.string.general),
-                    icon = { Icon(rememberSymbolPainter(MiuixIcons.Symbol.Settings), null) },
-                    onClick = { onNavigate(SettingsRoute.General) },
+                    title = stringResource(R.string.real_time_logs),
+                    icon = { Icon(rememberSymbolPainter(MiuixIcons.Symbol.Log1), null) },
+                    onClick = { AppUtils.launchLogActivity(context) },
                 )
+            }
+        }
+
+        HomeTab.Input -> {
+            settingsSection(key = "input") {
                 HomeRow(
                     title = stringResource(R.string.virtual_keyboard),
                     icon = { Icon(rememberSymbolPainter(MiuixIcons.Symbol.Keyboard), null) },
                     onClick = { onNavigate(SettingsRoute.Keyboard) },
-                )
-                HomeRow(
-                    title = stringResource(R.string.voice_input),
-                    icon = { Icon(rememberSymbolPainter(MiuixIcons.Symbol.Mic), null) },
-                    onClick = { onNavigate(SettingsRoute.VoiceInput) },
-                )
-                HomeRow(
-                    title = stringResource(R.string.input_statistics),
-                    icon = { Icon(rememberSymbolPainter(MiuixIcons.Symbol.DigitalStatistics), null) },
-                    onClick = { onNavigate(SettingsRoute.InputStats) },
-                )
-                HomeRow(
-                    title = stringResource(R.string.candidates_window),
-                    icon = { Icon(rememberSymbolPainter(MiuixIcons.Symbol.ListView), null) },
-                    onClick = { onNavigate(SettingsRoute.Candidates) },
                 )
                 HomeRow(
                     title = stringResource(R.string.theme),
@@ -137,23 +180,30 @@ fun HomeScreen(
                     onClick = { onNavigate(SettingsRoute.Theme) },
                 )
                 HomeRow(
-                    title = stringResource(R.string.clipboard),
-                    icon = { Icon(rememberSymbolPainter(MiuixIcons.Symbol.Copy), null) },
-                    onClick = { onNavigate(SettingsRoute.Clipboard) },
+                    title = stringResource(R.string.candidates_window),
+                    icon = { Icon(rememberSymbolPainter(MiuixIcons.Symbol.ListView), null) },
+                    onClick = { onNavigate(SettingsRoute.Candidates) },
                 )
                 HomeRow(
-                    title = stringResource(R.string.advanced),
-                    icon = { Icon(rememberSymbolPainter(MiuixIcons.Symbol.Tune), null) },
-                    onClick = { onNavigate(SettingsRoute.Advanced) },
+                    title = stringResource(R.string.voice_input),
+                    icon = { Icon(rememberSymbolPainter(MiuixIcons.Symbol.Mic), null) },
+                    onClick = { onNavigate(SettingsRoute.VoiceInput) },
                 )
             }
+        }
 
-            settingsSection(title = toolsSection) {
+        HomeTab.Tools -> {
+            settingsSection(key = "tools") {
+                HomeRow(
+                    title = stringResource(R.string.input_statistics),
+                    icon = { Icon(rememberSymbolPainter(MiuixIcons.Symbol.DigitalStatistics), null) },
+                    onClick = { onNavigate(SettingsRoute.InputStats) },
+                )
                 HomeRow(
                     title = stringResource(R.string.text_editor_title),
                     icon = { Icon(rememberSymbolPainter(MiuixIcons.Symbol.File), null) },
                     onClick = {
-                        context.startActivity(android.content.Intent(context, com.osfans.trime.ui.texteditor.FileBrowserActivity::class.java))
+                        context.startActivity(Intent(context, FileBrowserActivity::class.java))
                     },
                 )
                 HomeRow(
@@ -173,54 +223,29 @@ fun HomeScreen(
                 )
             }
         }
-    }
 
-    if (showMore) {
-        OverlayDialog(
-            show = true,
-            title = null,
-            onDismissRequest = { showMore = false },
-        ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                ArrowPreference(
-                    title = stringResource(R.string.developer),
-                    startAction = {
-                        Icon(
-                            painter = rememberSymbolPainter(MiuixIcons.Symbol.Log1),
-                            contentDescription = null,
-                            modifier = Modifier.padding(end = 16.dp).size(24.dp),
-                        )
-                    },
-                    onClick = {
-                        showMore = false
-                        onNavigate(SettingsRoute.Developer)
-                    },
+        HomeTab.Settings -> {
+            settingsSection(key = "settings") {
+                HomeRow(
+                    title = stringResource(R.string.general),
+                    icon = { Icon(rememberSymbolPainter(MiuixIcons.Symbol.Settings), null) },
+                    onClick = { onNavigate(SettingsRoute.General) },
                 )
-                ArrowPreference(
+                HomeRow(
+                    title = stringResource(R.string.clipboard),
+                    icon = { Icon(rememberSymbolPainter(MiuixIcons.Symbol.Copy), null) },
+                    onClick = { onNavigate(SettingsRoute.Clipboard) },
+                )
+                HomeRow(
+                    title = stringResource(R.string.advanced),
+                    icon = { Icon(rememberSymbolPainter(MiuixIcons.Symbol.Tune), null) },
+                    onClick = { onNavigate(SettingsRoute.Advanced) },
+                )
+                HomeRow(
                     title = stringResource(R.string.about),
-                    startAction = {
-                        Icon(
-                            painter = rememberSymbolPainter(MiuixIcons.Symbol.Info),
-                            contentDescription = null,
-                            modifier = Modifier.padding(end = 16.dp).size(24.dp),
-                        )
-                    },
-                    onClick = {
-                        showMore = false
-                        onNavigate(SettingsRoute.About)
-                    },
+                    icon = { Icon(rememberSymbolPainter(MiuixIcons.Symbol.Info), null) },
+                    onClick = { onNavigate(SettingsRoute.About) },
                 )
-                Spacer(Modifier.height(12.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    TextButton(
-                        text = stringResource(android.R.string.cancel),
-                        onClick = { showMore = false },
-                        modifier = Modifier.weight(1f),
-                    )
-                }
             }
         }
     }
@@ -235,12 +260,87 @@ private fun HomeRow(
     ArrowPreference(
         title = title,
         startAction = {
-            androidx.compose.foundation.layout.Box(
-                modifier = Modifier.padding(end = 16.dp),
-            ) {
+            Box(modifier = Modifier.padding(end = 16.dp)) {
                 icon()
             }
         },
         onClick = onClick,
     )
+}
+
+@Composable
+private fun SettingsTabBar(
+    selected: HomeTab,
+    icons: Map<HomeTab, ImageVector>,
+    onSelect: (HomeTab) -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 24.dp),
+    ) {
+        FloatingNavigationBar(
+            color = MiuixTheme.colorScheme.surfaceContainer,
+            cornerRadius = 26.dp,
+            showDivider = true,
+        ) {
+            Row(modifier = Modifier.fillMaxWidth()) {
+                HomeTab.entries.forEach { item ->
+                    TabItem(
+                        label = stringResource(item.labelRes),
+                        icon = icons.getValue(item),
+                        selected = item == selected,
+                        modifier = Modifier.weight(1f),
+                        onClick = { onSelect(item) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TabItem(
+    label: String,
+    icon: ImageVector,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    val colorScheme = MiuixTheme.colorScheme
+    val contentColor = if (selected) colorScheme.onSurface else colorScheme.onSurfaceVariantSummary
+    Column(
+        modifier = modifier
+            .selectable(
+                selected = selected,
+                onClick = onClick,
+                role = Role.Tab,
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+            )
+            .padding(vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(percent = 50))
+                .background(if (selected) colorScheme.secondaryContainer else Color.Transparent)
+                .padding(horizontal = 16.dp, vertical = 6.dp),
+        ) {
+            Image(
+                imageVector = icon,
+                contentDescription = null,
+                colorFilter = ColorFilter.tint(contentColor),
+                modifier = Modifier.size(24.dp),
+            )
+        }
+        Spacer(modifier = Modifier.height(2.dp))
+        Text(
+            text = label,
+            fontSize = 11.sp,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+            color = contentColor,
+        )
+    }
 }

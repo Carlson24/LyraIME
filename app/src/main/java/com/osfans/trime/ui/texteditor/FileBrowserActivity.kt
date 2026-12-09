@@ -33,6 +33,7 @@ import com.osfans.trime.ui.compose.components.settingsSection
 import com.osfans.trime.ui.compose.theme.TrimeComposeTheme
 import com.osfans.trime.ui.settings.ConfirmDialog
 import com.osfans.trime.ui.settings.TextInputDialog
+import com.osfans.trime.util.AppPathDisplay
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
@@ -121,16 +122,7 @@ class FileBrowserActivity : AppCompatActivity() {
         uiEntries = result
     }
 
-    private fun displayRoot(): String {
-        val packageLabel = packageName.removePrefix("com.carlson.")
-        return "$packageLabel/${rootDir.name}"
-    }
-
-    private fun displayPath(dir: File): String = if (dir.absolutePath == rootDir.absolutePath) {
-        displayRoot()
-    } else {
-        "${displayRoot()}/${dir.relativeTo(rootDir).path}"
-    }
+    private fun displayPath(dir: File): String = AppPathDisplay.label(this, dir, rootDir)
 
     private fun openNativeFile(file: File) {
         val mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(file.extension.lowercase())

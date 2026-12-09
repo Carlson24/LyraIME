@@ -4,6 +4,7 @@
  */
 package com.osfans.trime.ui.settings
 
+import android.content.Intent
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
@@ -11,7 +12,9 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -32,16 +35,23 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.osfans.trime.R
 import com.osfans.trime.daemon.launchOnReady
 import com.osfans.trime.data.base.DataManager
 import com.osfans.trime.data.git.GitBranchInfo
 import com.osfans.trime.data.git.GitChange
+import com.osfans.trime.data.git.GitChangeKind
 import com.osfans.trime.data.git.GitCommitInfo
 import com.osfans.trime.data.git.GitCredentialStore
 import com.osfans.trime.data.git.GitCredentials
@@ -51,15 +61,24 @@ import com.osfans.trime.data.git.GitPullMode
 import com.osfans.trime.data.git.GitRepoStorage
 import com.osfans.trime.data.git.GitSshSessionFactory
 import com.osfans.trime.data.git.GitStatus
+import com.osfans.trime.data.git.OpenPgpException
+import com.osfans.trime.data.git.OpenPgpKey
+import com.osfans.trime.data.git.OpenPgpPassphraseException
+import com.osfans.trime.data.git.SshKeyInfo
+import com.osfans.trime.data.git.SshKeyPassphraseException
+import com.osfans.trime.data.git.SshKeyUtils
 import com.osfans.trime.data.packaging.SchemaPackageManager
 import com.osfans.trime.ui.compose.components.SettingsInfoRow
 import com.osfans.trime.ui.compose.components.SettingsList
 import com.osfans.trime.ui.compose.components.SettingsPage
 import com.osfans.trime.ui.compose.components.settingsSection
 import com.osfans.trime.ui.main.MainViewModel
+import com.osfans.trime.util.AppPathDisplay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.eclipse.jgit.lib.Signer
+import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
@@ -67,12 +86,23 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Back
+import top.yukonga.miuix.kmp.icon.symbol.Backup
 import top.yukonga.miuix.kmp.icon.symbol.Delete
 import top.yukonga.miuix.kmp.icon.symbol.Folder
+import top.yukonga.miuix.kmp.icon.symbol.Forward
+import top.yukonga.miuix.kmp.icon.symbol.Key
+import top.yukonga.miuix.kmp.icon.symbol.Merge
+import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.icon.symbol.Play
+import top.yukonga.miuix.kmp.icon.symbol.Refresh
 import top.yukonga.miuix.kmp.icon.symbol.Remove1
+import top.yukonga.miuix.kmp.icon.symbol.Reset
+import top.yukonga.miuix.kmp.icon.symbol.UploadCloud
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.preference.ArrowPreference
+import top.yukonga.miuix.kmp.preference.RadioButtonPreference
+import top.yukonga.miuix.kmp.preference.RadioButtonPreferenceDefaults
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.symbol.VariableSymbol
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
@@ -84,6 +114,9 @@ import java.util.Locale
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+
+private const val MAX_OPENPGP_KEY_BYTES = 2 * 1024 * 1024
+private const val PARENT_DIR_LABEL = ".."
 
 @Composable
 fun GitSettingsScreen(onBack: () -> Unit) {
@@ -106,6 +139,9 @@ fun GitSettingsScreen(onBack: () -> Unit) {
     var showCloneDialog by remember { mutableStateOf(false) }
     var showCommitDialog by remember { mutableStateOf(false) }
     var showPullDialog by remember { mutableStateOf(false) }
+    var showPullResetConfirm by remember { mutableStateOf(false) }
+    var showPullForceConfirm by remember { mutableStateOf(false) }
+    var pullMode by remember { mutableStateOf(GitPullMode.FAST_FORWARD) }
     var showHistoryDialog by remember { mutableStateOf(false) }
     var showBranchesDialog by remember { mutableStateOf(false) }
     var showNewBranchDialog by remember { mutableStateOf(false) }
@@ -113,6 +149,7 @@ fun GitSettingsScreen(onBack: () -> Unit) {
     var showHttpsDialog by remember { mutableStateOf(false) }
     var showSshPassphraseDialog by remember { mutableStateOf(false) }
     var showCommitText by remember { mutableStateOf<String?>(null) }
+    var errorText by remember { mutableStateOf<String?>(null) }
     var history by remember { mutableStateOf<List<GitCommitInfo>>(emptyList()) }
     var branches by remember { mutableStateOf<List<GitBranchInfo>>(emptyList()) }
     var discardTargets by remember { mutableStateOf<List<String>>(emptyList()) }
@@ -121,9 +158,115 @@ fun GitSettingsScreen(onBack: () -> Unit) {
     var authorEmail by remember { mutableStateOf(prefs.authorEmail.ifBlank { prefs.defaultAuthorEmail }) }
     var editAuthorName by remember { mutableStateOf(false) }
     var editAuthorEmail by remember { mutableStateOf(false) }
+    var showOpenPgpDialog by remember { mutableStateOf(false) }
+    var showOpenPgpPassphraseDialog by remember { mutableStateOf(false) }
+    var showClearCredentials by remember { mutableStateOf(false) }
+    var pendingOpenPgpKey by remember { mutableStateOf<OpenPgpKey?>(null) }
+    var pendingOpenPgpArmored by remember { mutableStateOf<String?>(null) }
+    var openPgpKey by remember {
+        mutableStateOf(credentialStore.loadOpenPgpKey()?.let(::parseOpenPgpKey))
+    }
+    var showSshDialog by remember { mutableStateOf(false) }
+    var sshKeyInfo by remember {
+        mutableStateOf(
+            credentialStore.loadSshKey()?.let {
+                parseSshKeyInfo(it, credentialStore.loadSshPassphrase().orEmpty())
+            },
+        )
+    }
+    var showGitignoreConfirm by remember { mutableStateOf(false) }
+    var showDiscardAllConfirm by remember { mutableStateOf(false) }
+    var showCleanConfirm by remember { mutableStateOf(false) }
+    var showRemoveRepoConfirm by remember { mutableStateOf(false) }
+    var deleteBranchTarget by remember { mutableStateOf<GitBranchInfo?>(null) }
 
     fun toast(msg: String) = Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
     fun toast(res: Int) = Toast.makeText(context, res, Toast.LENGTH_SHORT).show()
+
+    fun sshKeyHeader(info: SshKeyInfo): String = info.type + " · " + context.getString(
+        if (info.encrypted) R.string.git_ssh_passphrase_set else R.string.git_ssh_passphrase_unset,
+    )
+
+    fun sshKeyStatus(info: SshKeyInfo?): String = if (info == null) {
+        context.getString(R.string.git_ssh_key_not_set)
+    } else {
+        context.getString(R.string.git_ssh_key_info, sshKeyHeader(info), info.fingerprint)
+    }
+
+    fun sshKeySummary(info: SshKeyInfo?): String = if (info == null) {
+        context.getString(R.string.git_ssh_key_not_set)
+    } else {
+        sshKeyHeader(info)
+    }
+
+    fun shareSshPublicKey(publicKey: String?) {
+        if (publicKey.isNullOrBlank()) {
+            toast(R.string.git_ssh_key_not_set)
+            return
+        }
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_SUBJECT, context.getString(R.string.git_ssh_share_title))
+            putExtra(Intent.EXTRA_TEXT, publicKey)
+        }
+        runCatching {
+            context.startActivity(
+                Intent.createChooser(intent, context.getString(R.string.git_ssh_export_public)),
+            )
+        }
+    }
+
+    fun openPgpKeyStatus(key: OpenPgpKey?): String = if (key == null) {
+        context.getString(R.string.git_openpgp_key_not_set)
+    } else {
+        context.getString(
+            R.string.git_openpgp_key_info,
+            key.algorithm,
+            key.userId ?: context.getString(R.string.git_openpgp_no_uid),
+            key.displayFingerprint,
+        )
+    }
+
+    fun openPgpKeySummary(key: OpenPgpKey?): String = if (key == null) {
+        context.getString(R.string.git_openpgp_key_not_set)
+    } else {
+        key.algorithm + " · " + (key.userId ?: context.getString(R.string.git_openpgp_no_uid))
+    }
+
+    fun openPgpSigner(): Signer? {
+        val armored = credentialStore.loadOpenPgpKey() ?: return null
+        val passphrase = credentialStore.loadOpenPgpPassphrase().orEmpty()
+        return try {
+            OpenPgpKey.parse(armored.toByteArray(Charsets.US_ASCII)).signer(passphrase)
+        } catch (e: OpenPgpPassphraseException) {
+            throw IllegalStateException(context.getString(R.string.git_openpgp_passphrase_error), e)
+        } catch (e: OpenPgpException) {
+            throw IllegalStateException(context.getString(R.string.git_openpgp_key_unreadable), e)
+        }
+    }
+
+    fun shareOpenPgpPublicKey(armored: String?) {
+        if (armored.isNullOrBlank()) {
+            toast(R.string.git_openpgp_key_not_set)
+            return
+        }
+        val publicKey = runCatching {
+            OpenPgpKey.parse(armored.toByteArray(Charsets.US_ASCII)).publicKeyArmored()
+        }.getOrElse {
+            toast(R.string.git_openpgp_key_unreadable)
+            return
+        }
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_SUBJECT, context.getString(R.string.git_openpgp_share_title))
+            putExtra(Intent.EXTRA_TEXT, publicKey)
+        }
+        runCatching {
+            context.startActivity(
+                Intent.createChooser(intent, context.getString(R.string.git_openpgp_export_public)),
+            )
+        }
+    }
 
     suspend fun refresh() {
         val st = withContext(Dispatchers.IO) { GitManager.status(repoDir) }
@@ -165,7 +308,7 @@ fun GitSettingsScreen(onBack: () -> Unit) {
 
             else -> error.message ?: error.javaClass.simpleName
         }
-        showCommitText = message
+        errorText = message
     }
 
     suspend fun runGit(
@@ -177,6 +320,7 @@ fun GitSettingsScreen(onBack: () -> Unit) {
             withContext(Dispatchers.IO) { block() }
             refresh()
         } catch (e: Exception) {
+            runCatching { refresh() }
             handleError(e)
         } finally {
             busy = null
@@ -202,14 +346,62 @@ fun GitSettingsScreen(onBack: () -> Unit) {
         }
     }
 
+    val openPgpKeyLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val bytes = withContext(Dispatchers.IO) {
+                runCatching { context.contentResolver.openInputStream(uri)?.use { it.readBytes() } }.getOrNull()
+            }
+            if (bytes == null || bytes.size > MAX_OPENPGP_KEY_BYTES) {
+                toast(R.string.git_openpgp_key_unreadable)
+                return@launch
+            }
+            val parsed = withContext(Dispatchers.IO) { runCatching { OpenPgpKey.parse(bytes) }.getOrNull() }
+            val armored = parsed?.let {
+                withContext(Dispatchers.IO) { runCatching { it.secretKeyArmored() }.getOrNull() }
+            }
+            if (parsed == null || armored == null) {
+                toast(R.string.git_openpgp_key_unreadable)
+                return@launch
+            }
+            pendingOpenPgpKey = parsed
+            pendingOpenPgpArmored = armored
+            showOpenPgpPassphraseDialog = true
+        }
+    }
+
     val st = status
     val stageTitle = stringResource(R.string.git_stage)
     val historyTitle = stringResource(R.string.git_history)
     val credentialsTitle = stringResource(R.string.git_credentials_title)
     val advancedTitle = stringResource(R.string.git_advanced)
     val currentUrl = st?.remoteUrl
-    val host = currentUrl?.hostFromUrl()
+    val host = currentUrl
+        ?.takeIf { it.startsWith("http", ignoreCase = true) }
+        ?.hostFromUrl()
     val hasSshKey = credentialStore.hasSshKey()
+
+    fun runPull(mode: GitPullMode) {
+        scope.launch {
+            if (mode == GitPullMode.RESET || mode == GitPullMode.FORCE_RESET) {
+                withContext(Dispatchers.IO) { GitManager.resetHard(repoDir) }
+            }
+            runGit(R.string.git_pull) {
+                val result = GitManager.pull(
+                    repoDir,
+                    credentialsFor(currentUrl),
+                    sshFactory(),
+                    mode,
+                    null,
+                )
+                if (result.conflicts.isNotEmpty()) {
+                    throw com.osfans.trime.data.git.GitConflictException(result.conflicts)
+                }
+                if (!result.successful) error(result.message ?: context.getString(R.string.git_pull_failed))
+            }
+            toast(R.string.git_pulled)
+        }
+    }
 
     SettingsPage(title = stringResource(R.string.git_title), onBack = onBack, actions = {
         IconButton(onClick = { showPathDialog = true }) {
@@ -224,7 +416,7 @@ fun GitSettingsScreen(onBack: () -> Unit) {
             settingsSection(key = "git-repo") {
                 ArrowPreference(
                     title = stringResource(R.string.git_select_repo),
-                    summary = repoPath,
+                    summary = AppPathDisplay.label(context, repoDir),
                     onClick = { showPathDialog = true },
                 )
                 ArrowPreference(
@@ -254,9 +446,6 @@ fun GitSettingsScreen(onBack: () -> Unit) {
                     SettingsInfoRow(
                         title = context.getString(R.string.git_branch, st.branch ?: context.getString(R.string.git_detached)),
                         summary = context.getString(R.string.git_sync_status, st.ahead, st.behind),
-                    )
-                    SettingsInfoRow(
-                        title = context.getString(R.string.git_remote, st.remoteUrl ?: context.getString(R.string.git_no_remote)),
                     )
                     SettingsInfoRow(
                         title = context.getString(
@@ -377,7 +566,7 @@ fun GitSettingsScreen(onBack: () -> Unit) {
                         onClick = { showNewBranchDialog = true },
                     )
                     ArrowPreference(
-                        title = stringResource(R.string.git_remote_settings),
+                        title = stringResource(R.string.git_remote_address),
                         summary = currentUrl,
                         onClick = { showRemoteDialog = true },
                     )
@@ -386,20 +575,24 @@ fun GitSettingsScreen(onBack: () -> Unit) {
                 settingsSection(title = credentialsTitle) {
                     ArrowPreference(
                         title = stringResource(R.string.git_https_credentials),
-                        summary = host,
+                        summary = host ?: stringResource(R.string.git_https_not_applicable),
+                        enabled = host != null,
                         onClick = { showHttpsDialog = true },
                     )
                     ArrowPreference(
                         title = stringResource(R.string.git_ssh_credentials),
-                        summary = context.getString(if (hasSshKey) R.string.git_ssh_key_set else R.string.git_ssh_key_not_set),
-                        onClick = { sshKeyLauncher.launch("*/*") },
+                        summary = sshKeySummary(sshKeyInfo),
+                        onClick = { showSshDialog = true },
+                    )
+                    ArrowPreference(
+                        title = stringResource(R.string.git_openpgp_signing),
+                        summary = openPgpKeySummary(openPgpKey),
+                        onClick = { showOpenPgpDialog = true },
                     )
                     ArrowPreference(
                         title = stringResource(R.string.git_credentials_clear),
-                        onClick = {
-                            credentialStore.clear()
-                            toast(R.string.git_credentials_cleared)
-                        },
+                        titleColor = BasicComponentDefaults.titleColor(color = MiuixTheme.colorScheme.error),
+                        onClick = { showClearCredentials = true },
                     )
                 }
 
@@ -421,25 +614,21 @@ fun GitSettingsScreen(onBack: () -> Unit) {
                     )
                     ArrowPreference(
                         title = stringResource(R.string.git_add_gitignore),
-                        onClick = {
-                            scope.launch {
-                                val created = withContext(Dispatchers.IO) { GitManager.addRecommendedGitignore(repoDir) }
-                                toast(if (created) R.string.git_gitignore_created else R.string.git_gitignore_exists)
-                            }
-                        },
+                        onClick = { showGitignoreConfirm = true },
                     )
                     ArrowPreference(
                         title = stringResource(R.string.git_discard_all),
-                        onClick = { discardTargets = changes.map { it.path } },
+                        onClick = {
+                            if (changes.none { it.kind != GitChangeKind.UNTRACKED }) {
+                                toast(R.string.git_clean)
+                            } else {
+                                showDiscardAllConfirm = true
+                            }
+                        },
                     )
                     ArrowPreference(
                         title = stringResource(R.string.git_clean_untracked),
-                        onClick = {
-                            scope.launch {
-                                runGit(R.string.git_clean_untracked) { GitManager.clean(repoDir) }
-                                toast(R.string.git_clean_done)
-                            }
-                        },
+                        onClick = { showCleanConfirm = true },
                     )
                     ArrowPreference(
                         title = stringResource(R.string.git_deploy_now),
@@ -450,11 +639,8 @@ fun GitSettingsScreen(onBack: () -> Unit) {
                     )
                     ArrowPreference(
                         title = stringResource(R.string.git_remove_repo),
-                        onClick = {
-                            File(repoDir, ".git").deleteRecursively()
-                            toast(R.string.git_removed)
-                            scope.launch { refresh() }
-                        },
+                        titleColor = BasicComponentDefaults.titleColor(color = MiuixTheme.colorScheme.error),
+                        onClick = { showRemoveRepoConfirm = true },
                     )
                 }
             }
@@ -529,15 +715,17 @@ fun GitSettingsScreen(onBack: () -> Unit) {
                     toast(R.string.git_commit_message_required)
                 } else {
                     scope.launch {
+                        val signer = openPgpSigner()
                         runGit(R.string.git_commit) {
                             GitManager.commit(
                                 repoDir,
                                 message,
                                 authorName,
                                 authorEmail,
+                                signer,
                             )
                         }
-                        toast(R.string.git_commit_success)
+                        toast(if (signer != null) R.string.git_openpgp_signed else R.string.git_commit_success)
                         if (prefs.autoDeploy) viewModel.rime.launchOnReady { it.deploy() }
                     }
                 }
@@ -546,83 +734,71 @@ fun GitSettingsScreen(onBack: () -> Unit) {
     }
 
     if (showPullDialog) {
-        val modes = listOf(
-            stringResource(R.string.git_pull_fast_forward),
-            stringResource(R.string.git_pull_merge),
-            stringResource(R.string.git_pull_stash),
-            stringResource(R.string.git_pull_reset),
-            stringResource(R.string.git_pull_force),
-        )
-        SingleChoiceDialog(
-            title = stringResource(R.string.git_pull),
-            items = modes,
-            selectedIndex = 1,
+        PullModeDialog(
+            selected = pullMode,
             onDismiss = { showPullDialog = false },
-            onSelect = { index ->
+            onSelect = { mode ->
                 showPullDialog = false
-                val mode = when (index) {
-                    0 -> GitPullMode.FAST_FORWARD
-                    1 -> GitPullMode.MERGE
-                    2 -> GitPullMode.STASH
-                    3 -> GitPullMode.RESET
-                    else -> GitPullMode.FORCE_RESET
-                }
-                scope.launch {
-                    if (mode == GitPullMode.RESET || mode == GitPullMode.FORCE_RESET) {
-                        GitManager.resetHard(repoDir)
-                    }
-                    runGit(R.string.git_pull) {
-                        val result = GitManager.pull(
-                            repoDir,
-                            credentialsFor(currentUrl),
-                            sshFactory(),
-                            mode,
-                            null,
-                        )
-                        if (!result.successful) error(result.message ?: context.getString(R.string.git_pull_failed))
-                    }
-                    toast(R.string.git_pulled)
+                pullMode = mode
+                when (mode) {
+                    GitPullMode.RESET -> showPullResetConfirm = true
+                    GitPullMode.FORCE_RESET -> showPullForceConfirm = true
+                    else -> runPull(mode)
                 }
             },
         )
     }
 
+    if (showPullResetConfirm) {
+        ConfirmDialog(
+            title = stringResource(R.string.git_pull_reset),
+            message = stringResource(R.string.git_pull_confirm_reset),
+            onConfirm = { runPull(GitPullMode.RESET) },
+            onDismiss = { showPullResetConfirm = false },
+        )
+    }
+
+    if (showPullForceConfirm) {
+        ConfirmDialog(
+            title = stringResource(R.string.git_pull_force),
+            message = stringResource(R.string.git_pull_confirm_force),
+            onConfirm = { runPull(GitPullMode.FORCE_RESET) },
+            onDismiss = { showPullForceConfirm = false },
+        )
+    }
+
     if (showHistoryDialog) {
-        SingleChoiceDialog(
-            title = stringResource(R.string.git_history_title),
-            items = history.map { "${it.shortId}  ${it.message.lineSequence().firstOrNull().orEmpty()}" },
-            selectedIndex = -1,
+        GitHistoryDialog(
+            commits = history,
             onDismiss = { showHistoryDialog = false },
-            onSelect = { index ->
+            onSelect = { commit ->
                 showHistoryDialog = false
-                history.getOrNull(index)?.let { commit ->
-                    scope.launch {
-                        val files = withContext(Dispatchers.IO) {
-                            runCatching { GitManager.commitFiles(repoDir, commit.id) }.getOrDefault(emptyList())
-                        }
-                        val diff = withContext(Dispatchers.IO) {
-                            runCatching { GitManager.commitDiff(repoDir, commit.id) }.getOrDefault("")
-                        }
-                        showCommitText = buildString {
-                            append(commit.message)
+                scope.launch {
+                    val files = withContext(Dispatchers.IO) {
+                        runCatching { GitManager.commitFiles(repoDir, commit.id) }.getOrDefault(emptyList())
+                    }
+                    val diff = withContext(Dispatchers.IO) {
+                        runCatching { GitManager.commitDiff(repoDir, commit.id) }.getOrDefault("")
+                    }
+                    showCommitText = buildString {
+                        append(commit.message)
+                        append("\n\n")
+                        append(commit.author)
+                        append(" <")
+                        append(commit.email)
+                        append(">\n")
+                        append(dateFormat.format(Date(commit.time)))
+                        append("\n")
+                        append(commit.id)
+                        if (files.isNotEmpty()) {
                             append("\n\n")
-                            append(commit.author)
-                            append(" <")
-                            append(commit.email)
-                            append(">\n")
-                            append(dateFormat.format(Date(commit.time)))
-                            append("\n")
-                            append(commit.id)
-                            if (files.isNotEmpty()) {
-                                append("\n\n")
-                                append(context.getString(R.string.git_commit_files))
-                                append(":\n")
-                                files.forEach { append("${it.changeType}  ${it.path}\n") }
-                            }
-                            if (diff.isNotBlank()) {
-                                append("\n\n")
-                                append(diff)
-                            }
+                            append(context.getString(R.string.git_commit_files))
+                            append(":\n")
+                            files.forEach { append("${it.changeType}  ${it.path}\n") }
+                        }
+                        if (diff.isNotBlank()) {
+                            append("\n\n")
+                            append(diff)
                         }
                     }
                 }
@@ -631,33 +807,38 @@ fun GitSettingsScreen(onBack: () -> Unit) {
     }
 
     if (showBranchesDialog) {
-        val localBranches = branches.filter { !it.remote }
-        val remoteBranches = branches.filter { it.remote }
-        val items = branches.map { branch ->
-            buildString {
-                append(branch.name)
-                when {
-                    branch.current -> append("  (${context.getString(R.string.git_branch_current)})")
-                    branch.remote -> append("  (${context.getString(R.string.git_branch_track_confirm, branch.name)})")
-                }
-            }
-        }
-        SingleChoiceDialog(
-            title = stringResource(R.string.git_branch_title),
-            items = items,
-            selectedIndex = branches.indexOfFirst { it.current },
+        GitBranchDialog(
+            branches = branches,
             onDismiss = { showBranchesDialog = false },
-            onSelect = { index ->
+            onDelete = { branch -> deleteBranchTarget = branch },
+            onSelect = { branch ->
                 showBranchesDialog = false
-                branches.getOrNull(index)?.let { branch ->
-                    scope.launch {
-                        runGit(R.string.git_branch_title) {
-                            if (branch.remote) GitManager.checkoutRemote(repoDir, branch.name) else GitManager.checkoutLocal(repoDir, branch.name)
+                scope.launch {
+                    runGit(R.string.git_branch_title) {
+                        if (branch.remote) {
+                            GitManager.checkoutRemote(repoDir, branch.name)
+                        } else {
+                            GitManager.checkoutLocal(repoDir, branch.name)
                         }
-                        toast(R.string.git_branch_checked_out)
                     }
+                    toast(R.string.git_branch_checked_out)
                 }
             },
+        )
+    }
+
+    deleteBranchTarget?.let { branch ->
+        ConfirmDialog(
+            title = stringResource(R.string.git_branch_delete),
+            message = stringResource(R.string.git_branch_delete_confirm, branch.name),
+            onConfirm = {
+                scope.launch {
+                    runGit(R.string.git_branch_delete) { GitManager.deleteBranch(repoDir, branch.name) }
+                    toast(R.string.git_branch_deleted)
+                }
+                deleteBranchTarget = null
+            },
+            onDismiss = { deleteBranchTarget = null },
         )
     }
 
@@ -713,22 +894,211 @@ fun GitSettingsScreen(onBack: () -> Unit) {
     }
 
     if (showSshPassphraseDialog) {
+        val importing = pendingSshKey != null
         TextInputDialog(
             title = stringResource(R.string.git_ssh_passphrase),
-            initial = credentialStore.loadSshPassphrase().orEmpty(),
+            initial = if (importing) "" else credentialStore.loadSshPassphrase().orEmpty(),
+            keyboardType = KeyboardType.Password,
             onDismiss = {
                 showSshPassphraseDialog = false
                 pendingSshKey = null
             },
             onConfirm = { passphrase ->
-                pendingSshKey?.let {
-                    credentialStore.saveSshKey(it)
-                    if (passphrase.isNotBlank()) credentialStore.saveSshPassphrase(passphrase)
-                    toast(R.string.git_ssh_key_saved)
-                }
-                pendingSshKey = null
+                val pending = pendingSshKey
+                val stored = if (pending == null) credentialStore.loadSshKey() else null
                 showSshPassphraseDialog = false
+                pendingSshKey = null
+                val bytes = pending ?: stored
+                if (bytes == null) {
+                    toast(R.string.git_ssh_key_not_set)
+                    return@TextInputDialog
+                }
+                scope.launch {
+                    val result = withContext(Dispatchers.IO) {
+                        runCatching { parseSshKeyInfo(bytes, passphrase) }
+                    }
+                    result.onSuccess { info ->
+                        credentialStore.saveSshKey(bytes)
+                        credentialStore.saveSshPassphrase(passphrase)
+                        sshKeyInfo = info
+                        toast(R.string.git_ssh_key_saved)
+                    }.onFailure { error ->
+                        toast(
+                            if (error is SshKeyPassphraseException) {
+                                R.string.git_ssh_passphrase_error
+                            } else {
+                                R.string.git_ssh_key_unreadable
+                            },
+                        )
+                    }
+                }
             },
+        )
+    }
+
+    if (showSshDialog) {
+        KeySettingsDialog(
+            title = stringResource(R.string.git_ssh_settings),
+            status = sshKeyStatus(sshKeyInfo),
+            hint = stringResource(R.string.git_ssh_key_hint),
+            hasKey = sshKeyInfo != null,
+            importTitle = stringResource(R.string.git_ssh_choose_key),
+            passphraseTitle = stringResource(R.string.git_ssh_passphrase),
+            exportTitle = stringResource(R.string.git_ssh_export_public),
+            removeTitle = stringResource(R.string.git_ssh_remove_key),
+            removeConfirmMessage = stringResource(R.string.git_ssh_remove_confirm),
+            onImport = { sshKeyLauncher.launch("*/*") },
+            onSetPassphrase = { showSshPassphraseDialog = true },
+            onExport = { shareSshPublicKey(sshKeyInfo?.publicKey) },
+            onRemove = {
+                credentialStore.removeSshKey()
+                sshKeyInfo = null
+                toast(R.string.git_ssh_key_removed)
+            },
+            onDismiss = { showSshDialog = false },
+        )
+    }
+
+    if (showOpenPgpDialog) {
+        KeySettingsDialog(
+            title = stringResource(R.string.git_openpgp_signing),
+            status = openPgpKeyStatus(openPgpKey),
+            hint = stringResource(R.string.git_openpgp_hint),
+            hasKey = openPgpKey != null,
+            importTitle = stringResource(R.string.git_openpgp_choose_key),
+            passphraseTitle = stringResource(R.string.git_openpgp_passphrase),
+            exportTitle = stringResource(R.string.git_openpgp_export_public),
+            removeTitle = stringResource(R.string.git_openpgp_remove_key),
+            removeConfirmMessage = stringResource(R.string.git_openpgp_remove_confirm),
+            onImport = { openPgpKeyLauncher.launch("*/*") },
+            onSetPassphrase = { showOpenPgpPassphraseDialog = true },
+            onExport = { shareOpenPgpPublicKey(credentialStore.loadOpenPgpKey()) },
+            onRemove = {
+                credentialStore.removeOpenPgpKey()
+                openPgpKey = null
+                toast(R.string.git_openpgp_key_removed)
+            },
+            onDismiss = { showOpenPgpDialog = false },
+        )
+    }
+
+    if (showOpenPgpPassphraseDialog) {
+        val importing = pendingOpenPgpArmored != null
+        TextInputDialog(
+            title = stringResource(R.string.git_openpgp_passphrase),
+            initial = if (importing) "" else credentialStore.loadOpenPgpPassphrase().orEmpty(),
+            keyboardType = KeyboardType.Password,
+            onDismiss = {
+                showOpenPgpPassphraseDialog = false
+                pendingOpenPgpKey = null
+                pendingOpenPgpArmored = null
+            },
+            onConfirm = { passphrase ->
+                val armored = pendingOpenPgpArmored
+                    ?: credentialStore.loadOpenPgpKey()
+                val parsed = pendingOpenPgpKey ?: armored?.let(::parseOpenPgpKey)
+                showOpenPgpPassphraseDialog = false
+                pendingOpenPgpKey = null
+                pendingOpenPgpArmored = null
+                if (armored == null || parsed == null) {
+                    toast(R.string.git_openpgp_key_not_set)
+                    return@TextInputDialog
+                }
+                scope.launch {
+                    val result = withContext(Dispatchers.IO) {
+                        runCatching {
+                            parsed.privateKey(passphrase)
+                            true
+                        }
+                    }
+                    result.onSuccess {
+                        credentialStore.saveOpenPgpKey(armored)
+                        credentialStore.saveOpenPgpPassphrase(passphrase)
+                        openPgpKey = parsed
+                        toast(R.string.git_openpgp_key_saved)
+                    }.onFailure { error ->
+                        toast(
+                            if (error is OpenPgpPassphraseException) {
+                                R.string.git_openpgp_passphrase_error
+                            } else {
+                                R.string.git_openpgp_key_unreadable
+                            },
+                        )
+                    }
+                }
+            },
+        )
+    }
+
+    if (showClearCredentials) {
+        ConfirmDialog(
+            title = stringResource(R.string.git_credentials_clear),
+            message = stringResource(R.string.git_credentials_clear_confirm),
+            onConfirm = {
+                credentialStore.clear()
+                openPgpKey = null
+                sshKeyInfo = null
+                toast(R.string.git_credentials_cleared)
+            },
+            onDismiss = { showClearCredentials = false },
+        )
+    }
+
+    if (showGitignoreConfirm) {
+        ConfirmDialog(
+            title = stringResource(R.string.git_add_gitignore),
+            message = stringResource(R.string.git_gitignore_confirm),
+            onConfirm = {
+                scope.launch {
+                    val created = withContext(Dispatchers.IO) { GitManager.addRecommendedGitignore(repoDir) }
+                    toast(if (created) R.string.git_gitignore_created else R.string.git_gitignore_exists)
+                }
+            },
+            onDismiss = { showGitignoreConfirm = false },
+        )
+    }
+
+    if (showDiscardAllConfirm) {
+        ConfirmDialog(
+            title = stringResource(R.string.git_discard_all),
+            message = stringResource(R.string.git_discard_all_confirm),
+            onConfirm = {
+                scope.launch {
+                    val tracked = changes
+                        .filter { it.kind != GitChangeKind.UNTRACKED }
+                        .map { it.path }
+                    runGit(R.string.git_discard) { GitManager.discardPaths(repoDir, tracked) }
+                    toast(R.string.git_discarded_done)
+                }
+            },
+            onDismiss = { showDiscardAllConfirm = false },
+        )
+    }
+
+    if (showCleanConfirm) {
+        ConfirmDialog(
+            title = stringResource(R.string.git_clean_untracked),
+            message = stringResource(R.string.git_clean_confirm),
+            onConfirm = {
+                scope.launch {
+                    runGit(R.string.git_clean_untracked) { GitManager.clean(repoDir) }
+                    toast(R.string.git_clean_done)
+                }
+            },
+            onDismiss = { showCleanConfirm = false },
+        )
+    }
+
+    if (showRemoveRepoConfirm) {
+        ConfirmDialog(
+            title = stringResource(R.string.git_remove_repo),
+            message = stringResource(R.string.git_remove_repo_confirm),
+            onConfirm = {
+                File(repoDir, ".git").deleteRecursively()
+                toast(R.string.git_removed)
+                scope.launch { refresh() }
+            },
+            onDismiss = { showRemoveRepoConfirm = false },
         )
     }
 
@@ -778,6 +1148,12 @@ fun GitSettingsScreen(onBack: () -> Unit) {
         }
     }
 
+    errorText?.let { text ->
+        TextContentDialog(title = stringResource(R.string.git_operation_failed), text = text) {
+            errorText = null
+        }
+    }
+
     busy?.let { ProgressDialog(title = it, message = "", progress = null) }
 
     hostKeyPrompt?.let { request ->
@@ -803,6 +1179,299 @@ private class HostKeyRequest(val message: String) {
     val accepted = AtomicBoolean(false)
 }
 
+private fun parseOpenPgpKey(armored: String): OpenPgpKey? = runCatching {
+    OpenPgpKey.parse(armored.toByteArray(Charsets.US_ASCII))
+}.getOrNull()
+
+private fun parseSshKeyInfo(
+    privateKey: ByteArray,
+    passphrase: String,
+): SshKeyInfo = SshKeyUtils.inspect(
+    privateKey = privateKey,
+    passphrase = passphrase.toByteArray(Charsets.UTF_8),
+    unlock = true,
+)
+
+@Composable
+private fun GitBranchDialog(
+    branches: List<GitBranchInfo>,
+    onDismiss: () -> Unit,
+    onSelect: (GitBranchInfo) -> Unit,
+    onDelete: (GitBranchInfo) -> Unit,
+) {
+    OverlayDialog(
+        show = true,
+        title = stringResource(R.string.git_branch_title),
+        onDismissRequest = onDismiss,
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp)) {
+                items(branches, key = { it.name + if (it.remote) "@remote" else "" }) { branch ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onSelect(branch) }
+                            .padding(horizontal = 4.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(
+                            modifier = Modifier.padding(end = 8.dp).size(18.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            if (branch.current) {
+                                Icon(
+                                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Ok),
+                                    contentDescription = null,
+                                    tint = MiuixTheme.colorScheme.primary,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = branch.name,
+                                fontSize = 15.sp,
+                                lineHeight = 22.sp,
+                                fontWeight = if (branch.current) FontWeight.Bold else FontWeight.Normal,
+                                color = if (branch.current) {
+                                    MiuixTheme.colorScheme.primary
+                                } else {
+                                    MiuixTheme.colorScheme.onSurface
+                                },
+                                textAlign = TextAlign.Start,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            if (branch.remote) {
+                                Text(
+                                    text = stringResource(R.string.git_branch_track_confirm, branch.name),
+                                    fontSize = 12.sp,
+                                    lineHeight = 16.sp,
+                                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                    textAlign = TextAlign.Start,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            }
+                        }
+                        if (!branch.remote && !branch.current) {
+                            IconButton(onClick = { onDelete(branch) }) {
+                                Icon(
+                                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Delete),
+                                    contentDescription = stringResource(R.string.git_branch_delete),
+                                    tint = MiuixTheme.colorScheme.error,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                TextButton(
+                    text = stringResource(android.R.string.cancel),
+                    onClick = onDismiss,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun GitHistoryDialog(
+    commits: List<GitCommitInfo>,
+    onDismiss: () -> Unit,
+    onSelect: (GitCommitInfo) -> Unit,
+) {
+    OverlayDialog(
+        show = true,
+        title = stringResource(R.string.git_history_title),
+        onDismissRequest = onDismiss,
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp)) {
+                items(commits, key = { it.id }) { commit ->
+                    Text(
+                        text = commit.shortId + "  " + commit.message.lineSequence().firstOrNull().orEmpty(),
+                        fontSize = 14.sp,
+                        lineHeight = 18.sp,
+                        textAlign = TextAlign.Start,
+                        color = MiuixTheme.colorScheme.onSurface,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onSelect(commit) }
+                            .padding(horizontal = 4.dp, vertical = 5.dp),
+                    )
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                TextButton(
+                    text = stringResource(android.R.string.cancel),
+                    onClick = onDismiss,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PullModeDialog(
+    selected: GitPullMode,
+    onDismiss: () -> Unit,
+    onSelect: (GitPullMode) -> Unit,
+) {
+    val modes = listOf(
+        Triple(GitPullMode.FAST_FORWARD, R.string.git_pull_fast_forward, MiuixIcons.Symbol.Forward),
+        Triple(GitPullMode.MERGE, R.string.git_pull_merge, MiuixIcons.Symbol.Merge),
+        Triple(GitPullMode.STASH, R.string.git_pull_stash, MiuixIcons.Symbol.Backup),
+        Triple(GitPullMode.RESET, R.string.git_pull_reset, MiuixIcons.Symbol.Refresh),
+        Triple(GitPullMode.FORCE_RESET, R.string.git_pull_force, MiuixIcons.Symbol.Reset),
+    )
+    OverlayDialog(
+        show = true,
+        title = stringResource(R.string.git_pull),
+        onDismissRequest = onDismiss,
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            modes.forEach { (mode, labelRes, symbol) ->
+                val destructive = mode == GitPullMode.FORCE_RESET
+                RadioButtonPreference(
+                    title = stringResource(labelRes),
+                    selected = mode == selected,
+                    colors = if (destructive) {
+                        RadioButtonPreferenceDefaults.radioButtonPreferenceColors(
+                            titleColor = BasicComponentDefaults.titleColor(color = MiuixTheme.colorScheme.error),
+                            selectedTitleColor = BasicComponentDefaults.titleColor(color = MiuixTheme.colorScheme.error),
+                        )
+                    } else {
+                        RadioButtonPreferenceDefaults.radioButtonPreferenceColors()
+                    },
+                    startAction = {
+                        DialogRowIcon(
+                            symbol = symbol,
+                            tint = if (destructive) MiuixTheme.colorScheme.error else MiuixTheme.colorScheme.onSurface,
+                        )
+                    },
+                    onClick = { onSelect(mode) },
+                )
+            }
+            Spacer(Modifier.height(12.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                TextButton(
+                    text = stringResource(android.R.string.cancel),
+                    onClick = onDismiss,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun KeySettingsDialog(
+    title: String,
+    status: String,
+    hint: String,
+    hasKey: Boolean,
+    importTitle: String,
+    passphraseTitle: String,
+    exportTitle: String,
+    removeTitle: String,
+    removeConfirmMessage: String,
+    onImport: () -> Unit,
+    onSetPassphrase: () -> Unit,
+    onExport: () -> Unit,
+    onRemove: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var showRemoveConfirm by remember { mutableStateOf(false) }
+    OverlayDialog(
+        show = true,
+        title = title,
+        summary = status,
+        onDismissRequest = onDismiss,
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            ArrowPreference(
+                title = importTitle,
+                startAction = { DialogRowIcon(MiuixIcons.Symbol.Key) },
+                onClick = onImport,
+            )
+            ArrowPreference(
+                title = passphraseTitle,
+                startAction = { DialogRowIcon(MiuixIcons.Symbol.Key) },
+                enabled = hasKey,
+                onClick = onSetPassphrase,
+            )
+            ArrowPreference(
+                title = exportTitle,
+                startAction = { DialogRowIcon(MiuixIcons.Symbol.UploadCloud) },
+                enabled = hasKey,
+                onClick = onExport,
+            )
+            ArrowPreference(
+                title = removeTitle,
+                titleColor = BasicComponentDefaults.titleColor(color = MiuixTheme.colorScheme.error),
+                startAction = { DialogRowIcon(MiuixIcons.Symbol.Delete, tint = MiuixTheme.colorScheme.error) },
+                enabled = hasKey,
+                onClick = { showRemoveConfirm = true },
+            )
+            Spacer(Modifier.height(10.dp))
+            Text(
+                text = hint,
+                fontSize = 12.sp,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            )
+            Spacer(Modifier.height(12.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                TextButton(
+                    text = stringResource(android.R.string.cancel),
+                    onClick = onDismiss,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+    }
+    if (showRemoveConfirm) {
+        ConfirmDialog(
+            title = removeTitle,
+            message = removeConfirmMessage,
+            onConfirm = {
+                showRemoveConfirm = false
+                onRemove()
+            },
+            onDismiss = { showRemoveConfirm = false },
+        )
+    }
+}
+
+@Composable
+private fun DialogRowIcon(
+    symbol: VariableSymbol,
+    tint: Color = MiuixTheme.colorScheme.onSurface,
+) {
+    Icon(
+        painter = rememberSymbolPainter(symbol),
+        contentDescription = null,
+        tint = tint,
+        modifier = Modifier.padding(end = 16.dp).size(24.dp),
+    )
+}
+
 @Composable
 private fun SmallIcon(symbol: VariableSymbol, onClick: () -> Unit) {
     IconButton(onClick = onClick) {
@@ -814,10 +1483,22 @@ private fun SmallIcon(symbol: VariableSymbol, onClick: () -> Unit) {
     }
 }
 
-private fun String.hostFromUrl(): String? = runCatching {
-    val normalized = if ("://" in this) this else "ssh://$this"
-    java.net.URI(normalized).host ?: substringAfter("://").substringBefore('/')
-}.getOrNull()?.takeIf { it.isNotBlank() }
+private val SCP_LIKE_URL = Regex("""^[^@/]+@([^:/]+):""")
+
+private fun String.hostFromUrl(): String? {
+    val url = trim()
+    if (url.isEmpty()) return null
+    // scp-style SSH remote, e.g. git@github.com:owner/repo.git
+    SCP_LIKE_URL.find(url)?.let { return it.groupValues[1] }
+    return runCatching {
+        java.net.URI(if ("://" in url) url else "ssh://$url").host
+    }.getOrNull()?.takeIf { it.isNotBlank() }
+}
+
+private data class PickerEntry(
+    val dir: File,
+    val isParent: Boolean,
+)
 
 @Composable
 private fun GitDirectoryPickerDialog(
@@ -851,9 +1532,13 @@ private fun GitDirectoryPickerDialog(
         buildList {
             val dir = current
             if (dir != null && !GitRepoStorage.isRoot(root, dir)) {
-                add(dir.parentFile?.canonicalFile ?: root)
+                add(PickerEntry(dir.parentFile?.canonicalFile ?: root, isParent = true))
             }
-            dir?.let { GitRepoStorage.listSubdirectories(it).filter { child -> child.name != ".git" }.forEach(::add) }
+            dir?.let {
+                GitRepoStorage.listSubdirectories(it)
+                    .filter { child -> child.name != ".git" }
+                    .forEach { child -> add(PickerEntry(child, isParent = false)) }
+            }
         }
     }
 
@@ -863,13 +1548,18 @@ private fun GitDirectoryPickerDialog(
         onDismissRequest = onDismiss,
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            Text(displayRepoPath(root, current))
+            Text(AppPathDisplay.label(context, current, root))
             Spacer(Modifier.height(8.dp))
             LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 320.dp)) {
-                items(entries, key = { it.absolutePath }) { dir ->
+                items(entries, key = { it.dir.absolutePath }) { entry ->
                     ArrowPreference(
-                        title = if (dir == root) root.name else dir.name,
-                        onClick = { current = dir.canonicalFile },
+                        title = if (entry.isParent) PARENT_DIR_LABEL else entry.dir.name,
+                        startAction = {
+                            DialogRowIcon(
+                                if (entry.isParent) MiuixIcons.Symbol.Back else MiuixIcons.Symbol.Folder,
+                            )
+                        },
+                        onClick = { current = entry.dir.canonicalFile },
                     )
                 }
             }
@@ -918,15 +1608,6 @@ private fun GitDirectoryPickerDialog(
                 }
             },
         )
-    }
-}
-
-private fun displayRepoPath(root: File, dir: File?): String {
-    if (dir == null) return root.name
-    return if (GitRepoStorage.isRoot(root, dir)) {
-        root.name
-    } else {
-        root.name + "/" + dir.canonicalFile.relativeTo(root.canonicalFile).path
     }
 }
 

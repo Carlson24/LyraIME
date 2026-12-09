@@ -8,7 +8,6 @@ import android.content.ComponentCallbacks2
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
-import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.net.Uri
 import android.os.Bundle
@@ -16,31 +15,46 @@ import android.os.Handler
 import android.os.Looper
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
-import android.text.Editable
-import android.text.TextWatcher
-import android.util.TypedValue
 import android.view.KeyEvent
-import android.view.Menu
-import android.view.MenuItem
-import android.view.View
-import android.view.ViewGroup
-import android.view.inputmethod.InputMethodManager
-import android.widget.EditText
-import android.widget.ImageView
-import android.widget.LinearLayout
-import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.ViewCompat
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.updateLayoutParams
 import androidx.documentfile.provider.DocumentFile
 import androidx.lifecycle.lifecycleScope
 import com.osfans.trime.R
 import com.osfans.trime.daemon.RimeDaemon
+import com.osfans.trime.ui.compose.theme.TrimeComposeTheme
+import com.osfans.trime.ui.settings.ConfirmDialog
 import com.osfans.trime.util.AppUtils
 import com.osfans.trime.util.Logcat
 import io.github.rosemoe.sora.event.PublishSearchResultEvent
@@ -59,8 +73,37 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import splitties.views.topPadding
 import timber.log.Timber
+import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.basic.HorizontalDivider
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.basic.TextField
+import top.yukonga.miuix.kmp.basic.TopAppBar
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.ArrowDown
+import top.yukonga.miuix.kmp.icon.symbol.Back
+import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.Delete
+import top.yukonga.miuix.kmp.icon.symbol.Log1
+import top.yukonga.miuix.kmp.icon.symbol.More
+import top.yukonga.miuix.kmp.icon.symbol.Redo
+import top.yukonga.miuix.kmp.icon.symbol.Refresh
+import top.yukonga.miuix.kmp.icon.symbol.Save
+import top.yukonga.miuix.kmp.icon.symbol.Search
+import top.yukonga.miuix.kmp.icon.symbol.Tune
+import top.yukonga.miuix.kmp.icon.symbol.Undo
+import top.yukonga.miuix.kmp.overlay.OverlayDialog
+import top.yukonga.miuix.kmp.preference.ArrowPreference
+import top.yukonga.miuix.kmp.preference.SwitchPreference
+import top.yukonga.miuix.kmp.symbol.VariableSymbol
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.utils.MiuixPopupUtils.Companion.MiuixPopupHost
 import java.io.BufferedInputStream
 import java.io.File
 import java.io.FileInputStream
@@ -74,29 +117,26 @@ import java.util.regex.PatternSyntaxException
 
 class TextFileEditActivity : AppCompatActivity() {
 
-    private val editor: ArrowTabCodeEditor by lazy { findViewById(R.id.editor) }
-    private val searchBar: LinearLayout by lazy { findViewById(R.id.searchBar) }
-    private val findInput: EditText by lazy { findViewById(R.id.findInput) }
-    private val findPrev: View by lazy { findViewById(R.id.findPrev) }
-    private val findNext: View by lazy { findViewById(R.id.findNext) }
-    private val searchClose: View by lazy { findViewById(R.id.searchClose) }
-    private val regexToggle: ImageView by lazy { findViewById(R.id.regexToggle) }
-    private val replaceInput: EditText by lazy { findViewById(R.id.replaceInput) }
-    private val replaceOne: View by lazy { findViewById(R.id.replaceOne) }
-    private val replaceAll: View by lazy { findViewById(R.id.replaceAll) }
-    private val matchInfo: TextView by lazy { findViewById(R.id.matchInfo) }
-    private val keyBar: LinearLayout by lazy { findViewById(R.id.keyBar) }
-    private val keySave: View by lazy { findViewById(R.id.keySave) }
-    private val keyUndo: View by lazy { findViewById(R.id.keyUndo) }
-    private val keyRedo: View by lazy { findViewById(R.id.keyRedo) }
-    private val keyTab: View by lazy { findViewById(R.id.keyTab) }
-    private val keySearch: View by lazy { findViewById(R.id.keySearch) }
-    private val keyLeft: View by lazy { findViewById(R.id.keyLeft) }
-    private val keyUp: View by lazy { findViewById(R.id.keyUp) }
-    private val keyDown: View by lazy { findViewById(R.id.keyDown) }
-    private val keyRight: View by lazy { findViewById(R.id.keyRight) }
-    private val keysScroll: View by lazy { findViewById(R.id.keysScroll) }
-    private val keysContainer: ViewGroup by lazy { findViewById(R.id.keysContainer) }
+    private lateinit var editor: ArrowTabCodeEditor
+
+    private var searchVisible by mutableStateOf(false)
+    private var findQuery by mutableStateOf("")
+    private var replaceQuery by mutableStateOf("")
+    private var regexEnabled by mutableStateOf(false)
+    private var matchInfoText by mutableStateOf("")
+    private var wordWrapState by mutableStateOf(true)
+    private var whitespaceState by mutableStateOf(false)
+    private var tabSpacesState by mutableStateOf(true)
+    private var yamlCheckState by mutableStateOf(false)
+    private var dirtyState by mutableStateOf(false)
+    private var canUndoState by mutableStateOf(false)
+    private var canRedoState by mutableStateOf(false)
+    private var subtitleText by mutableStateOf("")
+    private var showMoreMenu by mutableStateOf(false)
+    private var showDiscardDialog by mutableStateOf(false)
+    private var showClearLogDialog by mutableStateOf(false)
+    private var yamlErrorPrompt by mutableStateOf<String?>(null)
+    private var pendingYamlConfirm by mutableStateOf<CompletableDeferred<Boolean>?>(null)
 
     private var isViewReady: Boolean = false
     private lateinit var docUri: Uri
@@ -162,36 +202,36 @@ class TextFileEditActivity : AppCompatActivity() {
         if (isLargeFile) wordWrap = false
 
         enableEdgeToEdge()
-        setContentView(R.layout.activity_text_editor_edit)
-        isViewReady = true
-
         WindowCompat.getInsetsController(window, window.decorView).apply {
             isAppearanceLightStatusBars = false
         }
 
-        val toolbar = findViewById<androidx.appcompat.widget.Toolbar>(R.id.toolbar)
-        setSupportActionBar(toolbar)
-        supportActionBar?.apply {
-            setDisplayHomeAsUpEnabled(true)
-            title = displayName
-            subtitle = sizeSubtitle()
-        }
-        toolbar.setNavigationOnClickListener { onBackPressedDispatcher.onBackPressed() }
+        wordWrapState = wordWrap
+        whitespaceState = showWhitespace
+        tabSpacesState = !useTab
+        yamlCheckEnabled = TextFileSupport.detectScopeName(displayName) == "source.yaml"
+        yamlCheckState = yamlCheckEnabled
+        subtitleText = sizeSubtitle()
 
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(android.R.id.content)) { view, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
-            view.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                leftMargin = systemBars.left
-                rightMargin = systemBars.right
+        setContent {
+            TrimeComposeTheme {
+                EditorScreen()
             }
-            findViewById<View>(R.id.editorToolbar).topPadding = systemBars.top
-            keyBar.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                bottomMargin = maxOf(systemBars.bottom, ime.bottom)
-            }
-            insets
         }
 
+        onBackPressedDispatcher.addCallback(
+            this,
+            object : OnBackPressedCallback(true) {
+                override fun handleOnBackPressed() {
+                    handleBack()
+                }
+            },
+        )
+    }
+
+    private fun onEditorCreated(created: ArrowTabCodeEditor) {
+        editor = created
+        isViewReady = true
         editor.apply {
             val isDark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
                 Configuration.UI_MODE_NIGHT_YES
@@ -207,6 +247,10 @@ class TextFileEditActivity : AppCompatActivity() {
             )
             colorScheme.setColor(EditorColorScheme.HIGHLIGHTED_DELIMITERS_FOREGROUND, 0)
             colorScheme.setColor(EditorColorScheme.HIGHLIGHTED_DELIMITERS_UNDERLINE, 0)
+            colorScheme.setColor(
+                EditorColorScheme.LINE_DIVIDER,
+                if (isDark) 0x33FFFFFF else 0x22000000,
+            )
             setEditorLanguage(
                 TextMateSetup.createLanguage(initialScopeName(), assets, useTab),
             )
@@ -242,44 +286,20 @@ class TextFileEditActivity : AppCompatActivity() {
             if (isLargeFile) tryLoadNextLargeFilePage()
         }
 
-        if (TextFileSupport.detectScopeName(displayName) == "source.yaml") {
-            yamlCheckEnabled = true
-        }
-
-        setupSearchBar()
-        setupKeyBar()
-
         loadFile()
-
-        onBackPressedDispatcher.addCallback(
-            this,
-            object : OnBackPressedCallback(true) {
-                override fun handleOnBackPressed() {
-                    if (searchBar.visibility == View.VISIBLE) {
-                        closeSearchBar()
-                        return
-                    }
-                    if (isDirty()) {
-                        AlertDialog.Builder(this@TextFileEditActivity)
-                            .setTitle(R.string.text_editor_unsaved_changes)
-                            .setMessage(R.string.text_editor_confirm_discard_changes)
-                            .setPositiveButton(R.string.text_editor_discard_changes) { _, _ -> finish() }
-                            .setNeutralButton(R.string.text_editor_save) { _, _ ->
-                                saveFile { finish() }
-                            }
-                            .setNegativeButton(android.R.string.cancel, null)
-                            .show()
-                    } else {
-                        finish()
-                    }
-                }
-            },
-        )
+        updateMenuState()
     }
 
-    override fun onSupportNavigateUp(): Boolean {
-        onBackPressedDispatcher.onBackPressed()
-        return true
+    private fun handleBack() {
+        if (searchVisible) {
+            closeSearch()
+            return
+        }
+        if (isDirty()) {
+            showDiscardDialog = true
+        } else {
+            finish()
+        }
     }
 
     @Suppress("DEPRECATION")
@@ -296,117 +316,9 @@ class TextFileEditActivity : AppCompatActivity() {
         enterLowMemoryMode(ComponentCallbacks2.TRIM_MEMORY_COMPLETE)
     }
 
-    override fun onCreateOptionsMenu(menu: Menu): Boolean {
-        menu.add(R.string.deploy).apply {
-            icon = getDrawable(R.drawable.ic_baseline_refresh_reversed_24)
-            setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
-            setOnMenuItemClickListener {
-                RimeDaemon.restartRime(fullCheck = true)
-                true
-            }
-        }
-        menu.add(R.string.text_editor_find_replace).apply {
-            icon = getDrawable(R.drawable.ic_baseline_search_24)
-            setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
-            setOnMenuItemClickListener {
-                openSearchBar()
-                true
-            }
-        }
-        menu.add(R.string.real_time_logs).apply {
-            icon = getDrawable(R.drawable.ic_baseline_outline_bug_report_24)
-            setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
-            setOnMenuItemClickListener {
-                AppUtils.launchLogActivity(this@TextFileEditActivity)
-                true
-            }
-        }
-        menu.add(R.string.text_editor_editor_options).apply {
-            setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER)
-            setOnMenuItemClickListener {
-                startActivity(Intent(this@TextFileEditActivity, EditorOptionsActivity::class.java))
-                true
-            }
-        }
-        menu.add(R.string.real_time_logs_clear).apply {
-            setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER)
-            setOnMenuItemClickListener {
-                AlertDialog.Builder(this@TextFileEditActivity)
-                    .setMessage(R.string.real_time_logs_confirm)
-                    .setPositiveButton(android.R.string.ok) { _, _ ->
-                        Logcat.Companion.default.clearLog()
-                        toast(getString(R.string.real_time_logs_clear))
-                    }
-                    .setNegativeButton(android.R.string.cancel, null)
-                    .show()
-                true
-            }
-        }
-        menu.add(R.string.text_editor_word_wrap).apply {
-            setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER)
-            isCheckable = true
-            isChecked = wordWrap
-            isEnabled = !isLargeFile
-            setOnMenuItemClickListener {
-                wordWrap = !wordWrap
-                isChecked = wordWrap
-                editor.setWordwrap(wordWrap)
-                prefs.edit().putBoolean(PREF_WORD_WRAP, wordWrap).apply()
-                true
-            }
-        }
-        menu.add(R.string.text_editor_show_whitespace).apply {
-            setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER)
-            isCheckable = true
-            isChecked = showWhitespace
-            setOnMenuItemClickListener {
-                showWhitespace = !showWhitespace
-                isChecked = showWhitespace
-                editor.nonPrintablePaintingFlags = whitespaceFlags()
-                prefs.edit().putBoolean(PREF_SHOW_WHITESPACE, showWhitespace).apply()
-                true
-            }
-        }
-        menu.add(R.string.text_editor_tab_inserts_spaces).apply {
-            setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER)
-            isCheckable = true
-            isChecked = !useTab
-            setOnMenuItemClickListener {
-                useTab = !useTab
-                isChecked = !useTab
-                editor.setEditorLanguage(
-                    TextMateSetup.createLanguage(activeScopeName(), assets, useTab),
-                )
-                editor.installOnlineBracketsMatcher()
-                prefs.edit().putBoolean(PREF_USE_TAB, useTab).apply()
-                true
-            }
-        }
-        if (TextFileSupport.detectScopeName(displayName) == "source.yaml") {
-            menu.add(R.string.text_editor_yaml_check).apply {
-                setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER)
-                isCheckable = true
-                isChecked = yamlCheckEnabled
-                setOnMenuItemClickListener {
-                    yamlCheckEnabled = !yamlCheckEnabled
-                    isChecked = yamlCheckEnabled
-                    if (yamlCheckEnabled) {
-                        scheduleYamlCheck()
-                    } else {
-                        yamlCheckJob?.cancel()
-                        editor.setDiagnostics(null)
-                    }
-                    true
-                }
-            }
-        }
-        updateMenuState()
-        return true
-    }
-
     override fun onResume() {
         super.onResume()
-        if (!isViewReady) return
+        if (!::editor.isInitialized || !isViewReady) return
         val newTabWidth = readTabWidth()
         if (editor.tabWidth != newTabWidth) editor.tabWidth = newTabWidth
         val newFontSize = readFontSize()
@@ -454,59 +366,52 @@ class TextFileEditActivity : AppCompatActivity() {
         0
     }
 
-    private fun setupSearchBar() {
-        findInput.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
-            override fun afterTextChanged(s: Editable?) {
-                val query = s?.toString().orEmpty()
-                if (query.isEmpty()) {
-                    editor.searcher.stopSearch()
-                } else {
-                    safeSearch(query)
-                }
-                updateMatchInfo()
-            }
-        })
-        regexToggle.setOnClickListener {
-            regexToggle.isSelected = !regexToggle.isSelected
-            val tint = if (regexToggle.isSelected) 0xFF4FC3F7.toInt() else resolvePrimaryTextColor()
-            regexToggle.imageTintList = android.content.res.ColorStateList.valueOf(tint)
-            editor.searcher.stopSearch()
-            val query = findInput.text?.toString().orEmpty()
-            if (query.isNotEmpty()) {
-                safeSearch(query)
-            }
-            updateMatchInfo()
-        }
-        findPrev.setOnClickListener {
-            if (editor.searcher.hasQuery()) editor.searcher.gotoPrevious()
-        }
-        findNext.setOnClickListener {
-            if (editor.searcher.hasQuery()) editor.searcher.gotoNext()
-        }
-        searchClose.setOnClickListener { closeSearchBar() }
-        replaceOne.setOnClickListener {
-            if (!editor.searcher.hasQuery()) return@setOnClickListener
-            editor.searcher.replaceCurrentMatch(replaceInput.text.toString())
-        }
-        replaceAll.setOnClickListener {
-            if (!editor.searcher.hasQuery()) return@setOnClickListener
-            editor.searcher.replaceAll(replaceInput.text.toString())
-        }
+    private fun openSearch() {
+        searchVisible = true
+        if (findQuery.isNotEmpty()) safeSearch(findQuery)
+        updateMatchInfo()
     }
 
-    @Suppress("DEPRECATION")
-    private fun openSearchBar() {
-        searchBar.visibility = View.VISIBLE
-        findInput.requestFocus()
-        val query = findInput.text?.toString().orEmpty()
-        if (query.isNotEmpty()) {
+    private fun closeSearch() {
+        editor.searcher.stopSearch()
+        searchVisible = false
+        regexEnabled = false
+        matchInfoText = ""
+    }
+
+    private fun onFindQueryChanged(query: String) {
+        findQuery = query
+        if (query.isEmpty()) {
+            editor.searcher.stopSearch()
+        } else {
             safeSearch(query)
         }
         updateMatchInfo()
-        val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
-        imm?.showSoftInput(findInput, InputMethodManager.SHOW_IMPLICIT)
+    }
+
+    private fun toggleRegex() {
+        regexEnabled = !regexEnabled
+        editor.searcher.stopSearch()
+        if (findQuery.isNotEmpty()) safeSearch(findQuery)
+        updateMatchInfo()
+    }
+
+    private fun findPrevious() {
+        if (editor.searcher.hasQuery()) editor.searcher.gotoPrevious()
+    }
+
+    private fun findNextMatch() {
+        if (editor.searcher.hasQuery()) editor.searcher.gotoNext()
+    }
+
+    private fun replaceCurrent() {
+        if (!editor.searcher.hasQuery()) return
+        editor.searcher.replaceCurrentMatch(replaceQuery)
+    }
+
+    private fun replaceAllMatches() {
+        if (!editor.searcher.hasQuery()) return
+        editor.searcher.replaceAll(replaceQuery)
     }
 
     private fun safeSearch(query: String) {
@@ -518,79 +423,10 @@ class TextFileEditActivity : AppCompatActivity() {
         }
     }
 
-    private fun resolvePrimaryTextColor(): Int {
-        val typedValue = TypedValue()
-        theme.resolveAttribute(android.R.attr.textColorPrimary, typedValue, true)
-        return typedValue.data
-    }
-
-    private fun currentSearchOptions(): EditorSearcher.SearchOptions = if (regexToggle.isSelected) {
+    private fun currentSearchOptions(): EditorSearcher.SearchOptions = if (regexEnabled) {
         EditorSearcher.SearchOptions(EditorSearcher.SearchOptions.TYPE_REGULAR_EXPRESSION, false)
     } else {
         EditorSearcher.SearchOptions(false, false)
-    }
-
-    private fun closeSearchBar() {
-        editor.searcher.stopSearch()
-        searchBar.visibility = View.GONE
-        regexToggle.isSelected = false
-        val tint = resolvePrimaryTextColor()
-        regexToggle.imageTintList = android.content.res.ColorStateList.valueOf(tint)
-        val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
-        imm?.hideSoftInputFromWindow(findInput.windowToken, 0)
-        editor.requestFocus()
-    }
-
-    private fun setupKeyBar() {
-        keySave.setOnClickListener {
-            if (isDirty()) saveFile()
-        }
-        keyUndo.setOnClickListener {
-            if (editor.canUndo()) editor.undo()
-        }
-        keyRedo.setOnClickListener {
-            if (editor.canRedo()) editor.redo()
-        }
-        keyTab.setOnClickListener { sendKey(KeyEvent.KEYCODE_TAB) }
-        keySearch.setOnClickListener { openSearchBar() }
-        keyLeft.setOnClickListener { sendKey(KeyEvent.KEYCODE_DPAD_LEFT) }
-        keyUp.setOnClickListener { sendKey(KeyEvent.KEYCODE_DPAD_UP) }
-        keyDown.setOnClickListener { sendKey(KeyEvent.KEYCODE_DPAD_DOWN) }
-        keyRight.setOnClickListener { sendKey(KeyEvent.KEYCODE_DPAD_RIGHT) }
-        keysScroll.addOnLayoutChangeListener { _, l, _, r, _, ol, _, or, _ ->
-            if (r - l != or - ol) applyKeyBarDistribution()
-        }
-        keysScroll.post { applyKeyBarDistribution() }
-    }
-
-    private fun applyKeyBarDistribution() {
-        val container = keysContainer
-        val viewport = keysScroll.width
-        if (viewport <= 0 || container.childCount == 0) return
-        val naturalTotal = keyBarKeyWidthPx * container.childCount
-        val fits = naturalTotal <= viewport
-        val targetContainerWidth =
-            if (fits) ViewGroup.LayoutParams.MATCH_PARENT else ViewGroup.LayoutParams.WRAP_CONTENT
-        if (container.layoutParams.width != targetContainerWidth) {
-            container.layoutParams.width = targetContainerWidth
-        }
-        for (i in 0 until container.childCount) {
-            val child = container.getChildAt(i)
-            val lp = child.layoutParams as LinearLayout.LayoutParams
-            if (fits) {
-                lp.width = 0
-                lp.weight = 1f
-            } else {
-                lp.width = keyBarKeyWidthPx
-                lp.weight = 0f
-            }
-            child.layoutParams = lp
-        }
-        container.requestLayout()
-    }
-
-    private val keyBarKeyWidthPx: Int by lazy {
-        (30 * resources.displayMetrics.density).toInt()
     }
 
     private fun sendKey(keyCode: Int) {
@@ -601,9 +437,8 @@ class TextFileEditActivity : AppCompatActivity() {
 
     private fun updateMatchInfo() {
         val searcher = editor.searcher
-        val query = findInput.text?.toString().orEmpty()
-        matchInfo.text = when {
-            query.isEmpty() -> ""
+        matchInfoText = when {
+            findQuery.isEmpty() -> ""
             !searcher.hasQuery() -> ""
             searcher.matchedPositionCount == 0 -> getString(R.string.text_editor_no_matches)
             else -> "${searcher.currentMatchedPositionIndex + 1}/${searcher.matchedPositionCount}"
@@ -612,18 +447,60 @@ class TextFileEditActivity : AppCompatActivity() {
 
     private fun updateMenuState() {
         val dirty = isDirty()
-        val canUndo = editor.canUndo()
-        val canRedo = editor.canRedo()
-        keySave.isEnabled = dirty
-        keySave.alpha = if (dirty) 1f else 0.4f
-        keyUndo.isEnabled = canUndo
-        keyUndo.alpha = if (canUndo) 1f else 0.4f
-        keyRedo.isEnabled = canRedo
-        keyRedo.alpha = if (canRedo) 1f else 0.4f
-        supportActionBar?.subtitle = if (dirty) {
+        dirtyState = dirty
+        canUndoState = editor.canUndo()
+        canRedoState = editor.canRedo()
+        subtitleText = if (dirty) {
             getString(R.string.text_editor_unsaved_changes)
         } else {
             sizeSubtitle()
+        }
+    }
+
+    private fun saveIfDirty() {
+        if (isDirty()) saveFile()
+    }
+
+    private fun undo() {
+        if (editor.canUndo()) editor.undo()
+    }
+
+    private fun redo() {
+        if (editor.canRedo()) editor.redo()
+    }
+
+    private fun toggleWordWrap() {
+        wordWrap = !wordWrap
+        wordWrapState = wordWrap
+        editor.setWordwrap(wordWrap)
+        prefs.edit().putBoolean(PREF_WORD_WRAP, wordWrap).apply()
+    }
+
+    private fun toggleWhitespace() {
+        showWhitespace = !showWhitespace
+        whitespaceState = showWhitespace
+        editor.nonPrintablePaintingFlags = whitespaceFlags()
+        prefs.edit().putBoolean(PREF_SHOW_WHITESPACE, showWhitespace).apply()
+    }
+
+    private fun toggleTabSpaces() {
+        useTab = !useTab
+        tabSpacesState = !useTab
+        editor.setEditorLanguage(
+            TextMateSetup.createLanguage(activeScopeName(), assets, useTab),
+        )
+        editor.installOnlineBracketsMatcher()
+        prefs.edit().putBoolean(PREF_USE_TAB, useTab).apply()
+    }
+
+    private fun toggleYamlCheck() {
+        yamlCheckEnabled = !yamlCheckEnabled
+        yamlCheckState = yamlCheckEnabled
+        if (yamlCheckEnabled) {
+            scheduleYamlCheck()
+        } else {
+            yamlCheckJob?.cancel()
+            editor.setDiagnostics(null)
         }
     }
 
@@ -823,25 +700,18 @@ class TextFileEditActivity : AppCompatActivity() {
                     if (error != null) {
                         val confirmed = CompletableDeferred<Boolean>()
                         withContext(Dispatchers.Main) {
-                            AlertDialog.Builder(this@TextFileEditActivity)
-                                .setTitle(R.string.text_editor_yaml_check)
-                                .setMessage(
-                                    getString(
-                                        R.string.text_editor_yaml_error_on_save,
-                                        error.line,
-                                        error.column,
-                                        error.message,
-                                    ),
-                                )
-                                .setPositiveButton(R.string.text_editor_save) { _, _ ->
-                                    confirmed.complete(true)
-                                }
-                                .setNegativeButton(android.R.string.cancel) { _, _ ->
-                                    confirmed.complete(false)
-                                }
-                                .show()
+                            pendingYamlConfirm = confirmed
+                            yamlErrorPrompt = getString(
+                                R.string.text_editor_yaml_error_on_save,
+                                error.line,
+                                error.column,
+                                error.message,
+                            )
                         }
-                        if (!confirmed.await()) return@launch
+                        val proceed = confirmed.await()
+                        yamlErrorPrompt = null
+                        pendingYamlConfirm = null
+                        if (!proceed) return@launch
                     }
                 }
                 withContext(Dispatchers.IO) {
@@ -866,7 +736,7 @@ class TextFileEditActivity : AppCompatActivity() {
 
     override fun onPause() {
         super.onPause()
-        if (!::docUri.isInitialized || !isViewReady || isLargeFile) return
+        if (!::docUri.isInitialized || !::editor.isInitialized || !isViewReady || isLargeFile) return
         val current = editor.text.toString()
         try {
             if (current != originalText) {
@@ -933,8 +803,397 @@ class TextFileEditActivity : AppCompatActivity() {
     override fun onDestroy() {
         runCatching { largeFilePager?.close() }
         largeFilePager = null
-        if (isViewReady) editor.release()
+        if (::editor.isInitialized && isViewReady) editor.release()
         super.onDestroy()
+    }
+
+    @Composable
+    private fun EditorScreen() {
+        BackHandler { handleBack() }
+
+        Scaffold(
+            topBar = {
+                TopAppBar(
+                    title = displayName,
+                    subtitle = subtitleText,
+                    expandable = false,
+                    navigationIcon = {
+                        IconButton(onClick = ::handleBack) {
+                            Icon(
+                                painter = rememberSymbolPainter(MiuixIcons.Symbol.Back),
+                                contentDescription = stringResource(R.string.text_editor_unsaved_changes),
+                            )
+                        }
+                    },
+                    actions = {
+                        IconButton(onClick = { RimeDaemon.restartRime(fullCheck = true) }) {
+                            Icon(
+                                painter = rememberSymbolPainter(MiuixIcons.Symbol.Refresh),
+                                contentDescription = stringResource(R.string.deploy),
+                            )
+                        }
+                        IconButton(onClick = ::openSearch) {
+                            Icon(
+                                painter = rememberSymbolPainter(MiuixIcons.Symbol.Search),
+                                contentDescription = stringResource(R.string.text_editor_find_replace),
+                            )
+                        }
+                        IconButton(onClick = { AppUtils.launchLogActivity(this@TextFileEditActivity) }) {
+                            Icon(
+                                painter = rememberSymbolPainter(MiuixIcons.Symbol.Log1),
+                                contentDescription = stringResource(R.string.real_time_logs),
+                            )
+                        }
+                        IconButton(onClick = { showMoreMenu = true }) {
+                            Icon(
+                                painter = rememberSymbolPainter(MiuixIcons.Symbol.More),
+                                contentDescription = null,
+                            )
+                        }
+                    },
+                )
+            },
+            bottomBar = { EditorKeyBar() },
+        ) { padding ->
+            Column(modifier = Modifier.fillMaxSize().padding(padding)) {
+                if (searchVisible) {
+                    EditorSearchBar()
+                }
+                AndroidView(
+                    factory = { context ->
+                        ArrowTabCodeEditor(context).also { created ->
+                            if (!::editor.isInitialized) onEditorCreated(created)
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth().weight(1f),
+                )
+            }
+        }
+        MiuixPopupHost()
+
+        if (showMoreMenu) EditorMoreDialog()
+        if (showDiscardDialog) EditorDiscardDialog()
+        if (showClearLogDialog) {
+            ConfirmDialog(
+                title = stringResource(R.string.real_time_logs_clear),
+                message = stringResource(R.string.real_time_logs_confirm),
+                onConfirm = {
+                    Logcat.default.clearLog()
+                    toast(getString(R.string.real_time_logs_clear))
+                },
+                onDismiss = { showClearLogDialog = false },
+            )
+        }
+        yamlErrorPrompt?.let { message ->
+            ConfirmDialog(
+                title = stringResource(R.string.text_editor_yaml_check),
+                message = message,
+                confirmText = stringResource(R.string.text_editor_save),
+                onConfirm = { pendingYamlConfirm?.complete(true) },
+                onDismiss = {
+                    pendingYamlConfirm?.complete(false)
+                    pendingYamlConfirm = null
+                    yamlErrorPrompt = null
+                },
+            )
+        }
+    }
+
+    @Composable
+    private fun EditorSearchBar() {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(MiuixTheme.colorScheme.surface),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TextField(
+                    value = findQuery,
+                    onValueChange = ::onFindQueryChanged,
+                    modifier = Modifier.weight(1f),
+                    label = stringResource(R.string.text_editor_find),
+                    singleLine = true,
+                )
+                Text(
+                    text = matchInfoText,
+                    fontSize = 12.sp,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    modifier = Modifier.padding(horizontal = 6.dp),
+                )
+                IconButton(onClick = ::toggleRegex) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_baseline_regex_24),
+                        contentDescription = stringResource(R.string.text_editor_regex),
+                        tint = if (regexEnabled) {
+                            MiuixTheme.colorScheme.primary
+                        } else {
+                            MiuixTheme.colorScheme.onSurface
+                        },
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+                IconButton(onClick = ::findPrevious) {
+                    Icon(
+                        painter = rememberSymbolPainter(MiuixIcons.Symbol.ArrowDown),
+                        contentDescription = stringResource(R.string.text_editor_find_prev),
+                        modifier = Modifier.size(20.dp).rotate(180f),
+                    )
+                }
+                IconButton(onClick = ::findNextMatch) {
+                    Icon(
+                        painter = rememberSymbolPainter(MiuixIcons.Symbol.ArrowDown),
+                        contentDescription = stringResource(R.string.text_editor_find_next),
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+                IconButton(onClick = ::closeSearch) {
+                    Icon(
+                        painter = rememberSymbolPainter(MiuixIcons.Symbol.Close1),
+                        contentDescription = stringResource(R.string.text_editor_search_close),
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, bottom = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TextField(
+                    value = replaceQuery,
+                    onValueChange = { replaceQuery = it },
+                    modifier = Modifier.weight(1f),
+                    label = stringResource(R.string.text_editor_replace_with),
+                    singleLine = true,
+                )
+                TextButton(
+                    text = stringResource(R.string.text_editor_replace_one),
+                    onClick = ::replaceCurrent,
+                )
+                TextButton(
+                    text = stringResource(R.string.text_editor_replace_all_button),
+                    onClick = ::replaceAllMatches,
+                )
+            }
+            HorizontalDivider()
+        }
+    }
+
+    @Composable
+    private fun EditorKeyBar() {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(MiuixTheme.colorScheme.surface)
+                .imePadding()
+                .navigationBarsPadding(),
+        ) {
+            HorizontalDivider()
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                KeyBarButton(
+                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Save),
+                    description = R.string.text_editor_save,
+                    enabled = dirtyState,
+                    onClick = ::saveIfDirty,
+                )
+                KeyBarButton(
+                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Undo),
+                    description = R.string.text_editor_undo,
+                    enabled = canUndoState,
+                    onClick = ::undo,
+                )
+                KeyBarButton(
+                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Redo),
+                    description = R.string.text_editor_redo,
+                    enabled = canRedoState,
+                    onClick = ::redo,
+                )
+                KeyBarButton(
+                    painter = painterResource(R.drawable.ic_baseline_keyboard_tab_24),
+                    description = R.string.text_editor_tab,
+                    onClick = { sendKey(KeyEvent.KEYCODE_TAB) },
+                )
+                KeyBarButton(
+                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Search),
+                    description = R.string.text_editor_find_replace,
+                    onClick = ::openSearch,
+                )
+                KeyBarButton(
+                    painter = rememberSymbolPainter(MiuixIcons.Symbol.ArrowDown),
+                    description = R.string.text_editor_left,
+                    rotate = 90f,
+                    onClick = { sendKey(KeyEvent.KEYCODE_DPAD_LEFT) },
+                )
+                KeyBarButton(
+                    painter = rememberSymbolPainter(MiuixIcons.Symbol.ArrowDown),
+                    description = R.string.text_editor_up,
+                    rotate = 180f,
+                    onClick = { sendKey(KeyEvent.KEYCODE_DPAD_UP) },
+                )
+                KeyBarButton(
+                    painter = rememberSymbolPainter(MiuixIcons.Symbol.ArrowDown),
+                    description = R.string.text_editor_down,
+                    onClick = { sendKey(KeyEvent.KEYCODE_DPAD_DOWN) },
+                )
+                KeyBarButton(
+                    painter = rememberSymbolPainter(MiuixIcons.Symbol.ArrowDown),
+                    description = R.string.text_editor_right,
+                    rotate = 270f,
+                    onClick = { sendKey(KeyEvent.KEYCODE_DPAD_RIGHT) },
+                )
+            }
+        }
+    }
+
+    @Composable
+    private fun KeyBarButton(
+        painter: Painter,
+        description: Int,
+        enabled: Boolean = true,
+        rotate: Float = 0f,
+        onClick: () -> Unit,
+    ) {
+        IconButton(
+            onClick = onClick,
+            enabled = enabled,
+            modifier = Modifier.padding(horizontal = 2.dp, vertical = 6.dp),
+        ) {
+            Icon(
+                painter = painter,
+                contentDescription = stringResource(description),
+                tint = if (enabled) {
+                    MiuixTheme.colorScheme.onSurface
+                } else {
+                    MiuixTheme.colorScheme.onSurface.copy(alpha = 0.4f)
+                },
+                modifier = Modifier.size(22.dp).rotate(rotate),
+            )
+        }
+    }
+
+    @Composable
+    private fun EditorMoreDialog() {
+        OverlayDialog(
+            show = true,
+            title = null,
+            onDismissRequest = { showMoreMenu = false },
+        ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                ArrowPreference(
+                    title = stringResource(R.string.text_editor_editor_options),
+                    startAction = { DialogIcon(MiuixIcons.Symbol.Tune) },
+                    onClick = {
+                        showMoreMenu = false
+                        startActivity(Intent(this@TextFileEditActivity, EditorOptionsActivity::class.java))
+                    },
+                )
+                ArrowPreference(
+                    title = stringResource(R.string.real_time_logs_clear),
+                    titleColor = BasicComponentDefaults.titleColor(color = MiuixTheme.colorScheme.error),
+                    startAction = { DialogIcon(MiuixIcons.Symbol.Delete, tint = MiuixTheme.colorScheme.error) },
+                    onClick = {
+                        showMoreMenu = false
+                        showClearLogDialog = true
+                    },
+                )
+                SwitchPreference(
+                    title = stringResource(R.string.text_editor_word_wrap),
+                    checked = wordWrapState,
+                    enabled = !isLargeFile,
+                    onCheckedChange = { toggleWordWrap() },
+                )
+                SwitchPreference(
+                    title = stringResource(R.string.text_editor_show_whitespace),
+                    checked = whitespaceState,
+                    onCheckedChange = { toggleWhitespace() },
+                )
+                SwitchPreference(
+                    title = stringResource(R.string.text_editor_tab_inserts_spaces),
+                    checked = tabSpacesState,
+                    onCheckedChange = { toggleTabSpaces() },
+                )
+                if (TextFileSupport.detectScopeName(displayName) == "source.yaml") {
+                    SwitchPreference(
+                        title = stringResource(R.string.text_editor_yaml_check),
+                        checked = yamlCheckState,
+                        onCheckedChange = { toggleYamlCheck() },
+                    )
+                }
+                Spacer(modifier = Modifier.height(12.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    TextButton(
+                        text = stringResource(android.R.string.cancel),
+                        onClick = { showMoreMenu = false },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+        }
+    }
+
+    @Composable
+    private fun DialogIcon(
+        symbol: VariableSymbol,
+        tint: androidx.compose.ui.graphics.Color = MiuixTheme.colorScheme.onSurface,
+    ) {
+        Icon(
+            painter = rememberSymbolPainter(symbol),
+            contentDescription = null,
+            tint = tint,
+            modifier = Modifier.padding(end = 16.dp).size(24.dp),
+        )
+    }
+
+    @Composable
+    private fun EditorDiscardDialog() {
+        OverlayDialog(
+            show = true,
+            title = stringResource(R.string.text_editor_unsaved_changes),
+            summary = stringResource(R.string.text_editor_confirm_discard_changes),
+            onDismissRequest = { showDiscardDialog = false },
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                TextButton(
+                    text = stringResource(android.R.string.cancel),
+                    onClick = { showDiscardDialog = false },
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(
+                    text = stringResource(R.string.text_editor_discard_changes),
+                    onClick = {
+                        showDiscardDialog = false
+                        finish()
+                    },
+                    modifier = Modifier.weight(1f),
+                    colors = ButtonDefaults.textButtonColors(
+                        color = MiuixTheme.colorScheme.error,
+                        textColor = MiuixTheme.colorScheme.onPrimary,
+                    ),
+                )
+                TextButton(
+                    text = stringResource(R.string.text_editor_save),
+                    onClick = {
+                        showDiscardDialog = false
+                        saveFile { finish() }
+                    },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
     }
 
     private fun formatSize(bytes: Long): String {

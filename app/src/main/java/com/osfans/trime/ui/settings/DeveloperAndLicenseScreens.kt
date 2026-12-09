@@ -20,39 +20,9 @@ import com.osfans.trime.R
 import com.osfans.trime.ui.compose.components.SettingsList
 import com.osfans.trime.ui.compose.components.SettingsPage
 import com.osfans.trime.ui.compose.components.settingsSection
-import com.osfans.trime.util.AppUtils
-import com.osfans.trime.util.Logcat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.preference.ArrowPreference
-
-@Composable
-fun DeveloperSettingsScreen(onBack: () -> Unit) {
-    val context = LocalContext.current
-    var showClear by remember { mutableStateOf(false) }
-    SettingsPage(title = stringResource(R.string.developer), onBack = onBack) { padding ->
-        SettingsList(padding) {
-            settingsSection(key = "developer-actions") {
-                ArrowPreference(
-                    title = stringResource(R.string.real_time_logs),
-                    onClick = { AppUtils.launchLogActivity(context) },
-                )
-                ArrowPreference(
-                    title = stringResource(R.string.real_time_logs_clear),
-                    onClick = { showClear = true },
-                )
-            }
-        }
-    }
-    if (showClear) {
-        ConfirmDialog(
-            title = stringResource(R.string.real_time_logs_clear),
-            message = stringResource(R.string.real_time_logs_confirm),
-            onConfirm = { Logcat.default.clearLog() },
-            onDismiss = { showClear = false },
-        )
-    }
-}
 
 @Composable
 fun LicenseSettingsScreen(onBack: () -> Unit) {

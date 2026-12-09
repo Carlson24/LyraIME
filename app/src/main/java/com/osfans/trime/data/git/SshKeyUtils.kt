@@ -5,6 +5,7 @@
 
 package com.osfans.trime.data.git
 
+import android.util.Base64
 import com.jcraft.jsch.JSch
 import com.jcraft.jsch.KeyPair
 
@@ -22,6 +23,7 @@ data class SshKeyInfo(
     val type: String,
     val fingerprint: String,
     val encrypted: Boolean,
+    val publicKey: String,
 )
 
 /**
@@ -61,7 +63,13 @@ object SshKeyUtils {
             val fingerprint = runCatching { keyPair.fingerPrint }
                 .getOrNull()
                 .orEmpty()
-            return SshKeyInfo(type, fingerprint, encrypted)
+            val publicKey = runCatching {
+                val blob = keyPair.publicKeyBlob ?: return@runCatching ""
+                val encoded = Base64.encodeToString(blob, Base64.NO_WRAP)
+                val comment = keyPair.publicKeyComment?.takeIf { it.isNotBlank() }
+                if (comment == null) "$type $encoded" else "$type $encoded $comment"
+            }.getOrDefault("")
+            return SshKeyInfo(type, fingerprint, encrypted, publicKey)
         } finally {
             keyPair.dispose()
         }

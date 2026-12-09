@@ -71,10 +71,6 @@ sealed interface SettingsRoute : NavKey {
     @Serializable
     data object CustomTasks : SettingsRoute
 
-    @SerialName("developer")
-    @Serializable
-    data object Developer : SettingsRoute
-
     @SerialName("about")
     @Serializable
     data object About : SettingsRoute
@@ -100,7 +96,7 @@ fun NavigationRoute.toSettingsRoute(): SettingsRoute = when (this) {
     NavigationRoute.Advanced -> SettingsRoute.Advanced
     NavigationRoute.Git -> SettingsRoute.Git
     NavigationRoute.CustomTaskSettings -> SettingsRoute.CustomTasks
-    NavigationRoute.Developer -> SettingsRoute.Developer
+    NavigationRoute.Developer -> SettingsRoute.Main
     NavigationRoute.About -> SettingsRoute.About
     NavigationRoute.License -> SettingsRoute.License
 }

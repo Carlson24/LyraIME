@@ -132,14 +132,19 @@ abstract class BaseInputView(
                     setBackgroundDrawable(popupBackgroundColor.toDrawable())
                 }
                 if (popupWidthDp > 0) setContentWidth(dp(popupWidthDp))
-                setAdapter(object : ArrayAdapter<CharSequence>(
-                    themedContext,
-                    R.layout.candidate_popup_item,
-                    items,
-                ) {
+                setAdapter(object : ArrayAdapter<CharSequence>(themedContext, 0, items) {
                     override fun isEnabled(position: Int) = position != 0
                     override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
-                        val view = super.getView(position, convertView, parent) as TextView
+                        val view = (convertView as? TextView) ?: TextView(themedContext).apply {
+                            layoutParams = ViewGroup.LayoutParams(
+                                ViewGroup.LayoutParams.MATCH_PARENT,
+                                ViewGroup.LayoutParams.WRAP_CONTENT,
+                            )
+                            gravity = android.view.Gravity.CENTER
+                            maxLines = 1
+                            ellipsize = TextUtils.TruncateAt.END
+                        }
+                        view.text = getItem(position)
                         val hPad = dp(8)
                         val vPad = if (position == 0) dp(8) else dp(6)
                         view.setPadding(hPad, vPad, hPad, vPad)
