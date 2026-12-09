@@ -1,27 +1,60 @@
-// SPDX-FileCopyrightText: 2015 - 2026 Rime community
-//
-// SPDX-License-Identifier: GPL-3.0-or-later
-
+/*
+ * SPDX-FileCopyrightText: 2015 - 2026 Rime community
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 package com.osfans.trime.ui.setup
 
 import android.app.PendingIntent
 import android.content.Intent
 import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.appcompat.app.AlertDialog
-import androidx.core.app.NotificationCompat
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.fragment.app.FragmentActivity
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.osfans.trime.R
-import com.osfans.trime.databinding.ActivitySetupBinding
+import com.osfans.trime.ui.compose.theme.TrimeComposeTheme
+import com.osfans.trime.ui.settings.ConfirmDialog
 import com.osfans.trime.util.InputMethodUtils
 import com.osfans.trime.util.appContext
 import com.osfans.trime.util.createNotificationChannel
 import splitties.systemservices.notificationManager
+import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.utils.MiuixPopupUtils.Companion.MiuixPopupHost
 
-class SetupActivity : FragmentActivity() {
-    private lateinit var binding: ActivitySetupBinding
+class SetupActivity : ComponentActivity() {
+    private var enabled by mutableStateOf(false)
+    private var selected by mutableStateOf(false)
+    private var showSkip by mutableStateOf(false)
 
     companion object {
         private var binaryCount = false
@@ -35,34 +68,32 @@ class SetupActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        binding = ActivitySetupBinding.inflate(layoutInflater)
-        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { _, windowInsets ->
-            val sysBars = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
-            binding.root.setPadding(
-                sysBars.left,
-                sysBars.top,
-                sysBars.right,
-                sysBars.bottom,
-            )
-            windowInsets
+        setContent {
+            TrimeComposeTheme {
+                SetupScreen(
+                    enabled = enabled,
+                    selected = selected,
+                    onEnable = { InputMethodUtils.showImeEnablerActivity(this) },
+                    onSelect = {
+                        InputMethodUtils.showImePicker()
+                        window.decorView.postDelayed({ refreshState() }, 500L)
+                    },
+                    onSkip = { showSkip = true },
+                )
+                if (showSkip) {
+                    ConfirmDialog(
+                        title = stringResource(R.string.setup__skip),
+                        message = stringResource(R.string.setup__skip_hint),
+                        confirmText = stringResource(R.string.setup__skip_hint_yes),
+                        onConfirm = { finish() },
+                        onDismiss = { showSkip = false },
+                    )
+                }
+                MiuixPopupHost()
+            }
         }
-        setContentView(binding.root)
-
-        binding.enableButton.setOnClickListener {
-            InputMethodUtils.showImeEnablerActivity(this)
-        }
-        binding.selectButton.setOnClickListener {
-            InputMethodUtils.showImePicker()
-        }
-        binding.skipButton.setOnClickListener {
-            showSkipDialog()
-        }
-
         binaryCount = true
-        createNotificationChannel(
-            CHANNEL_ID,
-            appContext.getString(R.string.setup_channel),
-        )
+        createNotificationChannel(CHANNEL_ID, appContext.getString(R.string.setup_channel))
     }
 
     override fun onResume() {
@@ -71,14 +102,19 @@ class SetupActivity : FragmentActivity() {
         refreshState()
     }
 
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) refreshState()
+    }
+
     override fun onPause() {
         if (!InputMethodUtils.checkIsTrimeEnabled() || !InputMethodUtils.checkIsTrimeSelected()) {
-            NotificationCompat
+            androidx.core.app.NotificationCompat
                 .Builder(this, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_trime_status)
                 .setContentTitle(getText(R.string.trime_app_name))
                 .setContentText(getText(R.string.setup__notify_hint))
-                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setPriority(androidx.core.app.NotificationCompat.PRIORITY_HIGH)
                 .setContentIntent(
                     PendingIntent.getActivity(
                         this,
@@ -94,30 +130,86 @@ class SetupActivity : FragmentActivity() {
     }
 
     private fun refreshState() {
-        val enabled = InputMethodUtils.checkIsTrimeEnabled()
-        val selected = InputMethodUtils.checkIsTrimeSelected()
-
-        binding.enableStatus.setText(
-            if (enabled) R.string.setup__enabled else R.string.setup__not_enabled,
-        )
-        binding.enableButton.isEnabled = !enabled
-        binding.selectStatus.setText(
-            if (selected) R.string.setup__selected else R.string.setup__not_selected,
-        )
-        binding.selectButton.isEnabled = enabled && !selected
-
-        if (enabled && selected) {
-            finish()
-        }
+        enabled = InputMethodUtils.checkIsTrimeEnabled()
+        selected = InputMethodUtils.checkIsTrimeSelected()
+        if (enabled && selected) finish()
     }
+}
 
-    private fun showSkipDialog() {
-        AlertDialog
-            .Builder(this)
-            .setMessage(R.string.setup__skip_hint)
-            .setPositiveButton(R.string.setup__skip_hint_yes) { _, _ ->
-                finish()
-            }.setNegativeButton(R.string.setup__skip_hint_no, null)
-            .show()
+@Composable
+private fun SetupScreen(
+    enabled: Boolean,
+    selected: Boolean,
+    onEnable: () -> Unit,
+    onSelect: () -> Unit,
+    onSkip: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .padding(horizontal = 32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Spacer(Modifier.height(64.dp))
+        Box(
+            modifier = Modifier
+                .size(96.dp)
+                .clip(CircleShape)
+                .background(colorResource(R.color.ic_app_icon_background)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Image(
+                painter = painterResource(R.drawable.ic_app_icon_foreground),
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize().padding(8.dp),
+            )
+        }
+        Text(
+            text = stringResource(R.string.setup__title),
+            modifier = Modifier.padding(top = 24.dp),
+            fontSize = 24.sp,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center,
+        )
+        Text(
+            text = stringResource(R.string.setup__hint),
+            modifier = Modifier.padding(top = 12.dp),
+            textAlign = TextAlign.Center,
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+        )
+        Spacer(Modifier.height(40.dp))
+        Button(
+            onClick = onEnable,
+            enabled = !enabled,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(stringResource(R.string.setup__enable_ime))
+        }
+        Text(
+            text = stringResource(if (enabled) R.string.setup__enabled else R.string.setup__not_enabled),
+            modifier = Modifier.padding(top = 8.dp),
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+        )
+        Spacer(Modifier.height(24.dp))
+        Button(
+            onClick = onSelect,
+            enabled = enabled && !selected,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(stringResource(R.string.setup__select_ime))
+        }
+        Text(
+            text = stringResource(if (selected) R.string.setup__selected else R.string.setup__not_selected),
+            modifier = Modifier.padding(top = 8.dp),
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+        )
+        Spacer(Modifier.weight(1f))
+        TextButton(
+            text = stringResource(R.string.setup__skip),
+            onClick = onSkip,
+            modifier = Modifier.navigationBarsPadding(),
+        )
     }
 }

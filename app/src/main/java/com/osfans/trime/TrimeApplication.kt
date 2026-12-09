@@ -16,7 +16,6 @@ import android.os.Process
 import android.util.Log
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
-import androidx.preference.PreferenceManager
 import com.osfans.trime.data.clipboard.ClipboardHistoryStore
 import com.osfans.trime.data.clipboard.SyncClipboardManager
 import com.osfans.trime.data.db.ClipboardHelper
@@ -29,6 +28,7 @@ import com.osfans.trime.link.SherpaSpeechClient
 import com.osfans.trime.receiver.RimeIntentReceiver
 import com.osfans.trime.ui.main.LogActivity
 import com.osfans.trime.util.CrashLogExporter
+import com.osfans.trime.util.defaultSharedPreferences
 import com.osfans.trime.util.isNightMode
 import com.osfans.trime.util.toast
 import com.osfans.trime.worker.BackgroundSyncWork
@@ -75,7 +75,7 @@ class TrimeApplication : Application() {
                     CrashLogExporter.exportCrash(applicationContext, e)
                 } catch (_: Exception) {}
                 val crashTime = System.currentTimeMillis()
-                val sharedPrefs = PreferenceManager.getDefaultSharedPreferences(applicationContext)
+                val sharedPrefs = applicationContext.defaultSharedPreferences()
                 val lastCrashTimePrefKey = "last_crash_time"
                 val lastCrashTime = sharedPrefs.getLong(lastCrashTimePrefKey, -1L)
                 sharedPrefs.edit(commit = true) {
@@ -149,7 +149,7 @@ class TrimeApplication : Application() {
                     },
                 )
             }
-            val sharedPreferences = PreferenceManager.getDefaultSharedPreferences(applicationContext)
+            val sharedPreferences = applicationContext.defaultSharedPreferences()
             val appPrefs = AppPrefs.initDefault(sharedPreferences)
             ThemeManager.initNative()
             // record last pid for crash logs

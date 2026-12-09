@@ -1,0 +1,358 @@
+/*
+ * SPDX-FileCopyrightText: 2015 - 2026 Rime community
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+package com.osfans.trime.ui.settings
+
+import android.net.Uri
+import android.provider.OpenableColumns
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.osfans.trime.R
+import com.osfans.trime.data.prefs.AppPrefs
+import com.osfans.trime.link.SherpaSpeechClient
+import com.osfans.trime.link.VoiceBackend
+import com.osfans.trime.link.VoiceBackendSelector
+import com.osfans.trime.link.VoiceModelManager
+import com.osfans.trime.ui.compose.components.SettingsList
+import com.osfans.trime.ui.compose.components.SettingsPage
+import com.osfans.trime.ui.compose.components.settingsSection
+import com.osfans.trime.ui.compose.prefs.PreferenceRows
+import com.osfans.trime.ui.compose.prefs.rememberPreferenceValue
+import com.osfans.trime.util.FileDownloader
+import com.osfans.trime.util.InputMethodUtils
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import timber.log.Timber
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.overlay.OverlayDialog
+import top.yukonga.miuix.kmp.preference.ArrowPreference
+import java.io.File
+import java.io.FileOutputStream
+
+@Composable
+fun VoiceInputSettingsScreen(onBack: () -> Unit) {
+    val context = LocalContext.current
+    val prefs = AppPrefs.defaultInstance().voiceInput
+    val scope = rememberCoroutineScope()
+    val preferredVoiceInput by prefs.preferredVoiceInput.rememberPreferenceValue()
+    val aidlEnabled by prefs.asrkbAidlVoiceInputEnabled.rememberPreferenceValue()
+    var modelVersion by remember { mutableIntStateOf(0) }
+
+    val installed = remember(modelVersion) { VoiceModelManager.checkModelFiles() }
+    val installedSummary = remember(modelVersion, installed) {
+        if (!installed) {
+            context.getString(R.string.voice_model_status_not_installed)
+        } else {
+            val backend = context.getString(
+                when (VoiceModelManager.resolveActiveModelFiles()?.backend ?: VoiceBackendSelector.preferred()) {
+                    VoiceBackend.QNN -> R.string.voice_backend_qnn
+                    VoiceBackend.CPU -> R.string.voice_backend_cpu
+                },
+            )
+            "${context.getString(R.string.voice_model_status_installed)} · $backend"
+        }
+    }
+    val localVoiceEnabled = preferredVoiceInput == InputMethodUtils.BUILTIN_VOICE_INPUT && !aidlEnabled
+
+    var confirmDownload by remember { mutableStateOf(false) }
+    var confirmDelete by remember { mutableStateOf(false) }
+    var confirmImport by remember { mutableStateOf(false) }
+    var downloadDialog by remember { mutableStateOf(false) }
+    var downloadJob by remember { mutableStateOf<Job?>(null) }
+    var progress by remember { mutableFloatStateOf(0f) }
+    var indeterminate by remember { mutableStateOf(true) }
+    var progressTitle by remember { mutableStateOf("") }
+    var progressText by remember { mutableStateOf("") }
+
+    fun startDownload() {
+        val downloadUrl = VoiceModelManager.getDownloadUrl()
+        val ext = VoiceModelManager.archiveExtensionFromUrl(downloadUrl)
+        val destName = "voice_model_download$ext"
+        val taskTitle = context.getString(R.string.voice_model_download_action)
+        progressTitle = context.getString(R.string.voice_model_downloading)
+        progressText = taskTitle
+        progress = 0f
+        indeterminate = true
+        downloadDialog = true
+        downloadJob = scope.launch {
+            try {
+                val destFile = File(context.cacheDir, destName)
+                if (!VoiceModelManager.hasEnoughSpace(VoiceModelManager.getRequiredFreeSpaceBytes())) {
+                    throw RuntimeException(context.getString(R.string.voice_model_not_enough_space))
+                }
+                withContext(Dispatchers.IO) {
+                    FileDownloader.download(
+                        url = downloadUrl,
+                        destFile = destFile,
+                        expectedSha256 = VoiceModelManager.getExpectedSha256(),
+                        onProgress = { p, downloaded, total ->
+                            scope.launch(Dispatchers.Main) {
+                                progressText = formatDownloadStatus(context, p, downloaded, total)
+                                if (p < 0f) {
+                                    indeterminate = true
+                                } else {
+                                    indeterminate = false
+                                    progress = p.coerceIn(0f, 1f)
+                                }
+                            }
+                        },
+                        isCancelled = { downloadJob?.isActive != true },
+                    )
+                }
+                progressText = context.getString(R.string.voice_model_extracting)
+                indeterminate = true
+                withContext(Dispatchers.IO) {
+                    VoiceModelManager.installArchive(destFile, downloadUrl.substringAfterLast('/'))
+                    destFile.delete()
+                }
+                progressText = context.getString(R.string.voice_model_initializing)
+                withContext(Dispatchers.IO) { SherpaSpeechClient.initializeAfterInstall() }
+                indeterminate = false
+                progress = 1f
+                progressText = context.getString(R.string.voice_model_installed)
+            } catch (_: CancellationException) {
+                withContext(Dispatchers.IO) { File(context.cacheDir, destName).delete() }
+                downloadDialog = false
+            } catch (e: Exception) {
+                Timber.e(e, "Voice model download/install failed")
+                withContext(Dispatchers.IO) { File(context.cacheDir, destName).delete() }
+                downloadDialog = false
+                Toast.makeText(
+                    context,
+                    e.message ?: context.getString(R.string.voice_model_download_failed, ""),
+                    Toast.LENGTH_SHORT,
+                ).show()
+            } finally {
+                modelVersion++
+            }
+        }
+    }
+
+    fun importUri(uri: Uri) {
+        val displayName = queryDisplayName(context, uri) ?: "voice_model_selected"
+        progressTitle = context.getString(R.string.voice_model_importing)
+        progressText = context.getString(R.string.voice_model_importing)
+        progress = 0f
+        indeterminate = true
+        downloadDialog = true
+        downloadJob = scope.launch {
+            val tempFile = File(context.cacheDir, "voice_selected_$displayName")
+            try {
+                withContext(Dispatchers.IO) {
+                    context.contentResolver.openInputStream(uri)?.use { input ->
+                        FileOutputStream(tempFile).use { output -> input.copyTo(output) }
+                    } ?: error("Cannot open file")
+                }
+                progressText = context.getString(R.string.voice_model_verifying)
+                val valid = withContext(Dispatchers.IO) { VoiceModelManager.verifySha256AnyVariant(tempFile) }
+                if (!valid) {
+                    tempFile.delete()
+                    throw SecurityException(context.getString(R.string.voice_model_verification_failed))
+                }
+                if (!VoiceModelManager.hasEnoughSpace(tempFile.length() * 2)) {
+                    tempFile.delete()
+                    throw RuntimeException(context.getString(R.string.voice_model_not_enough_space))
+                }
+                progressText = context.getString(R.string.voice_model_extracting)
+                val backend = withContext(Dispatchers.IO) {
+                    VoiceModelManager.installArchive(tempFile, displayName).also { tempFile.delete() }
+                }
+                progressText = context.getString(R.string.voice_model_initializing)
+                withContext(Dispatchers.IO) { SherpaSpeechClient.initializeAfterInstall() }
+                downloadDialog = false
+                Toast.makeText(
+                    context,
+                    if (backend != VoiceBackendSelector.preferred()) {
+                        R.string.voice_model_wrong_backend
+                    } else {
+                        R.string.voice_model_installed
+                    },
+                    Toast.LENGTH_SHORT,
+                ).show()
+            } catch (e: Exception) {
+                Timber.e(e, "Voice model import failed")
+                tempFile.delete()
+                downloadDialog = false
+                Toast.makeText(
+                    context,
+                    e.message ?: context.getString(R.string.voice_model_download_failed, ""),
+                    Toast.LENGTH_SHORT,
+                ).show()
+            } finally {
+                modelVersion++
+            }
+        }
+    }
+
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri?.let(::importUri)
+    }
+
+    SettingsPage(title = stringResource(R.string.voice_input), onBack = onBack) { padding ->
+        SettingsList(padding) {
+            settingsSection(key = "voice-prefs") {
+                PreferenceRows(prefs)
+            }
+            settingsSection(key = "voice-model") {
+                ArrowPreference(
+                    title = stringResource(
+                        if (installed) R.string.voice_model_download_action_reinstall else R.string.voice_model_download_action,
+                    ),
+                    summary = installedSummary,
+                    onClick = { confirmDownload = true },
+                    enabled = localVoiceEnabled,
+                )
+                ArrowPreference(
+                    title = stringResource(R.string.voice_model_import_action),
+                    summary = installedSummary,
+                    onClick = { confirmImport = true },
+                    enabled = localVoiceEnabled,
+                )
+                ArrowPreference(
+                    title = stringResource(R.string.voice_model_delete_action),
+                    summary = installedSummary,
+                    onClick = { confirmDelete = true },
+                    enabled = localVoiceEnabled && installed,
+                )
+            }
+        }
+    }
+
+    if (confirmDownload) {
+        val fileName = VoiceModelManager.getDownloadFileName()
+        ConfirmDialog(
+            title = stringResource(if (installed) R.string.voice_model_exists_title else R.string.voice_model_download_action),
+            message = if (installed) {
+                context.getString(R.string.voice_model_exists_re_download) + "\n\n" + fileName
+            } else {
+                fileName
+            },
+            onConfirm = { startDownload() },
+            onDismiss = { confirmDownload = false },
+        )
+    }
+    if (confirmImport) {
+        ConfirmDialog(
+            title = stringResource(if (installed) R.string.voice_model_exists_title else R.string.voice_model_import_action),
+            message = if (installed) {
+                context.getString(R.string.voice_model_exists_re_import)
+            } else {
+                null
+            },
+            onConfirm = {
+                importLauncher.launch(
+                    arrayOf("application/zip", "application/x-bzip2", "application/x-tar", "application/octet-stream", "*/*"),
+                )
+            },
+            onDismiss = { confirmImport = false },
+        )
+    }
+    if (confirmDelete) {
+        ConfirmDialog(
+            title = stringResource(R.string.voice_model_delete_title),
+            message = stringResource(R.string.voice_model_delete_message),
+            onConfirm = {
+                scope.launch {
+                    withContext(Dispatchers.IO) {
+                        SherpaSpeechClient.resetEngine()
+                        VoiceModelManager.deleteModel()
+                    }
+                    modelVersion++
+                    Toast.makeText(context, R.string.voice_model_deleted, Toast.LENGTH_SHORT).show()
+                }
+            },
+            onDismiss = { confirmDelete = false },
+        )
+    }
+    if (downloadDialog) {
+        OverlayDialog(
+            show = true,
+            title = progressTitle,
+            onDismissRequest = null,
+        ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Text(progressText)
+                Spacer(Modifier.height(12.dp))
+                LinearProgressIndicator(
+                    modifier = Modifier.fillMaxWidth(),
+                    progress = if (indeterminate) null else progress,
+                )
+                Spacer(Modifier.height(12.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    TextButton(
+                        text = stringResource(android.R.string.cancel),
+                        onClick = {
+                            downloadJob?.cancel()
+                            downloadDialog = false
+                        },
+                        modifier = Modifier.weight(1f),
+                        colors = ButtonDefaults.textButtonColorsPrimary(),
+                    )
+                }
+            }
+        }
+    }
+}
+
+private fun formatDownloadStatus(
+    context: android.content.Context,
+    progress: Float,
+    downloaded: Long,
+    total: Long,
+): String {
+    val pct = (progress * 100).toInt()
+    return if (progress >= 0f && total > 0) {
+        "$pct% — ${formatBytes(downloaded)}/${formatBytes(total)}"
+    } else if (progress >= 0f) {
+        "$pct%"
+    } else {
+        "…"
+    }
+}
+
+private fun formatBytes(bytes: Long): String = when {
+    bytes < 1024 -> "$bytes B"
+    bytes < 1024 * 1024 -> "${bytes / 1024}KB"
+    else -> String.format("%.1fM", bytes / (1024.0 * 1024.0))
+}
+
+private fun queryDisplayName(
+    context: android.content.Context,
+    uri: Uri,
+): String? = context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+    if (cursor.moveToFirst()) {
+        val idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+        if (idx >= 0) cursor.getString(idx) else null
+    } else {
+        null
+    }
+}

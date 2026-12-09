@@ -803,4 +803,8 @@
     <string name="git_repo_path_restricted">已保存的仓库不在应用 files 目录内，请重新选择或克隆到该目录</string>
     <string name="git_clone_target_restricted">目标目录必须位于应用 files 目录内</string>
     <string name="git_package_restricted">没有位于应用 files 目录内的已安装方案包</string>
+    <string name="settings_section_config">配置</string>
+    <string name="settings_section_input">输入</string>
+    <string name="settings_section_tools">工具</string>
+    <string name="git_init_success">仓库初始化完成</string>
 </resources>

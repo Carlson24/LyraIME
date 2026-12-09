@@ -7,165 +7,70 @@ package com.osfans.trime.ui.texteditor
 import android.content.Context
 import android.content.SharedPreferences
 import android.os.Bundle
-import android.text.Editable
-import android.text.TextWatcher
-import android.view.View
-import android.view.ViewGroup
-import android.widget.EditText
-import android.widget.TextView
+import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.updateLayoutParams
-import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.RecyclerView
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.unit.dp
 import com.osfans.trime.R
-import splitties.views.topPadding
+import com.osfans.trime.ui.compose.components.SettingsList
+import com.osfans.trime.ui.compose.components.SettingsPage
+import com.osfans.trime.ui.compose.components.settingsSection
+import com.osfans.trime.ui.compose.theme.TrimeComposeTheme
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import top.yukonga.miuix.kmp.basic.Checkbox
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.ExpandLess
+import top.yukonga.miuix.kmp.icon.symbol.ExpandMore1
+import top.yukonga.miuix.kmp.preference.SliderPreference
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+
+data class FontEntry(val name: String, var enabled: Boolean)
 
 class EditorOptionsActivity : AppCompatActivity() {
-
     private lateinit var prefs: SharedPreferences
-    private lateinit var adapter: FontFallbackAdapter
-    private lateinit var touchHelper: androidx.recyclerview.widget.ItemTouchHelper
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContentView(R.layout.activity_text_editor_options)
-
-        WindowCompat.getInsetsController(window, window.decorView).apply {
-            isAppearanceLightStatusBars = false
-        }
-
-        val toolbar = findViewById<androidx.appcompat.widget.Toolbar>(R.id.toolbar)
-        setSupportActionBar(toolbar)
-        supportActionBar?.apply {
-            setDisplayHomeAsUpEnabled(true)
-            title = getString(R.string.text_editor_editor_options)
-        }
-        toolbar.setNavigationOnClickListener { onBackPressedDispatcher.onBackPressed() }
-
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(android.R.id.content)) { view, insets ->
-            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            view.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                leftMargin = bars.left
-                rightMargin = bars.right
-            }
-            findViewById<View>(R.id.editorToolbar).topPadding = bars.top
-            WindowInsetsCompat.CONSUMED
-        }
-
         prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-
-        setupTabWidth()
-        setupFontSize()
-        setupFontList()
-    }
-
-    override fun onResume() {
-        super.onResume()
-        refreshFontList()
-    }
-
-    override fun onSupportNavigateUp(): Boolean {
-        onBackPressedDispatcher.onBackPressed()
-        return true
-    }
-
-    private fun setupTabWidth() {
-        val tabWidthInput = findViewById<EditText>(R.id.tabWidthInput)
-        tabWidthInput.setText(
-            prefs.getInt(PREF_TAB_WIDTH, DEFAULT_TAB_WIDTH).toString(),
-        )
-        tabWidthInput.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
-            override fun afterTextChanged(s: Editable?) {
-                val raw = s?.toString()?.toIntOrNull() ?: return
-                val clamped = raw.coerceIn(MIN_TAB_WIDTH, MAX_TAB_WIDTH)
-                prefs.edit().putInt(PREF_TAB_WIDTH, clamped).apply()
-            }
-        })
-        tabWidthInput.setOnFocusChangeListener { _, hasFocus ->
-            if (!hasFocus) {
-                val raw = tabWidthInput.text?.toString()?.toIntOrNull() ?: DEFAULT_TAB_WIDTH
-                val clamped = raw.coerceIn(MIN_TAB_WIDTH, MAX_TAB_WIDTH)
-                tabWidthInput.setText(clamped.toString())
-                prefs.edit().putInt(PREF_TAB_WIDTH, clamped).apply()
+        setContent {
+            TrimeComposeTheme {
+                EditorOptionsScreen(prefs = prefs, onBack = { finish() })
             }
         }
-    }
-
-    private fun setupFontSize() {
-        val fontSizeInput = findViewById<EditText>(R.id.fontSizeInput)
-        fontSizeInput.setText(
-            prefs.getInt(PREF_FONT_SIZE, DEFAULT_FONT_SIZE).toString(),
-        )
-        fontSizeInput.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
-            override fun afterTextChanged(s: Editable?) {
-                val raw = s?.toString()?.toIntOrNull() ?: return
-                val clamped = raw.coerceIn(MIN_FONT_SIZE, MAX_FONT_SIZE)
-                prefs.edit().putInt(PREF_FONT_SIZE, clamped).apply()
-            }
-        })
-        fontSizeInput.setOnFocusChangeListener { _, hasFocus ->
-            if (!hasFocus) {
-                val raw = fontSizeInput.text?.toString()?.toIntOrNull() ?: DEFAULT_FONT_SIZE
-                val clamped = raw.coerceIn(MIN_FONT_SIZE, MAX_FONT_SIZE)
-                fontSizeInput.setText(clamped.toString())
-                prefs.edit().putInt(PREF_FONT_SIZE, clamped).apply()
-            }
-        }
-    }
-
-    private fun setupFontList() {
-        adapter = FontFallbackAdapter(
-            entries = mutableListOf(),
-            onChanged = { persistFontOrder() },
-            onStartDrag = { holder -> touchHelper.startDrag(holder) },
-        )
-        findViewById<RecyclerView>(R.id.fontList).apply {
-            layoutManager = LinearLayoutManager(this@EditorOptionsActivity)
-            adapter = this@EditorOptionsActivity.adapter
-        }
-        touchHelper = FontFallbackAdapter.makeTouchHelper(adapter) { persistFontOrder() }
-        touchHelper.attachToRecyclerView(findViewById(R.id.fontList))
-    }
-
-    private fun refreshFontList() {
-        val entries = scanFontEntries(prefs.getString(PREF_FONT_FALLBACK, null).orEmpty())
-        adapter.replaceAll(entries)
-        persistFontOrder()
-        updateEmptyHint()
-    }
-
-    private fun updateEmptyHint() {
-        findViewById<TextView>(R.id.emptyHint).visibility = if (adapter.itemCount == 0) View.VISIBLE else View.GONE
-    }
-
-    private fun persistFontOrder() {
-        val encoded = encodeFontOrder(adapter.snapshot())
-        prefs.edit().putString(PREF_FONT_FALLBACK, encoded).apply()
     }
 
     companion object {
         const val PREFS_NAME = "text_editor"
         const val PREF_TAB_WIDTH = "tab_width"
         const val PREF_FONT_FALLBACK = "font_fallback_files"
-
         const val DEFAULT_TAB_WIDTH = 4
         const val MIN_TAB_WIDTH = 1
         const val MAX_TAB_WIDTH = 16
-
         const val PREF_FONT_SIZE = "font_size"
         const val DEFAULT_FONT_SIZE = 14
         const val MIN_FONT_SIZE = 10
         const val MAX_FONT_SIZE = 24
-
         private const val DISABLED_PREFIX = '!'
 
         fun scanFontEntries(raw: String): List<FontEntry> {
@@ -185,7 +90,9 @@ class EditorOptionsActivity : AppCompatActivity() {
             return ordered
         }
 
-        fun encodeFontOrder(entries: List<FontEntry>): String = entries.joinToString(",") { if (it.enabled) it.name else "$DISABLED_PREFIX${it.name}" }
+        fun encodeFontOrder(entries: List<FontEntry>): String = entries.joinToString(",") {
+            if (it.enabled) it.name else "$DISABLED_PREFIX${it.name}"
+        }
 
         fun enabledFontFiles(raw: String): List<String> = raw.split(',').mapNotNull { token ->
             val t = token.trim()
@@ -193,6 +100,130 @@ class EditorOptionsActivity : AppCompatActivity() {
                 t.isEmpty() -> null
                 t.startsWith(DISABLED_PREFIX) -> null
                 else -> t
+            }
+        }
+    }
+}
+
+@Composable
+private fun EditorOptionsScreen(
+    prefs: SharedPreferences,
+    onBack: () -> Unit,
+) {
+    val context = LocalContext.current
+    val fonts = remember { mutableStateListOf<FontEntry>() }
+    var tabWidth by remember { androidx.compose.runtime.mutableIntStateOf(prefs.getInt(EditorOptionsActivity.PREF_TAB_WIDTH, EditorOptionsActivity.DEFAULT_TAB_WIDTH)) }
+    var fontSize by remember { androidx.compose.runtime.mutableIntStateOf(prefs.getInt(EditorOptionsActivity.PREF_FONT_SIZE, EditorOptionsActivity.DEFAULT_FONT_SIZE)) }
+
+    fun persistFonts() {
+        prefs.edit()
+            .putString(EditorOptionsActivity.PREF_FONT_FALLBACK, EditorOptionsActivity.encodeFontOrder(fonts))
+            .apply()
+    }
+
+    LaunchedEffect(Unit) {
+        val entries = withContext(Dispatchers.IO) {
+            EditorOptionsActivity.scanFontEntries(
+                prefs.getString(EditorOptionsActivity.PREF_FONT_FALLBACK, null).orEmpty(),
+            )
+        }
+        fonts.clear()
+        fonts.addAll(entries)
+        persistFonts()
+    }
+
+    val fontTitle = stringResource(R.string.text_editor_font_fallback)
+    SettingsPage(title = stringResource(R.string.text_editor_editor_options), onBack = onBack) { padding ->
+        SettingsList(padding) {
+            settingsSection(key = "editor-options") {
+                SliderPreference(
+                    title = stringResource(R.string.text_editor_tab_width),
+                    summary = stringResource(R.string.text_editor_tab_width_hint),
+                    value = tabWidth.toFloat(),
+                    onValueChange = { tabWidth = it.toInt() },
+                    onValueChangeFinished = {
+                        prefs.edit().putInt(EditorOptionsActivity.PREF_TAB_WIDTH, tabWidth).apply()
+                    },
+                    valueRange = EditorOptionsActivity.MIN_TAB_WIDTH.toFloat()..EditorOptionsActivity.MAX_TAB_WIDTH.toFloat(),
+                    steps = EditorOptionsActivity.MAX_TAB_WIDTH - EditorOptionsActivity.MIN_TAB_WIDTH - 1,
+                )
+                SliderPreference(
+                    title = stringResource(R.string.text_editor_font_size),
+                    summary = stringResource(R.string.text_editor_font_size_hint),
+                    value = fontSize.toFloat(),
+                    onValueChange = { fontSize = it.toInt() },
+                    onValueChangeFinished = {
+                        prefs.edit().putInt(EditorOptionsActivity.PREF_FONT_SIZE, fontSize).apply()
+                    },
+                    valueRange = EditorOptionsActivity.MIN_FONT_SIZE.toFloat()..EditorOptionsActivity.MAX_FONT_SIZE.toFloat(),
+                    steps = EditorOptionsActivity.MAX_FONT_SIZE - EditorOptionsActivity.MIN_FONT_SIZE - 1,
+                )
+            }
+            settingsSection(title = fontTitle) {
+                Text(
+                    text = stringResource(R.string.text_editor_font_fallback_hint),
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                )
+                if (fonts.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.text_editor_font_fallback_empty),
+                        modifier = Modifier.padding(16.dp),
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    )
+                }
+                fonts.forEachIndexed { index, entry ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Checkbox(
+                            state = if (entry.enabled) ToggleableState.On else ToggleableState.Off,
+                            onClick = {
+                                fonts[index] = entry.copy(enabled = !entry.enabled)
+                                persistFonts()
+                            },
+                        )
+                        Text(
+                            text = entry.name,
+                            modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
+                        )
+                        IconButton(
+                            onClick = {
+                                if (index > 0) {
+                                    val previous = fonts[index - 1]
+                                    fonts[index - 1] = fonts[index]
+                                    fonts[index] = previous
+                                    persistFonts()
+                                }
+                            },
+                            enabled = index > 0,
+                        ) {
+                            Icon(
+                                painter = rememberSymbolPainter(MiuixIcons.Symbol.ExpandLess),
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                        IconButton(
+                            onClick = {
+                                if (index < fonts.lastIndex) {
+                                    val next = fonts[index + 1]
+                                    fonts[index + 1] = fonts[index]
+                                    fonts[index] = next
+                                    persistFonts()
+                                }
+                            },
+                            enabled = index < fonts.lastIndex,
+                        ) {
+                            Icon(
+                                painter = rememberSymbolPainter(MiuixIcons.Symbol.ExpandMore1),
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                    }
+                }
             }
         }
     }

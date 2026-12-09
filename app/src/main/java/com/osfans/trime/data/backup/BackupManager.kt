@@ -10,13 +10,13 @@ import android.content.SharedPreferences
 import android.util.Base64
 import androidx.core.content.edit
 import androidx.paging.PagingSource
-import androidx.preference.PreferenceManager
 import androidx.room.withTransaction
 import com.osfans.trime.data.db.ClipboardHelper
 import com.osfans.trime.data.db.DatabaseBean
 import com.osfans.trime.data.prefs.AppPrefs
 import com.osfans.trime.data.stats.InputStatsRepository
 import com.osfans.trime.util.appContext
+import com.osfans.trime.util.defaultSharedPreferences
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
@@ -51,7 +51,7 @@ object BackupManager {
     )
 
     fun computeSettingsFingerprint(): String {
-        val sharedPreferences = PreferenceManager.getDefaultSharedPreferences(appContext)
+        val sharedPreferences = appContext.defaultSharedPreferences()
         val allPrefs = sharedPreferences.all
         val customTaskPrefs = appContext.getSharedPreferences("CustomTaskPrefs", Context.MODE_PRIVATE)
 
@@ -221,7 +221,7 @@ object BackupManager {
     }
 
     private fun exportPreferences(): Map<String, BackupPreference> {
-        val sharedPreferences = PreferenceManager.getDefaultSharedPreferences(appContext)
+        val sharedPreferences = appContext.defaultSharedPreferences()
         val allPrefs = sharedPreferences.all
         val filteredPrefs = mutableMapOf<String, BackupPreference>()
 
@@ -284,7 +284,7 @@ object BackupManager {
     }
 
     private fun importPreferences(prefs: Map<String, BackupPreference>) {
-        val sharedPreferences = PreferenceManager.getDefaultSharedPreferences(appContext)
+        val sharedPreferences = appContext.defaultSharedPreferences()
         val appPrefs = AppPrefs.defaultInstance()
         sharedPreferences.edit { writePreferenceValues(prefs, appPrefs) }
     }

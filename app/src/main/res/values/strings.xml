@@ -804,4 +804,8 @@
     <string name="git_repo_path_restricted">The saved repository is outside the app files directory. Select or clone a repository inside it.</string>
     <string name="git_clone_target_restricted">Target directory must be inside the app files directory</string>
     <string name="git_package_restricted">No installed package is inside the app files directory</string>
+    <string name="settings_section_config">Configuration</string>
+    <string name="settings_section_input">Input</string>
+    <string name="settings_section_tools">Tools</string>
+    <string name="git_init_success">Repository initialized</string>
 </resources>

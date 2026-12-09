@@ -18,8 +18,8 @@ import android.os.Looper
 import android.provider.MediaStore
 import android.util.Log
 import androidx.core.content.ContextCompat
-import androidx.preference.PreferenceManager
 import com.osfans.trime.data.db.ClipboardHelper
+import com.osfans.trime.util.defaultSharedPreferences
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -49,7 +49,7 @@ class ScreenshotClipboardWatcher(
     }
 
     private val handler = Handler(Looper.getMainLooper())
-    private val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+    private val prefs = context.defaultSharedPreferences()
     private var registered = false
     private var startedAtSeconds = 0L
     private val handledScreenshotKeys = linkedSetOf<String>()

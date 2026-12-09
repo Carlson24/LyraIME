@@ -804,4 +804,8 @@
     <string name="git_repo_path_restricted">已儲存的倉庫不在應用程式 files 目錄內，請重新選擇或複製到該目錄</string>
     <string name="git_clone_target_restricted">目標目錄必須位於應用程式 files 目錄內</string>
     <string name="git_package_restricted">沒有位於應用程式 files 目錄內的已安裝方案包</string>
+    <string name="settings_section_config">設定</string>
+    <string name="settings_section_input">輸入</string>
+    <string name="settings_section_tools">工具</string>
+    <string name="git_init_success">倉庫初始化完成</string>
 </resources>

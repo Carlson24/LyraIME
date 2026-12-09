@@ -16,7 +16,7 @@ make release            # assembles release APK (auto-applies patches, needs key
 
 `make clean` removes `build/`, `app/build/`, `app/.cxx/`, then runs `./gradlew clean`.
 
-Java 17 is required (source/target compatibility and JVM target).
+Java 25 is required (source/target compatibility and JVM target).
 
 ## QNN DSP — pre-packaged
 
@@ -81,6 +81,15 @@ Custom convention plugins (in `build-logic/convention/`):
 - `native-cache-hash` — computes hash for CI native library caching
 
 `:codegen` is wired via `ksp(project(":codegen"))` in `:app`. After editing `codegen/`, run `./gradlew :app:kspKotlin` to regenerate.
+
+## UI stack
+
+- Settings and app pages use Jetpack Compose with [Miuix](https://github.com/compose-miuix-ui/miuix) `0.9.5-rc05`.
+- Navigation uses `miuix-nav` (`NavDisplay`, `NavKey`, `rememberNavController`), not AndroidX Navigation.
+- Icons use `miuix-icons-symbol` where available; a few legacy drawables remain as fallbacks.
+- The IME keyboard UI (`ime/**`) is intentionally still View-based.
+- File browser and editor options are Compose. The text edit activity still hosts its View layout around the Sora `CodeEditor`; this last editor shell is pending migration.
+- Compose settings metadata lives in `data/prefs/PreferenceDelegateUi` and is rendered by `ui/compose/prefs/PreferenceRenderer`.
 
 ## Testing
 

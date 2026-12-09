@@ -1,47 +1,64 @@
 /*
- * SPDX-FileCopyrightText: 2015 - 2025 Rime community
+ * SPDX-FileCopyrightText: 2015 - 2026 Rime community
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
-
 package com.osfans.trime.ui.main
 
 import android.content.ClipData
 import android.os.Bundle
-import android.view.View
-import android.view.ViewGroup
+import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.updateLayoutParams
-import androidx.lifecycle.lifecycleScope
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.osfans.trime.R
 import com.osfans.trime.TrimeApplication
-import com.osfans.trime.databinding.ActivityLogBinding
-import com.osfans.trime.ui.main.log.LogView
+import com.osfans.trime.ui.compose.components.SettingsPage
+import com.osfans.trime.ui.compose.theme.TrimeComposeTheme
 import com.osfans.trime.util.DeviceInfo
 import com.osfans.trime.util.Logcat
 import com.osfans.trime.util.iso8601UTCDateTime
 import com.osfans.trime.util.toast
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import splitties.systemservices.clipboardManager
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
- * The activity to show [LogView].
- *
- * This file is adapted from fcitx5-android project.
- * Source: [fcitx5-android/LogActivity](https://github.com/fcitx5-android/fcitx5-android/blob/24457e13b7c3f9f59a6f220db7caad3d02f27651/app/src/main/java/org/fcitx/fcitx5/android/ui/main/LogActivity.kt)
+ * The activity to show the app log.
  */
 class LogActivity : AppCompatActivity() {
-    private lateinit var launcher: ActivityResultLauncher<String>
-    private lateinit var logView: LogView
-
     companion object {
         const val FROM_CRASH = "from_crash"
         const val FROM_DEPLOY = "from_deploy"
@@ -49,91 +66,168 @@ class LogActivity : AppCompatActivity() {
         const val DEPLOY_FAILURE_TRACE = "deploy_failure_trace"
     }
 
-    private fun registerLauncher() {
-        launcher =
-            registerForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
-                if (uri == null) return@registerForActivityResult
-                lifecycleScope.launch {
-                    runCatching {
-                        withContext(Dispatchers.IO) {
-                            contentResolver.openOutputStream(uri)!!.use { os ->
-                                os.bufferedWriter().use {
-                                    it.write(DeviceInfo.get(this@LogActivity))
-                                    it.write(logView.currentLog)
-                                }
-                            }
-                        }
-                    }.let { toast(it) }
-                }
-            }
-    }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        val binding = ActivityLogBinding.inflate(layoutInflater)
-        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { _, windowInsets ->
-            val systemBars = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
-            binding.root.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                leftMargin = systemBars.left
-                rightMargin = systemBars.right
-                bottomMargin = systemBars.bottom
+        setContent {
+            TrimeComposeTheme {
+                LogScreen(
+                    fromCrash = intent.hasExtra(FROM_CRASH),
+                    fromDeploy = intent.hasExtra(FROM_DEPLOY),
+                    crashTrace = intent.getStringExtra(CRASH_STACK_TRACE),
+                    deployTrace = intent.getStringExtra(DEPLOY_FAILURE_TRACE),
+                    onFinish = { finish() },
+                )
             }
-            binding.logToolbar.toolbar.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                topMargin = systemBars.top
-            }
-            windowInsets
         }
-        WindowCompat
-            .getInsetsController(window, window.decorView)
-            .isAppearanceLightStatusBars = false
+    }
+}
 
-        setContentView(binding.root)
-        with(binding) {
-            setSupportActionBar(logToolbar.toolbar)
-            this@LogActivity.logView = logView
-            if (intent.hasExtra(FROM_CRASH)) {
-                supportActionBar!!.setTitle(R.string.crash_logs)
-                clearButton.visibility = View.GONE
-                copyButton.visibility = View.GONE
-                AlertDialog
-                    .Builder(this@LogActivity)
-                    .setTitle(R.string.app_crash)
-                    .setMessage(R.string.app_crash_message)
-                    .setPositiveButton(android.R.string.ok, null)
-                    .show()
-                logView.append("--------- Crash stacktrace")
-                logView.append(intent.getStringExtra(CRASH_STACK_TRACE) ?: "<empty>")
-                logView.setLogcat(Logcat(TrimeApplication.getLastPid()))
-            } else if (intent.hasExtra(FROM_DEPLOY)) {
-                supportActionBar!!.setTitle(R.string.deploy_failure)
-                clearButton.visibility = View.GONE
-                logView.append(intent.getStringExtra(DEPLOY_FAILURE_TRACE) ?: "<empty>")
-            } else {
-                supportActionBar!!.apply {
-                    setDisplayHomeAsUpEnabled(true)
-                    setTitle(R.string.real_time_logs)
+@Composable
+private fun LogScreen(
+    fromCrash: Boolean,
+    fromDeploy: Boolean,
+    crashTrace: String?,
+    deployTrace: String?,
+    onFinish: () -> Unit,
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val lines = remember { mutableStateListOf<AnnotatedString>() }
+    val listState = rememberLazyListState()
+    var initialized by remember { mutableStateOf(false) }
+    val logcat = remember { if (fromCrash) Logcat(TrimeApplication.getLastPid()) else Logcat() }
+    val colorScheme = MiuixTheme.colorScheme
+    val colors = remember(colorScheme) {
+        mapOf(
+            'V' to colorScheme.onSurfaceVariantSummary,
+            'D' to colorScheme.onSurfaceVariantSummary,
+            'I' to colorScheme.primary,
+            'W' to Color(0xFFFFB74D),
+            'E' to Color(0xFFE57373),
+            'F' to Color(0xFFEF5350),
+        )
+    }
+
+    fun appendColored(text: String) {
+        val color = text.getOrNull(19)?.let { colors[it] } ?: colorScheme.onSurface
+        lines.add(
+            buildAnnotatedString {
+                pushStyle(SpanStyle(color = color))
+                append(text)
+                pop()
+            },
+        )
+    }
+
+    LaunchedEffect(Unit) {
+        if (fromCrash) {
+            lines.add(buildAnnotatedString { append("--------- Crash stacktrace") })
+            lines.add(buildAnnotatedString { append(crashTrace ?: "<empty>") })
+            logcat.initLogFlow()
+            logcat.logFlow.onEach(::appendColored).launchIn(this)
+        } else if (fromDeploy) {
+            lines.add(buildAnnotatedString { append(deployTrace ?: "<empty>") })
+        } else {
+            logcat.initLogFlow()
+            logcat.logFlow.onEach(::appendColored).launchIn(this)
+        }
+        initialized = true
+    }
+
+    LaunchedEffect(lines.size) {
+        if (initialized && lines.isNotEmpty()) listState.animateScrollToItem(lines.lastIndex)
+    }
+
+    val exportLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("text/plain"),
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                runCatching {
+                    context.contentResolver.openOutputStream(uri)?.use { output ->
+                        output.bufferedWriter().use {
+                            it.write(DeviceInfo.get(context))
+                            lines.forEach { line ->
+                                it.write(line.text)
+                                it.write("\n")
+                            }
+                        }
+                    } ?: error("Cannot open output")
+                }.isSuccess
+            }
+            context.toast(if (ok) R.string.stats_export_success else R.string.stats_export_failure)
+        }
+    }
+
+    SettingsPage(
+        title = stringResource(
+            when {
+                fromCrash -> R.string.crash_logs
+                fromDeploy -> R.string.deploy_failure
+                else -> R.string.real_time_logs
+            },
+        ),
+        onBack = {
+            if (fromCrash || fromDeploy) onFinish() else onFinish()
+        },
+        actions = {
+            if (!fromCrash) {
+                TextButton(
+                    text = stringResource(R.string.clear),
+                    onClick = {
+                        lines.clear()
+                        logcat.clearLog()
+                    },
+                )
+            }
+            TextButton(
+                text = stringResource(R.string.export),
+                onClick = { exportLauncher.launch("${context.packageName}-${iso8601UTCDateTime()}.txt") },
+            )
+            if (!fromCrash && !fromDeploy) {
+                TextButton(
+                    text = stringResource(android.R.string.copy),
+                    onClick = {
+                        val data = ClipData.newPlainText("log", lines.joinToString("\n") { it.text })
+                        clipboardManager.setPrimaryClip(data)
+                        if (clipboardManager.hasPrimaryClip()) context.toast(R.string.copy_done)
+                    },
+                )
+            }
+        },
+    ) { padding ->
+        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                state = listState,
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+            ) {
+                itemsIndexed(lines) { _, line ->
+                    Text(
+                        text = line,
+                        fontSize = 13.sp,
+                        color = MiuixTheme.colorScheme.onSurface,
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 1.dp),
+                    )
                 }
-                copyButton.visibility = View.GONE
-                logView.setLogcat(Logcat())
             }
-            clearButton.setOnClickListener {
-                logView.clear()
-            }
-            exportButton.setOnClickListener {
-                launcher.launch("$packageName-${iso8601UTCDateTime()}.txt")
-            }
-            copyButton.setOnClickListener {
-                val data = ClipData.newPlainText("log", logView.currentLog)
-                clipboardManager.setPrimaryClip(data)
-                if (clipboardManager.hasPrimaryClip()) {
-                    toast(R.string.copy_done)
-                }
-            }
-            jumpToBottomButton.setOnClickListener {
-                logView.scrollToBottom()
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(8.dp),
+                horizontalArrangement = Arrangement.End,
+            ) {
+                TextButton(
+                    text = stringResource(R.string.scroll_to_bottom),
+                    onClick = {
+                        scope.launch {
+                            if (lines.isNotEmpty()) listState.animateScrollToItem(lines.lastIndex)
+                        }
+                    },
+                )
             }
         }
-        registerLauncher()
     }
 }

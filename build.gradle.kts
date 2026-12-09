@@ -18,6 +18,7 @@ plugins {
     alias(libs.plugins.kotlin.jvm) apply false
     alias(libs.plugins.kotlin.serialization) apply false
     alias(libs.plugins.kotlin.parcelize) apply false
+    alias(libs.plugins.kotlin.compose) apply false
     alias(libs.plugins.spotless)
 }
 
@@ -28,7 +29,13 @@ spotless {
             "app/src/main/java/com/k2fsa/sherpa/onnx/**",
             "app/src/main/jni/sherpa-onnx/**",
             "app/src/main/java/io/github/rosemoe/sora/**",
+            "miuix-tmp/**",
         )
-        ktlint("1.8.0")
+        ktlint("1.8.0").editorConfigOverride(
+            mapOf(
+                "ktlint_standard_function-naming" to "disabled",
+                "ktlint_standard_no-unused-imports" to "enabled",
+            ),
+        )
     }
 }

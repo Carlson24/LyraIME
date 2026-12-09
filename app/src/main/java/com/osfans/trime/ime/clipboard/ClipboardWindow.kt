@@ -21,7 +21,6 @@ import androidx.core.net.toUri
 import androidx.lifecycle.lifecycleScope
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
-import androidx.preference.PreferenceManager
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.StaggeredGridLayoutManager
@@ -40,6 +39,7 @@ import com.osfans.trime.ime.segments.SegmentsWindow
 import com.osfans.trime.ime.window.BoardWindow
 import com.osfans.trime.ime.window.BoardWindowManager
 import com.osfans.trime.util.AppUtils
+import com.osfans.trime.util.defaultSharedPreferences
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -62,7 +62,7 @@ class ClipboardWindow(
 
     private val prefs = AppPrefs.defaultInstance().clipboard
     private val sharedPreferences by lazy {
-        PreferenceManager.getDefaultSharedPreferences(context)
+        context.defaultSharedPreferences()
     }
 
     private val clipboardEnabledPref = prefs.clipboardListening

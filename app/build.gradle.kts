@@ -24,6 +24,7 @@ plugins {
     alias(libs.plugins.aboutlibraries)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.kotlin.parcelize)
+    alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
 }
 
@@ -41,6 +42,7 @@ val openccResourcesDir = layout.buildDirectory.dir("generated/opencc-resources-v
 android {
     namespace = "com.osfans.trime"
     compileSdk = 37
+    compileSdkMinor = 2
     buildToolsVersion = "37.0.0"
 
     defaultConfig {
@@ -48,7 +50,7 @@ android {
         minSdk = 34
         targetSdk = 37
         versionCode = LocalDate.now(ZoneId.of("Asia/Shanghai")).format(DateTimeFormatter.BASIC_ISO_DATE).toInt()
-        versionName = "5.5.2"
+        versionName = "5.6.0"
 
         buildConfigField("String", "BUILDER", "\"${project.builder}\"")
         buildConfigField("long", "BUILD_TIMESTAMP", project.buildTimestamp)
@@ -105,12 +107,13 @@ android {
     buildFeatures {
         buildConfig = true
         viewBinding = true
+        compose = true
         resValues = true
     }
 
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
+        sourceCompatibility = JavaVersion.VERSION_25
+        targetCompatibility = JavaVersion.VERSION_25
     }
 
     // hack workaround lint gradle 8.0.2
@@ -296,7 +299,7 @@ ksp {
 kotlin {
     compilerOptions {
         // https://youtrack.jetbrains.com/issue/KT-55947
-        jvmTarget.set(JvmTarget.JVM_17)
+        jvmTarget.set(JvmTarget.JVM_25)
     }
 }
 
@@ -305,14 +308,17 @@ dependencies {
     implementation(libs.kotlinx.coroutines)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.androidx.activity)
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.paging.compose)
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.autofill)
     implementation(libs.androidx.constraintlayout)
+    implementation(libs.androidx.transition)
+    implementation(libs.material)
     implementation(libs.androidx.core.ktx)
-    implementation(libs.androidx.navigation.fragment)
-    implementation(libs.androidx.navigation.ui)
     implementation(libs.androidx.paging.runtime.ktx)
-    implementation(libs.androidx.preference)
     implementation(libs.androidx.recyclerview)
     ksp(libs.androidx.room.compiler)
     implementation(libs.androidx.room.runtime)
@@ -350,6 +356,12 @@ dependencies {
     implementation(libs.documentfile)
     implementation(libs.splitties.resources)
     implementation(libs.coordinatorlayout)
+
+    // Miuix (Compose Multiplatform UI)
+    implementation(libs.miuix.ui)
+    implementation(libs.miuix.preference)
+    implementation(libs.miuix.nav)
+    implementation(libs.miuix.icons.symbol)
 
     // Git (JGit 7 requires Android 14 / API 34 APIs natively)
     implementation(libs.jgit)

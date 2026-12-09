@@ -4,7 +4,6 @@
  */
 package com.osfans.trime.data.prefs
 
-import androidx.preference.PreferenceScreen
 import com.osfans.trime.util.WeakHashSet
 
 abstract class PreferenceDelegateProvider {
@@ -48,9 +47,6 @@ abstract class PreferenceDelegateProvider {
                 else -> "STRING"
             }
         }
-    }
-
-    open fun createUi(screen: PreferenceScreen) {
     }
 
     fun interface OnChangeListener {
