@@ -78,6 +78,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.eclipse.jgit.lib.Signer
+import timber.log.Timber
 import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Icon
@@ -209,10 +210,12 @@ fun GitSettingsScreen(onBack: () -> Unit) {
             putExtra(Intent.EXTRA_SUBJECT, context.getString(R.string.git_ssh_share_title))
             putExtra(Intent.EXTRA_TEXT, publicKey)
         }
-        runCatching {
+        try {
             context.startActivity(
                 Intent.createChooser(intent, context.getString(R.string.git_ssh_export_public)),
             )
+        } catch (e: Throwable) {
+            Timber.w(e, "Unable to share SSH public key")
         }
     }
 
@@ -261,10 +264,12 @@ fun GitSettingsScreen(onBack: () -> Unit) {
             putExtra(Intent.EXTRA_SUBJECT, context.getString(R.string.git_openpgp_share_title))
             putExtra(Intent.EXTRA_TEXT, publicKey)
         }
-        runCatching {
+        try {
             context.startActivity(
                 Intent.createChooser(intent, context.getString(R.string.git_openpgp_export_public)),
             )
+        } catch (e: Throwable) {
+            Timber.w(e, "Unable to share OpenPGP public key")
         }
     }
 
@@ -320,7 +325,11 @@ fun GitSettingsScreen(onBack: () -> Unit) {
             withContext(Dispatchers.IO) { block() }
             refresh()
         } catch (e: Exception) {
-            runCatching { refresh() }
+            try {
+                refresh()
+            } catch (refreshError: Throwable) {
+                Timber.w(refreshError, "Failed to refresh git status after error")
+            }
             handleError(e)
         } finally {
             busy = null

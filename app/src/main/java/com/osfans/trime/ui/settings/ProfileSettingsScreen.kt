@@ -470,7 +470,7 @@ fun ProfileSettingsScreen(onBack: () -> Unit) {
         val flags = mutableListOf<Pair<Int, Boolean>>()
         if (data.preferences != null) {
             items.add(stringResource(R.string.preferences))
-            flags.add(0 to (data.preferences != null))
+            flags.add(0 to true)
         }
         if (data.clipboard != null) {
             items.add(stringResource(R.string.clipboard_data))

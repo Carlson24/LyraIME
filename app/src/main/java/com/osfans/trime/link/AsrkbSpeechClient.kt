@@ -23,6 +23,7 @@ import com.osfans.trime.R
 import com.osfans.trime.data.stats.InputStatsRepository
 import com.osfans.trime.data.stats.InputStatsVoiceSource
 import com.osfans.trime.ime.core.TrimeInputMethodService
+import com.osfans.trime.util.ignoreErrors
 import com.osfans.trime.util.toast
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -144,7 +145,7 @@ object AsrkbSpeechClient {
                                             data.enforceInterface(DESCRIPTOR_CB)
                                             data.readInt()
                                             val amp = data.readFloat()
-                                            runCatching { VoiceOverlayUiBridge.onAmplitude?.invoke(amp) }
+                                            ignoreErrors { VoiceOverlayUiBridge.onAmplitude?.invoke(amp) }
                                             reply?.writeNoException()
                                             true
                                         }
@@ -247,7 +248,7 @@ object AsrkbSpeechClient {
 
     private fun unbind(clearUi: Boolean = true) {
         if (clearUi) {
-            runCatching { VoiceOverlayUiBridge.onDone?.invoke() }
+            ignoreErrors { VoiceOverlayUiBridge.onDone?.invoke() }
             VoiceOverlayUiBridge.clear()
         }
         callbackBinder = null
@@ -382,7 +383,7 @@ object AsrkbSpeechClient {
                     if (rec == null) return null
                     if (rec.state != AudioRecord.STATE_INITIALIZED) {
                         Timber.w("AudioRecord not initialized (source=$source, state=${rec.state})")
-                        runCatching { rec.release() }
+                        ignoreErrors { rec.release() }
                         return null
                     }
                     return rec
@@ -454,7 +455,7 @@ object AsrkbSpeechClient {
                     }
                     if (!notifiedRecordingStarted) {
                         notifiedRecordingStarted = true
-                        runCatching { VoiceOverlayUiBridge.onRecordingStarted?.invoke() }
+                        ignoreErrors { VoiceOverlayUiBridge.onRecordingStarted?.invoke() }
                     }
                     writePcmFrame(chunk, n, sr, 1)
                 }

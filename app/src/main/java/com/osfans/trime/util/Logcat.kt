@@ -51,7 +51,7 @@ class Logcat(
      * Clear logcat
      */
     fun clearLog(): Job = launch {
-        runCatching { subprocess("logcat", "--clear") }
+        ignoreErrors { subprocess("logcat", "--clear") }
     }
 
     /**
@@ -61,7 +61,7 @@ class Logcat(
         errorState(R.string.exception_logcat_created)
     } else {
         launch {
-            runCatching {
+            ignoreErrors {
                 subprocess("logcat", pid?.let { "--pid=$it" } ?: "", "-v", "time")
                     .also { process = it }
                     .asFlow()

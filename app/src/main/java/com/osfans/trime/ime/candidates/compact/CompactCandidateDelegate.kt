@@ -157,19 +157,7 @@ class CompactCandidateDelegate : InputBroadcastReceiver {
         }
     }
 
-    val view by lazy {
-        object : RecyclerView(context) {
-            override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
-                super.onSizeChanged(w, h, oldw, oldh)
-                val maxSpanCount = getPageSize()
-                layoutMinWidth = w / maxSpanCount - separatorDrawable.intrinsicWidth
-                this@CompactCandidateDelegate.adapter.updateLayoutParams(
-                    layoutMinWidth,
-                    layoutFlexGrow,
-                    (w - separatorDrawable.intrinsicWidth).coerceAtLeast(0),
-                )
-            }
-        }
+    val view: RecyclerView by lazy {
         context.recyclerView(R.id.candidate_view) {
             itemAnimator = null
             adapter = this@CompactCandidateDelegate.adapter

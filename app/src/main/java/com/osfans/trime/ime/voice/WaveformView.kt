@@ -7,6 +7,7 @@ import android.view.View
 import android.widget.FrameLayout
 import androidx.annotation.ColorInt
 import com.osfans.trime.data.prefs.AppPrefs
+import com.osfans.trime.util.ignoreErrors
 import timber.log.Timber
 import kotlin.math.ln
 
@@ -87,7 +88,7 @@ class WaveformView @JvmOverloads constructor(
 
     override fun onWindowFocusChanged(hasWindowFocus: Boolean) {
         super.onWindowFocusChanged(hasWindowFocus)
-        runCatching { waveView.onWindowFocusChanged(hasWindowFocus) }
+        ignoreErrors { waveView.onWindowFocusChanged(hasWindowFocus) }
     }
 
     override fun onVisibilityChanged(changedView: View, visibility: Int) {

@@ -40,6 +40,7 @@ import com.osfans.trime.ime.window.BoardWindow
 import com.osfans.trime.ime.window.BoardWindowManager
 import com.osfans.trime.util.AppUtils
 import com.osfans.trime.util.defaultSharedPreferences
+import com.osfans.trime.util.ignoreErrors
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -148,7 +149,7 @@ class ClipboardWindow(
                     putExtra(SearchManager.QUERY, query)
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 }
-                runCatching {
+                ignoreErrors {
                     service.startActivity(webSearchIntent)
                 }
             }
@@ -158,7 +159,7 @@ class ClipboardWindow(
                     data = Uri.fromParts("tel", number, null)
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 }
-                runCatching {
+                ignoreErrors {
                     service.startActivity(intent)
                 }
             }
@@ -167,7 +168,7 @@ class ClipboardWindow(
                 val intent = Intent(Intent.ACTION_VIEW, uri).apply {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 }
-                runCatching {
+                ignoreErrors {
                     service.startActivity(intent)
                 }
             }
@@ -176,7 +177,7 @@ class ClipboardWindow(
                 val intent = Intent(Intent.ACTION_VIEW, uri).apply {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }
-                runCatching {
+                ignoreErrors {
                     service.startActivity(intent)
                 }
             }

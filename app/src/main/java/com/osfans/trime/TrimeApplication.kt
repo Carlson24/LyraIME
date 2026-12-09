@@ -29,6 +29,7 @@ import com.osfans.trime.receiver.RimeIntentReceiver
 import com.osfans.trime.ui.main.LogActivity
 import com.osfans.trime.util.CrashLogExporter
 import com.osfans.trime.util.defaultSharedPreferences
+import com.osfans.trime.util.ignoreErrors
 import com.osfans.trime.util.isNightMode
 import com.osfans.trime.util.toast
 import com.osfans.trime.worker.BackgroundSyncWork
@@ -165,8 +166,8 @@ class TrimeApplication : Application() {
             registerBroadcastReceiver()
             startWorkManager()
             coroutineScope.launch {
-                runCatching { CrashLogExporter.checkAndExportHistoricalExits(applicationContext, getLastPid()) }
-                runCatching { CrashLogExporter.cleanupOldLogs() }
+                ignoreErrors { CrashLogExporter.checkAndExportHistoricalExits(applicationContext, getLastPid()) }
+                ignoreErrors { CrashLogExporter.cleanupOldLogs() }
             }
         } catch (e: Exception) {
             e.fillInStackTrace()
@@ -188,7 +189,7 @@ class TrimeApplication : Application() {
         // The CPU voice model is large (hosted in the IME process), so release the
         // cached recognizer under memory pressure. It is re-created on next use.
         if (!SherpaSpeechClient.isHolding()) {
-            runCatching { SherpaSpeechClient.releaseEngineForMemoryPressure() }
+            ignoreErrors { SherpaSpeechClient.releaseEngineForMemoryPressure() }
         }
     }
 

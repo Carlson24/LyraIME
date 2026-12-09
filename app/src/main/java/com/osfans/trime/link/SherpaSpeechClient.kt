@@ -26,6 +26,7 @@ import com.osfans.trime.data.prefs.AppPrefs
 import com.osfans.trime.data.stats.InputStatsRepository
 import com.osfans.trime.data.stats.InputStatsVoiceSource
 import com.osfans.trime.ime.core.TrimeInputMethodService
+import com.osfans.trime.util.ignoreErrors
 import com.osfans.trime.util.toast
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -284,7 +285,7 @@ object SherpaSpeechClient {
 
         if (!VoiceModelManager.checkModelFiles()) {
             service.toast(service.getString(R.string.voice_model_not_initialized))
-            runCatching { VoiceOverlayUiBridge.onDone?.invoke() }
+            ignoreErrors { VoiceOverlayUiBridge.onDone?.invoke() }
             resetStateDirectly()
             return
         }
@@ -400,8 +401,8 @@ object SherpaSpeechClient {
                 Intent(service, MicPermissionActivity::class.java).apply {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 }
-            runCatching { service.startActivity(intent) }
-            runCatching { VoiceOverlayUiBridge.onDone?.invoke() }
+            ignoreErrors { service.startActivity(intent) }
+            ignoreErrors { VoiceOverlayUiBridge.onDone?.invoke() }
             resetStateDirectly()
             return
         }
@@ -566,7 +567,7 @@ object SherpaSpeechClient {
                         }
                     }
                     withContext(Dispatchers.Main) {
-                        runCatching { VoiceOverlayUiBridge.onDone?.invoke() }
+                        ignoreErrors { VoiceOverlayUiBridge.onDone?.invoke() }
                         clearServiceRef()
                     }
                 } catch (t: Throwable) {
@@ -613,7 +614,7 @@ object SherpaSpeechClient {
         isHolding.set(false)
         audioJob?.cancel()
         audioJob = null
-        runCatching { VoiceOverlayUiBridge.onDone?.invoke() }
+        ignoreErrors { VoiceOverlayUiBridge.onDone?.invoke() }
         resetStateDirectly()
     }
 

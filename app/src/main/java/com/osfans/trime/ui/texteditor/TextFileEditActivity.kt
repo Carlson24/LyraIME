@@ -35,10 +35,14 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
@@ -653,7 +657,11 @@ class TextFileEditActivity : AppCompatActivity() {
             } catch (e: Exception) {
                 Timber.e(e, "Failed paging read for $docUri")
                 largeFileFullyLoaded = true
-                runCatching { pager.close() }
+                try {
+                    pager.close()
+                } catch (_: Throwable) {
+                    // ignore close failures while recovering from a read error
+                }
                 largeFilePager = null
                 toast(getString(R.string.text_editor_error_open_file, e.message ?: displayName))
             } finally {
@@ -801,7 +809,11 @@ class TextFileEditActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
-        runCatching { largeFilePager?.close() }
+        try {
+            largeFilePager?.close()
+        } catch (_: Throwable) {
+            // ignore close failures during teardown
+        }
         largeFilePager = null
         if (::editor.isInitialized && isViewReady) editor.release()
         super.onDestroy()
@@ -901,6 +913,15 @@ class TextFileEditActivity : AppCompatActivity() {
 
     @Composable
     private fun EditorSearchBar() {
+        val findState = rememberTextFieldState(findQuery)
+        val replaceState = rememberTextFieldState(replaceQuery)
+        LaunchedEffect(findState) {
+            snapshotFlow { findState.text.toString() }.collect(::onFindQueryChanged)
+        }
+        LaunchedEffect(replaceState) {
+            snapshotFlow { replaceState.text.toString() }.collect { replaceQuery = it }
+        }
+
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -911,11 +932,10 @@ class TextFileEditActivity : AppCompatActivity() {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 TextField(
-                    value = findQuery,
-                    onValueChange = ::onFindQueryChanged,
+                    state = findState,
                     modifier = Modifier.weight(1f),
                     label = stringResource(R.string.text_editor_find),
-                    singleLine = true,
+                    lineLimits = TextFieldLineLimits.SingleLine,
                 )
                 Text(
                     text = matchInfoText,
@@ -962,11 +982,10 @@ class TextFileEditActivity : AppCompatActivity() {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 TextField(
-                    value = replaceQuery,
-                    onValueChange = { replaceQuery = it },
+                    state = replaceState,
                     modifier = Modifier.weight(1f),
                     label = stringResource(R.string.text_editor_replace_with),
-                    singleLine = true,
+                    lineLimits = TextFieldLineLimits.SingleLine,
                 )
                 TextButton(
                     text = stringResource(R.string.text_editor_replace_one),
@@ -1267,8 +1286,16 @@ class TextFileEditActivity : AppCompatActivity() {
                 sourceExhausted = mappedSize == 0L
                 true
             } catch (_: Exception) {
-                runCatching { channel?.close() }
-                runCatching { pfd?.close() }
+                try {
+                    channel?.close()
+                } catch (_: Throwable) {
+                    // ignore
+                }
+                try {
+                    pfd?.close()
+                } catch (_: Throwable) {
+                    // ignore
+                }
                 channel = null
                 pfd = null
                 false
@@ -1358,9 +1385,21 @@ class TextFileEditActivity : AppCompatActivity() {
         }
 
         override fun close() {
-            runCatching { stream?.close() }
-            runCatching { channel?.close() }
-            runCatching { pfd?.close() }
+            try {
+                stream?.close()
+            } catch (_: Throwable) {
+                // ignore
+            }
+            try {
+                channel?.close()
+            } catch (_: Throwable) {
+                // ignore
+            }
+            try {
+                pfd?.close()
+            } catch (_: Throwable) {
+                // ignore
+            }
             stream = null
             channel = null
             pfd = null

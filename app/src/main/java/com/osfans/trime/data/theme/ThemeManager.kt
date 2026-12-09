@@ -16,6 +16,7 @@ import com.osfans.trime.data.theme.model.TextKeyboard
 import com.osfans.trime.ime.symbol.LiquidData
 import com.osfans.trime.util.WeakHashSet
 import com.osfans.trime.util.appContext
+import com.osfans.trime.util.ignoreErrors
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -175,7 +176,7 @@ object ThemeManager {
             if (!cacheFile.exists() || cacheFile.lastModified() < latestMtime) {
                 val cacheContent = Theme.json.encodeToString(sorted)
                 thread(name = "theme-cache-write", priority = Thread.MIN_PRIORITY) {
-                    runCatching {
+                    ignoreErrors {
                         cacheFile.parentFile?.mkdirs()
                         cacheFile.writeText(cacheContent)
                     }

@@ -6,6 +6,7 @@
 package com.osfans.trime.data.git
 
 import android.content.Context
+import com.osfans.trime.util.ignoreErrors
 import org.eclipse.jgit.api.CreateBranchCommand
 import org.eclipse.jgit.api.Git
 import org.eclipse.jgit.api.ListBranchCommand
@@ -105,7 +106,7 @@ object GitManager {
                 var headSummary: String? = null
                 var headTime: Long? = null
                 if (headId != null) {
-                    runCatching {
+                    ignoreErrors {
                         RevWalk(repo).use { walk ->
                             val commit = walk.parseCommit(headId)
                             headSummary = commit.shortMessage
@@ -484,7 +485,7 @@ object GitManager {
                 if (stashed != null) {
                     val applied = runCatching { git.stashApply().call() }
                     if (applied.isSuccess) {
-                        runCatching { git.stashDrop().setStashRef(0).call() }
+                        ignoreErrors { git.stashDrop().setStashRef(0).call() }
                     } else {
                         message = listOfNotNull(message, "stash 恢复失败").joinToString(" / ")
                     }
@@ -521,12 +522,12 @@ object GitManager {
                 )
             } catch (error: CheckoutConflictException) {
                 if (stashed != null) {
-                    runCatching { git.stashApply().call() }
+                    ignoreErrors { git.stashApply().call() }
                 }
                 throw classifyPullConflict(git, error)
             } catch (error: Exception) {
                 if (stashed != null) {
-                    runCatching { git.stashApply().call() }
+                    ignoreErrors { git.stashApply().call() }
                 }
                 throw error
             }
@@ -610,7 +611,7 @@ object GitManager {
             if (config.getString("branch", branch, "remote") == null) {
                 config.setString("branch", branch, "remote", ORIGIN)
                 config.setString("branch", branch, "merge", "refs/heads/$branch")
-                runCatching { config.save() }
+                ignoreErrors { config.save() }
             }
             return GitPushOutcome(true, null)
         }
