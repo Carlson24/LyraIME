@@ -25,6 +25,7 @@ import com.osfans.trime.ui.settings.SchemaListSettingsScreen
 import com.osfans.trime.ui.settings.ThemeSettingsScreen
 import com.osfans.trime.ui.settings.UserDictSettingsScreen
 import com.osfans.trime.ui.settings.VoiceInputSettingsScreen
+import com.osfans.trime.ui.settings.dicttool.DictToolSettingsScreen
 import top.yukonga.miuix.kmp.nav.core.NavController
 import top.yukonga.miuix.kmp.nav.core.NavDisplay
 import top.yukonga.miuix.kmp.nav.core.NavDisplayEffects
@@ -173,6 +174,9 @@ fun SettingsNavHost(
         }
         entry<SettingsRoute.CustomTasks>(swipeDismiss = swipeDismiss) {
             CustomTasksSettingsScreen(onBack = { nav.pop() })
+        }
+        entry<SettingsRoute.DictTool>(swipeDismiss = swipeDismiss) {
+            DictToolSettingsScreen(onBack = { nav.pop() })
         }
         entry<SettingsRoute.License>(swipeDismiss = swipeDismiss) {
             LicenseSettingsScreen(onBack = { nav.pop() })

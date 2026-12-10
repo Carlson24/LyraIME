@@ -71,6 +71,10 @@ sealed interface SettingsRoute : NavKey {
     @Serializable
     data object CustomTasks : SettingsRoute
 
+    @SerialName("dict_tool")
+    @Serializable
+    data object DictTool : SettingsRoute
+
     @SerialName("about")
     @Serializable
     data object About : SettingsRoute

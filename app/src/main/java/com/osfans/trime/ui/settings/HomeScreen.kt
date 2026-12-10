@@ -71,6 +71,7 @@ import top.yukonga.miuix.kmp.icon.symbol.Refresh
 import top.yukonga.miuix.kmp.icon.symbol.Settings
 import top.yukonga.miuix.kmp.icon.symbol.Tasks
 import top.yukonga.miuix.kmp.icon.symbol.Theme
+import top.yukonga.miuix.kmp.icon.symbol.Translate
 import top.yukonga.miuix.kmp.icon.symbol.Tune
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.symbol.VariableSymbol
@@ -220,6 +221,11 @@ private fun LazyListScope.homeTabContent(
                     title = stringResource(R.string.custom_title),
                     icon = { Icon(rememberSymbolPainter(MiuixIcons.Symbol.Download), null) },
                     onClick = { onNavigate(SettingsRoute.CustomTasks) },
+                )
+                HomeRow(
+                    title = stringResource(R.string.dict_tool_title),
+                    icon = { Icon(rememberSymbolPainter(MiuixIcons.Symbol.Translate), null) },
+                    onClick = { onNavigate(SettingsRoute.DictTool) },
                 )
             }
         }
