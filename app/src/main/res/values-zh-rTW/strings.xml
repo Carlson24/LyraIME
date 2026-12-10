@@ -476,7 +476,7 @@
     <string name="custom_desc">打勾並點擊批量執行，或單獨展開配置。本地文件與網路直鏈均支持。</string>
     <string name="custom_batch_queue">待執行隊列</string>
     <string name="custom_batch_execute">批量執行</string>
-    <string name="custom_no_tasks">暫無自定義任務，請點擊下方添加</string>
+    <string name="custom_no_tasks">暫無自定義任務，請點擊右上角加號添加</string>
     <string name="custom_add_task">添加自定義任務</string>
     
     <string name="custom_task_alias">任務別名（選填）</string>

@@ -11,11 +11,13 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.Card
@@ -29,6 +31,7 @@ import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Back
+import top.yukonga.miuix.kmp.symbol.VariableSymbol
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.MiuixPopupUtils.Companion.MiuixPopupHost
@@ -147,6 +150,20 @@ fun SettingsRowDivider() {
     )
 }
 
+/** Leading icon for an action row inside a dialog. */
+@Composable
+fun DialogRowIcon(
+    symbol: VariableSymbol,
+    tint: Color = MiuixTheme.colorScheme.onSurface,
+) {
+    Icon(
+        painter = rememberSymbolPainter(symbol),
+        contentDescription = null,
+        tint = tint,
+        modifier = Modifier.padding(end = 16.dp).size(24.dp),
+    )
+}
+
 @Composable
 fun SettingsInfoRow(
     title: String,
@@ -157,6 +174,5 @@ fun SettingsInfoRow(
         modifier = modifier,
         title = title,
         summary = summary,
-        enabled = false,
     )
 }

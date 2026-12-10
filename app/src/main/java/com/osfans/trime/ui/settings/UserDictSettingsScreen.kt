@@ -9,6 +9,12 @@ import android.provider.OpenableColumns
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -23,6 +29,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.osfans.trime.R
 import com.osfans.trime.data.userdict.UserDictManager
+import com.osfans.trime.ui.compose.components.DialogRowIcon
 import com.osfans.trime.ui.compose.components.SettingsList
 import com.osfans.trime.ui.compose.components.SettingsPage
 import com.osfans.trime.ui.compose.components.settingsSection
@@ -31,8 +38,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Backup
+import top.yukonga.miuix.kmp.icon.symbol.Import
 import top.yukonga.miuix.kmp.icon.symbol.More
+import top.yukonga.miuix.kmp.icon.symbol.Save
+import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 
@@ -132,36 +144,54 @@ fun UserDictSettingsScreen(onBack: () -> Unit) {
     }
 
     actionTarget?.let { name ->
-        val actions = listOf(
-            stringResource(R.string.backup),
-            stringResource(R.string.import_),
-            stringResource(R.string.export),
-        )
-        SingleChoiceDialog(
+        OverlayDialog(
+            show = true,
             title = name,
-            items = actions,
-            selectedIndex = -1,
-            onDismiss = { actionTarget = null },
-            onSelect = { index ->
-                when (index) {
-                    0 -> scope.launch {
-                        val ok = withContext(Dispatchers.IO) { UserDictManager.backupUserDict(name) }
-                        if (ok) toast(context.getString(R.string.backed_up_x_to_sync_dir, name))
-                    }
-
-                    1 -> {
+            onDismissRequest = { actionTarget = null },
+        ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                ArrowPreference(
+                    title = stringResource(R.string.backup),
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Backup) },
+                    onClick = {
+                        actionTarget = null
+                        scope.launch {
+                            val ok = withContext(Dispatchers.IO) { UserDictManager.backupUserDict(name) }
+                            if (ok) toast(context.getString(R.string.backed_up_x_to_sync_dir, name))
+                        }
+                    },
+                )
+                ArrowPreference(
+                    title = stringResource(R.string.import_),
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Import) },
+                    onClick = {
                         pendingImportDict = name
+                        actionTarget = null
                         importLauncher.launch("text/plain")
-                    }
-
-                    2 -> {
+                    },
+                )
+                ArrowPreference(
+                    title = stringResource(R.string.export),
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Save) },
+                    onClick = {
                         pendingExportDict = name
+                        actionTarget = null
                         exportLauncher.launch("$name.txt")
-                    }
+                    },
+                )
+                Spacer(Modifier.height(12.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    TextButton(
+                        text = stringResource(android.R.string.cancel),
+                        onClick = { actionTarget = null },
+                        modifier = Modifier.weight(1f),
+                    )
                 }
-                actionTarget = null
-            },
-        )
+            }
+        }
     }
 }
 

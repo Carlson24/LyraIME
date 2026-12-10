@@ -37,18 +37,21 @@ import kotlin.math.roundToInt
 fun PreferenceRows(
     provider: PreferenceDelegateProvider,
     modifier: Modifier = Modifier,
+    excludedKeys: Set<String> = emptySet(),
+    rowOverrides: Map<String, @Composable () -> Unit> = emptyMap(),
 ) {
-    val context = LocalContext.current
     val version = rememberPreferenceProviderVersion(provider)
+    val items = provider.preferenceDelegatesUi.filterNot { it.key in excludedKeys }
     Column(modifier = modifier.fillMaxWidth()) {
-        provider.preferenceDelegatesUi.forEachIndexed { index, ui ->
+        items.forEachIndexed { index, ui ->
             if (index > 0) {
                 top.yukonga.miuix.kmp.basic.HorizontalDivider(
                     modifier = Modifier.padding(start = 16.dp, end = 16.dp),
                     color = MiuixTheme.colorScheme.dividerLine,
                 )
             }
-            UiRow(provider, ui, version)
+            val override = rowOverrides[ui.key]
+            if (override != null) override() else UiRow(provider, ui, version)
         }
     }
 }

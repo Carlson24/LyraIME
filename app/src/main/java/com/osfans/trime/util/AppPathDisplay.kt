@@ -4,7 +4,11 @@
  */
 package com.osfans.trime.util
 
+import android.content.ContentResolver
 import android.content.Context
+import android.net.Uri
+import android.os.Environment
+import android.provider.DocumentsContract
 import com.osfans.trime.data.base.DataManager
 import java.io.File
 
@@ -37,6 +41,48 @@ object AppPathDisplay {
                 "$base/${canonicalTarget.relativeTo(canonicalRoot).path}"
 
             else -> canonicalTarget.absolutePath
+        }
+    }
+
+    /**
+     * Resolves a persisted SAF tree URI into a readable path.
+     *
+     * Returns `null` when [uriString] is not a content tree URI, so callers can fall back to the
+     * raw value. Document ids are already decoded by [DocumentsContract], which keeps
+     * `content://…/tree/files%2Fuser%2Fdicts` from leaking percent escapes into the UI.
+     */
+    fun labelForTreeUri(
+        context: Context,
+        uriString: String,
+    ): String? {
+        val uri = runCatching { Uri.parse(uriString) }.getOrNull() ?: return null
+        if (uri.scheme != ContentResolver.SCHEME_CONTENT) return null
+        val docId = runCatching { DocumentsContract.getTreeDocumentId(uri) }.getOrNull() ?: return null
+        // Debug and release builds use different provider authorities, while the persisted paths
+        // are shared, so accept both ids of this app.
+        val ownAuthorities = setOf(
+            "${context.packageName}.provider",
+            "${context.packageName.removeSuffix(".debug")}.provider",
+        )
+        val authority = uri.authority.orEmpty()
+        return when {
+            authority in ownAuthorities -> {
+                val filesDir = context.getExternalFilesDir(null)
+                val base = filesDir?.parentFile
+                if (base == null) docId else label(context, File(base, docId))
+            }
+
+            authority == "com.android.externalstorage.documents" -> {
+                val volume = docId.substringBefore(':', "")
+                val relative = docId.substringAfter(':', "")
+                if (volume == "primary" && relative.isNotEmpty()) {
+                    File(Environment.getExternalStorageDirectory(), relative).absolutePath
+                } else {
+                    docId
+                }
+            }
+
+            else -> docId.substringAfter(':')
         }
     }
 }

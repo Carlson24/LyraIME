@@ -4,6 +4,7 @@
  */
 package com.osfans.trime.ui.settings
 
+import android.os.Build
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -17,6 +18,7 @@ import com.osfans.trime.data.soundeffect.SoundEffectManager
 import com.osfans.trime.data.theme.ColorManager
 import com.osfans.trime.data.theme.ThemeItem
 import com.osfans.trime.data.theme.ThemeManager
+import com.osfans.trime.data.theme.ThemePrefs
 import com.osfans.trime.ui.compose.components.SettingsList
 import com.osfans.trime.ui.compose.components.SettingsPage
 import com.osfans.trime.ui.compose.components.settingsSection
@@ -30,18 +32,26 @@ import top.yukonga.miuix.kmp.preference.ArrowPreference
 fun KeyboardSettingsScreen(onBack: () -> Unit) {
     var showSoundEffectPicker by remember { mutableStateOf(false) }
     val activeSoundEffect = SoundEffectManager.activeSoundEffect?.name.orEmpty()
+    val keyboardPrefs = AppPrefs.defaultInstance().keyboard
+    val soundOnKeyPress by keyboardPrefs.soundOnKeyPress.rememberPreferenceValue()
+    val useCustomSoundEffect by keyboardPrefs.useCustomSoundEffect.rememberPreferenceValue()
 
     SettingsPage(title = stringResource(R.string.virtual_keyboard), onBack = onBack) { padding ->
         SettingsList(padding) {
             settingsSection(key = "keyboard-prefs") {
-                PreferenceRows(AppPrefs.defaultInstance().keyboard)
-            }
-            settingsSection(key = "sound-effect") {
-                ArrowPreference(
-                    title = stringResource(R.string.custom_sound_effect_name),
-                    summary = activeSoundEffect.ifEmpty { stringResource(R.string.disable) },
-                    onClick = { showSoundEffectPicker = true },
-                    holdDownState = showSoundEffectPicker,
+                PreferenceRows(
+                    keyboardPrefs,
+                    rowOverrides = mapOf(
+                        AppPrefs.Keyboard.CUSTOM_SOUND_EFFECT to {
+                            ArrowPreference(
+                                title = stringResource(R.string.custom_sound_effect_name),
+                                summary = activeSoundEffect.ifEmpty { stringResource(R.string.disable) },
+                                onClick = { showSoundEffectPicker = true },
+                                holdDownState = showSoundEffectPicker,
+                                enabled = soundOnKeyPress && useCustomSoundEffect,
+                            )
+                        },
+                    ),
                 )
             }
         }
@@ -78,6 +88,16 @@ fun ThemeSettingsScreen(onBack: () -> Unit) {
     val colorSchemes = ThemeManager.activeTheme.colorSchemes
     val activeColor = ColorManager.activeColorScheme
     val colorName = colorSchemes.firstOrNull { it.id == activeColor.id }?.colors?.get("name") ?: activeColor.id
+    val excludedPreferenceKeys = remember {
+        buildSet {
+            add(ThemePrefs.SELECTED_THEME)
+            add(ThemePrefs.KEYBOARD_LAYOUT)
+            add(ThemePrefs.NORMAL_MODE_COLOR)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+                add(ThemePrefs.NAVBAR_BACKGROUND)
+            }
+        }
+    }
 
     SettingsPage(title = stringResource(R.string.theme), onBack = onBack) { padding ->
         SettingsList(padding) {
@@ -101,7 +121,7 @@ fun ThemeSettingsScreen(onBack: () -> Unit) {
                 )
             }
             settingsSection(key = "theme-prefs") {
-                PreferenceRows(prefs)
+                PreferenceRows(prefs, excludedKeys = excludedPreferenceKeys)
             }
         }
     }

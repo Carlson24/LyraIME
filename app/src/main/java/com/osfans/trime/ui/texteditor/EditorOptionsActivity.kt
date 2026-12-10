@@ -22,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.state.ToggleableState
@@ -38,8 +39,7 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.ExpandLess
-import top.yukonga.miuix.kmp.icon.symbol.ExpandMore1
+import top.yukonga.miuix.kmp.icon.symbol.ArrowDown
 import top.yukonga.miuix.kmp.preference.SliderPreference
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -200,9 +200,9 @@ private fun EditorOptionsScreen(
                             enabled = index > 0,
                         ) {
                             Icon(
-                                painter = rememberSymbolPainter(MiuixIcons.Symbol.ExpandLess),
+                                painter = rememberSymbolPainter(MiuixIcons.Symbol.ArrowDown),
                                 contentDescription = null,
-                                modifier = Modifier.size(18.dp),
+                                modifier = Modifier.size(18.dp).rotate(180f),
                             )
                         }
                         IconButton(
@@ -217,7 +217,7 @@ private fun EditorOptionsScreen(
                             enabled = index < fonts.lastIndex,
                         ) {
                             Icon(
-                                painter = rememberSymbolPainter(MiuixIcons.Symbol.ExpandMore1),
+                                painter = rememberSymbolPainter(MiuixIcons.Symbol.ArrowDown),
                                 contentDescription = null,
                                 modifier = Modifier.size(18.dp),
                             )

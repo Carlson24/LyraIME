@@ -25,6 +25,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -49,6 +50,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -928,13 +930,16 @@ class TextFileEditActivity : AppCompatActivity() {
                 .background(MiuixTheme.colorScheme.surface),
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 TextField(
                     state = findState,
                     modifier = Modifier.weight(1f),
                     label = stringResource(R.string.text_editor_find),
+                    useLabelAsPlaceholder = true,
+                    insideMargin = DpSize(12.dp, 6.dp),
+                    cornerRadius = 10.dp,
                     lineLimits = TextFieldLineLimits.SingleLine,
                 )
                 Text(
@@ -943,7 +948,11 @@ class TextFileEditActivity : AppCompatActivity() {
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     modifier = Modifier.padding(horizontal = 6.dp),
                 )
-                IconButton(onClick = ::toggleRegex) {
+                IconButton(
+                    onClick = ::toggleRegex,
+                    minWidth = 36.dp,
+                    minHeight = 36.dp,
+                ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_baseline_regex_24),
                         contentDescription = stringResource(R.string.text_editor_regex),
@@ -955,21 +964,33 @@ class TextFileEditActivity : AppCompatActivity() {
                         modifier = Modifier.size(20.dp),
                     )
                 }
-                IconButton(onClick = ::findPrevious) {
+                IconButton(
+                    onClick = ::findPrevious,
+                    minWidth = 36.dp,
+                    minHeight = 36.dp,
+                ) {
                     Icon(
                         painter = rememberSymbolPainter(MiuixIcons.Symbol.ArrowDown),
                         contentDescription = stringResource(R.string.text_editor_find_prev),
                         modifier = Modifier.size(20.dp).rotate(180f),
                     )
                 }
-                IconButton(onClick = ::findNextMatch) {
+                IconButton(
+                    onClick = ::findNextMatch,
+                    minWidth = 36.dp,
+                    minHeight = 36.dp,
+                ) {
                     Icon(
                         painter = rememberSymbolPainter(MiuixIcons.Symbol.ArrowDown),
                         contentDescription = stringResource(R.string.text_editor_find_next),
                         modifier = Modifier.size(20.dp),
                     )
                 }
-                IconButton(onClick = ::closeSearch) {
+                IconButton(
+                    onClick = ::closeSearch,
+                    minWidth = 36.dp,
+                    minHeight = 36.dp,
+                ) {
                     Icon(
                         painter = rememberSymbolPainter(MiuixIcons.Symbol.Close1),
                         contentDescription = stringResource(R.string.text_editor_search_close),
@@ -978,22 +999,31 @@ class TextFileEditActivity : AppCompatActivity() {
                 }
             }
             Row(
-                modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, bottom = 4.dp),
+                modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, bottom = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 TextField(
                     state = replaceState,
                     modifier = Modifier.weight(1f),
                     label = stringResource(R.string.text_editor_replace_with),
+                    useLabelAsPlaceholder = true,
+                    insideMargin = DpSize(12.dp, 6.dp),
+                    cornerRadius = 10.dp,
                     lineLimits = TextFieldLineLimits.SingleLine,
                 )
                 TextButton(
                     text = stringResource(R.string.text_editor_replace_one),
                     onClick = ::replaceCurrent,
+                    minWidth = 46.dp,
+                    minHeight = 36.dp,
+                    insideMargin = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                 )
                 TextButton(
                     text = stringResource(R.string.text_editor_replace_all_button),
                     onClick = ::replaceAllMatches,
+                    minWidth = 46.dp,
+                    minHeight = 36.dp,
+                    insideMargin = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                 )
             }
             HorizontalDivider()

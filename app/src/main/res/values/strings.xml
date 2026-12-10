@@ -476,7 +476,7 @@
     <string name="custom_desc">Select and batch execute, or expand individual configs. Local files and remote URLs supported.</string>
     <string name="custom_batch_queue">Pending Queue</string>
     <string name="custom_batch_execute">Batch Execute</string>
-    <string name="custom_no_tasks">No custom tasks. Tap below to add one.</string>
+    <string name="custom_no_tasks">No custom tasks. Tap the + button in the top right to add one.</string>
     <string name="custom_add_task">Add Custom Task</string>
     
     <string name="custom_task_alias">Task Alias</string>
