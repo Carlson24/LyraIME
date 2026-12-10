@@ -265,28 +265,15 @@ class DictProcessorTest :
         "uses the highest weighted reading automatically" {
             val (output, report) = process("${header}行长\n", options())
             output shouldBe "${header}行长\txíng zhǎng\t1\n"
-            report.autoReadings.map { Triple(it.char, it.chosen, it.lineNumber) } shouldContainExactly listOf(
-                Triple('行', "xíng", 6L),
-                Triple('长', "zhǎng", 6L),
-            )
-            report.autoReadings.map { it.word } shouldContainExactly listOf("行长", "行长")
             report.autoReadingCount shouldBe 2L
-            report.autoReadingsTruncated shouldBe false
         }
 
-        "reports every automatic occurrence on its own line" {
-            val (_, report) = process("${header}长长\n长长\n", options())
-            report.autoReadings.map { it.lineNumber } shouldContainExactly listOf(6L, 6L, 7L, 7L)
-        }
-
-        "limits automatic occurrences to fifty entries" {
+        "counts every automatic reading without keeping details" {
             val body = buildString {
                 repeat(60) { append("长\n") }
             }
             val (_, report) = process("${header}$body", options())
-            report.autoReadings.size shouldBe 50
             report.autoReadingCount shouldBe 60L
-            report.autoReadingsTruncated shouldBe true
         }
 
         "comments out the entry when the user skips it in manual mode" {

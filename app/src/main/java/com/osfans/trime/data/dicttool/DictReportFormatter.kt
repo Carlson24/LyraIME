@@ -84,29 +84,10 @@ object DictReportFormatter {
 
         appendLine()
         appendLine(context.getString(R.string.dict_tool_report_auto))
-        if (report.autoReadings.isEmpty()) {
+        if (report.autoReadingCount <= 0L) {
             appendLine(context.getString(R.string.dict_tool_report_none))
         } else {
-            report.autoReadings.forEach {
-                appendLine(
-                    context.getString(
-                        R.string.dict_tool_report_auto_line,
-                        it.lineNumber,
-                        it.word,
-                        it.char.toString(),
-                        it.chosen,
-                    ),
-                )
-            }
-            if (report.autoReadingsTruncated) {
-                appendLine(
-                    context.getString(
-                        R.string.dict_tool_report_auto_truncated,
-                        report.autoReadingCount,
-                        report.autoReadings.size,
-                    ),
-                )
-            }
+            appendLine(context.getString(R.string.dict_tool_report_auto_total, report.autoReadingCount))
         }
     }
 

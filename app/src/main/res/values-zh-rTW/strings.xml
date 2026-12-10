@@ -903,8 +903,7 @@
     <string name="dict_tool_report_written">已寫入：%1$s</string>
     <string name="dict_tool_report_auto">自動選用的多音字讀音</string>
     <string name="dict_tool_report_none">無</string>
-    <string name="dict_tool_report_auto_line">第 %1$d 行：%2$s（%3$s → %4$s）</string>
-    <string name="dict_tool_report_auto_truncated">……（共 %1$d 處，僅列出前 %2$d 處）</string>
+    <string name="dict_tool_report_auto_total">共 %1$d 處</string>
     <string name="dict_tool_report_commented">被註解的詞條</string>
     <string name="dict_tool_report_commented_line">第 %1$d 行：%2$s（%3$s）</string>
     <string name="dict_tool_report_truncated">……僅列出前 %1$d 條</string>

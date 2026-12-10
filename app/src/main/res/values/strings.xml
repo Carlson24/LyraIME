@@ -903,8 +903,7 @@
     <string name="dict_tool_report_written">Written to: %1$s</string>
     <string name="dict_tool_report_auto">Polyphonic readings chosen automatically</string>
     <string name="dict_tool_report_none">None</string>
-    <string name="dict_tool_report_auto_line">Line %1$d: %2$s (%3$s → %4$s)</string>
-    <string name="dict_tool_report_auto_truncated">… (%1$d occurrences in total, only the first %2$d are listed)</string>
+    <string name="dict_tool_report_auto_total">%1$d occurrences</string>
     <string name="dict_tool_report_commented">Commented-out entries</string>
     <string name="dict_tool_report_commented_line">Line %1$d: %2$s (%3$s)</string>
     <string name="dict_tool_report_truncated">… only the first %1$d entries are listed</string>

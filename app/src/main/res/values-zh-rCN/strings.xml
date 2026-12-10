@@ -902,8 +902,7 @@
     <string name="dict_tool_report_written">已写入：%1$s</string>
     <string name="dict_tool_report_auto">自动选用的多音字读音</string>
     <string name="dict_tool_report_none">无</string>
-    <string name="dict_tool_report_auto_line">第 %1$d 行：%2$s（%3$s → %4$s）</string>
-    <string name="dict_tool_report_auto_truncated">……（共 %1$d 处，仅列出前 %2$d 处）</string>
+    <string name="dict_tool_report_auto_total">共 %1$d 处</string>
     <string name="dict_tool_report_commented">被注释的词条</string>
     <string name="dict_tool_report_commented_line">第 %1$d 行：%2$s（%3$s）</string>
     <string name="dict_tool_report_truncated">……仅列出前 %1$d 条</string>

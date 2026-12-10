@@ -14,22 +14,12 @@ data class DictProcessReport(
     val keptCodeCount: Long,
     val commentedCount: Long,
     val untouchedLineCount: Long,
-    val autoReadings: List<AutoReading>,
     val autoReadingCount: Long,
-    val autoReadingsTruncated: Boolean,
     val commentedEntries: List<CommentedEntry>,
     val commentedEntriesTruncated: Boolean,
     val missingAux: List<MissingAux>,
     val previewOnly: Boolean,
 ) {
-    data class AutoReading(
-        val char: Char,
-        val chosen: String,
-        val weight: Long,
-        val lineNumber: Long,
-        val word: String,
-    )
-
     data class CommentedEntry(
         val lineNumber: Long,
         val word: String,

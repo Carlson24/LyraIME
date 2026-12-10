@@ -90,9 +90,7 @@ class DictProcessor(
             keptCodeCount = stats.kept,
             commentedCount = stats.commented,
             untouchedLineCount = stats.untouched,
-            autoReadings = stats.autoReadings.toList(),
             autoReadingCount = stats.autoReadingCount,
-            autoReadingsTruncated = stats.autoReadingCount > stats.autoReadings.size,
             commentedEntries = stats.commentedEntries.toList(),
             commentedEntriesTruncated = stats.commentedTruncated,
             missingAux = stats.missingAux.entries
@@ -191,7 +189,7 @@ class DictProcessor(
             val chosen = if (readings.size == 1) {
                 readings.first()
             } else if (!options.manualReading) {
-                readings.first().also { stats.recordAuto(char, it, lineNumber, word) }
+                readings.first().also { stats.recordAuto() }
             } else {
                 when (
                     val choice = onDecision(
@@ -326,25 +324,11 @@ class DictProcessor(
         var untouched = 0L
         var commentedTruncated = false
         var autoReadingCount = 0L
-        val autoReadings = ArrayList<DictProcessReport.AutoReading>()
         val commentedEntries = ArrayList<DictProcessReport.CommentedEntry>()
         val missingAux = LinkedHashMap<Char, Int>()
 
-        fun recordAuto(
-            char: Char,
-            reading: PinyinTable.Reading,
-            lineNumber: Long,
-            word: String,
-        ) {
+        fun recordAuto() {
             autoReadingCount++
-            if (autoReadings.size >= MAX_AUTO_READINGS) return
-            autoReadings += DictProcessReport.AutoReading(
-                char = char,
-                chosen = reading.pinyin,
-                weight = reading.weight,
-                lineNumber = lineNumber,
-                word = word,
-            )
         }
 
         fun addCommented(
@@ -366,7 +350,6 @@ class DictProcessor(
 
         private const val PROGRESS_INTERVAL = 100L
         private const val MAX_REPORTED_ENTRIES = 2000
-        private const val MAX_AUTO_READINGS = 50
         private val WHITESPACE = Regex("\\s+")
     }
 }
