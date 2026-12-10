@@ -21,21 +21,6 @@ jobs:
           - variant: cpu
             label: Cpu
             qnn_variant: ""
-          - variant: v68
-            label: Qnnv68
-            qnn_variant: v68
-          - variant: v69
-            label: Qnnv69
-            qnn_variant: v69
-          - variant: v73
-            label: Qnnv73
-            qnn_variant: v73
-          - variant: v75
-            label: Qnnv75
-            qnn_variant: v75
-          - variant: v79
-            label: Qnnv79
-            qnn_variant: v79
           - variant: v81
             label: Qnnv81
             qnn_variant: v81
@@ -61,7 +46,7 @@ jobs:
         uses: actions/setup-java@v5
         with:
           distribution: "temurin"
-          java-version: 17
+          java-version: 25
           cache: "gradle"
 
       - name: Setup Android SDK
