@@ -12,6 +12,7 @@ import android.view.KeyEvent
 import android.widget.Toast
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
+import com.osfans.trime.BuildConfig
 import com.osfans.trime.R
 import com.osfans.trime.core.KeyModifier
 import com.osfans.trime.core.KeyModifiers
@@ -178,7 +179,7 @@ class CommonKeyboardActionListener {
                         KeyEvent.KEYCODE_SWITCH_CHARSET -> handleSwitchCharset(action)
 
                         KeyEvent.KEYCODE_EISU -> {
-                            if (KeyboardWindow.currentKeyboard.isDynamicMode) {
+                            if (KeyboardWindow.dynamicController?.isDynamicMode == true) {
                                 KeyboardWindow.dynamicController?.reset()
                             }
                             keyboardWindow.switchKeyboard(action.select)
@@ -230,11 +231,11 @@ class CommonKeyboardActionListener {
                     if (!skip) {
                         key?.dynamicTarget?.let { sc.onInput(it) }
                     }
-                    if (!sc.isEmpty && KeyboardWindow.currentKeyboard.isDynamicMode &&
+                    if (!sc.isEmpty && sc.isDynamicMode &&
                         action.code in setOf(KeyEvent.KEYCODE_SPACE, KeyEvent.KEYCODE_ENTER)
                     ) {
                         sc.reset()
-                        keyboardWindow.switchKeyboard(sc.originalKeyboard)
+                        keyboardWindow.switchKeyboard(sc.originalKeyboard, transient = true)
                     }
                 }
             }
@@ -533,29 +534,26 @@ class CommonKeyboardActionListener {
                 val modifiers = KeyModifiers.fromMetaState(m).modifiers
                 service.postKeyJob {
                     if (service.hookKeyboard(keyEventCode, m)) {
-                        Timber.d("handleKey: hook")
+                        if (BuildConfig.DEBUG) Timber.d("handleKey: hook")
                         return@postKeyJob
                     }
 
                     val isDel = keyEventCode == KeyEvent.KEYCODE_DEL
-                    val isNavKey = keyEventCode in setOf(
-                        KeyEvent.KEYCODE_TAB,
-                        KeyEvent.KEYCODE_DPAD_LEFT,
-                        KeyEvent.KEYCODE_DPAD_RIGHT,
-                        KeyEvent.KEYCODE_MOVE_HOME,
-                        KeyEvent.KEYCODE_MOVE_END,
-                    )
                     val lenBefore = getRawInput().length
-
-                    dc?.isKeyProcessing = true
 
                     val handled = processKey(value, modifiers)
                     val rawAfter = getRawInput()
                     val lenAfter = rawAfter.length
+                    val composition = if (dc?.isDynamicMode == true) getComposition() else null
 
                     shouldCancelRepeat = isDel && lenBefore > 0 && lenAfter == 0
 
-                    dc?.isKeyProcessing = false
+                    if (composition != null && dc != null) {
+                        val controller = dc
+                        ContextCompat.getMainExecutor(service).execute {
+                            controller.onCompositionChanged(composition.length, composition.cursorPos)
+                        }
+                    }
 
                     if (sidebarC != null && KeyboardWindow.currentKeyboard.isSidebarMode) {
                         val version = sidebarVersion ?: sidebarC.stateVersion
@@ -564,30 +562,13 @@ class CommonKeyboardActionListener {
                         }
                     }
 
-                    if (dc != null) {
-                        if (isDel) {
-                            if (lenAfter < lenBefore) {
-                                val deleted = lenBefore - lenAfter
-                                ContextCompat.getMainExecutor(service).execute { dc.onDelete(deleted) }
-                            }
-                        } else if (lenAfter < lenBefore) {
-                            val committed = lenBefore - lenAfter
-                            ContextCompat.getMainExecutor(service).execute { dc.trimCommitted(committed) }
-                        } else if (isNavKey) {
-                            val caretPos = getCaretPos()
-                            val keyIdx = dc.keyIndexFromCaret(caretPos)
-                            Timber.d("handleKey: nav key, caretPos=$caretPos -> keyIdx=$keyIdx")
-                            ContextCompat.getMainExecutor(service).execute { dc.onCursorMoved(keyIdx) }
-                        } else if (lenAfter > lenBefore) {
-                            val charDiff = lenAfter - lenBefore
-                            ContextCompat.getMainExecutor(service).execute { dc.recordCharCount(charDiff) }
-                        }
+                    if (BuildConfig.DEBUG) {
+                        Timber.d("handleKey: lenBefore=$lenBefore, lenAfter=$lenAfter, isDel=$isDel")
                     }
-                    Timber.d("handleKey: lenBefore=$lenBefore, lenAfter=$lenAfter, isDel=$isDel")
 
                     if (handled) {
                         shouldReleaseKey = true
-                        Timber.d("handleKey: processKey")
+                        if (BuildConfig.DEBUG) Timber.d("handleKey: processKey")
                         return@postKeyJob
                     }
                     if (AppUtils.launchKeyCategory(service, keyEventCode)) {

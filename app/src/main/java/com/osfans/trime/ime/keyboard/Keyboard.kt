@@ -156,6 +156,7 @@ class Keyboard(
 
     // Variables for pre-computing nearest keys.
     private var labelTransform = selfConfig?.labelTransform ?: TextKeyboard.LabelTransform.NONE
+    private var appliedConfig: TextKeyboard? = selfConfig
     private var mCellWidth = 0
     private var mCellHeight = 0
     private var gridNeighbors: Array<IntArray?>? = null
@@ -502,13 +503,41 @@ class Keyboard(
         mKeys.forEach { it.invalidateColors() }
     }
 
-    fun refreshKeyBehaviors(newConfig: TextKeyboard) {
+    /**
+     * Refreshes the keys with a structurally identical keyboard and returns the
+     * indices whose appearance actually changed. Indices refer to child views
+     * of [KeyboardView], which mirror [mKeys].
+     */
+    fun refreshKeyBehaviors(newConfig: TextKeyboard): Set<Int> {
+        val labelTransformChanged = labelTransform != newConfig.labelTransform
         labelTransform = newConfig.labelTransform
+        val keyStyleChanged = appliedConfig?.let { !hasSameKeyStyle(it, newConfig) } ?: true
+        appliedConfig = newConfig
+
+        val changed = mutableSetOf<Int>()
         val allNewKeys = newConfig.rows.flatMap { it.keys }.filter { !it.spacer }
-        for ((keyIndex, newTextKey) in allNewKeys.withIndex()) {
-            mKeys.getOrNull(keyIndex)?.refreshFromConfig(newTextKey, newConfig, theme.generalStyle)
+        for (keyIndex in mKeys.indices) {
+            val newKey = allNewKeys.getOrNull(keyIndex) ?: continue
+            val oldKey = mKeys[keyIndex]
+            if (labelTransformChanged || keyStyleChanged || oldKey.needsRefresh(newKey)) {
+                oldKey.refreshFromConfig(newKey, newConfig, theme.generalStyle)
+                changed.add(keyIndex)
+            }
         }
+        return changed
     }
+
+    private fun hasSameKeyStyle(
+        a: TextKeyboard,
+        b: TextKeyboard,
+    ): Boolean = a.keyTextOffsetX == b.keyTextOffsetX &&
+        a.keyTextOffsetY == b.keyTextOffsetY &&
+        a.keySymbolOffsetX == b.keySymbolOffsetX &&
+        a.keySymbolOffsetY == b.keySymbolOffsetY &&
+        a.keyHintOffsetX == b.keyHintOffsetX &&
+        a.keyHintOffsetY == b.keyHintOffsetY &&
+        a.keyPressOffsetX == b.keyPressOffsetX &&
+        a.keyPressOffsetY == b.keyPressOffsetY
 
     val keys: List<Key>
         get() = mKeys

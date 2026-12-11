@@ -208,6 +208,8 @@ class Key(
         c
     }
 
+    fun needsRefresh(newConfig: TextKeyboard.TextKey): Boolean = selfConfig != newConfig
+
     fun refreshFromConfig(
         newConfig: TextKeyboard.TextKey,
         keyboardConfig: TextKeyboard,

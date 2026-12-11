@@ -4,12 +4,14 @@
 
 package com.osfans.trime.ime.keyboard
 
+import android.os.Looper
 import android.text.InputType
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.widget.FrameLayout
 import androidx.annotation.Keep
 import androidx.core.content.ContextCompat
+import com.osfans.trime.BuildConfig
 import com.osfans.trime.R
 import com.osfans.trime.core.RimeMessage
 import com.osfans.trime.core.SchemaItem
@@ -75,11 +77,20 @@ class KeyboardWindow :
     private lateinit var keyboardView: FrameLayout
 
     companion object : ResidentWindow.Key {
+        private const val MAX_CACHED_KEYBOARDS = 8
+
         lateinit var currentKeyboard: Keyboard
         var sidebarController: SidebarInputController? = null
             private set
         var dynamicController: DynamicController? = null
             private set
+
+        fun releaseDynamicController(owner: DynamicController? = null) {
+            val current = dynamicController ?: return
+            if (owner != null && current !== owner) return
+            current.destroy()
+            dynamicController = null
+        }
     }
 
     private var sidebarController: SidebarInputController? = null
@@ -91,7 +102,8 @@ class KeyboardWindow :
     private val appPrefs = AppPrefs.defaultInstance()
     private val internalPrefs = appPrefs.internal
     private val expandKeypressAreaPref = appPrefs.keyboard.expandKeypressArea
-    private val presetKeyboardIds get() = ThemeManager.keyboardNames
+    private val presetKeyboardIds: List<String> = ThemeManager.keyboardNames
+    private val presetKeyboardIdSet: Set<String> = presetKeyboardIds.toSet()
     private var initializeKeyboardId = internalPrefs.initializeKeyboardId.getValue()
     private val keyboardSourceMap = mutableMapOf<String, String>()
     private var currentKeyboardId = ""
@@ -129,7 +141,7 @@ class KeyboardWindow :
         restoreKeyboardSourceMap()
         // 使用记忆的键盘ID，否则根据方案匹配
         val targetKeyboardId = initializeKeyboardId.takeIf {
-            it.isNotEmpty() && presetKeyboardIds.contains(it)
+            it.isNotEmpty() && presetKeyboardIdSet.contains(it)
         } ?: ".default"
 
         attachKeyboard(evalKeyboard(targetKeyboardId))
@@ -155,9 +167,61 @@ class KeyboardWindow :
 
     private val resolvedConfigCache = mutableMapOf<String, TextKeyboard?>()
 
-    private fun attachKeyboard(target: String) {
+    private fun ensureDynamicController(
+        config: TextKeyboard?,
+        preserveSession: Boolean,
+    ): DynamicController {
+        val existing = dynamicController
+        val controller =
+            if (existing != null && !existing.isDestroyed) {
+                existing
+            } else {
+                DynamicController { target, transient ->
+                    switchKeyboard(target, transient)
+                }.also {
+                    dynamicController = it
+                }
+            }
+        if (!preserveSession) {
+            val composition = rime.run { compositionCached }
+            controller.configure(
+                config?.dynamicOriginal?.takeIf { it.isNotEmpty() } ?: ".default",
+                config?.dynamicMode ?: false,
+                composition.length,
+                composition.cursorPos,
+            )
+            if (BuildConfig.DEBUG) {
+                Timber.d(
+                    "dynamic controller configured: original=${controller.originalKeyboard}, mode=${controller.isDynamicMode}",
+                )
+            }
+        }
+        KeyboardWindow.dynamicController = controller
+        return controller
+    }
+
+    private fun cacheKeyboard(
+        id: String,
+        entry: Pair<Keyboard, KeyboardView>,
+    ) {
+        cachedKeyboards[id] = entry
+        if (cachedKeyboards.size <= MAX_CACHED_KEYBOARDS) return
+        val iterator = cachedKeyboards.keys.iterator()
+        while (cachedKeyboards.size > MAX_CACHED_KEYBOARDS && iterator.hasNext()) {
+            val key = iterator.next()
+            if (key == currentKeyboardId) continue
+            cachedKeyboards[key]?.second?.onDetach()
+            iterator.remove()
+        }
+    }
+
+    private fun attachKeyboard(
+        target: String,
+        transient: Boolean = false,
+    ) {
+        val preserveSession = transient && dynamicController?.hasActiveStack == true
         currentKeyboardId = target
-        lastKeyboardId = target
+        if (!transient) lastKeyboardId = target
 
         val config = getKeyboardConfig(target)
         SoundEffectManager.applyLayoutSoundTheme(config?.soundTheme.orEmpty())
@@ -176,23 +240,7 @@ class KeyboardWindow :
             }
         KeyboardWindow.sidebarController = newSidebarController
 
-        val newDynamicController =
-            if (dynamicController == null) {
-                DynamicController(rime) { switchKeyboard(it) }.also {
-                    it.originalKeyboard = keyboard.dynamicOriginal
-                    it.isDynamicMode = keyboard.isDynamicMode
-                    dynamicController = it
-                    Timber.d("dynamic controller created: original=${it.originalKeyboard}, mode=${it.isDynamicMode}")
-                }
-            } else {
-                dynamicController!!.apply {
-                    originalKeyboard = keyboard.dynamicOriginal
-                    isDynamicMode = keyboard.isDynamicMode
-                }
-                Timber.d("dynamic controller reused: original=${dynamicController!!.originalKeyboard}, mode=${dynamicController!!.isDynamicMode}")
-                dynamicController
-            }
-        KeyboardWindow.dynamicController = newDynamicController
+        ensureDynamicController(config, preserveSession)
 
         val view = currentKeyboardView ?: KeyboardView(
             context,
@@ -206,15 +254,18 @@ class KeyboardWindow :
         )
 
         if (currentKeyboard == null) {
-            cachedKeyboards[target] = keyboard to view
+            cacheKeyboard(target, keyboard to view)
             keyboard.lastAsciiMode = keyboard.asciiMode
         } else if (keyboard.isSidebarMode) {
             view.updateSidebarController(newSidebarController)
         }
 
         keyboard.also {
-            _currentKeyboardHeight.tryEmit(it.keyboardHeight + view.bottomShadowExtent)
-            if (it.isLock) lastLockKeyboardId = target
+            val newHeight = it.keyboardHeight + view.bottomShadowExtent
+            if (_currentKeyboardHeight.replayCache.firstOrNull() != newHeight) {
+                _currentKeyboardHeight.tryEmit(newHeight)
+            }
+            if (!transient && it.isLock) lastLockKeyboardId = target
             dispatchCapsState(it::setShifted)
 
             val currentMode = rime.run { statusCached }.isAsciiMode
@@ -295,40 +346,49 @@ class KeyboardWindow :
             }?.toMap(keyboardSourceMap)
     }
 
-    private fun evalKeyboard(id: String): String {
-        val currentIdx = presetKeyboardIds.indexOfFirst { currentKeyboardId == it }
+    private fun evalKeyboard(
+        id: String,
+        persist: Boolean = true,
+    ): String {
         val dot =
-            when (id) {
-                ".default" -> smartMatchKeyboard()
+            if (id.isNotEmpty() && id in presetKeyboardIdSet) {
+                id
+            } else {
+                when (id) {
+                    ".default" -> smartMatchKeyboard()
 
-                ".prior" -> presetKeyboardIds.getOrNull(currentIdx - 1) ?: currentKeyboardId
-
-                ".next" -> presetKeyboardIds.getOrNull(currentIdx + 1) ?: currentKeyboardId
-
-                ".last" -> lastKeyboardId
-
-                ".previous" -> keyboardSourceMap[currentKeyboardId] ?: currentKeyboardId
-
-                ".last_lock" -> lastLockKeyboardId
-
-                ".ascii" -> {
-                    var ascii = currentKeyboard?.asciiKeyboard
-                    if (ascii.isNullOrEmpty()) {
-                        ascii = lastLockKeyboardId
+                    ".prior" -> {
+                        val currentIdx = presetKeyboardIds.indexOfFirst { currentKeyboardId == it }
+                        presetKeyboardIds.getOrNull(currentIdx - 1) ?: currentKeyboardId
                     }
-                    if (presetKeyboardIds.contains(ascii)) ascii else currentKeyboardId
-                }
 
-                else -> {
-                    id.ifEmpty {
-                        if (currentKeyboard?.isLock == true) currentKeyboardId else lastLockKeyboardId
+                    ".next" -> {
+                        val currentIdx = presetKeyboardIds.indexOfFirst { currentKeyboardId == it }
+                        presetKeyboardIds.getOrNull(currentIdx + 1) ?: currentKeyboardId
+                    }
+
+                    ".last" -> lastKeyboardId
+
+                    ".previous" -> keyboardSourceMap[currentKeyboardId] ?: currentKeyboardId
+
+                    ".last_lock" -> lastLockKeyboardId
+
+                    ".ascii" -> {
+                        val ascii = currentKeyboard?.asciiKeyboard?.takeIf { it.isNotEmpty() } ?: lastLockKeyboardId
+                        if (ascii in presetKeyboardIdSet) ascii else currentKeyboardId
+                    }
+
+                    else -> {
+                        id.ifEmpty {
+                            if (currentKeyboard?.isLock == true) currentKeyboardId else lastLockKeyboardId
+                        }
                     }
                 }
             }
         var final = dot.ifEmpty { smartMatchKeyboard() }
 
-        // 记忆最终键盘ID（排除横屏键盘）
-        if (final != currentKeyboardId) {
+        // 记忆最终键盘ID（排除横屏键盘与动态键盘的临时切换）
+        if (persist && final != currentKeyboardId) {
             internalPrefs.initializeKeyboardId.setValue(final)
         }
 
@@ -336,7 +396,7 @@ class KeyboardWindow :
         if (service.isLandscapeMode()) {
             val landscape =
                 ThemeManager.getKeyboard(final)?.landscapeKeyboard ?: ""
-            if (landscape.isNotEmpty() && presetKeyboardIds.contains(landscape)) final = landscape
+            if (landscape.isNotEmpty() && landscape in presetKeyboardIdSet) final = landscape
         }
         return final
     }
@@ -349,54 +409,81 @@ class KeyboardWindow :
         currentKeyboardView?.updateSidebarController(newController)
     }
 
-    fun switchKeyboard(to: String) {
-        val target = evalKeyboard(to)
-        ContextCompat.getMainExecutor(service).execute {
-            if (cachedKeyboards.containsKey(target)) {
-                if (target == currentKeyboardId) {
-                    if (currentKeyboard?.isSidebarMode == true) {
-                        refreshSidebarForReopen()
-                    }
-                    if (dynamicController == null) {
-                        val newController = DynamicController(rime) { switchKeyboard(it) }
-                        newController.originalKeyboard = currentKeyboard!!.dynamicOriginal
-                        newController.isDynamicMode = currentKeyboard!!.isDynamicMode
-                        dynamicController = newController
-                        KeyboardWindow.dynamicController = newController
-                    }
-                    return@execute
-                }
+    private inline fun runOnMain(crossinline block: () -> Unit) {
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            block()
+        } else {
+            ContextCompat.getMainExecutor(service).execute { block() }
+        }
+    }
+
+    fun switchKeyboard(
+        to: String,
+        transient: Boolean = false,
+    ) {
+        runOnMain {
+            val target = evalKeyboard(to, persist = !transient)
+
+            // A user-initiated switch always leaves the current dynamic session.
+            if (!transient && dynamicController?.hasActiveStack == true) {
+                dynamicController?.reset()
             }
-            // 保存上一个键盘ID，用于来源键盘回退（如果不是返回类操作且不是重新弹出则记录）
-            if (to.isNotEmpty() && to !in setOf(".previous", ".last_lock")) {
+
+            if (target == currentKeyboardId && cachedKeyboards.containsKey(target)) {
+                if (currentKeyboard?.isSidebarMode == true) {
+                    refreshSidebarForReopen()
+                }
+                ensureDynamicController(
+                    getKeyboardConfig(currentKeyboardId),
+                    preserveSession = transient && dynamicController?.hasActiveStack == true,
+                )
+                return@runOnMain
+            }
+
+            // 保存上一个键盘ID，用于来源键盘回退（如果是返回类操作、重新弹出或动态切换则不记录）
+            if (!transient && to.isNotEmpty() && to !in setOf(".previous", ".last_lock")) {
                 keyboardSourceMap[target] = currentKeyboardId
                 persistKeyboardSourceMap()
             }
+
             val currentConfig = getKeyboardConfig(currentKeyboardId)
             val targetConfig = getKeyboardConfig(target)
             if (currentConfig != null && targetConfig != null &&
                 currentConfig.isStructurallyIdenticalTo(targetConfig)
             ) {
-                cachedKeyboards.remove(currentKeyboardId)?.let { kv ->
-                    cachedKeyboards[target] = kv
+                cachedKeyboards.remove(target)?.second?.onDetach()
+                val moved = cachedKeyboards.remove(currentKeyboardId)
+                if (moved == null) {
+                    attachKeyboard(target, transient)
+                    return@runOnMain
                 }
                 currentKeyboardId = target
-                lastKeyboardId = target
+                if (!transient) lastKeyboardId = target
+                cacheKeyboard(target, moved)
                 SoundEffectManager.applyLayoutSoundTheme(targetConfig.soundTheme)
-                currentKeyboard?.refreshKeyBehaviors(targetConfig)
-                currentKeyboardView?.invalidateAllKeys()
-                return@execute
+                val changed = currentKeyboard?.refreshKeyBehaviors(targetConfig) ?: emptySet()
+                if (changed.isNotEmpty()) {
+                    currentKeyboardView?.invalidateKeysByIndices(changed)
+                }
+                ensureDynamicController(
+                    targetConfig,
+                    preserveSession = transient && dynamicController?.hasActiveStack == true,
+                )
+                if (BuildConfig.DEBUG) Timber.d("Switched to keyboard (shared layout): $target")
+                return@runOnMain
             }
-            cachedKeyboards.remove(target)
+
+            cachedKeyboards.remove(target)?.second?.onDetach()
             currentKeyboardView?.onDetach()
             currentKeyboard?.lastAsciiMode = rime.run { statusCached }.isAsciiMode
-            attachKeyboard(target)
+            attachKeyboard(target, transient)
+            if (BuildConfig.DEBUG) Timber.d("Switched to keyboard: $target")
         }
-        Timber.d("Switched to keyboard: $target")
     }
 
     fun refreshKeyboards(isAll: Boolean = false) {
         val id = currentKeyboardId.ifEmpty { return }
+        dynamicController?.reset()
         currentKeyboardView?.onDetach()
         currentKeyboard?.lastAsciiMode = rime.run { statusCached }.isAsciiMode
         if (isAll) {
@@ -406,6 +493,26 @@ class KeyboardWindow :
             cachedKeyboards.remove(id)
         }
         attachKeyboard(id)
+    }
+
+    /** Releases resources owned by this window, including the Rime message handler. */
+    fun release() {
+        val controller = dynamicController
+        dynamicController = null
+        if (controller != null) {
+            controller.destroy()
+            KeyboardWindow.releaseDynamicController(controller)
+        }
+        val sidebar = sidebarController
+        sidebarController = null
+        sidebar?.destroy()
+        sidebar?.clear()
+        if (KeyboardWindow.sidebarController === sidebar) {
+            KeyboardWindow.sidebarController = null
+        }
+        cachedKeyboards.values.forEach { it.second.onDetach() }
+        cachedKeyboards.clear()
+        resolvedConfigCache.clear()
     }
 
     fun invalidateAllCachedKeyColors() {
@@ -553,14 +660,10 @@ class KeyboardWindow :
             KeyboardWindow.sidebarController = newController
             currentKeyboardView?.updateSidebarController(newController)
         }
-        if (dynamicController == null) {
-            val newController = DynamicController(rime) { switchKeyboard(it) }
-            newController.originalKeyboard = currentKeyboard!!.dynamicOriginal
-            newController.isDynamicMode = currentKeyboard!!.isDynamicMode
-            dynamicController = newController
-            KeyboardWindow.dynamicController = newController
-            Timber.d("dynamic controller recreated in onAttached: original=${newController.originalKeyboard}, mode=${newController.isDynamicMode}")
-        }
+        ensureDynamicController(
+            getKeyboardConfig(currentKeyboardId),
+            preserveSession = dynamicController?.isDynamicMode == true,
+        )
         val config = getKeyboardConfig(currentKeyboardId)
         if (config?.navbar == true) {
             inputBarDelegate.navBar.attach(

@@ -835,7 +835,7 @@
 ---@field hilited_key_back_color?     Color           # 标明按键背景颜色
 ---@field hilited_key_symbol_color?   Color           # 标明按键符号颜色
 ---@field popup?                      KeyName[]       # 弹窗按键列表
----@field dynamic?                    string          # 动态键盘关联的按键名
+---@field dynamic?                    string          # 动态键盘关联的键盘 ID；".original" 回到原始键盘。链上键盘建议保持行/键结构一致以复用视图
 ---@field composing?                  KeyName         # 输入中点击
 ---@field has_menu?                   KeyName         # 有候选菜单时点击
 ---@field paging?                     KeyName         # 翻页时点击
@@ -896,8 +896,8 @@
 ---@field sidebar_show_items?       integer        # 侧栏显示条目数（默认 4）
 ---@field sidebar_text_size?        number         # 侧栏字号（0 = 使用全局 fonts/sidebar_size）
 ---@field sidebar_symbols?          string[]       # 侧栏符号列表
----@field dynamic_mode?             boolean        # 是否启用动态键盘
----@field dynamic_original?         string         # 动态键盘原始布局引用
+---@field dynamic_mode?             boolean        # 是否启用动态键盘（在原始布局上设置；链上布局也建议设置，以便在键盘选择器中隐藏）
+---@field dynamic_original?         string         # 动态键盘原始布局引用（动态栈清空后回到的键盘，默认 ".default"）
 ---@field rows?                     KeyboardRow[]  # 键盘行列表
 
 -- ============================================================================

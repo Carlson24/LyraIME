@@ -22,6 +22,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.File
+import java.util.concurrent.CopyOnWriteArrayList
 
 /**
  * Rime JNI and instance methods
@@ -200,6 +201,8 @@ class Rime :
     }
 
     override suspend fun getCaretPos(): Int = withRimeContext { getRimeCaretPos() }
+
+    override suspend fun getComposition(): CompositionProto = withRimeContext { getRimeContext().composition }
 
     override suspend fun availableSchemata(): Array<SchemaItem> = withRimeContext { getAvailableRimeSchemaList() }
 
@@ -539,7 +542,7 @@ class Rime :
                 onBufferOverflow = BufferOverflow.DROP_OLDEST,
             )
 
-        private val rimeMessageHandlers = ArrayList<(RimeMessage<*>) -> Unit>()
+        private val rimeMessageHandlers = CopyOnWriteArrayList<(RimeMessage<*>) -> Unit>()
 
         init {
             System.loadLibrary("rime_jni")

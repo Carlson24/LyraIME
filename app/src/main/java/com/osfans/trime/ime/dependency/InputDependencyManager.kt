@@ -56,6 +56,7 @@ class InputDependencyManager(
     }
 
     private val broadcaster: InputBroadcaster by di.instance()
+    private val keyboardWindow: KeyboardWindow by di.instance()
 
     fun start() {
         val receivers: List<InputBroadcastReceiver> by di.allInstances()
@@ -63,6 +64,7 @@ class InputDependencyManager(
     }
 
     fun stop() {
+        keyboardWindow.release()
         broadcaster.clear()
     }
 

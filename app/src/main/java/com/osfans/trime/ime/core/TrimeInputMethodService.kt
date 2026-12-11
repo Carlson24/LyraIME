@@ -41,6 +41,7 @@ import androidx.annotation.RequiresApi
 import androidx.core.content.ContextCompat
 import androidx.core.view.updateLayoutParams
 import androidx.lifecycle.lifecycleScope
+import com.osfans.trime.BuildConfig
 import com.osfans.trime.R
 import com.osfans.trime.core.KeyModifiers
 import com.osfans.trime.core.KeyValue
@@ -351,6 +352,7 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
         InputFeedbackManager.destroy()
         InputStatsRepository.flushAsync()
         syncInputHandler.removeCallbacks(syncInputUpdateRunnable)
+        KeyboardWindow.releaseDynamicController()
         inputView = null
         recreateInputViewPrefs.forEach {
             it.unregisterOnChangeListener(recreateInputViewListener)
@@ -488,7 +490,11 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
             candidatesStart,
             candidatesEnd,
         )
-        Timber.d("onUpdateSelection: old=($oldSelStart,$oldSelEnd) new=($newSelStart,$newSelEnd) candidates=($candidatesStart,$candidatesEnd) composing='$composingText'")
+        if (BuildConfig.DEBUG) {
+            Timber.d(
+                "onUpdateSelection: old=($oldSelStart,$oldSelEnd) new=($newSelStart,$newSelEnd) candidates=($candidatesStart,$candidatesEnd) composing='$composingText'",
+            )
+        }
         cursorUpdateIndex += 1
         handleCursorUpdate(newSelStart, newSelEnd, candidatesStart, candidatesEnd, cursorUpdateIndex)
         inputView?.updateSelection(newSelStart, newSelEnd)
@@ -502,27 +508,27 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
         candidatesEnd: Int,
         updateIndex: Int,
     ) {
-        if (newSelStart != newSelEnd) return
-        if (candidatesStart == candidatesEnd) return
-        if (newSelStart in candidatesStart..candidatesEnd) {
-            val position = newSelStart - candidatesStart
-            if (composingText == cursorComposingText) {
-                KeyboardWindow.dynamicController?.onCursorMoved(position)
-            }
-            cursorComposingText = composingText
-            if (position != composingText.length) {
-                postRimeJob {
-                    if (updateIndex != cursorUpdateIndex) return@postRimeJob
-                    Timber.d("handleCursorUpdate: move rime cursor to $position")
-                    moveCursorPos(position)
+        if (newSelStart == newSelEnd) {
+            if (candidatesStart == candidatesEnd) return
+            if (newSelStart in candidatesStart..candidatesEnd) {
+                val position = newSelStart - candidatesStart
+                if (composingText == cursorComposingText) {
+                    KeyboardWindow.dynamicController?.onCaretMoved(position)
                 }
-            }
-        } else {
-            Timber.d("handleCursorUpdate: clear composition")
-            cursorComposingText = ""
-            KeyboardWindow.dynamicController?.clear()
-            postRimeJob {
-                clearComposition()
+                cursorComposingText = composingText
+                if (position != composingText.length) {
+                    postRimeJob {
+                        if (updateIndex != cursorUpdateIndex) return@postRimeJob
+                        if (BuildConfig.DEBUG) Timber.d("handleCursorUpdate: move rime cursor to $position")
+                        moveCursorPos(position)
+                    }
+                }
+            } else {
+                if (BuildConfig.DEBUG) Timber.d("handleCursorUpdate: clear composition")
+                cursorComposingText = ""
+                postRimeJob {
+                    clearComposition()
+                }
             }
         }
     }
