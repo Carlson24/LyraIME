@@ -25,6 +25,7 @@ class InputStatsSyncFileTest :
                 charCount = 6,
                 activeMs = 5_000,
                 timedChars = 4,
+                durationMs = 1_500,
             )
 
         val schema =

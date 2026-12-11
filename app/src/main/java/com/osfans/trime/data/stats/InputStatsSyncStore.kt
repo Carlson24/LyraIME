@@ -101,6 +101,7 @@ internal object InputStatsSyncStore {
                     charCount = row.charCount,
                     activeMs = row.activeMs,
                     timedChars = row.timedChars,
+                    durationMs = row.durationMs,
                 )
             },
             schemas = parsed.schemas.map { row ->

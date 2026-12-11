@@ -21,6 +21,7 @@ import com.osfans.trime.R
 import com.osfans.trime.data.stats.InputStatsRepository
 import com.osfans.trime.data.stats.InputStatsSnapshot
 import com.osfans.trime.data.stats.InputStatsTotals
+import com.osfans.trime.ui.compose.components.DialogRowIcon
 import com.osfans.trime.ui.compose.components.SettingsInfoRow
 import com.osfans.trime.ui.compose.components.SettingsList
 import com.osfans.trime.ui.compose.components.SettingsPage
@@ -29,7 +30,12 @@ import com.osfans.trime.util.formatDateTime
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Delete
+import top.yukonga.miuix.kmp.icon.symbol.Import
+import top.yukonga.miuix.kmp.icon.symbol.Save
 import top.yukonga.miuix.kmp.preference.ArrowPreference
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.io.File
 import java.text.NumberFormat
 import java.time.LocalDateTime
@@ -188,8 +194,7 @@ fun InputStatsSettingsScreen(onBack: () -> Unit) {
                         R.string.stats_voice_summary,
                         formatNumber(snapshot.voiceBuiltin.entries),
                         formatNumber(snapshot.voiceBuiltin.chars),
-                        formatNumber(snapshot.voiceBuiltinToday.entries),
-                        formatNumber(snapshot.voiceBuiltinToday.chars),
+                        formatVoiceDuration(snapshot.voiceBuiltinDurationMs),
                     ),
                 )
                 SettingsInfoRow(
@@ -198,8 +203,7 @@ fun InputStatsSettingsScreen(onBack: () -> Unit) {
                         R.string.stats_voice_summary,
                         formatNumber(snapshot.voiceAidl.entries),
                         formatNumber(snapshot.voiceAidl.chars),
-                        formatNumber(snapshot.voiceAidlToday.entries),
-                        formatNumber(snapshot.voiceAidlToday.chars),
+                        formatVoiceDuration(snapshot.voiceAidlDurationMs),
                     ),
                 )
             }
@@ -224,16 +228,21 @@ fun InputStatsSettingsScreen(onBack: () -> Unit) {
                 ArrowPreference(
                     title = stringResource(R.string.stats_export),
                     summary = stringResource(R.string.stats_export_summary),
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Save) },
                     onClick = { startExport() },
                 )
                 ArrowPreference(
                     title = stringResource(R.string.stats_import),
                     summary = stringResource(R.string.stats_import_summary),
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Import) },
                     onClick = { importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
                 )
                 ArrowPreference(
                     title = stringResource(R.string.stats_clear),
                     summary = stringResource(R.string.stats_clear_summary),
+                    startAction = {
+                        DialogRowIcon(MiuixIcons.Symbol.Delete, tint = MiuixTheme.colorScheme.error)
+                    },
                     onClick = { showClearConfirm = true },
                 )
             }
@@ -251,4 +260,15 @@ fun InputStatsSettingsScreen(onBack: () -> Unit) {
             onDismiss = { showClearConfirm = false },
         )
     }
+}
+
+@Composable
+private fun formatVoiceDuration(durationMs: Long): String {
+    val totalSeconds = (durationMs / 1000).coerceAtLeast(0L)
+    return stringResource(
+        R.string.stats_voice_duration,
+        totalSeconds / 3600,
+        (totalSeconds % 3600) / 60,
+        totalSeconds % 60,
+    )
 }

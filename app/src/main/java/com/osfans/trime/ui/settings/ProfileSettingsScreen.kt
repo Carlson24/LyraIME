@@ -34,6 +34,7 @@ import com.osfans.trime.data.base.DataManager
 import com.osfans.trime.data.packaging.SchemaPackageManager
 import com.osfans.trime.data.prefs.AppPrefs
 import com.osfans.trime.data.stats.InputStatsRepository
+import com.osfans.trime.ui.compose.components.DialogRowIcon
 import com.osfans.trime.ui.compose.components.SettingsList
 import com.osfans.trime.ui.compose.components.SettingsPage
 import com.osfans.trime.ui.compose.components.settingsSection
@@ -47,9 +48,22 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.NumberPicker
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Backup
+import top.yukonga.miuix.kmp.icon.symbol.BackupData
+import top.yukonga.miuix.kmp.icon.symbol.CloudFill
+import top.yukonga.miuix.kmp.icon.symbol.Folder
+import top.yukonga.miuix.kmp.icon.symbol.Link
+import top.yukonga.miuix.kmp.icon.symbol.Lock
+import top.yukonga.miuix.kmp.icon.symbol.Profile
+import top.yukonga.miuix.kmp.icon.symbol.Refresh
+import top.yukonga.miuix.kmp.icon.symbol.Reset
+import top.yukonga.miuix.kmp.icon.symbol.Schedule
+import top.yukonga.miuix.kmp.icon.symbol.Wlan
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
+import top.yukonga.miuix.kmp.symbol.VariableSymbol
 import java.io.File
 import java.util.Locale
 
@@ -229,6 +243,7 @@ fun ProfileSettingsScreen(onBack: () -> Unit) {
                 ArrowPreference(
                     title = stringResource(R.string.user_data_dir),
                     summary = DataManager.userDataBaseDir.absolutePath,
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Folder) },
                     onClick = {
                         if (!context.openFolderInDocumentsUi(DataManager.userDataBaseDir)) {
                             toast(context.getString(R.string.file_manager_unavailable))
@@ -239,10 +254,12 @@ fun ProfileSettingsScreen(onBack: () -> Unit) {
             settingsSection(title = syncTitle) {
                 ArrowPreference(
                     title = stringResource(R.string.sync_user_data_immediately),
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Refresh) },
                     onClick = { triggerFullSync() },
                 )
                 SwitchPreference(
                     title = stringResource(R.string.periodic_background_sync),
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Schedule) },
                     summary = if (periodicSync) {
                         val time = if (lastSyncTime != 0L) {
                             com.osfans.trime.util.customFormatTimeInDefault("yyyy-MM-dd HH:mm", lastSyncTime)
@@ -268,30 +285,35 @@ fun ProfileSettingsScreen(onBack: () -> Unit) {
                 ArrowPreference(
                     title = stringResource(R.string.periodic_background_sync_time),
                     summary = syncTime,
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Schedule) },
                     enabled = periodicSync,
                     onClick = { showTimePicker = true },
                 )
                 SwitchPreference(
                     title = stringResource(R.string.webdav_enabled),
                     summary = stringResource(R.string.webdav_sync_hint),
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.CloudFill) },
                     checked = webdavEnabled,
                     onCheckedChange = { prefs.webdavEnabled.setValue(it) },
                 )
                 WebdavTextRow(
                     title = stringResource(R.string.webdav_url),
                     value = webdavUrl,
+                    symbol = MiuixIcons.Symbol.Link,
                     enabled = webdavEnabled,
                     onEdit = { editing = TextEditTarget.WebdavUrl },
                 )
                 WebdavTextRow(
                     title = stringResource(R.string.webdav_username),
                     value = webdavUsername,
+                    symbol = MiuixIcons.Symbol.Profile,
                     enabled = webdavEnabled,
                     onEdit = { editing = TextEditTarget.WebdavUsername },
                 )
                 WebdavTextRow(
                     title = stringResource(R.string.webdav_password),
                     value = webdavPassword,
+                    symbol = MiuixIcons.Symbol.Lock,
                     enabled = webdavEnabled,
                     password = true,
                     onEdit = { editing = TextEditTarget.WebdavPassword },
@@ -299,11 +321,13 @@ fun ProfileSettingsScreen(onBack: () -> Unit) {
                 WebdavTextRow(
                     title = stringResource(R.string.webdav_remote_path),
                     value = webdavRemotePath,
+                    symbol = MiuixIcons.Symbol.Folder,
                     enabled = webdavEnabled,
                     onEdit = { editing = TextEditTarget.WebdavRemotePath },
                 )
                 ArrowPreference(
                     title = stringResource(R.string.webdav_test_connection),
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Wlan) },
                     enabled = webdavEnabled,
                     onClick = {
                         if (webdavUrl.isEmpty()) {
@@ -326,6 +350,7 @@ fun ProfileSettingsScreen(onBack: () -> Unit) {
                 ArrowPreference(
                     title = stringResource(R.string.webdav_sync_now),
                     summary = stringResource(R.string.webdav_sync_hint),
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Refresh) },
                     enabled = webdavEnabled,
                     onClick = {
                         if (webdavUrl.isEmpty()) {
@@ -340,6 +365,7 @@ fun ProfileSettingsScreen(onBack: () -> Unit) {
                 ArrowPreference(
                     title = stringResource(R.string.reset),
                     summary = stringResource(R.string.reset_hint),
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Reset) },
                     onClick = { showReset = true },
                 )
             }
@@ -347,11 +373,13 @@ fun ProfileSettingsScreen(onBack: () -> Unit) {
                 ArrowPreference(
                     title = stringResource(R.string.backup),
                     summary = stringResource(R.string.backup_hint),
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Backup) },
                     onClick = { showBackupSelect = true },
                 )
                 ArrowPreference(
                     title = stringResource(R.string.restore),
                     summary = stringResource(R.string.restore_hint),
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.BackupData) },
                     onClick = { restoreLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
                 )
             }
@@ -533,6 +561,7 @@ private enum class TextEditTarget {
 private fun WebdavTextRow(
     title: String,
     value: String,
+    symbol: VariableSymbol,
     enabled: Boolean,
     password: Boolean = false,
     onEdit: () -> Unit,
@@ -543,6 +572,7 @@ private fun WebdavTextRow(
             password -> if (value.isEmpty()) null else "••••••••"
             else -> value.ifEmpty { null }
         },
+        startAction = { DialogRowIcon(symbol) },
         enabled = enabled,
         onClick = onEdit,
     )

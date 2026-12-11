@@ -437,6 +437,7 @@ object SherpaSpeechClient {
 
                     audioRecord = rec
                     rec.startRecording()
+                    val recognitionStartedAt = SystemClock.elapsedRealtime()
 
                     val chunk = ByteArray(chunkBytes)
                     var notifiedRecordingStarted = false
@@ -559,7 +560,8 @@ object SherpaSpeechClient {
                     }
 
                     if (!finalText.isNullOrBlank()) {
-                        InputStatsRepository.recordVoice(finalText, InputStatsVoiceSource.BUILTIN)
+                        val durationMs = (SystemClock.elapsedRealtime() - recognitionStartedAt).coerceAtLeast(0L)
+                        InputStatsRepository.recordVoice(finalText, InputStatsVoiceSource.BUILTIN, durationMs)
                         withContext(Dispatchers.Main) {
                             val ic = serviceRef?.get()?.currentInputConnection
                             ic?.setComposingText(finalText, 1)

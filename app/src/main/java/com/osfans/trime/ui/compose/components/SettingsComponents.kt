@@ -150,7 +150,7 @@ fun SettingsRowDivider() {
     )
 }
 
-/** Leading icon for an action row inside a dialog. */
+/** Leading icon for a settings list or dialog action row. */
 @Composable
 fun DialogRowIcon(
     symbol: VariableSymbol,

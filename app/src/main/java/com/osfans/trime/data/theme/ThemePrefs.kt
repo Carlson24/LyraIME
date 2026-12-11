@@ -11,6 +11,12 @@ import androidx.core.content.edit
 import com.osfans.trime.R
 import com.osfans.trime.data.prefs.PreferenceDelegateEnum
 import com.osfans.trime.data.prefs.PreferenceDelegateOwner
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.BottomSplitScreen1
+import top.yukonga.miuix.kmp.icon.symbol.DisplayBrightness
+import top.yukonga.miuix.kmp.icon.symbol.Keyboard
+import top.yukonga.miuix.kmp.icon.symbol.Theme
+import top.yukonga.miuix.kmp.icon.symbol.ThemeCategories
 
 class ThemePrefs(
     sharedPrefs: SharedPreferences,
@@ -21,6 +27,7 @@ class ThemePrefs(
             SELECTED_THEME,
             "catppuccin",
             R.string.selected_theme_summary,
+            icon = MiuixIcons.Symbol.Theme,
         )
 
     val keyboardLayout =
@@ -29,6 +36,7 @@ class ThemePrefs(
             KEYBOARD_LAYOUT,
             "",
             R.string.keyboard_layout_summary,
+            icon = MiuixIcons.Symbol.Keyboard,
         )
 
     val normalModeColor =
@@ -37,6 +45,7 @@ class ThemePrefs(
             NORMAL_MODE_COLOR,
             "default",
             R.string.normal_mode_color_summary,
+            icon = MiuixIcons.Symbol.ThemeCategories,
         )
 
     enum class NavbarBackground(
@@ -57,6 +66,7 @@ class ThemePrefs(
                 NavbarBackground.COLOR_ONLY
             },
             enableUiOn = { Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM },
+            icon = MiuixIcons.Symbol.BottomSplitScreen1,
         ).apply {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
                 sharedPreferences.edit {
@@ -70,6 +80,7 @@ class ThemePrefs(
             R.string.follow_system_day_night_color,
             FOLLOW_SYSTEM_DAY_NIGHT,
             false,
+            icon = MiuixIcons.Symbol.DisplayBrightness,
         )
 
     companion object {

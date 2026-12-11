@@ -30,6 +30,8 @@ data class InputStatsDailyEntity(
     val activeMs: Long = 0,
     @ColumnInfo(name = "timed_chars", defaultValue = "0")
     val timedChars: Long = 0,
+    @ColumnInfo(name = "duration_ms", defaultValue = "0")
+    val durationMs: Long = 0,
 )
 
 @Entity(tableName = "schema_usage")

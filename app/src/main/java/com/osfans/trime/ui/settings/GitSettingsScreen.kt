@@ -87,18 +87,32 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Add
+import top.yukonga.miuix.kmp.icon.symbol.AuthenticityCheck
 import top.yukonga.miuix.kmp.icon.symbol.Back
 import top.yukonga.miuix.kmp.icon.symbol.Backup
+import top.yukonga.miuix.kmp.icon.symbol.Blocklist
 import top.yukonga.miuix.kmp.icon.symbol.Delete
+import top.yukonga.miuix.kmp.icon.symbol.Download
+import top.yukonga.miuix.kmp.icon.symbol.Email
+import top.yukonga.miuix.kmp.icon.symbol.File
 import top.yukonga.miuix.kmp.icon.symbol.Folder
 import top.yukonga.miuix.kmp.icon.symbol.Forward
 import top.yukonga.miuix.kmp.icon.symbol.Key
+import top.yukonga.miuix.kmp.icon.symbol.Layers
+import top.yukonga.miuix.kmp.icon.symbol.Link
+import top.yukonga.miuix.kmp.icon.symbol.Lock
 import top.yukonga.miuix.kmp.icon.symbol.Merge
 import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.icon.symbol.Play
+import top.yukonga.miuix.kmp.icon.symbol.Profile
+import top.yukonga.miuix.kmp.icon.symbol.Recent
 import top.yukonga.miuix.kmp.icon.symbol.Refresh
 import top.yukonga.miuix.kmp.icon.symbol.Remove1
 import top.yukonga.miuix.kmp.icon.symbol.Reset
+import top.yukonga.miuix.kmp.icon.symbol.Rocket
+import top.yukonga.miuix.kmp.icon.symbol.Save
+import top.yukonga.miuix.kmp.icon.symbol.Undo
 import top.yukonga.miuix.kmp.icon.symbol.UploadCloud
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.preference.ArrowPreference
@@ -426,10 +440,12 @@ fun GitSettingsScreen(onBack: () -> Unit) {
                 ArrowPreference(
                     title = stringResource(R.string.git_select_repo),
                     summary = AppPathDisplay.label(context, repoDir),
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Folder) },
                     onClick = { showPathDialog = true },
                 )
                 ArrowPreference(
                     title = stringResource(R.string.git_select_package),
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Layers) },
                     onClick = { showPackagePicker = true },
                 )
                 if (st == null) {
@@ -438,6 +454,7 @@ fun GitSettingsScreen(onBack: () -> Unit) {
                     ArrowPreference(
                         title = stringResource(R.string.git_init),
                         summary = stringResource(R.string.git_not_repo),
+                        startAction = { DialogRowIcon(MiuixIcons.Symbol.Add) },
                         onClick = {
                             scope.launch {
                                 runGit(R.string.git_init) {
@@ -449,6 +466,7 @@ fun GitSettingsScreen(onBack: () -> Unit) {
                     )
                     ArrowPreference(
                         title = stringResource(R.string.git_clone),
+                        startAction = { DialogRowIcon(MiuixIcons.Symbol.Download) },
                         onClick = { showCloneDialog = true },
                     )
                 } else {
@@ -472,6 +490,7 @@ fun GitSettingsScreen(onBack: () -> Unit) {
                     st.error?.let { SettingsInfoRow(title = context.getString(R.string.git_status_error, it)) }
                     ArrowPreference(
                         title = stringResource(R.string.git_fetch),
+                        startAction = { DialogRowIcon(MiuixIcons.Symbol.Refresh) },
                         onClick = {
                             scope.launch {
                                 runGit(R.string.git_fetch) {
@@ -483,6 +502,7 @@ fun GitSettingsScreen(onBack: () -> Unit) {
                     )
                     ArrowPreference(
                         title = stringResource(R.string.git_pull),
+                        startAction = { DialogRowIcon(MiuixIcons.Symbol.Download) },
                         onClick = { showPullDialog = true },
                     )
                     ArrowPreference(
@@ -492,12 +512,14 @@ fun GitSettingsScreen(onBack: () -> Unit) {
                         } else {
                             context.getString(R.string.git_changes_status, st.staged, st.modified, st.untracked)
                         },
+                        startAction = { DialogRowIcon(MiuixIcons.Symbol.Save) },
                         onClick = {
                             if (changes.isEmpty()) toast(R.string.git_commit_nothing) else showCommitDialog = true
                         },
                     )
                     ArrowPreference(
                         title = stringResource(R.string.git_push),
+                        startAction = { DialogRowIcon(MiuixIcons.Symbol.UploadCloud) },
                         onClick = {
                             scope.launch {
                                 runGit(R.string.git_push) {
@@ -520,6 +542,7 @@ fun GitSettingsScreen(onBack: () -> Unit) {
                         ArrowPreference(
                             title = change.path,
                             summary = change.kind.name,
+                            startAction = { DialogRowIcon(MiuixIcons.Symbol.File) },
                             endActions = {
                                 if (change.staged) {
                                     SmallIcon(MiuixIcons.Symbol.Remove1) {
@@ -550,6 +573,7 @@ fun GitSettingsScreen(onBack: () -> Unit) {
                 settingsSection(title = historyTitle) {
                     ArrowPreference(
                         title = stringResource(R.string.git_history_title),
+                        startAction = { DialogRowIcon(MiuixIcons.Symbol.Recent) },
                         onClick = {
                             scope.launch {
                                 history = withContext(Dispatchers.IO) { GitManager.log(repoDir, 50) }
@@ -563,6 +587,7 @@ fun GitSettingsScreen(onBack: () -> Unit) {
                     )
                     ArrowPreference(
                         title = stringResource(R.string.git_branches),
+                        startAction = { DialogRowIcon(MiuixIcons.Symbol.Merge) },
                         onClick = {
                             scope.launch {
                                 branches = withContext(Dispatchers.IO) { GitManager.branches(repoDir) }
@@ -572,11 +597,13 @@ fun GitSettingsScreen(onBack: () -> Unit) {
                     )
                     ArrowPreference(
                         title = stringResource(R.string.git_branch_new),
+                        startAction = { DialogRowIcon(MiuixIcons.Symbol.Add) },
                         onClick = { showNewBranchDialog = true },
                     )
                     ArrowPreference(
                         title = stringResource(R.string.git_remote_address),
                         summary = currentUrl,
+                        startAction = { DialogRowIcon(MiuixIcons.Symbol.Link) },
                         onClick = { showRemoteDialog = true },
                     )
                 }
@@ -585,22 +612,28 @@ fun GitSettingsScreen(onBack: () -> Unit) {
                     ArrowPreference(
                         title = stringResource(R.string.git_https_credentials),
                         summary = host ?: stringResource(R.string.git_https_not_applicable),
+                        startAction = { DialogRowIcon(MiuixIcons.Symbol.Lock) },
                         enabled = host != null,
                         onClick = { showHttpsDialog = true },
                     )
                     ArrowPreference(
                         title = stringResource(R.string.git_ssh_credentials),
                         summary = sshKeySummary(sshKeyInfo),
+                        startAction = { DialogRowIcon(MiuixIcons.Symbol.Key) },
                         onClick = { showSshDialog = true },
                     )
                     ArrowPreference(
                         title = stringResource(R.string.git_openpgp_signing),
                         summary = openPgpKeySummary(openPgpKey),
+                        startAction = { DialogRowIcon(MiuixIcons.Symbol.AuthenticityCheck) },
                         onClick = { showOpenPgpDialog = true },
                     )
                     ArrowPreference(
                         title = stringResource(R.string.git_credentials_clear),
                         titleColor = BasicComponentDefaults.titleColor(color = MiuixTheme.colorScheme.error),
+                        startAction = {
+                            DialogRowIcon(MiuixIcons.Symbol.Delete, tint = MiuixTheme.colorScheme.error)
+                        },
                         onClick = { showClearCredentials = true },
                     )
                 }
@@ -609,24 +642,29 @@ fun GitSettingsScreen(onBack: () -> Unit) {
                     ArrowPreference(
                         title = stringResource(R.string.git_author_name),
                         summary = authorName,
+                        startAction = { DialogRowIcon(MiuixIcons.Symbol.Profile) },
                         onClick = { editAuthorName = true },
                     )
                     ArrowPreference(
                         title = stringResource(R.string.git_author_email),
                         summary = authorEmail,
+                        startAction = { DialogRowIcon(MiuixIcons.Symbol.Email) },
                         onClick = { editAuthorEmail = true },
                     )
                     SwitchPreference(
                         title = stringResource(R.string.git_auto_deploy),
+                        startAction = { DialogRowIcon(MiuixIcons.Symbol.Refresh) },
                         checked = prefs.autoDeploy,
                         onCheckedChange = { prefs.autoDeploy = it },
                     )
                     ArrowPreference(
                         title = stringResource(R.string.git_add_gitignore),
+                        startAction = { DialogRowIcon(MiuixIcons.Symbol.Blocklist) },
                         onClick = { showGitignoreConfirm = true },
                     )
                     ArrowPreference(
                         title = stringResource(R.string.git_discard_all),
+                        startAction = { DialogRowIcon(MiuixIcons.Symbol.Undo) },
                         onClick = {
                             if (changes.none { it.kind != GitChangeKind.UNTRACKED }) {
                                 toast(R.string.git_clean)
@@ -637,10 +675,12 @@ fun GitSettingsScreen(onBack: () -> Unit) {
                     )
                     ArrowPreference(
                         title = stringResource(R.string.git_clean_untracked),
+                        startAction = { DialogRowIcon(MiuixIcons.Symbol.Delete) },
                         onClick = { showCleanConfirm = true },
                     )
                     ArrowPreference(
                         title = stringResource(R.string.git_deploy_now),
+                        startAction = { DialogRowIcon(MiuixIcons.Symbol.Rocket) },
                         onClick = {
                             viewModel.rime.launchOnReady { it.deploy() }
                             toast(R.string.git_deployed)
@@ -649,6 +689,9 @@ fun GitSettingsScreen(onBack: () -> Unit) {
                     ArrowPreference(
                         title = stringResource(R.string.git_remove_repo),
                         titleColor = BasicComponentDefaults.titleColor(color = MiuixTheme.colorScheme.error),
+                        startAction = {
+                            DialogRowIcon(MiuixIcons.Symbol.Delete, tint = MiuixTheme.colorScheme.error)
+                        },
                         onClick = { showRemoveRepoConfirm = true },
                     )
                 }

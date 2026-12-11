@@ -19,6 +19,58 @@ import com.osfans.trime.ime.composition.PopupPosition
 import com.osfans.trime.ime.core.InlinePreeditMode
 import com.osfans.trime.util.InputMethodUtils
 import com.osfans.trime.util.appContext
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.ArrowDown
+import top.yukonga.miuix.kmp.icon.symbol.Camera1
+import top.yukonga.miuix.kmp.icon.symbol.CloudFill
+import top.yukonga.miuix.kmp.icon.symbol.ControlCenter
+import top.yukonga.miuix.kmp.icon.symbol.Copy
+import top.yukonga.miuix.kmp.icon.symbol.Data
+import top.yukonga.miuix.kmp.icon.symbol.DigitalStatistics
+import top.yukonga.miuix.kmp.icon.symbol.Document
+import top.yukonga.miuix.kmp.icon.symbol.Edit
+import top.yukonga.miuix.kmp.icon.symbol.Extract
+import top.yukonga.miuix.kmp.icon.symbol.Filter
+import top.yukonga.miuix.kmp.icon.symbol.FitToScreen
+import top.yukonga.miuix.kmp.icon.symbol.Folder
+import top.yukonga.miuix.kmp.icon.symbol.GesturePassword
+import top.yukonga.miuix.kmp.icon.symbol.GridView
+import top.yukonga.miuix.kmp.icon.symbol.HapticIntensity
+import top.yukonga.miuix.kmp.icon.symbol.Help
+import top.yukonga.miuix.kmp.icon.symbol.Hide
+import top.yukonga.miuix.kmp.icon.symbol.HomeScreen
+import top.yukonga.miuix.kmp.icon.symbol.Keyboard
+import top.yukonga.miuix.kmp.icon.symbol.Layers
+import top.yukonga.miuix.kmp.icon.symbol.Link
+import top.yukonga.miuix.kmp.icon.symbol.ListView
+import top.yukonga.miuix.kmp.icon.symbol.Location
+import top.yukonga.miuix.kmp.icon.symbol.Lock
+import top.yukonga.miuix.kmp.icon.symbol.Messages
+import top.yukonga.miuix.kmp.icon.symbol.Mic
+import top.yukonga.miuix.kmp.icon.symbol.Microphone
+import top.yukonga.miuix.kmp.icon.symbol.Music1
+import top.yukonga.miuix.kmp.icon.symbol.Music2
+import top.yukonga.miuix.kmp.icon.symbol.Notes
+import top.yukonga.miuix.kmp.icon.symbol.Paste
+import top.yukonga.miuix.kmp.icon.symbol.Profile
+import top.yukonga.miuix.kmp.icon.symbol.Refresh
+import top.yukonga.miuix.kmp.icon.symbol.RotateLeft
+import top.yukonga.miuix.kmp.icon.symbol.Router
+import top.yukonga.miuix.kmp.icon.symbol.Schedule
+import top.yukonga.miuix.kmp.icon.symbol.SmallWindow
+import top.yukonga.miuix.kmp.icon.symbol.SoundWave
+import top.yukonga.miuix.kmp.icon.symbol.Speaker
+import top.yukonga.miuix.kmp.icon.symbol.SpeedPlayback1x
+import top.yukonga.miuix.kmp.icon.symbol.Steps
+import top.yukonga.miuix.kmp.icon.symbol.Stopwatch
+import top.yukonga.miuix.kmp.icon.symbol.SwapSmallWindows
+import top.yukonga.miuix.kmp.icon.symbol.Tags
+import top.yukonga.miuix.kmp.icon.symbol.Theme
+import top.yukonga.miuix.kmp.icon.symbol.TimeLapse
+import top.yukonga.miuix.kmp.icon.symbol.Timer
+import top.yukonga.miuix.kmp.icon.symbol.Tune
+import top.yukonga.miuix.kmp.icon.symbol.Update
+import top.yukonga.miuix.kmp.icon.symbol.VolumeUp
 import java.lang.ref.WeakReference
 
 /**
@@ -87,6 +139,7 @@ class AppPrefs(
     val internal = Internal(shared)
     val general = General(shared).register()
     val voiceInput = VoiceInput(shared).register()
+    val grammar = Grammar(shared).register()
     val profile = Profile(shared).register()
     val keyboard = Keyboard(shared).register()
     val candidates = Candidates(shared).register()
@@ -169,9 +222,19 @@ class AppPrefs(
             const val INPUT_STATISTICS = "input_statistics"
         }
 
-        val inlinePreeditMode = enum(R.string.inline_preedit_mode, INLINE_PREEDIT_MODE, InlinePreeditMode.DISABLE)
-        val asciiSwitchTips = switch(R.string.ascii_switch_tips, ASCII_SWITCH_TIPS, true)
-        val inlineSuggestions = switch(R.string.inline_suggestions, INLINE_SUGGESTIONS, true)
+        val inlinePreeditMode = enum(
+            R.string.inline_preedit_mode,
+            INLINE_PREEDIT_MODE,
+            InlinePreeditMode.DISABLE,
+            icon = MiuixIcons.Symbol.Edit,
+        )
+        val asciiSwitchTips = switch(R.string.ascii_switch_tips, ASCII_SWITCH_TIPS, true, icon = MiuixIcons.Symbol.Help)
+        val inlineSuggestions = switch(
+            R.string.inline_suggestions,
+            INLINE_SUGGESTIONS,
+            true,
+            icon = MiuixIcons.Symbol.Notes,
+        )
         val testInputVisible = bool(TEST_INPUT_VISIBLE, true)
         val testInputExpanded = bool(TEST_INPUT_EXPANDED, true)
         val hideStaticSwitcher = bool(HIDE_STATIC_SWITCHER, false)
@@ -180,6 +243,7 @@ class AppPrefs(
             INPUT_STATISTICS,
             true,
             R.string.input_statistics_summary,
+            icon = MiuixIcons.Symbol.DigitalStatistics,
         )
     }
 
@@ -211,9 +275,15 @@ class AppPrefs(
             ASRKB_AIDL_VOICE_INPUT,
             false,
             R.string.asrkb_aidl_voice_input_summary,
+            icon = MiuixIcons.Symbol.Mic,
         )
 
-        val voiceAnimationStyle = enum(R.string.voice_animation_style, VOICE_ANIMATION_STYLE, VoiceAnimationStyle.PARTICLE)
+        val voiceAnimationStyle = enum(
+            R.string.voice_animation_style,
+            VOICE_ANIMATION_STYLE,
+            VoiceAnimationStyle.PARTICLE,
+            icon = MiuixIcons.Symbol.SoundWave,
+        )
 
         val preferredVoiceInput = list(
             R.string.preferred_voice_input,
@@ -224,6 +294,7 @@ class AppPrefs(
                 listOf(ctx.getString(R.string.builtin_voice_input)) + InputMethodUtils.voiceInputMethods().map { it.first.loadLabel(ctx.packageManager) }
             },
             enableUiOn = { !asrkbAidlVoiceInputEnabled.getValue() },
+            icon = MiuixIcons.Symbol.Microphone,
         )
 
         val voiceSensitivity = int(
@@ -233,13 +304,25 @@ class AppPrefs(
             1,
             10,
             enableUiOn = { !asrkbAidlVoiceInputEnabled.getValue() },
+            icon = MiuixIcons.Symbol.Tune,
         )
         val voiceChunkSize = enum(
             R.string.voice_chunk_size,
             VOICE_CHUNK_SIZE,
             VoiceChunkSize.CHUNK_480,
             enableUiOn = { !asrkbAidlVoiceInputEnabled.getValue() },
+            icon = MiuixIcons.Symbol.Layers,
         )
+    }
+
+    class Grammar(
+        shared: SharedPreferences,
+    ) : PreferenceDelegateOwner(shared, R.string.grammar_model_title) {
+        companion object {
+            const val SELECTED_MODEL = "grammar_selected_model"
+        }
+
+        val selectedModel = string(SELECTED_MODEL, "")
     }
 
     /**
@@ -279,10 +362,6 @@ class AppPrefs(
             const val HOOK_CTRL_CV = "hook_ctrl_cv"
             const val HOOK_CTRL_LR = "hook_ctrl_lr"
             const val HOOK_CTRL_ZY = "hook_ctrl_zy"
-            const val HOOK_SHIFT_SPACE = "hook_shift_space"
-            const val HOOK_SHIFT_NUM = "hook_shift_num"
-            const val HOOK_SHIFT_SYMBOL = "hook_shift_symbol"
-            const val HOOK_SHIFT_ARROW = "hook_shift_arrow"
 
             const val MAX_SPAN_COUNT = "max_span_count"
             const val HORIZONTAL_CANDIDATE_MODE = "horizontal_candidate_mode"
@@ -297,13 +376,24 @@ class AppPrefs(
             ALWAYS(R.string.always),
         }
 
-        val landscapeMode = enum(R.string.enable_landscape_mode, LANDSCAPE_MODE, LandscapeMode.NEVER)
-        val autoFloatLandscape = switch(R.string.auto_float_landscape, AUTO_FLOAT_LANDSCAPE, false)
+        val landscapeMode = enum(
+            R.string.enable_landscape_mode,
+            LANDSCAPE_MODE,
+            LandscapeMode.NEVER,
+            icon = MiuixIcons.Symbol.RotateLeft,
+        )
+        val autoFloatLandscape = switch(
+            R.string.auto_float_landscape,
+            AUTO_FLOAT_LANDSCAPE,
+            false,
+            icon = MiuixIcons.Symbol.SmallWindow,
+        )
         val floatingSyncInput = switch(
             R.string.floating_sync_input,
             FLOATING_SYNC_INPUT,
             true,
             R.string.floating_sync_input_summary,
+            icon = MiuixIcons.Symbol.Update,
         )
         val splitSpacePercent = int(
             R.string.split_space_percent,
@@ -312,13 +402,24 @@ class AppPrefs(
             0,
             200,
             "%",
+            icon = MiuixIcons.Symbol.Keyboard,
         )
 
-        val useSoftCursor = switch(R.string.use_soft_cursor, USE_SOFT_CURSOR, true)
+        val useSoftCursor = switch(
+            R.string.use_soft_cursor,
+            USE_SOFT_CURSOR,
+            true,
+            icon = MiuixIcons.Symbol.ControlCenter,
+        )
 
-        val hideInputBar = switch(R.string.hide_input_bar, HIDE_INPUT_BAR, false)
+        val hideInputBar = switch(R.string.hide_input_bar, HIDE_INPUT_BAR, false, icon = MiuixIcons.Symbol.Hide)
 
-        val soundOnKeyPress = switch(R.string.sound_on_keypress, SOUND_ON_KEYPRESS, true)
+        val soundOnKeyPress = switch(
+            R.string.sound_on_keypress,
+            SOUND_ON_KEYPRESS,
+            true,
+            icon = MiuixIcons.Symbol.Music1,
+        )
         val soundVolume = int(
             R.string.sound_volume,
             KEY_SOUND_VOLUME,
@@ -327,30 +428,40 @@ class AppPrefs(
             100,
             "%",
             defaultLabel = R.string.system_default,
+            icon = MiuixIcons.Symbol.VolumeUp,
         ) { soundOnKeyPress.getValue() }
 
         val useCustomSoundEffect = switch(
             R.string.custom_sound_effect_enabled,
             USE_CUSTOM_SOUND_EFFECT,
             false,
+            icon = MiuixIcons.Symbol.Music1,
         ) { soundOnKeyPress.getValue() }
         val customSoundEffect = string(
             R.string.custom_sound_effect_name,
             CUSTOM_SOUND_EFFECT,
             "",
+            icon = MiuixIcons.Symbol.Music2,
         ) { soundOnKeyPress.getValue() && useCustomSoundEffect.getValue() }
 
-        val vibrateOnKeyPress = switch(R.string.vibrate_on_key_press, VIBRATE_ON_KEY_PRESS, true)
+        val vibrateOnKeyPress = switch(
+            R.string.vibrate_on_key_press,
+            VIBRATE_ON_KEY_PRESS,
+            true,
+            icon = MiuixIcons.Symbol.HapticIntensity,
+        )
         val vibrateOnKeyRelease = switch(
             R.string.vibrate_on_key_release,
             VIBRATE_ON_KEY_RELEASE,
             false,
+            icon = MiuixIcons.Symbol.HapticIntensity,
         ) { vibrateOnKeyPress.getValue() }
 
         val vibrateOnKeyRepeat = switch(
             R.string.vibrate_on_key_repeat,
             VIBRATE_ON_KEY_REPEAT,
             true,
+            icon = MiuixIcons.Symbol.HapticIntensity,
         ) { vibrateOnKeyPress.getValue() }
 
         val vibrationDuration = int(
@@ -361,6 +472,7 @@ class AppPrefs(
             100,
             "ms",
             defaultLabel = R.string.system_default,
+            icon = MiuixIcons.Symbol.Stopwatch,
         ) { vibrateOnKeyPress.getValue() }
 
         val vibrationAmplitude = int(
@@ -370,12 +482,28 @@ class AppPrefs(
             0,
             255,
             defaultLabel = R.string.system_default,
+            icon = MiuixIcons.Symbol.Tune,
         ) { vibrateOnKeyPress.getValue() }
 
-        val speakOnKeyPress = switch(R.string.speak_on_keypress, SPEAK_ON_KEYPRESS, false)
-        val speakOnCommit = switch(R.string.speak_on_commit, SPEAK_ON_COMMIT, false)
-        val popupOnKeyPress = switch(R.string.popup_on_key_press, POPUP_ON_KEY_PRESS, false)
-        val expandKeypressArea = switch(R.string.expand_keypress_area_to_edge, EXPAND_KEYPRESS_AREA, false)
+        val speakOnKeyPress = switch(
+            R.string.speak_on_keypress,
+            SPEAK_ON_KEYPRESS,
+            false,
+            icon = MiuixIcons.Symbol.Speaker,
+        )
+        val speakOnCommit = switch(R.string.speak_on_commit, SPEAK_ON_COMMIT, false, icon = MiuixIcons.Symbol.Speaker)
+        val popupOnKeyPress = switch(
+            R.string.popup_on_key_press,
+            POPUP_ON_KEY_PRESS,
+            false,
+            icon = MiuixIcons.Symbol.Messages,
+        )
+        val expandKeypressArea = switch(
+            R.string.expand_keypress_area_to_edge,
+            EXPAND_KEYPRESS_AREA,
+            false,
+            icon = MiuixIcons.Symbol.FitToScreen,
+        )
         val swipeTravel = int(
             R.string.key_swipe_travel,
             SWIPE_TRAVEL,
@@ -386,6 +514,7 @@ class AppPrefs(
             10,
             R.string.disable,
             useMinAsDefault = true,
+            icon = MiuixIcons.Symbol.GesturePassword,
         )
 
         val swipeVelocity = int(
@@ -397,6 +526,7 @@ class AppPrefs(
             "dp/s",
             100,
             R.string.disable,
+            icon = MiuixIcons.Symbol.SpeedPlayback1x,
         )
 
         val longPressTimeout = int(
@@ -407,6 +537,7 @@ class AppPrefs(
             1000,
             "ms",
             10,
+            icon = MiuixIcons.Symbol.Timer,
         )
 
         val repeatInterval = int(
@@ -417,6 +548,7 @@ class AppPrefs(
             100,
             "ms",
             10,
+            icon = MiuixIcons.Symbol.Refresh,
         )
 
         val doubleTapTimeout = int(
@@ -427,6 +559,7 @@ class AppPrefs(
             1000,
             "ms",
             10,
+            icon = MiuixIcons.Symbol.TimeLapse,
         )
 
         val slideStepSize = int(
@@ -436,9 +569,15 @@ class AppPrefs(
             1,
             100,
             "dp",
+            icon = MiuixIcons.Symbol.Steps,
         )
 
-        val horizontalCandidateMode = enum(R.string.horizontal_candidate_style, HORIZONTAL_CANDIDATE_MODE, CompactCandidateMode.AUTO_FILL)
+        val horizontalCandidateMode = enum(
+            R.string.horizontal_candidate_style,
+            HORIZONTAL_CANDIDATE_MODE,
+            CompactCandidateMode.AUTO_FILL,
+            icon = MiuixIcons.Symbol.ListView,
+        )
 
         val maxSpanCount = int(
             R.string.max_span_count,
@@ -446,16 +585,13 @@ class AppPrefs(
             5,
             1,
             10,
+            icon = MiuixIcons.Symbol.GridView,
         )
 
-        val hookCtrlA = switch(R.string.hook_ctrl_a, HOOK_CTRL_A, false)
-        val hookCtrlCV = switch(R.string.hook_ctrl_cv, HOOK_CTRL_CV, false)
-        val hookCtrlLR = switch(R.string.hook_ctrl_lr, HOOK_CTRL_LR, false)
-        val hookCtrlZY = switch(R.string.hook_ctrl_zy, HOOK_CTRL_ZY, false)
-        val hookShiftSpace = switch(R.string.hook_shift_space, HOOK_SHIFT_SPACE, false)
-        val hookShiftNum = switch(R.string.hook_shift_num, HOOK_SHIFT_NUM, true)
-        val hookShiftSymbol = switch(R.string.hook_shift_symbol, HOOK_SHIFT_SYMBOL, true)
-        val hookShiftArrow = switch(R.string.hook_shift_arrow, HOOK_SHIFT_ARROW, true)
+        val hookCtrlA = switch(R.string.hook_ctrl_a, HOOK_CTRL_A, false, icon = MiuixIcons.Symbol.Link)
+        val hookCtrlCV = switch(R.string.hook_ctrl_cv, HOOK_CTRL_CV, false, icon = MiuixIcons.Symbol.Link)
+        val hookCtrlLR = switch(R.string.hook_ctrl_lr, HOOK_CTRL_LR, false, icon = MiuixIcons.Symbol.Link)
+        val hookCtrlZY = switch(R.string.hook_ctrl_zy, HOOK_CTRL_ZY, false, icon = MiuixIcons.Symbol.Link)
     }
 
     class Candidates(
@@ -469,11 +605,36 @@ class AppPrefs(
             const val REVERSE_VERTICAL = "reverse_vertical_candidates"
         }
 
-        val mode = enum(R.string.show_candidates_window, MODE, PopupCandidatesMode.SYSTEM_DEFAULT)
-        val layout = enum(R.string.candidates_layout, LAYOUT, PopupCandidatesLayout.AUTOMATIC)
-        val position = enum(R.string.candidates_window_position, POSITION, PopupPosition.BOTTOM_LEFT)
-        val disableWindowOnLandscape = switch(R.string.disable_window_on_landscape, DISABLE_WINDOW_ON_LANDSCAPE, false)
-        val reverseVertical = switch(R.string.vertical_reverse, REVERSE_VERTICAL, false)
+        val mode = enum(
+            R.string.show_candidates_window,
+            MODE,
+            PopupCandidatesMode.SYSTEM_DEFAULT,
+            icon = MiuixIcons.Symbol.ListView,
+        )
+        val layout = enum(
+            R.string.candidates_layout,
+            LAYOUT,
+            PopupCandidatesLayout.AUTOMATIC,
+            icon = MiuixIcons.Symbol.GridView,
+        )
+        val position = enum(
+            R.string.candidates_window_position,
+            POSITION,
+            PopupPosition.BOTTOM_LEFT,
+            icon = MiuixIcons.Symbol.Location,
+        )
+        val disableWindowOnLandscape = switch(
+            R.string.disable_window_on_landscape,
+            DISABLE_WINDOW_ON_LANDSCAPE,
+            false,
+            icon = MiuixIcons.Symbol.RotateLeft,
+        )
+        val reverseVertical = switch(
+            R.string.vertical_reverse,
+            REVERSE_VERTICAL,
+            false,
+            icon = MiuixIcons.Symbol.SwapSmallWindows,
+        )
     }
 
     /**
@@ -552,11 +713,17 @@ class AppPrefs(
             const val SYNC_CLIPBOARD_AUTO_DOWNLOAD_MAX_SIZE = "sync_clipboard_auto_download_max_size"
             const val SYNC_CLIPBOARD_WEBDAV_REMOTE_PATH = "sync_clipboard_webdav_remote_path"
         }
-        val clipboardListening = switch(R.string.clipboard_listening, CLIPBOARD_LISTENING, true)
+        val clipboardListening = switch(
+            R.string.clipboard_listening,
+            CLIPBOARD_LISTENING,
+            true,
+            icon = MiuixIcons.Symbol.Copy,
+        )
         val clipboardLimit = int(
             R.string.clipboard_limit,
             CLIPBOARD_LIMIT,
             1024,
+            icon = MiuixIcons.Symbol.Data,
         ) { clipboardListening.getValue() }
         val clipboardCompareRules = editText(
             R.string.clipboard_compare_rules,
@@ -569,6 +736,7 @@ class AppPrefs(
             },
             enableUiOn = { clipboardListening.getValue() },
             summaryCountFormat = R.string.clipboard_rules_count,
+            icon = MiuixIcons.Symbol.Filter,
         )
         val clipboardOutputRules = editText(
             R.string.clipboard_output_rules,
@@ -581,6 +749,7 @@ class AppPrefs(
             },
             enableUiOn = { clipboardListening.getValue() },
             summaryCountFormat = R.string.clipboard_rules_count,
+            icon = MiuixIcons.Symbol.Document,
         )
         val clipboardExtractRules = editText(
             R.string.clipboard_extract_rules,
@@ -593,11 +762,13 @@ class AppPrefs(
             },
             enableUiOn = { clipboardListening.getValue() },
             summaryCountFormat = R.string.clipboard_rules_count,
+            icon = MiuixIcons.Symbol.Extract,
         )
         val clipboardSuggestion = switch(
             R.string.clipboard_suggestion,
             CLIPBOARD_SUGGESTION,
             true,
+            icon = MiuixIcons.Symbol.Paste,
         ) { clipboardListening.getValue() }
         val clipboardSuggestionTimeout = int(
             R.string.clipboard_suggestion_timeout,
@@ -606,21 +777,25 @@ class AppPrefs(
             0,
             100,
             "s",
+            icon = MiuixIcons.Symbol.Timer,
         ) { clipboardListening.getValue() && clipboardSuggestion.getValue() }
         val clipboardReturnAfterPaste = switch(
             R.string.clipboard_return_after_paste,
             CLIPBOARD_RETURN_AFTER_PASTE,
             true,
+            icon = MiuixIcons.Symbol.ArrowDown,
         ) { clipboardListening.getValue() }
         val clipboardScreenshotWatch = switch(
             R.string.clipboard_screenshot_watch,
             CLIPBOARD_SCREENSHOT_WATCH,
             false,
+            icon = MiuixIcons.Symbol.Camera1,
         ) { clipboardListening.getValue() }
         val clipboardMaskSensitive = switch(
             R.string.clipboard_mask_sensitive,
             CLIPBOARD_MASK_SENSITIVE,
             true,
+            icon = MiuixIcons.Symbol.Lock,
         ) { clipboardListening.getValue() }
         val clipboardSensitiveKeywords = editText(
             R.string.clipboard_sensitive_keywords,
@@ -633,6 +808,7 @@ class AppPrefs(
             },
             enableUiOn = { clipboardMaskSensitive.getValue() },
             summaryCountFormat = R.string.clipboard_rules_count,
+            icon = MiuixIcons.Symbol.Tags,
         )
 
         val syncEnabled = switch(
@@ -640,24 +816,28 @@ class AppPrefs(
             SYNC_CLIPBOARD_ENABLED,
             false,
             R.string.sync_clipboard_enabled_summary,
+            icon = MiuixIcons.Symbol.CloudFill,
         )
         val syncServerType = enum(
             R.string.sync_clipboard_server_type,
             SYNC_CLIPBOARD_SERVER_TYPE,
             SyncServerType.SYNC_CLIPBOARD,
             enableUiOn = { syncEnabled.getValue() },
+            icon = MiuixIcons.Symbol.Router,
         )
         val syncServerBase = editText(
             R.string.sync_clipboard_server_base,
             SYNC_CLIPBOARD_SERVER_BASE,
             "",
             enableUiOn = { syncEnabled.getValue() },
+            icon = MiuixIcons.Symbol.Link,
         )
         val syncUsername = editText(
             R.string.sync_clipboard_username,
             SYNC_CLIPBOARD_USERNAME,
             "",
             enableUiOn = { syncEnabled.getValue() },
+            icon = MiuixIcons.Symbol.Profile,
         )
         val syncPassword = editText(
             R.string.sync_clipboard_password,
@@ -665,6 +845,7 @@ class AppPrefs(
             "",
             enableUiOn = { syncEnabled.getValue() },
             password = true,
+            icon = MiuixIcons.Symbol.Lock,
         )
         val syncWebdavRemotePath = editText(
             R.string.sync_clipboard_webdav_remote_path,
@@ -673,6 +854,7 @@ class AppPrefs(
             enableUiOn = {
                 syncEnabled.getValue() && syncServerType.getValue() == SyncServerType.WEBDAV
             },
+            icon = MiuixIcons.Symbol.Folder,
         )
         val syncAutoPullEnabled = switch(
             R.string.sync_clipboard_auto_pull,
@@ -680,6 +862,7 @@ class AppPrefs(
             true,
             R.string.sync_clipboard_auto_pull_summary,
             enableUiOn = { syncEnabled.getValue() },
+            icon = MiuixIcons.Symbol.Refresh,
         )
         val syncPullIntervalSec = int(
             R.string.sync_clipboard_pull_interval,
@@ -689,6 +872,7 @@ class AppPrefs(
             600,
             "s",
             enableUiOn = { syncEnabled.getValue() && syncAutoPullEnabled.getValue() },
+            icon = MiuixIcons.Symbol.Schedule,
         )
         val syncLastUploadedHash = string(SYNC_CLIPBOARD_LAST_UPLOADED_HASH, "")
         val syncLastFileName = string(SYNC_CLIPBOARD_LAST_FILE_NAME, "")
@@ -737,17 +921,19 @@ class AppPrefs(
             DARK(R.string.dark),
         }
 
-        val uiMode = enum(R.string.ui_mode, UI_MODE, UiMode.AUTO)
+        val uiMode = enum(R.string.ui_mode, UI_MODE, UiMode.AUTO, icon = MiuixIcons.Symbol.Theme)
         val showAppIcon = switch(
             R.string.show_app_icon,
             SHOW_APP_ICON,
             true,
             R.string.only_available_on_some_roms,
+            icon = MiuixIcons.Symbol.HomeScreen,
         )
         val ignoreSystemGestureInsets = switch(
             R.string.ignore_system_gesture_insets,
             IGNORE_SYSTEM_GESTURE_INSETS,
             false,
+            icon = MiuixIcons.Symbol.GesturePassword,
         )
         val customGestureInsetHeight = int(
             R.string.custom_gesture_inset_height,
@@ -758,6 +944,7 @@ class AppPrefs(
             "dp",
             defaultLabel = R.string.custom_gesture_inset_height_summary,
             enableUiOn = { !ignoreSystemGestureInsets.getValue() },
+            icon = MiuixIcons.Symbol.Tune,
         )
     }
 }

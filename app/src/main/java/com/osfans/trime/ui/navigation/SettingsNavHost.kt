@@ -15,6 +15,7 @@ import com.osfans.trime.ui.settings.ClipboardSettingsScreen
 import com.osfans.trime.ui.settings.CustomTasksSettingsScreen
 import com.osfans.trime.ui.settings.GeneralSettingsScreen
 import com.osfans.trime.ui.settings.GitSettingsScreen
+import com.osfans.trime.ui.settings.GrammarModelSettingsScreen
 import com.osfans.trime.ui.settings.HomeScreen
 import com.osfans.trime.ui.settings.InputStatsSettingsScreen
 import com.osfans.trime.ui.settings.KeyboardSettingsScreen
@@ -153,6 +154,9 @@ fun SettingsNavHost(
         }
         entry<SettingsRoute.VoiceInput>(swipeDismiss = swipeDismiss) {
             VoiceInputSettingsScreen(onBack = { nav.pop() })
+        }
+        entry<SettingsRoute.GrammarModel>(swipeDismiss = swipeDismiss) {
+            GrammarModelSettingsScreen(onBack = { nav.pop() })
         }
         entry<SettingsRoute.Profile>(swipeDismiss = swipeDismiss) {
             ProfileSettingsScreen(onBack = { nav.pop() })

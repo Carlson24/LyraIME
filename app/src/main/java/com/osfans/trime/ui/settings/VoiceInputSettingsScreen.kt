@@ -33,6 +33,7 @@ import com.osfans.trime.link.SherpaSpeechClient
 import com.osfans.trime.link.VoiceBackend
 import com.osfans.trime.link.VoiceBackendSelector
 import com.osfans.trime.link.VoiceModelManager
+import com.osfans.trime.ui.compose.components.DialogRowIcon
 import com.osfans.trime.ui.compose.components.SettingsList
 import com.osfans.trime.ui.compose.components.SettingsPage
 import com.osfans.trime.ui.compose.components.settingsSection
@@ -50,8 +51,13 @@ import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Delete
+import top.yukonga.miuix.kmp.icon.symbol.Download
+import top.yukonga.miuix.kmp.icon.symbol.Import
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.preference.ArrowPreference
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.io.File
 import java.io.FileOutputStream
 
@@ -225,18 +231,23 @@ fun VoiceInputSettingsScreen(onBack: () -> Unit) {
                         if (installed) R.string.voice_model_download_action_reinstall else R.string.voice_model_download_action,
                     ),
                     summary = installedSummary,
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Download) },
                     onClick = { confirmDownload = true },
                     enabled = localVoiceEnabled,
                 )
                 ArrowPreference(
                     title = stringResource(R.string.voice_model_import_action),
                     summary = installedSummary,
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Import) },
                     onClick = { confirmImport = true },
                     enabled = localVoiceEnabled,
                 )
                 ArrowPreference(
                     title = stringResource(R.string.voice_model_delete_action),
                     summary = installedSummary,
+                    startAction = {
+                        DialogRowIcon(MiuixIcons.Symbol.Delete, tint = MiuixTheme.colorScheme.error)
+                    },
                     onClick = { confirmDelete = true },
                     enabled = localVoiceEnabled && installed,
                 )

@@ -5,6 +5,7 @@
 package com.osfans.trime.ui.settings
 
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -24,18 +25,23 @@ import com.osfans.trime.R
 import com.osfans.trime.data.packaging.PackageStateManager
 import com.osfans.trime.data.packaging.SchemaPackage
 import com.osfans.trime.data.packaging.SchemaPackageManager
+import com.osfans.trime.data.prefs.AppPrefs
 import com.osfans.trime.ui.compose.components.SettingsList
 import com.osfans.trime.ui.compose.components.SettingsPage
 import com.osfans.trime.ui.compose.components.settingsSection
+import com.osfans.trime.ui.compose.prefs.rememberPreferenceValue
 import com.osfans.trime.ui.main.MainViewModel
 import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Delete
 import top.yukonga.miuix.kmp.icon.symbol.Edit
+import top.yukonga.miuix.kmp.icon.symbol.Layers
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 fun PackageListSettingsScreen(onBack: () -> Unit) {
@@ -50,6 +56,7 @@ fun PackageListSettingsScreen(onBack: () -> Unit) {
 
     val packages = remember(version) { SchemaPackageManager.discoverPackages() }
     val enabledIds = remember(version) { SchemaPackageManager.getAllEnabledSchemaIds() }
+    val activePackageId by AppPrefs.defaultInstance().profile.activePackageId.rememberPreferenceValue()
 
     SettingsPage(title = stringResource(R.string.packages_title), onBack = onBack) { padding ->
         SettingsList(padding) {
@@ -57,9 +64,35 @@ fun PackageListSettingsScreen(onBack: () -> Unit) {
                 packages.forEach { pkg ->
                     val enabled = enabledIds[pkg.id].orEmpty()
                     val selected = pkg.schemas.count { it.id in enabled }
+                    val isActive = pkg.id == activePackageId
+                    val highlightColor = MiuixTheme.colorScheme.primary
+                    val normalIconColor = MiuixTheme.colorScheme.onSurfaceVariantSummary
                     ArrowPreference(
                         title = pkg.name,
-                        summary = "$selected/${pkg.schemas.size}",
+                        summary = if (isActive) {
+                            "$selected/${pkg.schemas.size} · ${stringResource(R.string.package_in_use)}"
+                        } else {
+                            "$selected/${pkg.schemas.size}"
+                        },
+                        titleColor = BasicComponentDefaults.titleColor(
+                            color = if (isActive) highlightColor else MiuixTheme.colorScheme.onBackground,
+                        ),
+                        summaryColor = BasicComponentDefaults.summaryColor(
+                            color = if (isActive) highlightColor else MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        ),
+                        startAction = {
+                            Icon(
+                                painter = rememberSymbolPainter(MiuixIcons.Symbol.Layers),
+                                contentDescription = null,
+                                tint = if (isActive) highlightColor else normalIconColor,
+                                modifier = Modifier.padding(end = 16.dp).size(24.dp),
+                            )
+                        },
+                        modifier = if (isActive) {
+                            Modifier.background(MiuixTheme.colorScheme.primaryContainer.copy(alpha = 0.15f))
+                        } else {
+                            Modifier
+                        },
                         onClick = { selectTarget = pkg },
                         endActions = {
                             Row(modifier = Modifier.padding(end = 4.dp)) {

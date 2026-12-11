@@ -37,13 +37,27 @@ object ResourceUrls {
     const val VOICE_MODEL_CPU_RELEASE_API =
         "$RELEASE_API_K2FSA_SHERPA_ONNX/asr-models"
 
+    // ---- Grammar model (octagram) releases ----
+    const val GRAMMAR_WANXIANG_RELEASE_API =
+        "https://api.github.com/repos/amzxyz/rime-wanxiang-data/releases/tags/LTS"
+
+    const val GRAMMAR_OCTAGRAM_RELEASE_API =
+        "https://api.github.com/repos/lotem/rime-octagram-data/releases/latest"
+
     // ---- SHA256 / size cache (fetched from GitHub release API) ----
     object GitHubAssetCache {
+        data class AssetInfo(
+            val name: String,
+            val downloadUrl: String,
+            val sha256: String?,
+            val size: Long,
+        )
+
         private val cache = ConcurrentHashMap<String, String>()
         private val sizeCache = ConcurrentHashMap<String, Long>()
         private val client = OkHttpClient()
 
-        private suspend fun fetchReleaseAssets(releaseApiUrl: String) {
+        private suspend fun fetchReleaseAssets(releaseApiUrl: String): List<AssetInfo> {
             val request = Request.Builder()
                 .url(releaseApiUrl)
                 .header("User-Agent", USER_AGENT)
@@ -57,22 +71,37 @@ object ResourceUrls {
                     }
                     response.body.string()
                 }
-            } ?: return
+            } ?: return emptyList()
             val json = JSONObject(content)
-            val assets = json.optJSONArray("assets") ?: return
+            val assets = json.optJSONArray("assets") ?: return emptyList()
+            val result = mutableListOf<AssetInfo>()
             for (i in 0 until assets.length()) {
                 val asset = assets.getJSONObject(i)
+                val name = asset.optString("name", "")
                 val url = asset.optString("browser_download_url", "")
                 val digest = asset.optString("digest", "")
                 val size = asset.optLong("size", 0L)
-                if (url.isNotEmpty() && digest.startsWith("sha256:")) {
-                    cache[url] = digest.removePrefix("sha256:")
+                val sha256 = digest.removePrefix("sha256:").takeIf { digest.startsWith("sha256:") }
+                if (url.isNotEmpty() && sha256 != null) {
+                    cache[url] = sha256
                 }
                 if (url.isNotEmpty() && size > 0) {
                     sizeCache[url] = size
                 }
+                if (name.isNotEmpty() && url.isNotEmpty()) {
+                    result += AssetInfo(name, url, sha256, size)
+                }
             }
+            return result
         }
+
+        /**
+         * Fetch a release and return its assets keyed by asset name.
+         *
+         * This always hits the network so update checks see republished tags
+         * (e.g. the moving `LTS` tag of the Wanxiang data repository).
+         */
+        suspend fun getReleaseAssets(releaseApiUrl: String): Map<String, AssetInfo> = fetchReleaseAssets(releaseApiUrl).associateBy { it.name }
 
         suspend fun getSha256(downloadUrl: String, releaseApiUrl: String): String? {
             cache[downloadUrl]?.let { return it }

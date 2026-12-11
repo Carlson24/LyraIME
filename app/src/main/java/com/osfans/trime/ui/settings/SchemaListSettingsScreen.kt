@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.osfans.trime.R
 import com.osfans.trime.core.SchemaItem
+import com.osfans.trime.ui.compose.components.DialogRowIcon
 import com.osfans.trime.ui.compose.components.SettingsList
 import com.osfans.trime.ui.compose.components.SettingsPage
 import com.osfans.trime.ui.compose.components.settingsSection
@@ -31,8 +32,10 @@ import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Add
 import top.yukonga.miuix.kmp.icon.symbol.Delete
 import top.yukonga.miuix.kmp.icon.symbol.Edit
+import top.yukonga.miuix.kmp.icon.symbol.Translate
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.CheckboxPreference
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
@@ -116,6 +119,7 @@ fun SchemaListSettingsScreen(onBack: () -> Unit) {
             settingsSection(key = "schema-add") {
                 ArrowPreference(
                     title = stringResource(R.string.enable_schemata),
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Add) },
                     onClick = { showAdd = true },
                 )
             }
@@ -124,13 +128,17 @@ fun SchemaListSettingsScreen(onBack: () -> Unit) {
                     if (editMode) {
                         CheckboxPreference(
                             title = item.name.ifBlank { item.id },
+                            startAction = { DialogRowIcon(MiuixIcons.Symbol.Translate) },
                             checked = item.id in selected,
                             onCheckedChange = { checked ->
                                 if (checked) selected.add(item.id) else selected.remove(item.id)
                             },
                         )
                     } else {
-                        ArrowPreference(title = item.name.ifBlank { item.id })
+                        ArrowPreference(
+                            title = item.name.ifBlank { item.id },
+                            startAction = { DialogRowIcon(MiuixIcons.Symbol.Translate) },
+                        )
                     }
                 }
             }

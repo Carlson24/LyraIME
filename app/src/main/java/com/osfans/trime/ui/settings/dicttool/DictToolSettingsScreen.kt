@@ -46,6 +46,7 @@ import com.osfans.trime.data.dicttool.DictReportRecord
 import com.osfans.trime.data.dicttool.DictToolOptions
 import com.osfans.trime.data.dicttool.DictToolOutputMode
 import com.osfans.trime.data.dicttool.DictToolPrefs
+import com.osfans.trime.ui.compose.components.DialogRowIcon
 import com.osfans.trime.ui.compose.components.SettingsList
 import com.osfans.trime.ui.compose.components.SettingsPage
 import com.osfans.trime.ui.compose.components.settingsSection
@@ -64,9 +65,17 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Add
+import top.yukonga.miuix.kmp.icon.symbol.Book
 import top.yukonga.miuix.kmp.icon.symbol.Delete
+import top.yukonga.miuix.kmp.icon.symbol.Edit
+import top.yukonga.miuix.kmp.icon.symbol.EyeProtection
+import top.yukonga.miuix.kmp.icon.symbol.File
+import top.yukonga.miuix.kmp.icon.symbol.Folder
+import top.yukonga.miuix.kmp.icon.symbol.Notes
 import top.yukonga.miuix.kmp.icon.symbol.Report
 import top.yukonga.miuix.kmp.icon.symbol.Save
+import top.yukonga.miuix.kmp.icon.symbol.Translate
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.OverlaySpinnerPreference
@@ -297,6 +306,7 @@ fun DictToolSettingsScreen(onBack: () -> Unit) {
                     } else {
                         null
                     },
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Add) },
                     onClick = { dictPicker.launch(arrayOf("*/*")) },
                 )
                 inputFiles.forEachIndexed { index, file ->
@@ -319,11 +329,13 @@ fun DictToolSettingsScreen(onBack: () -> Unit) {
                 ArrowPreference(
                     title = stringResource(R.string.dict_tool_pinyin_supplement),
                     summary = supplementName ?: stringResource(R.string.dict_tool_pinyin_supplement_summary),
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Book) },
                     onClick = { supplementPicker.launch(arrayOf("*/*")) },
                 )
                 ArrowPreference(
                     title = stringResource(R.string.dict_tool_aux_file),
                     summary = auxName ?: stringResource(R.string.dict_tool_not_selected),
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.File) },
                     enabled = addAux,
                     onClick = { auxPicker.launch(arrayOf("*/*")) },
                 )
@@ -333,6 +345,7 @@ fun DictToolSettingsScreen(onBack: () -> Unit) {
                 SwitchPreference(
                     title = stringResource(R.string.dict_tool_add_pinyin),
                     summary = stringResource(R.string.dict_tool_add_pinyin_summary),
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Translate) },
                     checked = addPinyin,
                     onCheckedChange = {
                         addPinyin = it
@@ -342,6 +355,7 @@ fun DictToolSettingsScreen(onBack: () -> Unit) {
                 SwitchPreference(
                     title = stringResource(R.string.dict_tool_add_aux),
                     summary = stringResource(R.string.dict_tool_add_aux_summary),
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.File) },
                     checked = addAux,
                     onCheckedChange = {
                         addAux = it
@@ -381,6 +395,7 @@ fun DictToolSettingsScreen(onBack: () -> Unit) {
                 SwitchPreference(
                     title = stringResource(R.string.dict_tool_overwrite_code),
                     summary = stringResource(R.string.dict_tool_overwrite_code_summary),
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Edit) },
                     checked = overwriteExisting,
                     onCheckedChange = {
                         overwriteExisting = it
@@ -390,6 +405,7 @@ fun DictToolSettingsScreen(onBack: () -> Unit) {
                 SwitchPreference(
                     title = stringResource(R.string.dict_tool_manual_reading),
                     summary = stringResource(R.string.dict_tool_manual_reading_summary),
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Notes) },
                     checked = manualReading,
                     onCheckedChange = {
                         manualReading = it
@@ -406,6 +422,7 @@ fun DictToolSettingsScreen(onBack: () -> Unit) {
                         DropdownItem(text = stringResource(R.string.dict_tool_output_directory)),
                     ),
                     selectedIndex = if (outputMode == DictToolOutputMode.OVERWRITE) 0 else 1,
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Save) },
                     onSelectedIndexChange = { index ->
                         val mode = if (index == 0) {
                             DictToolOutputMode.OVERWRITE
@@ -422,6 +439,7 @@ fun DictToolSettingsScreen(onBack: () -> Unit) {
                 if (outputMode == DictToolOutputMode.DIRECTORY) {
                     ArrowPreference(
                         title = stringResource(R.string.dict_tool_pick_directory),
+                        startAction = { DialogRowIcon(MiuixIcons.Symbol.Folder) },
                         onClick = { treePicker.launch(null) },
                         bottomAction = {
                             Text(
@@ -438,6 +456,7 @@ fun DictToolSettingsScreen(onBack: () -> Unit) {
                 }
                 SwitchPreference(
                     title = stringResource(R.string.dict_tool_preview_only),
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.EyeProtection) },
                     summary = stringResource(R.string.dict_tool_preview_only_summary),
                     checked = previewOnly,
                     onCheckedChange = {

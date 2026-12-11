@@ -51,6 +51,7 @@ object InputStatsRepository {
         var chars: Long = 0,
         var activeMs: Long = 0,
         var timedChars: Long = 0,
+        var durationMs: Long = 0,
     )
 
     private class SchemaDelta(
@@ -133,18 +134,21 @@ object InputStatsRepository {
     fun recordVoice(
         text: String,
         source: InputStatsVoiceSource,
+        durationMs: Long,
     ) {
         if (!isEnabled()) return
         if (text.isBlank()) return
         val hanCount = InputStatsClassifier.countHan(text)
         val bucket = hanCount.coerceAtMost(InputStatsClassifier.MAX_BUCKET)
         val day = LocalDate.now().toString()
+        val normalizedDuration = durationMs.coerceAtLeast(0L)
 
         val shouldFlush = synchronized(lock) {
             val key = DailyKey(day, source.origin, source.origin, bucket)
             pendingDaily.getOrPut(key) { DailyDelta() }.apply {
                 entries += 1
                 chars += hanCount
+                this.durationMs += normalizedDuration
             }
             pendingDaily.size + pendingSchemas.size >= MAX_PENDING_ROWS
         }
@@ -302,6 +306,7 @@ object InputStatsRepository {
                     charCount = row.charCount,
                     activeMs = row.activeMs,
                     timedChars = row.timedChars,
+                    durationMs = row.durationMs,
                 )
             },
             schemas = dao.getAllSchemas().map { row ->
@@ -338,6 +343,7 @@ object InputStatsRepository {
                             charCount = row.charCount,
                             activeMs = row.activeMs,
                             timedChars = row.timedChars,
+                            durationMs = row.durationMs,
                         ),
                     )
                 }
@@ -375,7 +381,8 @@ object InputStatsRepository {
                     .append(row.entryCount).append('\t')
                     .append(row.charCount).append('\t')
                     .append(row.activeMs).append('\t')
-                    .append(row.timedChars).append('\n')
+                    .append(row.timedChars).append('\t')
+                    .append(row.durationMs).append('\n')
             }
         data.schemas
             .sortedBy { it.schemaId }
@@ -424,6 +431,7 @@ object InputStatsRepository {
                         chars = delta.chars,
                         activeMs = delta.activeMs,
                         timedChars = delta.timedChars,
+                        durationMs = delta.durationMs,
                     )
                 }
                 val schemaSnapshot = pendingSchemas.mapValues { (_, delta) ->
@@ -452,6 +460,7 @@ object InputStatsRepository {
                             charCount = delta.chars,
                             activeMs = delta.activeMs,
                             timedChars = delta.timedChars,
+                            durationMs = delta.durationMs,
                         )
                         if (updated == 0) {
                             dao.insertDaily(
@@ -464,6 +473,7 @@ object InputStatsRepository {
                                     charCount = delta.chars,
                                     activeMs = delta.activeMs,
                                     timedChars = delta.timedChars,
+                                    durationMs = delta.durationMs,
                                 ),
                             )
                         }
@@ -498,6 +508,7 @@ object InputStatsRepository {
                             chars += delta.chars
                             activeMs += delta.activeMs
                             timedChars += delta.timedChars
+                            durationMs += delta.durationMs
                         }
                     }
                     schemas.forEach { (schemaId, delta) ->

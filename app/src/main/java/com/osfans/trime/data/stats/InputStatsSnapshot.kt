@@ -21,8 +21,10 @@ data class InputStatsSnapshot(
     val buckets: Map<Int, InputStatsTotals> = emptyMap(),
     val voiceBuiltin: InputStatsTotals = InputStatsTotals(),
     val voiceBuiltinToday: InputStatsTotals = InputStatsTotals(),
+    val voiceBuiltinDurationMs: Long = 0,
     val voiceAidl: InputStatsTotals = InputStatsTotals(),
     val voiceAidlToday: InputStatsTotals = InputStatsTotals(),
+    val voiceAidlDurationMs: Long = 0,
     val schemas: List<InputStatsSchemaEntity> = emptyList(),
     val activeDays: Int = 0,
     val keyboardActiveMs: Long = 0,
@@ -45,8 +47,10 @@ data class InputStatsSnapshot(
             var keyboardToday = InputStatsTotals()
             var voiceBuiltin = InputStatsTotals()
             var voiceBuiltinToday = InputStatsTotals()
+            var voiceBuiltinDurationMs = 0L
             var voiceAidl = InputStatsTotals()
             var voiceAidlToday = InputStatsTotals()
+            var voiceAidlDurationMs = 0L
             var keyboardActiveMs = 0L
             var keyboardTimedChars = 0L
             val buckets = mutableMapOf<Int, InputStatsTotals>()
@@ -68,6 +72,7 @@ data class InputStatsSnapshot(
 
                     InputStats.ORIGIN_VOICE_BUILTIN -> {
                         voiceBuiltin += totals
+                        voiceBuiltinDurationMs += row.durationMs
                         if (row.day == today) {
                             voiceBuiltinToday += totals
                         }
@@ -75,6 +80,7 @@ data class InputStatsSnapshot(
 
                     InputStats.ORIGIN_VOICE_AIDL -> {
                         voiceAidl += totals
+                        voiceAidlDurationMs += row.durationMs
                         if (row.day == today) {
                             voiceAidlToday += totals
                         }
@@ -88,8 +94,10 @@ data class InputStatsSnapshot(
                 buckets = buckets,
                 voiceBuiltin = voiceBuiltin,
                 voiceBuiltinToday = voiceBuiltinToday,
+                voiceBuiltinDurationMs = voiceBuiltinDurationMs,
                 voiceAidl = voiceAidl,
                 voiceAidlToday = voiceAidlToday,
+                voiceAidlDurationMs = voiceAidlDurationMs,
                 schemas = schemas,
                 activeDays = activeDays.size,
                 keyboardActiveMs = keyboardActiveMs,

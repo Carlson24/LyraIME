@@ -41,6 +41,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -121,7 +122,6 @@ private fun LogScreen(
     val scope = rememberCoroutineScope()
     val lines = remember { mutableStateListOf<AnnotatedString>() }
     val listState = rememberLazyListState()
-    var initialized by remember { mutableStateOf(false) }
     var showClear by remember { mutableStateOf(false) }
     var showMore by remember { mutableStateOf(false) }
     var wrapLines by remember {
@@ -130,7 +130,7 @@ private fun LogScreen(
     val horizontalScrollState = rememberScrollState()
     val textMeasurer = rememberTextMeasurer()
     val density = LocalDensity.current
-    val logTextStyle = remember { TextStyle(fontSize = 13.sp) }
+    val logTextStyle = remember { TextStyle(fontSize = 13.sp, fontFamily = FontFamily.Monospace) }
     val contentWidth = remember(lines.size, wrapLines) {
         if (wrapLines) {
             0.dp
@@ -185,11 +185,6 @@ private fun LogScreen(
             logcat.initLogFlow()
             logcat.logFlow.onEach(::appendColored).launchIn(this)
         }
-        initialized = true
-    }
-
-    LaunchedEffect(lines.size) {
-        if (initialized && lines.isNotEmpty()) listState.animateScrollToItem(lines.lastIndex)
     }
 
     val exportLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
@@ -258,7 +253,7 @@ private fun LogScreen(
                 itemsIndexed(lines) { _, line ->
                     Text(
                         text = line,
-                        fontSize = 13.sp,
+                        style = logTextStyle,
                         color = MiuixTheme.colorScheme.onSurface,
                         softWrap = wrapLines,
                         maxLines = if (wrapLines) Int.MAX_VALUE else 1,

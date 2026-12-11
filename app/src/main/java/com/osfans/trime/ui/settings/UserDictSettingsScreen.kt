@@ -41,6 +41,7 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Backup
+import top.yukonga.miuix.kmp.icon.symbol.Book
 import top.yukonga.miuix.kmp.icon.symbol.Import
 import top.yukonga.miuix.kmp.icon.symbol.More
 import top.yukonga.miuix.kmp.icon.symbol.Save
@@ -121,6 +122,7 @@ fun UserDictSettingsScreen(onBack: () -> Unit) {
             settingsSection(key = "userdict-import") {
                 ArrowPreference(
                     title = stringResource(R.string.import_),
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Import) },
                     onClick = { restoreLauncher.launch("text/plain") },
                 )
             }
@@ -128,6 +130,7 @@ fun UserDictSettingsScreen(onBack: () -> Unit) {
                 dicts.forEach { name ->
                     ArrowPreference(
                         title = name,
+                        startAction = { DialogRowIcon(MiuixIcons.Symbol.Book) },
                         endActions = {
                             IconButton(onClick = { actionTarget = name }) {
                                 Icon(

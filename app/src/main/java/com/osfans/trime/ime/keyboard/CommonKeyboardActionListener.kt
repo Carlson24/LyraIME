@@ -448,13 +448,11 @@ class CommonKeyboardActionListener {
             }
 
             private fun handleDefaultKeyAction(action: KeyAction) {
-                val shouldHookShiftKey = when {
-                    prefs.keyboard.hookShiftSpace.getValue() && action.code == KeyEvent.KEYCODE_SPACE -> true
-                    prefs.keyboard.hookShiftNum.getValue() && action.code in KeyEvent.KEYCODE_0..KeyEvent.KEYCODE_9 -> true
-                    prefs.keyboard.hookShiftSymbol.getValue() && action.code in KeyEvent.KEYCODE_GRAVE..KeyEvent.KEYCODE_SLASH -> true
-                    prefs.keyboard.hookShiftSymbol.getValue() && action.code in setOf(KeyEvent.KEYCODE_COMMA, KeyEvent.KEYCODE_PERIOD) -> true
-                    else -> false
-                }
+                val shouldHookShiftKey =
+                    action.code in KeyEvent.KEYCODE_0..KeyEvent.KEYCODE_9 ||
+                        action.code in KeyEvent.KEYCODE_GRAVE..KeyEvent.KEYCODE_SLASH ||
+                        action.code == KeyEvent.KEYCODE_COMMA ||
+                        action.code == KeyEvent.KEYCODE_PERIOD
 
                 if (action.modifier == 0 && KeyboardWindow.currentKeyboard.isOnlyShiftOn && shouldHookShiftKey) {
                     onKey(action.code, 0)

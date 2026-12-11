@@ -31,7 +31,8 @@ interface InputStatsDao {
         SET entry_count = entry_count + :entryCount,
             char_count = char_count + :charCount,
             active_ms = active_ms + :activeMs,
-            timed_chars = timed_chars + :timedChars
+            timed_chars = timed_chars + :timedChars,
+            duration_ms = duration_ms + :durationMs
         WHERE day = :day
           AND origin = :origin
           AND dimension = :dimension
@@ -47,6 +48,7 @@ interface InputStatsDao {
         charCount: Long,
         activeMs: Long,
         timedChars: Long,
+        durationMs: Long,
     ): Int
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)

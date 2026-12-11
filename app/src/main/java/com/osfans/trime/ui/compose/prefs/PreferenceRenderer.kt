@@ -24,6 +24,7 @@ import com.osfans.trime.R
 import com.osfans.trime.data.prefs.PreferenceDelegate
 import com.osfans.trime.data.prefs.PreferenceDelegateProvider
 import com.osfans.trime.data.prefs.PreferenceDelegateUi
+import com.osfans.trime.ui.compose.components.DialogRowIcon
 import com.osfans.trime.ui.settings.TextInputDialog
 import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.preference.ArrowPreference
@@ -87,6 +88,7 @@ private fun SwitchRow(
     SwitchPreference(
         title = context.getString(ui.title),
         summary = ui.summary?.let(context::getString),
+        startAction = { ui.icon?.let { DialogRowIcon(it) } },
         checked = value,
         onCheckedChange = { delegate.setValue(it) },
         enabled = enabled,
@@ -113,6 +115,7 @@ private fun StringListRow(
         title = context.getString(ui.title),
         items = labels.map { DropdownItem(text = it) },
         selectedIndex = index,
+        startAction = { ui.icon?.let { DialogRowIcon(it) } },
         onSelectedIndexChange = { i ->
             typed.entryValues.getOrNull(i)?.let(delegate::setValue)
         },
@@ -136,6 +139,7 @@ private fun UniversalStringListRow(
         title = context.getString(ui.title),
         items = labels.map { DropdownItem(text = it.toString()) },
         selectedIndex = index,
+        startAction = { ui.icon?.let { DialogRowIcon(it) } },
         onSelectedIndexChange = { i -> values.getOrNull(i)?.let(delegate::setValue) },
         enabled = enabled,
     )
@@ -164,6 +168,7 @@ private fun EditTextRow(
     ArrowPreference(
         title = context.getString(ui.title),
         summary = summary,
+        startAction = { ui.icon?.let { DialogRowIcon(it) } },
         onClick = { showDialog = true },
         holdDownState = showDialog,
         enabled = enabled,
@@ -196,6 +201,7 @@ private fun EditTextIntRow(
     ArrowPreference(
         title = context.getString(ui.title),
         summary = "${value}${if (ui.unit.isBlank()) "" else " ${ui.unit}"}",
+        startAction = { ui.icon?.let { DialogRowIcon(it) } },
         onClick = { showDialog = true },
         holdDownState = showDialog,
         enabled = enabled,
@@ -234,6 +240,7 @@ private fun SeekBarRow(
     SliderPreference(
         title = context.getString(ui.title),
         summary = label,
+        startAction = { ui.icon?.let { DialogRowIcon(it) } },
         value = slider,
         onValueChange = { slider = it },
         onValueChangeFinished = {
@@ -260,6 +267,7 @@ private fun StringLikeRow(
     ArrowPreference(
         title = context.getString(ui.title),
         summary = summary,
+        startAction = { ui.icon?.let { DialogRowIcon(it) } },
         enabled = enabled,
     )
 }

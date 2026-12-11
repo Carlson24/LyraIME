@@ -8,6 +8,7 @@ package com.osfans.trime.data.prefs
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.annotation.StringRes
+import top.yukonga.miuix.kmp.symbol.VariableSymbol
 
 abstract class PreferenceDelegateOwner(
     protected val sharedPreferences: SharedPreferences,
@@ -64,10 +65,11 @@ abstract class PreferenceDelegateOwner(
         defaultValue: String,
         @StringRes
         summary: Int? = null,
+        icon: VariableSymbol? = null,
         enableUiOn: (() -> Boolean)? = null,
     ): PreferenceDelegate<String> {
         val pref = PreferenceDelegate(sharedPreferences, key, defaultValue)
-        val ui = PreferenceDelegateUi.StringLike(title, key, defaultValue, summary, enableUiOn)
+        val ui = PreferenceDelegateUi.StringLike(title, key, defaultValue, summary, icon, enableUiOn)
         pref.register()
         ui.registerUi()
         return pref
@@ -80,10 +82,11 @@ abstract class PreferenceDelegateOwner(
         defaultValue: Boolean,
         @StringRes
         summary: Int? = null,
+        icon: VariableSymbol? = null,
         enableUiOn: (() -> Boolean)? = null,
     ): PreferenceDelegate<Boolean> {
         val pref = PreferenceDelegate(sharedPreferences, key, defaultValue)
-        val ui = PreferenceDelegateUi.Switch(title, key, defaultValue, summary, enableUiOn)
+        val ui = PreferenceDelegateUi.Switch(title, key, defaultValue, summary, icon, enableUiOn)
         pref.register()
         ui.registerUi()
         return pref
@@ -98,10 +101,20 @@ abstract class PreferenceDelegateOwner(
         entryValues: List<T>,
         @StringRes
         entryLabels: List<Int>,
+        icon: VariableSymbol? = null,
         enableUiOn: (() -> Boolean)? = null,
     ): PreferenceDelegate.SerializableDelegate<T> {
         val pref = PreferenceDelegate.SerializableDelegate(sharedPreferences, key, defaultValue, serializer)
-        val ui = PreferenceDelegateUi.StringList(title, key, defaultValue, serializer, entryValues, entryLabels, enableUiOn)
+        val ui = PreferenceDelegateUi.StringList(
+            title,
+            key,
+            defaultValue,
+            serializer,
+            entryValues,
+            entryLabels,
+            icon,
+            enableUiOn,
+        )
         pref.register()
         ui.registerUi()
         return pref
@@ -114,10 +127,19 @@ abstract class PreferenceDelegateOwner(
         defaultValue: T,
         entryValues: (() -> List<String>),
         entryLabels: ((Context) -> List<CharSequence>),
+        icon: VariableSymbol? = null,
         enableUiOn: (() -> Boolean)? = null,
     ): PreferenceDelegate<String> {
         val pref = PreferenceDelegate(sharedPreferences, key, defaultValue.toString())
-        val ui = PreferenceDelegateUi.UniversalStringList(title, key, defaultValue, entryValues, entryLabels, enableUiOn)
+        val ui = PreferenceDelegateUi.UniversalStringList(
+            title,
+            key,
+            defaultValue,
+            entryValues,
+            entryLabels,
+            icon,
+            enableUiOn,
+        )
         pref.register()
         ui.registerUi()
         return pref
@@ -128,6 +150,7 @@ abstract class PreferenceDelegateOwner(
         @StringRes title: Int,
         key: String,
         defaultValue: T,
+        icon: VariableSymbol? = null,
         noinline enableUiOn: (() -> Boolean)? = null,
     ): PreferenceDelegate.SerializableDelegate<T> where T : Enum<T>, T : PreferenceDelegateEnum {
         val serializer =
@@ -138,7 +161,7 @@ abstract class PreferenceDelegateOwner(
             }
         val entryValues = enumValues<T>().toList()
         val entryLabels = entryValues.map { it.stringRes }
-        return list(title, key, defaultValue, serializer, entryValues, entryLabels, enableUiOn)
+        return list(title, key, defaultValue, serializer, entryValues, entryLabels, icon, enableUiOn)
     }
 
     protected fun editText(
@@ -148,6 +171,7 @@ abstract class PreferenceDelegateOwner(
         defaultValue: String,
         @StringRes
         message: Int? = null,
+        icon: VariableSymbol? = null,
         enableUiOn: (() -> Boolean)? = null,
         onBindEditText: ((android.widget.EditText) -> Unit)? = null,
         @StringRes
@@ -155,7 +179,17 @@ abstract class PreferenceDelegateOwner(
         password: Boolean = false,
     ): PreferenceDelegate<String> {
         val pref = PreferenceDelegate(sharedPreferences, key, defaultValue)
-        val ui = PreferenceDelegateUi.EditText(title, key, defaultValue, message, enableUiOn, onBindEditText, summaryCountFormat, password)
+        val ui = PreferenceDelegateUi.EditText(
+            title,
+            key,
+            defaultValue,
+            message,
+            icon,
+            enableUiOn,
+            onBindEditText,
+            summaryCountFormat,
+            password,
+        )
         pref.register()
         ui.registerUi()
         return pref
@@ -173,6 +207,7 @@ abstract class PreferenceDelegateOwner(
         @StringRes
         defaultLabel: Int? = null,
         useMinAsDefault: Boolean = false,
+        icon: VariableSymbol? = null,
         enableUiOn: (() -> Boolean)? = null,
     ): PreferenceDelegate<Int> {
         val pref = PreferenceDelegate(sharedPreferences, key, defaultValue)
@@ -185,11 +220,22 @@ abstract class PreferenceDelegateOwner(
                 min,
                 max,
                 unit,
+                icon,
                 enableUiOn,
             )
         } else {
             PreferenceDelegateUi.SeekBarInt(
-                title, key, defaultValue, min, max, unit, step, defaultLabel, useMinAsDefault, enableUiOn,
+                title,
+                key,
+                defaultValue,
+                min,
+                max,
+                unit,
+                step,
+                defaultLabel,
+                useMinAsDefault,
+                icon,
+                enableUiOn,
             )
         }
         pref.register()

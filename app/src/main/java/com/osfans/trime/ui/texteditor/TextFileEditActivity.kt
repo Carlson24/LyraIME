@@ -95,6 +95,9 @@ import top.yukonga.miuix.kmp.icon.symbol.ArrowDown
 import top.yukonga.miuix.kmp.icon.symbol.Back
 import top.yukonga.miuix.kmp.icon.symbol.Close1
 import top.yukonga.miuix.kmp.icon.symbol.Delete
+import top.yukonga.miuix.kmp.icon.symbol.ErrorCorrection
+import top.yukonga.miuix.kmp.icon.symbol.FitToScreen
+import top.yukonga.miuix.kmp.icon.symbol.Keyboard
 import top.yukonga.miuix.kmp.icon.symbol.Log1
 import top.yukonga.miuix.kmp.icon.symbol.More
 import top.yukonga.miuix.kmp.icon.symbol.Redo
@@ -102,6 +105,7 @@ import top.yukonga.miuix.kmp.icon.symbol.Refresh
 import top.yukonga.miuix.kmp.icon.symbol.Save
 import top.yukonga.miuix.kmp.icon.symbol.Search
 import top.yukonga.miuix.kmp.icon.symbol.Tune
+import top.yukonga.miuix.kmp.icon.symbol.Underline
 import top.yukonga.miuix.kmp.icon.symbol.Undo
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.preference.ArrowPreference
@@ -1155,23 +1159,27 @@ class TextFileEditActivity : AppCompatActivity() {
                 )
                 SwitchPreference(
                     title = stringResource(R.string.text_editor_word_wrap),
+                    startAction = { DialogIcon(MiuixIcons.Symbol.FitToScreen) },
                     checked = wordWrapState,
                     enabled = !isLargeFile,
                     onCheckedChange = { toggleWordWrap() },
                 )
                 SwitchPreference(
                     title = stringResource(R.string.text_editor_show_whitespace),
+                    startAction = { DialogIcon(MiuixIcons.Symbol.Underline) },
                     checked = whitespaceState,
                     onCheckedChange = { toggleWhitespace() },
                 )
                 SwitchPreference(
                     title = stringResource(R.string.text_editor_tab_inserts_spaces),
+                    startAction = { DialogIcon(MiuixIcons.Symbol.Keyboard) },
                     checked = tabSpacesState,
                     onCheckedChange = { toggleTabSpaces() },
                 )
                 if (TextFileSupport.detectScopeName(displayName) == "source.yaml") {
                     SwitchPreference(
                         title = stringResource(R.string.text_editor_yaml_check),
+                        startAction = { DialogIcon(MiuixIcons.Symbol.ErrorCorrection) },
                         checked = yamlCheckState,
                         onCheckedChange = { toggleYamlCheck() },
                     )

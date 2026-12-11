@@ -17,11 +17,14 @@ import androidx.compose.ui.res.stringResource
 import com.mikepenz.aboutlibraries.Libs
 import com.mikepenz.aboutlibraries.entity.Library
 import com.osfans.trime.R
+import com.osfans.trime.ui.compose.components.DialogRowIcon
 import com.osfans.trime.ui.compose.components.SettingsList
 import com.osfans.trime.ui.compose.components.SettingsPage
 import com.osfans.trime.ui.compose.components.settingsSection
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.ThirdPartyAppsData
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 
 @Composable
@@ -54,6 +57,7 @@ fun LicenseSettingsScreen(onBack: () -> Unit) {
                     ArrowPreference(
                         title = "${library.uniqueId}:${library.artifactVersion}",
                         summary = library.licenses.joinToString { it.spdxId ?: it.name },
+                        startAction = { DialogRowIcon(MiuixIcons.Symbol.ThirdPartyAppsData) },
                         onClick = { selectedLibrary = library },
                     )
                 }

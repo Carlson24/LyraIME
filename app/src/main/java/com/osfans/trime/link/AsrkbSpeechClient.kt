@@ -17,6 +17,7 @@ import android.media.MediaRecorder
 import android.os.Binder
 import android.os.IBinder
 import android.os.Parcel
+import android.os.SystemClock
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.osfans.trime.R
@@ -57,6 +58,7 @@ object AsrkbSpeechClient {
     private var audioJob: Job? = null
     private var audioRecord: AudioRecord? = null
     private var hasPcmFrame: Boolean = false
+    private var sessionStartedAtMs: Long = 0L
 
     fun startHoldSession(service: TrimeInputMethodService) {
         if (bound && remote != null && sessionId > 0) {
@@ -119,8 +121,18 @@ object AsrkbSpeechClient {
                                             data.enforceInterface(DESCRIPTOR_CB)
                                             data.readInt()
                                             val text = data.readString() ?: ""
+                                            val durationMs = if (sessionStartedAtMs > 0L) {
+                                                (SystemClock.elapsedRealtime() - sessionStartedAtMs).coerceAtLeast(0L)
+                                            } else {
+                                                0L
+                                            }
+                                            sessionStartedAtMs = 0L
                                             if (text.isNotBlank()) {
-                                                InputStatsRepository.recordVoice(text, InputStatsVoiceSource.AIDL)
+                                                InputStatsRepository.recordVoice(
+                                                    text,
+                                                    InputStatsVoiceSource.AIDL,
+                                                    durationMs,
+                                                )
                                             }
                                             ctx.lifecycleScope.launch {
                                                 ctx.commitText(text)
@@ -194,6 +206,7 @@ object AsrkbSpeechClient {
                         } else {
                             sessionId = sid
                             currentState = STATE_RECORDING
+                            sessionStartedAtMs = SystemClock.elapsedRealtime()
                             startAudioStreaming(ctx)
                         }
                     } catch (t: Throwable) {
@@ -272,6 +285,7 @@ object AsrkbSpeechClient {
         holding = false
         ctxRef = null
         hasPcmFrame = false
+        sessionStartedAtMs = 0L
     }
 
     private fun finishPcmSession() {

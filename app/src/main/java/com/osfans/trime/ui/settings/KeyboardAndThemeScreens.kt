@@ -19,6 +19,7 @@ import com.osfans.trime.data.theme.ColorManager
 import com.osfans.trime.data.theme.ThemeItem
 import com.osfans.trime.data.theme.ThemeManager
 import com.osfans.trime.data.theme.ThemePrefs
+import com.osfans.trime.ui.compose.components.DialogRowIcon
 import com.osfans.trime.ui.compose.components.SettingsList
 import com.osfans.trime.ui.compose.components.SettingsPage
 import com.osfans.trime.ui.compose.components.settingsSection
@@ -26,6 +27,11 @@ import com.osfans.trime.ui.compose.prefs.PreferenceRows
 import com.osfans.trime.ui.compose.prefs.rememberPreferenceValue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Keyboard
+import top.yukonga.miuix.kmp.icon.symbol.Music2
+import top.yukonga.miuix.kmp.icon.symbol.Theme
+import top.yukonga.miuix.kmp.icon.symbol.ThemeCategories
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 
 @Composable
@@ -46,6 +52,7 @@ fun KeyboardSettingsScreen(onBack: () -> Unit) {
                             ArrowPreference(
                                 title = stringResource(R.string.custom_sound_effect_name),
                                 summary = activeSoundEffect.ifEmpty { stringResource(R.string.disable) },
+                                startAction = { DialogRowIcon(MiuixIcons.Symbol.Music2) },
                                 onClick = { showSoundEffectPicker = true },
                                 holdDownState = showSoundEffectPicker,
                                 enabled = soundOnKeyPress && useCustomSoundEffect,
@@ -105,17 +112,20 @@ fun ThemeSettingsScreen(onBack: () -> Unit) {
                 ArrowPreference(
                     title = stringResource(R.string.selected_theme),
                     summary = selectedThemeName.ifEmpty { stringResource(R.string.disable) },
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Theme) },
                     onClick = { showThemePicker = true },
                     holdDownState = showThemePicker,
                 )
                 ArrowPreference(
                     title = stringResource(R.string.keyboard_layout),
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Keyboard) },
                     onClick = { showKeyboardPicker = true },
                     holdDownState = showKeyboardPicker,
                 )
                 ArrowPreference(
                     title = stringResource(R.string.normal_mode_color),
                     summary = colorName,
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.ThemeCategories) },
                     onClick = { showColorPicker = true },
                     holdDownState = showColorPicker,
                 )

@@ -88,4 +88,46 @@ class InputStatsSnapshotTest :
 
             snapshot.keyboardSpeedCharsPerMinute shouldBe null
         }
+        "aggregates voice recognition durations by source" {
+            val snapshot =
+                InputStatsSnapshot.build(
+                    daily =
+                    listOf(
+                        InputStatsDailyEntity(
+                            day = "2026-11-01",
+                            origin = InputStats.ORIGIN_VOICE_BUILTIN,
+                            dimension = InputStats.ORIGIN_VOICE_BUILTIN,
+                            bucket = 2,
+                            entryCount = 1,
+                            charCount = 2,
+                            durationMs = 1_500,
+                        ),
+                        InputStatsDailyEntity(
+                            day = "2026-11-02",
+                            origin = InputStats.ORIGIN_VOICE_BUILTIN,
+                            dimension = InputStats.ORIGIN_VOICE_BUILTIN,
+                            bucket = 3,
+                            entryCount = 1,
+                            charCount = 3,
+                            durationMs = 2_500,
+                        ),
+                        InputStatsDailyEntity(
+                            day = "2026-11-01",
+                            origin = InputStats.ORIGIN_VOICE_AIDL,
+                            dimension = InputStats.ORIGIN_VOICE_AIDL,
+                            bucket = 1,
+                            entryCount = 1,
+                            charCount = 1,
+                            durationMs = 4_000,
+                        ),
+                    ),
+                    schemas = emptyList(),
+                    today = "2026-11-01",
+                )
+
+            snapshot.voiceBuiltinDurationMs shouldBe 4_000
+            snapshot.voiceAidlDurationMs shouldBe 4_000
+            snapshot.voiceBuiltin.entries shouldBe 2
+            snapshot.voiceAidl.entries shouldBe 1
+        }
     })

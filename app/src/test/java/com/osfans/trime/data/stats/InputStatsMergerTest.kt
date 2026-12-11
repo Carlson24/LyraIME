@@ -17,15 +17,19 @@ class InputStatsMergerTest :
             chars: Long,
             activeMs: Long = 0,
             timedChars: Long = 0,
+            durationMs: Long = 0,
+            origin: String = InputStats.ORIGIN_RIME,
+            dimension: String = "luna_pinyin",
         ) = InputStatsDailyEntity(
             day = day,
-            origin = InputStats.ORIGIN_RIME,
-            dimension = "luna_pinyin",
+            origin = origin,
+            dimension = dimension,
             bucket = bucket,
             entryCount = entries,
             charCount = chars,
             activeMs = activeMs,
             timedChars = timedChars,
+            durationMs = durationMs,
         )
 
         fun schema(
@@ -94,6 +98,46 @@ class InputStatsMergerTest :
             luna.entryCount shouldBe 5
             luna.charCount shouldBe 10
             luna.lastUsedAt shouldBe 300
+        }
+
+        "sums recognition durations for voice rows" {
+            val merged =
+                InputStatsMerger.merge(
+                    listOf(
+                        InputStatsMerger.DeviceStats(
+                            daily =
+                            listOf(
+                                daily(
+                                    day = "2026-11-01",
+                                    bucket = 2,
+                                    entries = 1,
+                                    chars = 2,
+                                    durationMs = 1_500,
+                                    origin = InputStats.ORIGIN_VOICE_BUILTIN,
+                                    dimension = InputStats.ORIGIN_VOICE_BUILTIN,
+                                ),
+                            ),
+                            schemas = emptyList(),
+                        ),
+                        InputStatsMerger.DeviceStats(
+                            daily =
+                            listOf(
+                                daily(
+                                    day = "2026-11-01",
+                                    bucket = 2,
+                                    entries = 1,
+                                    chars = 2,
+                                    durationMs = 2_500,
+                                    origin = InputStats.ORIGIN_VOICE_BUILTIN,
+                                    dimension = InputStats.ORIGIN_VOICE_BUILTIN,
+                                ),
+                            ),
+                            schemas = emptyList(),
+                        ),
+                    ),
+                )
+
+            merged.daily.single().durationMs shouldBe 4_000
         }
 
         "is pure and does not accumulate state between merges" {

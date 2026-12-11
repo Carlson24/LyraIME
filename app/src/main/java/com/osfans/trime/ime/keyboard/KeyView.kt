@@ -56,9 +56,6 @@ class KeyView(
             }
         } ?: ""
 
-    private val hookShiftArrow: Boolean by lazy {
-        AppPrefs.defaultInstance().keyboard.hookShiftArrow.getValue()
-    }
     private val asrkbAidlVoiceInputEnabled: Boolean
         get() = AppPrefs.defaultInstance().voiceInput.asrkbAidlVoiceInputEnabled.getValue()
 
@@ -264,20 +261,15 @@ class KeyView(
 
         keyboardActionListener.onAction(action, key, behavior)
 
-        val hookArrow = if (hookShiftArrow) {
-            when (action.code) {
-                in KeyEvent.KEYCODE_DPAD_UP..KeyEvent.KEYCODE_DPAD_RIGHT -> true
-                KeyEvent.KEYCODE_MOVE_HOME, KeyEvent.KEYCODE_MOVE_END -> true
-                else -> false
-            }
-        } else {
-            false
+        val isArrowKey = when (action.code) {
+            in KeyEvent.KEYCODE_DPAD_UP..KeyEvent.KEYCODE_DPAD_RIGHT -> true
+            KeyEvent.KEYCODE_MOVE_HOME, KeyEvent.KEYCODE_MOVE_END -> true
+            else -> false
         }
 
-        if (!hookArrow) {
-            if (keyboard.refreshModifier()) {
-                keyboardView.invalidateAllKeys()
-            }
+        // 方向键不重置修饰键状态，以保持 Shift 锁定
+        if (!isArrowKey && keyboard.refreshModifier()) {
+            keyboardView.invalidateAllKeys()
         }
     }
 

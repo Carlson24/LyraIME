@@ -6,11 +6,9 @@ package com.osfans.trime.ime.keyboard
 
 import android.view.KeyEvent
 import com.osfans.trime.daemon.RimeDaemon
-import com.osfans.trime.data.prefs.AppPrefs
 import com.osfans.trime.data.theme.ThemeManager
 import com.osfans.trime.data.theme.model.KeyActionToken
 import com.osfans.trime.data.theme.model.TextKeyboard
-import com.osfans.trime.util.virtualKeyCharacterMap
 
 /** [按鍵][Key]的各種事件（單擊、長按、滑動等）  */
 class KeyAction(
@@ -70,14 +68,10 @@ class KeyAction(
     private var text: String = ""
     private var label: List<TextKeyboard.LabelSegment> = emptyList()
     private var asciiLabel: List<TextKeyboard.LabelSegment> = emptyList()
-    private var shiftLabel: List<TextKeyboard.LabelSegment> = emptyList()
     private var preview: String? = null
     private var states: List<String> = listOf()
     var popupLabel: String = ""
         private set
-
-    private val hookShiftNum by AppPrefs.defaultInstance().keyboard.hookShiftNum
-    private val hookShiftSymbol by AppPrefs.defaultInstance().keyboard.hookShiftSymbol
 
     private val rime get() = RimeDaemon.getFirstSessionOrNull()!!
 
@@ -122,24 +116,6 @@ class KeyAction(
         }
         if (asciiLabel.any { it.text.isNotEmpty() } && rime.run { statusCached }.isAsciiMode) {
             return asciiLabel
-        }
-        if (keyboard.isOnlyShiftOn) {
-            val asciiMode = rime.run { statusCached }.isAsciiMode
-            val composing = rime.run { statusCached }.isComposing
-            if (!hookShiftNum && !composing && code in KeyEvent.KEYCODE_0..KeyEvent.KEYCODE_9) {
-                return adjustCase(shiftLabel, keyboard)
-            }
-            if (!hookShiftSymbol &&
-                // TODO: 判断中英模式仅能正确处理已配置映射的符号，对于未配置映射的符号，即使在中文模式下也能上屏 Shift 切换的符号。
-                asciiMode &&
-                (
-                    code in KeyEvent.KEYCODE_GRAVE..KeyEvent.KEYCODE_SLASH ||
-                        code == KeyEvent.KEYCODE_COMMA ||
-                        code == KeyEvent.KEYCODE_PERIOD
-                    )
-            ) {
-                return adjustCase(shiftLabel, keyboard)
-            }
         }
         // 仅在为空格键且 label 为空时才去查询 schema 名称，先检查键码以减少无谓计算
         val displayLabel = if (code == KeyEvent.KEYCODE_SPACE && label.none { it.text.isNotEmpty() }) {
@@ -227,13 +203,6 @@ class KeyAction(
                 text = token.token.text ?: ""
                 label = token.token.label?.takeIf { it.isNotEmpty() }?.let { listOf(TextKeyboard.LabelSegment(text = it)) }
                     ?: emptyList()
-            }
-        }
-        shiftLabel = label
-        if (KeyCode.isStandardKey(code) && virtualKeyCharacterMap.isPrintingKey(code)) {
-            val charCode = virtualKeyCharacterMap.get(code, modifier or KeyEvent.META_SHIFT_ON)
-            if (charCode != 0) {
-                shiftLabel = listOf(TextKeyboard.LabelSegment(text = charCode.toChar().toString()))
             }
         }
     }

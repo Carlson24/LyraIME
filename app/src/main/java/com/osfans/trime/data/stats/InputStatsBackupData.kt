@@ -23,6 +23,7 @@ data class InputStatsBackupDaily(
     val charCount: Long,
     val activeMs: Long = 0,
     val timedChars: Long = 0,
+    val durationMs: Long = 0,
 )
 
 @Serializable

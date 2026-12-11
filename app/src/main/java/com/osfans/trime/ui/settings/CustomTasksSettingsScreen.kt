@@ -43,6 +43,7 @@ import com.osfans.trime.data.customtask.DownloadManager
 import com.osfans.trime.data.customtask.TaskState
 import com.osfans.trime.data.customtask.loadCustomTasks
 import com.osfans.trime.data.customtask.saveCustomTasks
+import com.osfans.trime.ui.compose.components.DialogRowIcon
 import com.osfans.trime.ui.compose.components.SettingsList
 import com.osfans.trime.ui.compose.components.SettingsPage
 import com.osfans.trime.ui.compose.components.settingsSection
@@ -60,10 +61,14 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Add
+import top.yukonga.miuix.kmp.icon.symbol.Blocklist
+import top.yukonga.miuix.kmp.icon.symbol.Compress
 import top.yukonga.miuix.kmp.icon.symbol.Delete
 import top.yukonga.miuix.kmp.icon.symbol.Edit
 import top.yukonga.miuix.kmp.icon.symbol.ExpandLess
 import top.yukonga.miuix.kmp.icon.symbol.ExpandMore1
+import top.yukonga.miuix.kmp.icon.symbol.Folder
+import top.yukonga.miuix.kmp.icon.symbol.Link
 import top.yukonga.miuix.kmp.icon.symbol.Play
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
@@ -326,6 +331,7 @@ fun CustomTasksSettingsScreen(onBack: () -> Unit) {
                             Column {
                                 SwitchPreference(
                                     title = stringResource(R.string.custom_must_decompress),
+                                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Compress) },
                                     checked = task.needsDecompress,
                                     onCheckedChange = { checked ->
                                         update(task) { it.copy(needsDecompress = checked) }
@@ -334,16 +340,19 @@ fun CustomTasksSettingsScreen(onBack: () -> Unit) {
                                 ArrowPreference(
                                     title = stringResource(R.string.custom_url_or_path),
                                     summary = task.url,
+                                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Link) },
                                     onClick = { editTarget = task to EditField.Url },
                                 )
                                 ArrowPreference(
                                     title = stringResource(R.string.custom_tasks_exclude_rules),
                                     summary = task.excludeRules.lines().count { it.isNotBlank() }.takeIf { it > 0 }?.toString(),
+                                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Blocklist) },
                                     onClick = { editTarget = task to EditField.ExcludeRules },
                                 )
                                 ArrowPreference(
                                     title = stringResource(R.string.custom_target_path),
                                     summary = "${task.boundPaths.size}",
+                                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Folder) },
                                     onClick = {
                                         pendingPathTaskId = task.id
                                         pathLauncher.launch(null)

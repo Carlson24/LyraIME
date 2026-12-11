@@ -29,6 +29,8 @@ object SchemaPackageManager {
         prefs.profile.activePackageId.setValue(id)
     }
 
+    fun getPackageDisplayName(packageId: String): String = PackageStateManager.getCustomName(packageId) ?: packageId
+
     private fun isPackageDir(dir: File): Boolean {
         if (!dir.isDirectory) return false
         if (dir.name in excludedDirs) return false
@@ -47,8 +49,7 @@ object SchemaPackageManager {
     private fun buildPackage(dir: File): SchemaPackage {
         val id = dir.name
         val schemas = discoverSchemasInDir(dir)
-        val customName = PackageStateManager.getCustomName(dir.name)
-        val name = customName ?: dir.name
+        val name = getPackageDisplayName(id)
         return SchemaPackage(id = id, name = name, schemas = schemas, path = dir)
     }
 

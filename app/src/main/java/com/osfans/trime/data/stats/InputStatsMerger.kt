@@ -35,6 +35,7 @@ object InputStatsMerger {
         var chars = 0L
         var activeMs = 0L
         var timedChars = 0L
+        var durationMs = 0L
 
         fun toEntity(key: DailyKey) = InputStatsDailyEntity(
             day = key.day,
@@ -45,6 +46,7 @@ object InputStatsMerger {
             charCount = chars,
             activeMs = activeMs,
             timedChars = timedChars,
+            durationMs = durationMs,
         )
     }
 
@@ -95,6 +97,7 @@ object InputStatsMerger {
                     chars += row.charCount
                     activeMs += row.activeMs
                     timedChars += row.timedChars
+                    durationMs += row.durationMs
                 }
             }
             device.schemas.forEach { row ->

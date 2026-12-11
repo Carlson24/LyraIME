@@ -28,6 +28,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import com.osfans.trime.R
+import com.osfans.trime.ui.compose.components.DialogRowIcon
 import com.osfans.trime.ui.compose.components.SettingsList
 import com.osfans.trime.ui.compose.components.SettingsPage
 import com.osfans.trime.ui.compose.components.settingsSection
@@ -40,6 +41,8 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.ArrowDown
+import top.yukonga.miuix.kmp.icon.symbol.Keyboard
+import top.yukonga.miuix.kmp.icon.symbol.ZoomOut
 import top.yukonga.miuix.kmp.preference.SliderPreference
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -139,6 +142,7 @@ private fun EditorOptionsScreen(
                 SliderPreference(
                     title = stringResource(R.string.text_editor_tab_width),
                     summary = stringResource(R.string.text_editor_tab_width_hint),
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Keyboard) },
                     value = tabWidth.toFloat(),
                     onValueChange = { tabWidth = it.toInt() },
                     onValueChangeFinished = {
@@ -150,6 +154,7 @@ private fun EditorOptionsScreen(
                 SliderPreference(
                     title = stringResource(R.string.text_editor_font_size),
                     summary = stringResource(R.string.text_editor_font_size_hint),
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.ZoomOut) },
                     value = fontSize.toFloat(),
                     onValueChange = { fontSize = it.toInt() },
                     onValueChangeFinished = {

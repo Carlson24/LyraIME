@@ -27,6 +27,7 @@ class InputStatsBackupDataTest :
                             charCount = 6,
                             activeMs = 5_000,
                             timedChars = 4,
+                            durationMs = 1_500,
                         ),
                     ),
                     schemas =
