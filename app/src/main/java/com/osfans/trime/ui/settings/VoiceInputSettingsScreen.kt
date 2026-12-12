@@ -90,6 +90,7 @@ fun VoiceInputSettingsScreen(onBack: () -> Unit) {
     var confirmDelete by remember { mutableStateOf(false) }
     var confirmImport by remember { mutableStateOf(false) }
     var downloadDialog by remember { mutableStateOf(false) }
+    var downloadCompleted by remember { mutableStateOf(false) }
     var downloadJob by remember { mutableStateOf<Job?>(null) }
     var progress by remember { mutableFloatStateOf(0f) }
     var indeterminate by remember { mutableStateOf(true) }
@@ -105,6 +106,7 @@ fun VoiceInputSettingsScreen(onBack: () -> Unit) {
         progressText = taskTitle
         progress = 0f
         indeterminate = true
+        downloadCompleted = false
         downloadDialog = true
         downloadJob = scope.launch {
             try {
@@ -141,7 +143,9 @@ fun VoiceInputSettingsScreen(onBack: () -> Unit) {
                 withContext(Dispatchers.IO) { SherpaSpeechClient.initializeAfterInstall() }
                 indeterminate = false
                 progress = 1f
-                progressText = context.getString(R.string.voice_model_installed)
+                progressTitle = context.getString(R.string.voice_model_installed)
+                progressText = VoiceModelManager.getDownloadFileName()
+                downloadCompleted = true
             } catch (_: CancellationException) {
                 withContext(Dispatchers.IO) { File(context.cacheDir, destName).delete() }
                 downloadDialog = false
@@ -166,6 +170,7 @@ fun VoiceInputSettingsScreen(onBack: () -> Unit) {
         progressText = context.getString(R.string.voice_model_importing)
         progress = 0f
         indeterminate = true
+        downloadCompleted = false
         downloadDialog = true
         downloadJob = scope.launch {
             val tempFile = File(context.cacheDir, "voice_selected_$displayName")
@@ -191,16 +196,15 @@ fun VoiceInputSettingsScreen(onBack: () -> Unit) {
                 }
                 progressText = context.getString(R.string.voice_model_initializing)
                 withContext(Dispatchers.IO) { SherpaSpeechClient.initializeAfterInstall() }
-                downloadDialog = false
-                Toast.makeText(
-                    context,
-                    if (backend != VoiceBackendSelector.preferred()) {
-                        R.string.voice_model_wrong_backend
-                    } else {
-                        R.string.voice_model_installed
-                    },
-                    Toast.LENGTH_SHORT,
-                ).show()
+                indeterminate = false
+                progress = 1f
+                progressTitle = context.getString(R.string.voice_model_installed)
+                progressText = if (backend != VoiceBackendSelector.preferred()) {
+                    displayName + "\n\n" + context.getString(R.string.voice_model_wrong_backend)
+                } else {
+                    displayName
+                }
+                downloadCompleted = true
             } catch (e: Exception) {
                 Timber.e(e, "Voice model import failed")
                 tempFile.delete()
@@ -305,7 +309,14 @@ fun VoiceInputSettingsScreen(onBack: () -> Unit) {
         OverlayDialog(
             show = true,
             title = progressTitle,
-            onDismissRequest = null,
+            onDismissRequest = if (downloadCompleted) {
+                {
+                    downloadDialog = false
+                    downloadJob = null
+                }
+            } else {
+                null
+            },
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
                 Text(progressText)
@@ -319,15 +330,27 @@ fun VoiceInputSettingsScreen(onBack: () -> Unit) {
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    TextButton(
-                        text = stringResource(android.R.string.cancel),
-                        onClick = {
-                            downloadJob?.cancel()
-                            downloadDialog = false
-                        },
-                        modifier = Modifier.weight(1f),
-                        colors = ButtonDefaults.textButtonColorsPrimary(),
-                    )
+                    if (downloadCompleted) {
+                        TextButton(
+                            text = stringResource(android.R.string.ok),
+                            onClick = {
+                                downloadDialog = false
+                                downloadJob = null
+                            },
+                            modifier = Modifier.weight(1f),
+                            colors = ButtonDefaults.textButtonColorsPrimary(),
+                        )
+                    } else {
+                        TextButton(
+                            text = stringResource(android.R.string.cancel),
+                            onClick = {
+                                downloadJob?.cancel()
+                                downloadDialog = false
+                            },
+                            modifier = Modifier.weight(1f),
+                            colors = ButtonDefaults.textButtonColorsPrimary(),
+                        )
+                    }
                 }
             }
         }
