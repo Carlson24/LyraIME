@@ -20,6 +20,24 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
 
+/**
+ * Substrings of log lines that are dropped from the in-app log viewer and from
+ * exported logs.
+ *
+ * They belong to vendor framework instrumentation (ViewRootImpl / input /
+ * HWUI), are unrelated to the app logic and would otherwise flood the log on
+ * some devices.
+ */
+internal val EXCLUDED_LOG_LINE_PATTERNS = listOf(
+    "InsetsSource",
+    "ViewRootImplStubImpl",
+    "MIUIInput",
+    // Lenovo TB323FU (ZUI): one `E/HWUI` line for every scheduled frame
+    "FrameScheduleFW",
+    // Redmi 25102RKBEC (HyperOS): one `D/VRI[*]` line for every drag gesture
+    "getMiuiFreeformStackInfo",
+)
+
 class Logcat(
     val pid: Int? = Process.myPid(),
 ) : CoroutineScope by CoroutineScope(Dispatchers.IO) {
@@ -27,8 +45,6 @@ class Logcat(
     private var emittingJob: Job? = null
 
     private val flow: MutableSharedFlow<String> = MutableSharedFlow()
-
-    private val excludedTags = listOf("InsetsSource", "ViewRootImplStubImpl", "MIUIInput")
 
     /**
      * Subscribe to this flow to receive log in app
@@ -43,7 +59,7 @@ class Logcat(
         runCatching {
             subprocess("logcat", pid?.let { "--pid=$it" } ?: "", "-d")
                 .readLines()
-                .filter { line -> excludedTags.none { line.contains(it) } }
+                .filter { line -> EXCLUDED_LOG_LINE_PATTERNS.none { line.contains(it) } }
         }
     }
 
@@ -65,7 +81,7 @@ class Logcat(
                 subprocess("logcat", pid?.let { "--pid=$it" } ?: "", "-v", "time")
                     .also { process = it }
                     .asFlow()
-                    .filter { line -> excludedTags.none { line.contains(it) } }
+                    .filter { line -> EXCLUDED_LOG_LINE_PATTERNS.none { line.contains(it) } }
                     .collect { flow.emit(it) }
             }
         }.also { emittingJob = it }

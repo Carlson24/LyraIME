@@ -9,7 +9,10 @@ import android.graphics.fonts.Font
 import android.graphics.fonts.FontFamily
 import android.os.Build
 import androidx.annotation.RequiresApi
+import androidx.core.content.res.ResourcesCompat
+import com.osfans.trime.R
 import com.osfans.trime.data.base.DataManager
+import com.osfans.trime.util.appContext
 import timber.log.Timber
 import java.io.File
 
@@ -19,12 +22,22 @@ object FontManager {
     private val fontDir get() = DataManager.fontsDir
 
     private var typeface: Typeface? = null
+    private var defaultTypeface: Typeface? = null
     private val fontFamilyCache = mutableMapOf<String, FontFamily>()
 
     fun resetCache(theme: Theme) {
         typeface = null
         fontFamilyCache.clear()
         this.theme = theme
+    }
+
+    /**
+     * The bundled UI font, used when the Rime theme does not provide its own fonts.
+     */
+    fun getDefaultTypeface(): Typeface {
+        defaultTypeface?.let { return it }
+        return (ResourcesCompat.getFont(appContext, R.font.neo_xihei_code) ?: Typeface.DEFAULT)
+            .also { defaultTypeface = it }
     }
 
     @JvmStatic
@@ -34,7 +47,7 @@ object FontManager {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             val fontFamilies = getFontFamilies()
             if (fontFamilies.isEmpty()) {
-                typeface = Typeface.DEFAULT
+                typeface = getDefaultTypeface()
                 return typeface!!
             }
             buildTypeface(fontFamilies).let {
@@ -50,7 +63,7 @@ object FontManager {
 
     @RequiresApi(Build.VERSION_CODES.Q)
     private fun buildTypeface(fontFamilies: List<FontFamily>): Typeface {
-        if (fontFamilies.isEmpty()) return Typeface.DEFAULT
+        if (fontFamilies.isEmpty()) return getDefaultTypeface()
         val builder = Typeface.CustomFallbackBuilder(fontFamilies[0])
         for (i in 1 until fontFamilies.size) {
             builder.addCustomFallback(fontFamilies[i])
@@ -59,7 +72,7 @@ object FontManager {
     }
 
     private fun getTypefaceOrDefault(): Typeface = getFontFromStyle()
-        .firstNotNullOfOrNull { handler(it) } ?: Typeface.DEFAULT
+        .firstNotNullOfOrNull { handler(it) } ?: getDefaultTypeface()
 
     private fun handler(fontName: String): Typeface? {
         val fontFile = File(fontDir, fontName)

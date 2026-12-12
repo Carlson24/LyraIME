@@ -12,6 +12,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
         <item name="colorPrimaryDark">@color/crust</item>
         <item name="colorAccent">@color/blue</item>
         <item name="android:colorAccent">@color/blue</item>
+        <item name="android:fontFamily">@font/neo_xihei_code</item>
     </style>
 
     <style name="Theme.DialogTheme" parent="Theme.AppCompat.Light.Dialog.Alert">
@@ -20,6 +21,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
         <item name="colorAccent">@color/blue</item>
         <item name="android:colorAccent">@color/blue</item>
         <item name="android:textColorPrimary">@color/text</item>
+        <item name="android:fontFamily">@font/neo_xihei_code</item>
     </style>
 
 

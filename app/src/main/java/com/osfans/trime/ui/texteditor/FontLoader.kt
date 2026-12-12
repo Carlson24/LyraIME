@@ -9,6 +9,7 @@ import android.graphics.fonts.Font
 import android.graphics.fonts.FontFamily
 import android.os.Build
 import com.osfans.trime.data.base.DataManager
+import com.osfans.trime.data.theme.FontManager
 import timber.log.Timber
 import java.io.File
 
@@ -38,12 +39,12 @@ object FontLoader {
             .filter { it.isNotEmpty() }
             .map { File(dir, it) }
             .filter { it.isFile }
-        if (resolved.isEmpty()) return Typeface.MONOSPACE
+        if (resolved.isEmpty()) return FontManager.getDefaultTypeface()
 
         val key = CacheKey(resolved.map { it.absolutePath }, resolved.map { it.lastModified() })
         cached?.let { (k, tf) -> if (k == key) return tf }
 
-        val tf = buildTypeface(resolved) ?: Typeface.MONOSPACE
+        val tf = buildTypeface(resolved) ?: FontManager.getDefaultTypeface()
         cached = key to tf
         return tf
     }

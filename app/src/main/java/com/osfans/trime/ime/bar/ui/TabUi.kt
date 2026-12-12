@@ -11,6 +11,7 @@ import android.view.View
 import androidx.core.view.isVisible
 import com.osfans.trime.R
 import com.osfans.trime.data.theme.ColorManager
+import com.osfans.trime.data.theme.FontManager
 import com.osfans.trime.data.theme.Theme
 import splitties.dimensions.dp
 import splitties.views.dsl.constraintlayout.after
@@ -48,7 +49,7 @@ class TabUi(
     }
 
     private val titleText = textView {
-        typeface = Typeface.defaultFromStyle(Typeface.BOLD)
+        typeface = Typeface.create(FontManager.getDefaultTypeface(), Typeface.BOLD)
         gravity = gravityVerticalCenter
         textSize = theme.generalStyle.fonts.candidate_size
         setTextColor(ColorManager.getColor("key_text_color"))

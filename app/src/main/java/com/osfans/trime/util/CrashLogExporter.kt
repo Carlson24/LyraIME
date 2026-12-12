@@ -25,8 +25,6 @@ import java.util.TimeZone
 object CrashLogExporter {
     private const val RETENTION_MS = 3L * 24 * 60 * 60 * 1000
 
-    private val excludedTags = listOf("InsetsSource", "ViewRootImplStubImpl", "MIUIInput")
-
     private val fileTimestampFormat by lazy {
         SimpleDateFormat("yyyy-MM-dd'T'HH-mm-ss", Locale.US).apply {
             timeZone = TimeZone.getTimeZone("Asia/Shanghai")
@@ -39,7 +37,7 @@ object CrashLogExporter {
         subprocess("logcat", "--pid=$pid", "-v", "time", "-d")
             .inputStream.bufferedReader().use { reader ->
                 reader.lineSequence()
-                    .filter { line -> excludedTags.none { line.contains(it) } }
+                    .filter { line -> EXCLUDED_LOG_LINE_PATTERNS.none { line.contains(it) } }
                     .joinToString("\n")
             }
     }.getOrDefault("")

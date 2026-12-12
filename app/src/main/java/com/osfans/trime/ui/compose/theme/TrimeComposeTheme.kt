@@ -23,6 +23,7 @@ import com.osfans.trime.ui.compose.prefs.rememberPreferenceValue
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.ThemeController
+import top.yukonga.miuix.kmp.theme.defaultTextStyles
 
 private val TrimeKeyColor = Color(0xFF1E66F5)
 
@@ -47,6 +48,7 @@ fun TrimeComposeTheme(
         )
     }
     val view = LocalView.current
+    val textStyles = remember { defaultTextStyles().withTrimeFont() }
     SideEffect {
         if (!view.isInEditMode) {
             (view.context as? Activity)?.window?.let { window ->
@@ -54,7 +56,7 @@ fun TrimeComposeTheme(
             }
         }
     }
-    MiuixTheme(controller = controller) {
+    MiuixTheme(controller = controller, textStyles = textStyles) {
         Box(
             modifier = if (fillMaxSize) {
                 Modifier

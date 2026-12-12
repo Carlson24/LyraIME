@@ -1,0 +1,11 @@
+{
+    "uniqueId": "lxgw/neo-xihei-code",
+    "artifactVersion": "1.0",
+    "description": "Neo XiHei Code (新晰黑 Code) is a monospace CJK font, used as the default UI font of LyraIME",
+    "name": "NeoXiHei Code",
+    "website": "https://github.com/lxgw/NeoXiHei",
+    "tag": "font",
+    "licenses": [
+        "IPA"
+    ]
+}

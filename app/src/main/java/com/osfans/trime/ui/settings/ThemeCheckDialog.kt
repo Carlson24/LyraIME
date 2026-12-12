@@ -20,7 +20,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -28,6 +27,7 @@ import com.osfans.trime.R
 import com.osfans.trime.data.theme.ThemeCheckIssue
 import com.osfans.trime.data.theme.ThemeCheckResult
 import com.osfans.trime.data.theme.ThemeCheckStage
+import com.osfans.trime.ui.compose.theme.TrimeUiFontFamily
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
@@ -66,7 +66,7 @@ fun ThemeCheckDialog(
                         Spacer(Modifier.height(4.dp))
                         Text(
                             text = issue.messageText(context),
-                            fontFamily = FontFamily.Monospace,
+                            fontFamily = TrimeUiFontFamily,
                             fontSize = 13.sp,
                             lineHeight = 20.sp,
                         )

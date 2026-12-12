@@ -24,11 +24,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.osfans.trime.R
+import com.osfans.trime.ui.compose.theme.TrimeUiFontFamily
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
 import top.yukonga.miuix.kmp.basic.Text
@@ -149,7 +149,7 @@ fun TextInputDialog(
                 } else {
                     TextFieldLineLimits.SingleLine
                 },
-                textStyle = if (monospace) TextStyle(fontFamily = FontFamily.Monospace) else MiuixTheme.textStyles.main,
+                textStyle = if (monospace) TextStyle(fontFamily = TrimeUiFontFamily) else MiuixTheme.textStyles.main,
                 keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
             )
             Spacer(Modifier.height(12.dp))

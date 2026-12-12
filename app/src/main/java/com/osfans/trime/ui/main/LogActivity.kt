@@ -41,7 +41,6 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -50,6 +49,7 @@ import com.osfans.trime.R
 import com.osfans.trime.TrimeApplication
 import com.osfans.trime.ui.compose.components.SettingsPage
 import com.osfans.trime.ui.compose.theme.TrimeComposeTheme
+import com.osfans.trime.ui.compose.theme.TrimeUiFontFamily
 import com.osfans.trime.ui.settings.ConfirmDialog
 import com.osfans.trime.util.DeviceInfo
 import com.osfans.trime.util.Logcat
@@ -57,8 +57,10 @@ import com.osfans.trime.util.defaultSharedPreferences
 import com.osfans.trime.util.iso8601UTCDateTime
 import com.osfans.trime.util.toast
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import splitties.systemservices.clipboardManager
@@ -81,6 +83,25 @@ import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private const val PREF_WRAP_LINES = "log_wrap_lines"
+
+/** Maximum number of lines kept in the log viewer. Oldest lines are dropped. */
+private const val MAX_LOG_LINES = 5000
+
+/** Time window used to accumulate log lines before applying them to the list. */
+private const val LOG_FLUSH_INTERVAL_MS = 150L
+
+/** Length of the `MM-DD HH:MM:SS.mmm ` prefix printed by `logcat -v time`. */
+private const val LOGCAT_TIME_PREFIX_LENGTH = 19
+
+/**
+ * Signature of a log line with the timestamp stripped, so that repeated
+ * messages can be detected regardless of when they were printed.
+ */
+private fun logLineSignature(text: String): String? = if (text.length > LOGCAT_TIME_PREFIX_LENGTH) {
+    text.substring(LOGCAT_TIME_PREFIX_LENGTH)
+} else {
+    null
+}
 
 /**
  * The activity to show the app log.
@@ -130,7 +151,7 @@ private fun LogScreen(
     val horizontalScrollState = rememberScrollState()
     val textMeasurer = rememberTextMeasurer()
     val density = LocalDensity.current
-    val logTextStyle = remember { TextStyle(fontSize = 13.sp, fontFamily = FontFamily.Monospace) }
+    val logTextStyle = remember { TextStyle(fontSize = 13.sp, fontFamily = TrimeUiFontFamily) }
     val contentWidth = remember(lines.size, wrapLines) {
         if (wrapLines) {
             0.dp
@@ -150,6 +171,7 @@ private fun LogScreen(
         }
     }
     val logcat = remember { if (fromCrash) Logcat(TrimeApplication.getLastPid()) else Logcat() }
+    val logQueue = remember { Channel<String>(Channel.UNLIMITED) }
     val colorScheme = MiuixTheme.colorScheme
     val colors = remember(colorScheme) {
         mapOf(
@@ -162,15 +184,13 @@ private fun LogScreen(
         )
     }
 
-    fun appendColored(text: String) {
-        val color = text.getOrNull(19)?.let { colors[it] } ?: colorScheme.onSurface
-        lines.add(
-            buildAnnotatedString {
-                pushStyle(SpanStyle(color = color))
-                append(text)
-                pop()
-            },
-        )
+    fun styleLogLine(text: String): AnnotatedString {
+        val color = text.getOrNull(LOGCAT_TIME_PREFIX_LENGTH)?.let { colors[it] } ?: colorScheme.onSurface
+        return buildAnnotatedString {
+            pushStyle(SpanStyle(color = color))
+            append(text)
+            pop()
+        }
     }
 
     LaunchedEffect(Unit) {
@@ -178,12 +198,66 @@ private fun LogScreen(
             lines.add(buildAnnotatedString { append("--------- Crash stacktrace") })
             lines.add(buildAnnotatedString { append(crashTrace ?: "<empty>") })
             logcat.initLogFlow()
-            logcat.logFlow.onEach(::appendColored).launchIn(this)
         } else if (fromDeploy) {
             lines.add(buildAnnotatedString { append(deployTrace ?: "<empty>") })
+            return@LaunchedEffect
         } else {
             logcat.initLogFlow()
-            logcat.logFlow.onEach(::appendColored).launchIn(this)
+        }
+
+        launch {
+            logcat.logFlow.collect { logQueue.trySend(it) }
+        }
+        launch {
+            var lastSignature: String? = null
+            var lastStyled: AnnotatedString? = null
+            var repeats = 1
+            while (isActive) {
+                val first = logQueue.receive()
+                // Collect a short burst so that a flooding source costs one
+                // state update per window instead of one per line.
+                delay(LOG_FLUSH_INTERVAL_MS)
+                val batch = ArrayList<String>(64)
+                batch.add(first)
+                while (true) {
+                    batch.add(logQueue.tryReceive().getOrNull() ?: break)
+                }
+                if (lines.isEmpty()) {
+                    // The list was cleared while these lines were queued.
+                    lastSignature = null
+                    lastStyled = null
+                    repeats = 1
+                }
+                for (text in batch) {
+                    val signature = logLineSignature(text)
+                    if (signature != null && signature == lastSignature) {
+                        repeats++
+                        val base = lastStyled
+                        if (base != null) {
+                            val collapsed = buildAnnotatedString {
+                                append(base)
+                                append(" (×$repeats)")
+                            }
+                            if (lines.isNotEmpty()) {
+                                lines[lines.lastIndex] = collapsed
+                            } else {
+                                lines.add(collapsed)
+                            }
+                        }
+                        continue
+                    }
+                    val styled = styleLogLine(text)
+                    lines.add(styled)
+                    lastSignature = signature
+                    lastStyled = styled
+                    repeats = 1
+                }
+                if (lines.size > MAX_LOG_LINES) {
+                    val kept = lines.takeLast(MAX_LOG_LINES)
+                    lines.clear()
+                    lines.addAll(kept)
+                }
+            }
         }
     }
 
