@@ -7,6 +7,7 @@ package com.osfans.trime.ui.main
 import android.content.Intent
 import android.os.Bundle
 import android.view.Gravity
+import android.view.ViewGroup
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Arrangement
@@ -43,9 +44,12 @@ class ClipEditActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.attributes.gravity = Gravity.TOP
+        val attributes = window.attributes
+        attributes.height = ViewGroup.LayoutParams.WRAP_CONTENT
+        window.attributes = attributes
         beanId = intent.getIntExtra(BEAN_ID, -1)
         setContent {
-            TrimeComposeTheme {
+            TrimeComposeTheme(fillMaxSize = false) {
                 ClipEditScreen(
                     beanId = beanId,
                     onCancel = { finish() },

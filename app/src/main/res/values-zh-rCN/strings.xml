@@ -348,6 +348,12 @@
     <string name="clipboard_search">搜索</string>
     <string name="clipboard_search_no_results">无匹配结果</string>
     <string name="clipboard_search_clear">清除搜索</string>
+    <string name="clipboard_search_empty_hint">输入关键词搜索剪贴板</string>
+    <string name="clipboard_search_regex">正则</string>
+    <string name="clipboard_search_regex_hint">输入正则表达式…</string>
+    <string name="clipboard_search_invalid_regex">正则表达式无效</string>
+    <string name="clipboard_search_delete_confirm">删除这条剪贴板记录？</string>
+    <string name="clipboard_search_deleted">已删除</string>
     <string name="clipboard_select">选择</string>
     <string name="clipboard_selected_count">已选 %d 项</string>
     <string name="clipboard_delete_selected">删除所选</string>

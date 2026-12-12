@@ -179,8 +179,26 @@ interface DatabaseDao {
     @Query(
         "SELECT * FROM ${DatabaseBean.TABLE_NAME} " +
             "WHERE deleted=0 AND text NOT LIKE 'content://%' AND text NOT LIKE 'file://%' " +
-            "AND text LIKE '%' || :query || '%' " +
+            "AND text LIKE '%' || :query || '%' ESCAPE '\\' " +
+            "AND (:pinnedOnly = 0 OR pinned = 1) " +
+            "AND (:source IS NULL OR source = :source) " +
             "ORDER BY pinned DESC, time DESC",
     )
-    fun searchEntries(query: String): PagingSource<Int, DatabaseBean>
+    fun searchEntries(
+        query: String,
+        pinnedOnly: Boolean,
+        source: String?,
+    ): PagingSource<Int, DatabaseBean>
+
+    @Query(
+        "SELECT * FROM ${DatabaseBean.TABLE_NAME} " +
+            "WHERE deleted=0 AND text NOT LIKE 'content://%' AND text NOT LIKE 'file://%' " +
+            "AND (:pinnedOnly = 0 OR pinned = 1) " +
+            "AND (:source IS NULL OR source = :source) " +
+            "ORDER BY pinned DESC, time DESC",
+    )
+    suspend fun searchCandidates(
+        pinnedOnly: Boolean,
+        source: String?,
+    ): List<DatabaseBean>
 }

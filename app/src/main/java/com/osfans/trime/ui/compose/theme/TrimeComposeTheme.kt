@@ -9,6 +9,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -27,6 +28,7 @@ private val TrimeKeyColor = Color(0xFF1E66F5)
 
 @Composable
 fun TrimeComposeTheme(
+    fillMaxSize: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     val uiModePref = runCatching { AppPrefs.defaultInstance().advanced.uiMode }.getOrNull()
@@ -54,9 +56,15 @@ fun TrimeComposeTheme(
     }
     MiuixTheme(controller = controller) {
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(MiuixTheme.colorScheme.background),
+            modifier = if (fillMaxSize) {
+                Modifier
+                    .fillMaxSize()
+                    .background(MiuixTheme.colorScheme.background)
+            } else {
+                Modifier
+                    .fillMaxWidth()
+                    .background(MiuixTheme.colorScheme.background)
+            },
         ) {
             content()
         }

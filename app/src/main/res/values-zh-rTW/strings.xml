@@ -349,6 +349,12 @@
     <string name="clipboard_search">搜尋</string>
     <string name="clipboard_search_no_results">無匹配結果</string>
     <string name="clipboard_search_clear">清除搜尋</string>
+    <string name="clipboard_search_empty_hint">輸入關鍵詞搜尋剪貼簿</string>
+    <string name="clipboard_search_regex">正規</string>
+    <string name="clipboard_search_regex_hint">輸入正規表示式…</string>
+    <string name="clipboard_search_invalid_regex">正規表示式無效</string>
+    <string name="clipboard_search_delete_confirm">刪除這條剪貼簿記錄？</string>
+    <string name="clipboard_search_deleted">已刪除</string>
     <string name="clipboard_select">選擇</string>
     <string name="clipboard_selected_count">已選 %d 項</string>
     <string name="clipboard_delete_selected">刪除所選</string>

@@ -146,7 +146,33 @@ object ClipboardHelper :
 
     fun allBeans() = clbDao.allEntries()
 
-    fun searchEntriesPager(query: String) = clbDao.searchEntries(query)
+    fun searchEntriesPager(
+        query: String,
+        category: ClipboardCategory,
+    ) = clbDao.searchEntries(
+        query = query.escapeLikePattern(),
+        pinnedOnly = category.pinnedOnly,
+        source = category.sourceFilter,
+    )
+
+    suspend fun getSearchCandidates(category: ClipboardCategory): List<DatabaseBean> = clbDao.searchCandidates(
+        pinnedOnly = category.pinnedOnly,
+        source = category.sourceFilter,
+    )
+
+    private val ClipboardCategory.pinnedOnly: Boolean
+        get() = this == ClipboardCategory.Favorites
+
+    private val ClipboardCategory.sourceFilter: String?
+        get() = when (this) {
+            ClipboardCategory.Local -> DatabaseBean.SOURCE_LOCAL
+            ClipboardCategory.Remote -> DatabaseBean.SOURCE_REMOTE
+            ClipboardCategory.All, ClipboardCategory.Favorites, ClipboardCategory.Media -> null
+        }
+
+    private fun String.escapeLikePattern(): String = replace("\\", "\\\\")
+        .replace("%", "\\%")
+        .replace("_", "\\_")
 
     suspend fun pin(id: Int) = clbDao.updatePinned(id, true)
 

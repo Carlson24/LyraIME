@@ -349,6 +349,12 @@
     <string name="clipboard_search">Search</string>
     <string name="clipboard_search_no_results">No results found</string>
     <string name="clipboard_search_clear">Clear search</string>
+    <string name="clipboard_search_empty_hint">Type to search clipboard</string>
+    <string name="clipboard_search_regex">Regex</string>
+    <string name="clipboard_search_regex_hint">Regular expression…</string>
+    <string name="clipboard_search_invalid_regex">Invalid regular expression</string>
+    <string name="clipboard_search_delete_confirm">Delete this clipboard entry?</string>
+    <string name="clipboard_search_deleted">Deleted</string>
     <string name="clipboard_select">Select</string>
     <string name="clipboard_selected_count">%d selected</string>
     <string name="clipboard_delete_selected">Delete selected</string>
