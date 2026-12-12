@@ -66,6 +66,12 @@ class KeyboardWindow :
                 }
             }
 
+    /**
+     * Natural (unscaled) height of the currently attached keyboard view.
+     *
+     * Emitted on every keyboard attach, not only when the value changes, so consumers can also
+     * reset per-view state (e.g. the floating scale transform) when the view instance changes.
+     */
     private val _currentKeyboardHeight =
         MutableSharedFlow<Int>(
             replay = 1,
@@ -261,10 +267,6 @@ class KeyboardWindow :
         }
 
         keyboard.also {
-            val newHeight = it.keyboardHeight + view.bottomShadowExtent
-            if (_currentKeyboardHeight.replayCache.firstOrNull() != newHeight) {
-                _currentKeyboardHeight.tryEmit(newHeight)
-            }
             if (!transient && it.isLock) lastLockKeyboardId = target
             dispatchCapsState(it::setShifted)
 
@@ -296,6 +298,11 @@ class KeyboardWindow :
                 add(it, lParams(matchParent, matchParent))
             }
         }
+
+        // Emit on every attach: the natural height often stays the same while the view instance
+        // changes, but the InputView still has to reset (docked) or re-apply (floating) the scale
+        // transform for the new view.
+        _currentKeyboardHeight.tryEmit(keyboard.height + view.bottomShadowExtent)
     }
 
     private fun smartMatchKeyboard(): String {
