@@ -12,6 +12,7 @@ import androidx.annotation.Keep
 import com.osfans.trime.R
 import com.osfans.trime.data.base.DataManager
 import com.osfans.trime.data.clipboard.SyncClipboardPrefs
+import com.osfans.trime.data.packaging.BUILTIN_PACKAGE_ID
 import com.osfans.trime.ime.candidates.compact.CompactCandidateMode
 import com.osfans.trime.ime.candidates.popup.PopupCandidatesLayout
 import com.osfans.trime.ime.candidates.popup.PopupCandidatesMode
@@ -660,7 +661,7 @@ class AppPrefs(
         }
 
         val userDataDir = string(USER_DATA_DIR, DataManager.defaultDataDir.path)
-        val activePackageId = string(ACTIVE_PACKAGE_ID, "")
+        val activePackageId = string(ACTIVE_PACKAGE_ID, BUILTIN_PACKAGE_ID)
         val periodicBackgroundSync = bool(PERIODIC_BACKGROUND_SYNC, false)
         val periodicBackgroundSyncTime = string(PERIODIC_BACKGROUND_SYNC_TIME, "02:00")
         val lastBackgroundSyncStatus = bool(LAST_BACKGROUND_SYNC_STATUS, false)

@@ -233,6 +233,7 @@
     <string name="package_in_use">使用中</string>
     <string name="package_in_use_summary">使用中：%1$s</string>
     <string name="package_none_selected">未选择</string>
+    <string name="builtin_package">袖珍拼音(内置)</string>
     <string name="package_deleted">已删除</string>
     <string name="no_schema_to_enable">没有方案可启用。请确保您已在用户文件夹中放入了前置文件和方案文件。</string>
     <string name="no_items">暂无可用选项。</string>

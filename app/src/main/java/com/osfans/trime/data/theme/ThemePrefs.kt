@@ -25,7 +25,7 @@ class ThemePrefs(
         string(
             R.string.selected_theme,
             SELECTED_THEME,
-            "catppuccin",
+            DEFAULT_THEME_ID,
             R.string.selected_theme_summary,
             icon = MiuixIcons.Symbol.Theme,
         )

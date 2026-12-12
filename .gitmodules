@@ -14,9 +14,6 @@
 [submodule "leveldb"]
 	path = app/src/main/jni/librime-plugins/leveldb
 	url = https://github.com/google/leveldb.git
-[submodule "spdlog"]
-	path = app/src/main/jni/librime-plugins/spdlog
-	url = https://github.com/gabime/spdlog.git
 [submodule "librime"]
 	path = app/src/main/jni/librime
 	url = https://github.com/Carlson24/librime-custom.git
@@ -52,3 +49,9 @@
 [submodule "lua-utf8"]
 	path = app/src/main/jni/librime-plugins/lua-utf8
 	url = https://github.com/starwing/luautf8.git
+[submodule "rime-prelude"]
+	path = app/rime-data/rime-prelude
+	url = https://github.com/rime/rime-prelude.git
+[submodule "rime-pinyin-simp"]
+	path = app/rime-data/rime-pinyin-simp
+	url = https://github.com/rime/rime-pinyin-simp.git

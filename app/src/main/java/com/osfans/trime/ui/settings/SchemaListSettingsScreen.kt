@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.osfans.trime.R
 import com.osfans.trime.core.SchemaItem
+import com.osfans.trime.data.packaging.SchemaPackageManager
 import com.osfans.trime.ui.compose.components.DialogRowIcon
 import com.osfans.trime.ui.compose.components.SettingsList
 import com.osfans.trime.ui.compose.components.SettingsPage
@@ -57,6 +58,7 @@ fun SchemaListSettingsScreen(onBack: () -> Unit) {
 
     LaunchedEffect(Unit) {
         val available = viewModel.rime.runOnReady { availableSchemata().toList() }
+            .map { it.copy(name = SchemaPackageManager.getSchemaDisplayName(it.id, it.name)) }
         val enabled = viewModel.rime.runOnReady { enabledSchemata().map { it.id }.toSet() }
         allSchemas = available
         items.clear()

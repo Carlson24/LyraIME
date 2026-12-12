@@ -6,6 +6,8 @@ package com.osfans.trime.data.base
 
 import android.content.res.AssetManager
 import android.os.Build
+import com.osfans.trime.data.packaging.BUILTIN_PACKAGE_ID
+import com.osfans.trime.data.packaging.BUILTIN_SCHEMA_ID
 import com.osfans.trime.data.packaging.SchemaPackageManager
 import com.osfans.trime.data.prefs.AppPrefs
 import com.osfans.trime.util.FileUtils
@@ -34,6 +36,12 @@ object DataManager {
 
     private fun deserializeDataChecksums(raw: String): DataChecksums = json.decodeFromString<DataChecksums>(raw)
 
+    private fun buildSchemaListPatch(schemaIds: List<String>): String = buildString {
+        appendLine("patch:")
+        appendLine("  schema_list:")
+        schemaIds.forEach { appendLine("    - schema: $it") }
+    }
+
     // If Android version supports direct boot, we put the hierarchy in device encrypted storage
     // instead of credential encrypted storage so that data can be accessed before user unlock
     private val dataDir: File =
@@ -56,8 +64,6 @@ object DataManager {
 
     val defaultDataDir: File
         get() = File(externalFilesDir, "user")
-
-    val themesDir = File(externalFilesDir, "themes").also { it.mkdirs() }
 
     val userThemesDir get() = File(userDataBaseDir, "themes").also { it.mkdirs() }
 
@@ -97,7 +103,7 @@ object DataManager {
     private fun File.isUsableUserDataDir(): Boolean = runCatching {
         val path = canonicalPath
         val roots = listOf(externalFilesDir, appContext.filesDir).map { it.canonicalPath }
-        val reserved = listOf(themesDir, voiceDataDir, sharedDataDir, fontsDir, logsDir).map { it.canonicalPath }
+        val reserved = listOf(File(externalFilesDir, "themes"), voiceDataDir, sharedDataDir, fontsDir, logsDir).map { it.canonicalPath }
         if (roots.any { path == it }) return false
         if (reserved.any { path == it || path.startsWith("$it${File.separator}") }) return false
         roots.any { path.startsWith("$it${File.separator}") }
@@ -115,6 +121,7 @@ object DataManager {
 
     fun sync() = lock.withLock {
         Timber.d("DataManager.sync() called")
+        SchemaPackageManager.ensureActivePackage()
 
         val oldChecksumsFile = File(dataDir, DATA_CHECKSUMS_NAME)
         val oldChecksums =
@@ -144,6 +151,11 @@ object DataManager {
 
         ResourceUtils.copyFile(DATA_CHECKSUMS_NAME, dataDir.resolve(DATA_CHECKSUMS_NAME).absolutePath)
 
+        val legacyThemesDir = File(externalFilesDir, "themes")
+        if (legacyThemesDir.exists() && legacyThemesDir.deleteRecursively()) {
+            Timber.d("DataManager.sync: removed legacy themes dir ${legacyThemesDir.absolutePath}")
+        }
+
         Timber.d("DataManager.sync: sharedDataDir=$sharedDataDir")
         sharedDataDir.listFiles()?.forEach { f ->
             Timber.d("DataManager.sync: sharedDataDir file: ${f.name} (dir=${f.isDirectory})")
@@ -152,7 +164,24 @@ object DataManager {
         SchemaPackageManager.discoverPackages().forEach { pkg ->
             val userPkgDir = File(userDataBaseDir, pkg.id)
             val custom = userPkgDir.resolve(DEFAULT_CUSTOM_FILE_NAME)
-            if (!custom.exists()) {
+            if (pkg.id == BUILTIN_PACKAGE_ID) {
+                if (!custom.exists()) {
+                    userPkgDir.mkdirs()
+                    val schemaIds = pkg.schemas.map { it.id }
+                    val enabledIds = if (BUILTIN_SCHEMA_ID in schemaIds) {
+                        listOf(BUILTIN_SCHEMA_ID)
+                    } else {
+                        schemaIds
+                    }
+                    custom.writeText(
+                        if (enabledIds.isEmpty()) {
+                            SCHEMA_LIST_CUSTOM_PATCH.trimIndent()
+                        } else {
+                            buildSchemaListPatch(enabledIds)
+                        },
+                    )
+                }
+            } else if (!custom.exists()) {
                 userPkgDir.mkdirs()
                 if (custom.createNewFile()) {
                     custom.writeText(SCHEMA_LIST_CUSTOM_PATCH.trimIndent())

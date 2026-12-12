@@ -154,14 +154,10 @@ private fun LazyListScope.homeTabContent(
         HomeTab.Config -> {
             settingsSection(key = "config") {
                 val activePackageId by AppPrefs.defaultInstance().profile.activePackageId.rememberPreferenceValue()
-                val activePackageName = activePackageId
-                    .takeIf { it.isNotEmpty() }
-                    ?.let { SchemaPackageManager.getPackageDisplayName(it) }
+                val activePackageName = SchemaPackageManager.getPackageDisplayName(activePackageId)
                 HomeRow(
                     title = stringResource(R.string.packages_title),
-                    summary = activePackageName
-                        ?.let { stringResource(R.string.package_in_use_summary, it) }
-                        ?: stringResource(R.string.package_none_selected),
+                    summary = stringResource(R.string.package_in_use_summary, activePackageName),
                     icon = { Icon(rememberSymbolPainter(MiuixIcons.Symbol.Folder), null) },
                     onClick = { onNavigate(SettingsRoute.PackageList) },
                 )

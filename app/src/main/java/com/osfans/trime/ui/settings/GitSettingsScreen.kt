@@ -67,6 +67,7 @@ import com.osfans.trime.data.git.OpenPgpPassphraseException
 import com.osfans.trime.data.git.SshKeyInfo
 import com.osfans.trime.data.git.SshKeyPassphraseException
 import com.osfans.trime.data.git.SshKeyUtils
+import com.osfans.trime.data.packaging.BUILTIN_PACKAGE_ID
 import com.osfans.trime.data.packaging.SchemaPackageManager
 import com.osfans.trime.ui.compose.components.SettingsInfoRow
 import com.osfans.trime.ui.compose.components.SettingsList
@@ -711,7 +712,7 @@ fun GitSettingsScreen(onBack: () -> Unit) {
     }
 
     if (showPackagePicker) {
-        val packages = remember { SchemaPackageManager.discoverPackages().filter { GitRepoStorage.isAllowed(context, it.path) } }
+        val packages = remember { SchemaPackageManager.discoverPackages().filter { it.id != BUILTIN_PACKAGE_ID && GitRepoStorage.isAllowed(context, it.path) } }
         if (packages.isEmpty()) {
             toast(R.string.git_package_restricted)
             showPackagePicker = false

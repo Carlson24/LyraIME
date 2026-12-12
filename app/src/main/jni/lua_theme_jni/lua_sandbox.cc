@@ -309,7 +309,7 @@ int traceback_handler(lua_State* L) {
   return 1;
 }
 
-std::string load_and_serialize(lua_State* L, const std::string& path) {
+void reset_loaded_modules(lua_State* L) {
   lua_getfield(L, LUA_REGISTRYINDEX, LUA_LOADED_TABLE);
   if (lua_istable(L, -1)) {
     lua_pushnil(L);
@@ -324,8 +324,9 @@ std::string load_and_serialize(lua_State* L, const std::string& path) {
   lua_pushvalue(L, -2);
   lua_setfield(L, -2, "loaded");
   lua_pop(L, 2);
+}
 
-  int status = luaL_loadfile(L, path.c_str());
+std::string execute_loaded_chunk(lua_State* L, int status) {
   if (status != LUA_OK) {
     std::string err = lua_tostring(L, -1);
     lua_pop(L, 1);
@@ -374,12 +375,31 @@ std::string load_and_serialize(lua_State* L, const std::string& path) {
   return json;
 }
 
+std::string load_and_serialize(lua_State* L, const std::string& path) {
+  reset_loaded_modules(L);
+  return execute_loaded_chunk(L, luaL_loadfile(L, path.c_str()));
+}
+
+std::string load_bytes_and_serialize(lua_State* L, const std::string& source,
+                                     const std::string& chunk_name) {
+  reset_loaded_modules(L);
+  return execute_loaded_chunk(
+      L, luaL_loadbuffer(L, source.data(), source.size(), chunk_name.c_str()));
+}
+
 }  // namespace
 
 std::string LuaThemeEngine::loadTheme(const std::string& path) {
   std::lock_guard<std::mutex> lock(mutex_);
   if (L == nullptr) return "{\"error\":\"not initialized\"}";
   return load_and_serialize(L, path);
+}
+
+std::string LuaThemeEngine::loadThemeFromBytes(const std::string& source,
+                                               const std::string& chunk_name) {
+  std::lock_guard<std::mutex> lock(mutex_);
+  if (L == nullptr) return "{\"error\":\"not initialized\"}";
+  return load_bytes_and_serialize(L, source, chunk_name);
 }
 
 std::string LuaThemeEngine::loadSoundEffect(const std::string& path) {

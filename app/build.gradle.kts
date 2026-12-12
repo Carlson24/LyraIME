@@ -5,7 +5,6 @@
 @file:Suppress("UnstableApiUsage")
 
 import org.gradle.api.GradleException
-import org.gradle.api.tasks.Sync
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import java.io.File
 import java.net.URI
@@ -28,16 +27,13 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
-// Bundled RIME shared data, generated from librime plugin sources at build time.
-val bundledSharedAssetsDir = layout.buildDirectory.dir("generated/bundled-shared-assets")
-
-// OpenCC resources bundled under assets/shared/opencc.
+// OpenCC data is downloaded at build time and extracted into the bundled assets.
 val openccVersion = project.openccVersion
 val openccResourcesSha256 = project.openccResourcesSha256.lowercase()
 val openccResourcesUrl =
     "https://github.com/BYVoid/OpenCC/releases/download/ver.$openccVersion/opencc-v$openccVersion-resources.zip"
 val openccResourcesArchive = file("opencc-v$openccVersion-resources.zip")
-val openccResourcesDir = layout.buildDirectory.dir("generated/opencc-resources-v$openccVersion")
+val openccSharedDataDir = layout.projectDirectory.dir("src/main/assets/shared/opencc")
 
 android {
     namespace = "com.osfans.trime"
@@ -100,7 +96,6 @@ android {
         getByName("main") {
             // Bundled read-only assets that should not be extracted to Android/data
             assets.directories.add("src/main/builtin-assets")
-            assets.directories.add(bundledSharedAssetsDir.get().asFile.absolutePath)
         }
     }
 
@@ -156,7 +151,7 @@ val downloadOpenCCResources = tasks.register("downloadOpenCCResources") {
     inputs.property("openccResourcesUrl", openccResourcesUrl)
     inputs.property("openccResourcesSha256", openccResourcesSha256)
     outputs.file(openccResourcesArchive)
-    outputs.dir(openccResourcesDir)
+    outputs.dir(openccSharedDataDir)
 
     doLast {
         fun File.sha256Hex(): String {
@@ -206,7 +201,7 @@ val downloadOpenCCResources = tasks.register("downloadOpenCCResources") {
             }
         }
 
-        val outputDir = openccResourcesDir.get().asFile
+        val outputDir = openccSharedDataDir.asFile
         outputDir.deleteRecursively()
         if (!outputDir.mkdirs()) {
             throw GradleException("Cannot create ${outputDir.absolutePath}")
@@ -232,45 +227,8 @@ val downloadOpenCCResources = tasks.register("downloadOpenCCResources") {
     }
 }
 
-val syncBundledSharedAssets = tasks.register<Sync>("syncBundledSharedAssets") {
-    group = "build"
-    description = "Generate bundled RIME shared assets from librime plugin sources"
-
-    dependsOn(downloadOpenCCResources)
-    into(bundledSharedAssetsDir)
-
-    from(file("src/main/jni/librime-plugins/librime-ids-reverse/data")) {
-        into("shared/ids_reverse")
-    }
-    from(file("src/main/jni/librime-plugins/librime-rewrite/examples/rewrite")) {
-        into("shared/rewriter")
-    }
-    from(openccResourcesDir) {
-        into("shared/opencc")
-    }
-
-    doFirst {
-        val missing =
-            listOf(
-                file("src/main/jni/librime-plugins/librime-ids-reverse/data"),
-                file("src/main/jni/librime-plugins/librime-rewrite/examples/rewrite"),
-                openccResourcesDir.get().asFile,
-            ).filterNot { it.isDirectory }
-        if (missing.isNotEmpty()) {
-            throw GradleException(
-                "Missing bundled shared asset sources: ${missing.joinToString { it.path }}. " +
-                    "Run `git submodule update --init --recursive` first.",
-            )
-        }
-    }
-}
-
-dataChecksums {
-    extraInputDir.set(bundledSharedAssetsDir)
-}
-
 tasks.named("generateDataChecksums") {
-    dependsOn(syncBundledSharedAssets)
+    dependsOn(downloadOpenCCResources)
 }
 
 aboutLibraries {

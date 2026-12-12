@@ -22,6 +22,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.osfans.trime.R
+import com.osfans.trime.data.packaging.BUILTIN_PACKAGE_ID
 import com.osfans.trime.data.packaging.PackageStateManager
 import com.osfans.trime.data.packaging.SchemaPackage
 import com.osfans.trime.data.packaging.SchemaPackageManager
@@ -57,6 +58,7 @@ fun PackageListSettingsScreen(onBack: () -> Unit) {
     val packages = remember(version) { SchemaPackageManager.discoverPackages() }
     val enabledIds = remember(version) { SchemaPackageManager.getAllEnabledSchemaIds() }
     val activePackageId by AppPrefs.defaultInstance().profile.activePackageId.rememberPreferenceValue()
+    val effectiveActiveId = SchemaPackageManager.resolvePackageId(activePackageId)
 
     SettingsPage(title = stringResource(R.string.packages_title), onBack = onBack) { padding ->
         SettingsList(padding) {
@@ -64,7 +66,7 @@ fun PackageListSettingsScreen(onBack: () -> Unit) {
                 packages.forEach { pkg ->
                     val enabled = enabledIds[pkg.id].orEmpty()
                     val selected = pkg.schemas.count { it.id in enabled }
-                    val isActive = pkg.id == activePackageId
+                    val isActive = pkg.id == effectiveActiveId
                     val highlightColor = MiuixTheme.colorScheme.primary
                     val normalIconColor = MiuixTheme.colorScheme.onSurfaceVariantSummary
                     ArrowPreference(
@@ -95,20 +97,22 @@ fun PackageListSettingsScreen(onBack: () -> Unit) {
                         },
                         onClick = { selectTarget = pkg },
                         endActions = {
-                            Row(modifier = Modifier.padding(end = 4.dp)) {
-                                IconButton(onClick = { renameTarget = pkg }) {
-                                    Icon(
-                                        painter = rememberSymbolPainter(MiuixIcons.Symbol.Edit),
-                                        contentDescription = null,
-                                        modifier = Modifier.size(20.dp),
-                                    )
-                                }
-                                IconButton(onClick = { deleteTarget = pkg }) {
-                                    Icon(
-                                        painter = rememberSymbolPainter(MiuixIcons.Symbol.Delete),
-                                        contentDescription = null,
-                                        modifier = Modifier.size(20.dp),
-                                    )
+                            if (pkg.id != BUILTIN_PACKAGE_ID) {
+                                Row(modifier = Modifier.padding(end = 4.dp)) {
+                                    IconButton(onClick = { renameTarget = pkg }) {
+                                        Icon(
+                                            painter = rememberSymbolPainter(MiuixIcons.Symbol.Edit),
+                                            contentDescription = null,
+                                            modifier = Modifier.size(20.dp),
+                                        )
+                                    }
+                                    IconButton(onClick = { deleteTarget = pkg }) {
+                                        Icon(
+                                            painter = rememberSymbolPainter(MiuixIcons.Symbol.Delete),
+                                            contentDescription = null,
+                                            modifier = Modifier.size(20.dp),
+                                        )
+                                    }
                                 }
                             }
                         },

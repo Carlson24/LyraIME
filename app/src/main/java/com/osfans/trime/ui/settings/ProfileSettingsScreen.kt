@@ -31,6 +31,7 @@ import com.osfans.trime.data.backup.BackupData
 import com.osfans.trime.data.backup.BackupManager
 import com.osfans.trime.data.backup.WebDavSync
 import com.osfans.trime.data.base.DataManager
+import com.osfans.trime.data.packaging.BUILTIN_PACKAGE_ID
 import com.osfans.trime.data.packaging.SchemaPackageManager
 import com.osfans.trime.data.prefs.AppPrefs
 import com.osfans.trime.data.stats.InputStatsRepository
@@ -450,7 +451,8 @@ fun ProfileSettingsScreen(onBack: () -> Unit) {
 
     if (showReset) {
         val pkgId = SchemaPackageManager.activePackageId
-        val assets = remember(showReset) { context.assets.list(pkgId)?.toList().orEmpty() }
+        val assetDir = if (pkgId == BUILTIN_PACKAGE_ID) "shared" else pkgId
+        val assets = remember(showReset) { context.assets.list(assetDir)?.toList().orEmpty() }
         MultiChoiceDialog(
             title = stringResource(R.string.reset),
             items = assets,
@@ -464,7 +466,7 @@ fun ProfileSettingsScreen(onBack: () -> Unit) {
                         assets.filterIndexed { index, _ -> checked.getOrElse(index) { false } }
                             .fold(true) { acc, asset ->
                                 val dest = DataManager.sharedDataDir.resolve(asset).absolutePath
-                                ResourceUtils.copyFile("$pkgId/$asset", dest).fold({ acc and true }, { acc and false })
+                                ResourceUtils.copyFile("$assetDir/$asset", dest).fold({ acc and true }, { acc and false })
                             }
                     }
                     loading = null

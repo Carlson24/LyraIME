@@ -26,15 +26,23 @@ import timber.log.Timber
 import java.io.File
 import kotlin.concurrent.thread
 
+/** Theme packaged inside the APK and used when the user has not chosen another one. */
+const val DEFAULT_THEME_ID = "catppuccin"
+
+private const val FALLBACK_THEME_ID = "fallback"
+private const val BUILTIN_THEMES_ASSET_DIR = "themes"
+private const val BUILTIN_THEME_CACHE_TIME = -1L
+
 object ThemeManager {
     fun interface OnThemeChangeListener {
         fun onThemeChange(theme: Theme)
     }
 
     fun getAllThemes(): List<ThemeItem> {
-        val bundledThemes = ThemeFilesManager.listThemes(DataManager.themesDir)
+        val bundledThemes = ThemeFilesManager.listThemes(appContext.assets, BUILTIN_THEMES_ASSET_DIR)
         val userThemes = ThemeFilesManager.listThemes(DataManager.userThemesDir)
-        return bundledThemes + userThemes
+        val userIds = userThemes.mapTo(mutableSetOf()) { it.configId }
+        return bundledThemes.filterNot { it.configId in userIds } + userThemes
     }
 
     private lateinit var _activeTheme: Theme
@@ -98,30 +106,40 @@ object ThemeManager {
         else -> element
     }
 
-    private fun loadThemeByIdOrNull(id: String): Theme? {
-        val bundledSource = DataManager.themesDir.resolve("$id.lua")
-        val userSource = DataManager.userThemesDir.resolve("$id.lua")
-        val sourceFile = if (userSource.exists()) userSource else bundledSource
+    private fun restoreKeyboardCache(id: String) {
+        keyboardJsonStore[id]?.let { store ->
+            keyboardJsons.clear()
+            keyboardJsons.putAll(store)
+            keyboardCache.clear()
+        }
+    }
 
-        if (!sourceFile.exists()) {
-            Timber.w("Theme source file not found for '$id'")
-            return null
+    private fun loadThemeByIdOrNull(id: String): Theme? {
+        val userSource = DataManager.userThemesDir.resolve("$id.lua")
+        if (userSource.exists()) {
+            val lastModified = userSource.lastModified()
+            themeCache[id]?.let { (cachedTime, cachedTheme) ->
+                if (cachedTime == lastModified) {
+                    restoreKeyboardCache(id)
+                    return cachedTheme
+                }
+            }
+            return loadThemeFromLua(userSource, id)
         }
 
-        val lastModified = sourceFile.lastModified()
         themeCache[id]?.let { (cachedTime, cachedTheme) ->
-            if (cachedTime == lastModified) {
-                keyboardJsonStore[id]?.let { store ->
-                    keyboardJsons.clear()
-                    keyboardJsons.putAll(store)
-                    keyboardCache.clear()
-                }
+            if (cachedTime == BUILTIN_THEME_CACHE_TIME) {
+                restoreKeyboardCache(id)
                 return cachedTheme
             }
         }
-
-        return loadThemeFromLua(sourceFile, id)
+        return loadBuiltinThemeFromAsset(id)
     }
+
+    private data class ParsedTheme(
+        val theme: Theme,
+        val cacheContent: String,
+    )
 
     private fun loadThemeFromLua(file: File, id: String): Theme? {
         val cacheFile = DataManager.userThemesDir.resolve("build/$id.json")
@@ -137,7 +155,7 @@ object ThemeManager {
                 LuaThemeBridge.nativeLoadTheme(file.absolutePath)
             } catch (e: Exception) {
                 Timber.e(e, "Failed to load theme '$id'")
-                if (id != "catppuccin") {
+                if (id != DEFAULT_THEME_ID) {
                     Handler(Looper.getMainLooper()).post {
                         Toast.makeText(
                             appContext,
@@ -154,51 +172,77 @@ object ThemeManager {
             }
         }
 
-        return try {
-            val sorted = sortJsonKeys(Theme.json.parseToJsonElement(jsonStr))
-            val sortedObj = sorted.jsonObject
-
-            keyboardJsons.clear()
-            keyboardCache.clear()
-            val keyboardsObj = sortedObj["preset_keyboards"]?.jsonObject
-            if (keyboardsObj != null) {
-                for ((name, kbElement) in keyboardsObj.toSortedMap()) {
-                    keyboardJsons[name] = Theme.json.encodeToString(kbElement)
+        val parsed = parseThemeJson(jsonStr, id) ?: return null
+        if (!cacheFile.exists() || cacheFile.lastModified() < latestMtime) {
+            val cacheContent = parsed.cacheContent
+            thread(name = "theme-cache-write", priority = Thread.MIN_PRIORITY) {
+                ignoreErrors {
+                    cacheFile.parentFile?.mkdirs()
+                    cacheFile.writeText(cacheContent)
                 }
             }
-            keyboardJsonStore[id] = keyboardJsons.toMap()
-            val strippedObj = JsonObject(
-                sortedObj.toMutableMap().apply {
-                    this["preset_keyboards"] = JsonObject(emptyMap())
-                },
-            )
-
-            if (!cacheFile.exists() || cacheFile.lastModified() < latestMtime) {
-                val cacheContent = Theme.json.encodeToString(sorted)
-                thread(name = "theme-cache-write", priority = Thread.MIN_PRIORITY) {
-                    ignoreErrors {
-                        cacheFile.parentFile?.mkdirs()
-                        cacheFile.writeText(cacheContent)
-                    }
-                }
-            }
-
-            Theme.json.decodeFromJsonElement<Theme>(strippedObj).also {
-                themeCache[id] = file.lastModified() to it
-            }
-        } catch (e: Exception) {
-            Timber.e(e, "Failed to parse theme JSON for '$id'")
-            null
         }
+        return parsed.theme.also {
+            themeCache[id] = file.lastModified() to it
+        }
+    }
+
+    private fun loadBuiltinThemeFromAsset(id: String): Theme? {
+        val assetPath = "$BUILTIN_THEMES_ASSET_DIR/$id.lua"
+        val source = runCatching {
+            appContext.assets.open(assetPath).use { it.readBytes() }
+        }.getOrElse { e ->
+            Timber.w(e, "Built-in theme asset not found: $assetPath")
+            return null
+        }
+
+        val jsonStr = try {
+            LuaThemeBridge.nativeLoadThemeFromBytes(source, "@$assetPath")
+        } catch (e: Exception) {
+            Timber.e(e, "Failed to load built-in theme '$id'")
+            return null
+        }
+
+        return parseThemeJson(jsonStr, id)?.theme?.also {
+            themeCache[id] = BUILTIN_THEME_CACHE_TIME to it
+        }
+    }
+
+    private fun parseThemeJson(jsonStr: String, id: String): ParsedTheme? = try {
+        val sorted = sortJsonKeys(Theme.json.parseToJsonElement(jsonStr))
+        val sortedObj = sorted.jsonObject
+
+        keyboardJsons.clear()
+        keyboardCache.clear()
+        val keyboardsObj = sortedObj["preset_keyboards"]?.jsonObject
+        if (keyboardsObj != null) {
+            for ((name, kbElement) in keyboardsObj.toSortedMap()) {
+                keyboardJsons[name] = Theme.json.encodeToString(kbElement)
+            }
+        }
+        keyboardJsonStore[id] = keyboardJsons.toMap()
+        val strippedObj = JsonObject(
+            sortedObj.toMutableMap().apply {
+                this["preset_keyboards"] = JsonObject(emptyMap())
+            },
+        )
+
+        ParsedTheme(
+            theme = Theme.json.decodeFromJsonElement<Theme>(strippedObj),
+            cacheContent = Theme.json.encodeToString(sorted),
+        )
+    } catch (e: Exception) {
+        Timber.e(e, "Failed to parse theme JSON for '$id'")
+        null
     }
 
     private fun getThemeById(id: String): ResolvedTheme {
         loadThemeByIdOrNull(id)?.let { return ResolvedTheme(id, it) }
 
-        if (id != "catppuccin") {
-            loadThemeByIdOrNull("catppuccin")?.let {
-                Timber.w("Theme '$id' is unavailable, fallback to default theme 'catppuccin'")
-                return ResolvedTheme("catppuccin", it)
+        if (id != DEFAULT_THEME_ID) {
+            loadThemeByIdOrNull(DEFAULT_THEME_ID)?.let {
+                Timber.w("Theme '$id' is unavailable, fallback to default theme '$DEFAULT_THEME_ID'")
+                return ResolvedTheme(DEFAULT_THEME_ID, it)
             }
         }
 
@@ -210,7 +254,7 @@ object ThemeManager {
         }
 
         Timber.e("All themes failed to load, using hardcoded fallback")
-        return ResolvedTheme("fallback", createFallbackTheme())
+        return ResolvedTheme(FALLBACK_THEME_ID, createFallbackTheme())
     }
 
     private fun createFallbackTheme(): Theme = Theme(
@@ -219,10 +263,13 @@ object ThemeManager {
     )
 
     private fun evaluateActiveTheme(): Theme {
-        val selectedThemeId = prefs.selectedTheme.getValue()
+        val rawSelectedThemeId = prefs.selectedTheme.getValue()
+        val selectedThemeId = rawSelectedThemeId
+            .takeUnless { it.isBlank() || it == FALLBACK_THEME_ID }
+            ?: DEFAULT_THEME_ID
         val resolvedTheme = getThemeById(selectedThemeId)
         val newTheme = resolvedTheme.theme
-        if (resolvedTheme.configId != selectedThemeId) {
+        if (resolvedTheme.configId != FALLBACK_THEME_ID && resolvedTheme.configId != rawSelectedThemeId) {
             prefs.selectedTheme.setValue(resolvedTheme.configId)
         }
         KeyActionManager.resetCache()
@@ -234,7 +281,7 @@ object ThemeManager {
 
     fun initNative() {
         try {
-            LuaThemeBridge.nativeInit(DataManager.themesDir.absolutePath, DataManager.userThemesDir.absolutePath)
+            LuaThemeBridge.nativeInit("", DataManager.userThemesDir.absolutePath)
             Timber.d("nativeInit succeeded")
         } catch (e: Throwable) {
             Timber.e(e, "nativeInit FAILED")
@@ -262,6 +309,8 @@ object ThemeManager {
         LiquidData.init(theme)
         _activeTheme = theme
         fireChange()
-        prefs.selectedTheme.setValue(resolvedTheme.configId)
+        if (resolvedTheme.configId != FALLBACK_THEME_ID) {
+            prefs.selectedTheme.setValue(resolvedTheme.configId)
+        }
     }
 }

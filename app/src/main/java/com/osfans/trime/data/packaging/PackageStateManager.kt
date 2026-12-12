@@ -2,6 +2,7 @@ package com.osfans.trime.data.packaging
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.osfans.trime.data.theme.DEFAULT_THEME_ID
 import com.osfans.trime.util.appContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -13,7 +14,7 @@ object PackageStateManager {
     @Serializable
     data class PackageState(
         val lastSchemaId: String = "",
-        val lastThemeId: String = "catppuccin",
+        val lastThemeId: String = DEFAULT_THEME_ID,
         val customName: String = "",
     )
 

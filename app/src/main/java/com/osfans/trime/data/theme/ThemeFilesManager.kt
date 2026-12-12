@@ -5,6 +5,7 @@
 
 package com.osfans.trime.data.theme
 
+import android.content.res.AssetManager
 import timber.log.Timber
 import java.io.File
 
@@ -24,6 +25,27 @@ object ThemeFilesManager {
                         ?: configId
                 }.getOrElse { e ->
                     Timber.w("Failed to read theme name from ${file.absolutePath}: ${e.message}")
+                    configId
+                }
+                ThemeItem(configId, name)
+            }
+            .toMutableList()
+    }
+
+    fun listThemes(assets: AssetManager, dir: String): MutableList<ThemeItem> {
+        val fileNames = assets.list(dir)?.filter { it.endsWith(".lua") } ?: return mutableListOf()
+
+        return fileNames
+            .sorted()
+            .mapNotNull { fileName ->
+                val configId = fileName.removeSuffix(".lua")
+                val name = runCatching {
+                    assets.open("$dir/$fileName").bufferedReader().use { it.readText() }
+                        .let { text ->
+                            namePattern.find(text)?.groupValues?.getOrNull(1) ?: configId
+                        }
+                }.getOrElse { e ->
+                    Timber.w("Failed to read theme name from asset $dir/$fileName: ${e.message}")
                     configId
                 }
                 ThemeItem(configId, name)

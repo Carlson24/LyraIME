@@ -473,9 +473,8 @@ keystore.properties
 
 # Project
 app/release/output-metadata.json
+app/src/main/assets/shared/opencc
 app/src/main/assets/checksums.json
-app/src/main/assets/shared
-miuix-tmp
 
 # boost
 app/boost-*.tar.xz

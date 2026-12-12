@@ -17,6 +17,9 @@ object LuaThemeBridge {
     external fun nativeLoadTheme(path: String): String
 
     @JvmStatic
+    external fun nativeLoadThemeFromBytes(source: ByteArray, chunkName: String): String
+
+    @JvmStatic
     external fun nativeLoadSoundEffect(path: String): String
 
     @JvmStatic

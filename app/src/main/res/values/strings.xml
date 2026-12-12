@@ -234,6 +234,7 @@
     <string name="package_in_use">In use</string>
     <string name="package_in_use_summary">In use: %1$s</string>
     <string name="package_none_selected">None selected</string>
+    <string name="builtin_package">Pinyin Simp (Built-in)</string>
     <string name="package_deleted">Deleted</string>
     <string name="no_schema_to_enable">No schema to enable. Make sure you have prelude and schema files in the user directory.</string>
     <string name="no_items">No items available.</string>

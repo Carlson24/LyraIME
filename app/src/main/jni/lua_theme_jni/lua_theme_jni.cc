@@ -48,6 +48,28 @@ Java_com_osfans_trime_data_theme_LuaThemeBridge_nativeLoadTheme(JNIEnv* env,
 }
 
 JNIEXPORT jstring JNICALL
+Java_com_osfans_trime_data_theme_LuaThemeBridge_nativeLoadThemeFromBytes(
+    JNIEnv* env, jclass, jbyteArray source, jstring chunk_name) {
+  jsize length = env->GetArrayLength(source);
+  std::string buffer;
+  if (length > 0) {
+    buffer.resize(static_cast<size_t>(length));
+    env->GetByteArrayRegion(source, 0, length,
+                            reinterpret_cast<jbyte*>(buffer.data()));
+  }
+  const char* name = env->GetStringUTFChars(chunk_name, nullptr);
+  std::string json =
+      lua_theme::LuaThemeEngine::instance().loadThemeFromBytes(buffer, name);
+  env->ReleaseStringUTFChars(chunk_name, name);
+
+  if (json.find("{\"error\":") == 0) {
+    throwRuntime(env, json);
+    return nullptr;
+  }
+  return env->NewStringUTF(json.c_str());
+}
+
+JNIEXPORT jstring JNICALL
 Java_com_osfans_trime_data_theme_LuaThemeBridge_nativeLoadSoundEffect(
     JNIEnv* env, jclass, jstring path) {
   const char* p = env->GetStringUTFChars(path, nullptr);

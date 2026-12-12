@@ -8,6 +8,8 @@ package com.osfans.trime.core
 import com.osfans.trime.BuildConfig
 import com.osfans.trime.data.base.DataManager
 import com.osfans.trime.data.opencc.OpenCCDictManager
+import com.osfans.trime.data.packaging.BUILTIN_PACKAGE_ID
+import com.osfans.trime.data.packaging.BUILTIN_SCHEMA_ID
 import com.osfans.trime.data.packaging.PackageStateManager
 import com.osfans.trime.data.packaging.SchemaPackageManager
 import com.osfans.trime.data.prefs.AppPrefs
@@ -444,8 +446,18 @@ class Rime :
             }
 
             is RimeMessage.DeployMessage -> {
-                if (it.data == RimeMessage.DeployMessage.State.Start) {
-                    OpenCCDictManager.buildOpenCCDict()
+                when (it.data) {
+                    RimeMessage.DeployMessage.State.Start -> {
+                        OpenCCDictManager.buildOpenCCDict()
+                    }
+
+                    RimeMessage.DeployMessage.State.Success -> {
+                        lifecycleScope.launch {
+                            withRimeContext { restoreDefaultSchemaAfterDeploy() }
+                        }
+                    }
+
+                    else -> {}
                 }
             }
 
@@ -470,6 +482,20 @@ class Rime :
             }
 
             else -> {}
+        }
+    }
+
+    private fun restoreDefaultSchemaAfterDeploy() {
+        if (getCurrentRimeSchema() != ".default") return
+        val packageId = SchemaPackageManager.activePackageId
+        val schemaId = SchemaPackageManager.getEnabledSchemaIds(packageId).firstOrNull()
+            ?: BUILTIN_SCHEMA_ID.takeIf { packageId == BUILTIN_PACKAGE_ID }
+            ?: return
+        Timber.i("Deploy finished; selecting default schema '$schemaId'")
+        if (selectRimeSchema(schemaId)) {
+            emitResponse()
+        } else {
+            Timber.w("Failed to select default schema '$schemaId' after deploy")
         }
     }
 

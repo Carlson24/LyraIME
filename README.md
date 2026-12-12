@@ -231,7 +231,6 @@ Target "boost_log_setup" links to target "Boost::coroutine" but the target was n
 - [snappy](https://github.com/google/snappy) (BSD License)
 - [yaml-cpp](https://github.com/jbeder/yaml-cpp) (MIT License)
 - [darts-clone](https://github.com/s-yata/darts-clone) (New BSD License)
-- [glog](https://github.com/google/glog) (New BSD License)
 - [utfcpp](https://github.com/nemtrif/utfcpp) (Boost Software License)
 
 [RIME]: https://rime.im

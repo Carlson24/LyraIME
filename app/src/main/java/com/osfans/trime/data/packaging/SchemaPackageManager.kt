@@ -1,14 +1,22 @@
 package com.osfans.trime.data.packaging
 
+import com.osfans.trime.R
 import com.osfans.trime.core.SchemaItem
 import com.osfans.trime.data.base.DataManager
 import com.osfans.trime.data.prefs.AppPrefs
 import com.osfans.trime.data.theme.LuaThemeBridge
+import com.osfans.trime.util.appContext
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import timber.log.Timber
 import java.io.File
+
+/** Built-in schema package whose schema files live in the shared data directory. */
+const val BUILTIN_PACKAGE_ID = "pinyin_simp"
+
+/** Schema id of the built-in package. */
+const val BUILTIN_SCHEMA_ID = "pinyin_simp"
 
 data class SchemaPackage(
     val id: String,
@@ -23,27 +31,41 @@ object SchemaPackageManager {
     private val excludedDirs = setOf("themes", "textmate", "voice", "build", ".cache", "lib")
 
     val activePackageId: String
-        get() = prefs.profile.activePackageId.getValue()
+        get() = resolvePackageId(prefs.profile.activePackageId.getValue())
+
+    fun resolvePackageId(id: String): String = id.ifEmpty { BUILTIN_PACKAGE_ID }
 
     fun setActivePackageId(id: String) {
         prefs.profile.activePackageId.setValue(id)
     }
 
-    fun getPackageDisplayName(packageId: String): String = PackageStateManager.getCustomName(packageId) ?: packageId
+    fun ensureActivePackage() {
+        if (prefs.profile.activePackageId.getValue().isEmpty()) {
+            setActivePackageId(BUILTIN_PACKAGE_ID)
+        }
+    }
+
+    fun getPackageDisplayName(packageId: String): String {
+        val id = resolvePackageId(packageId)
+        if (id == BUILTIN_PACKAGE_ID) return appContext.getString(R.string.builtin_package)
+        return PackageStateManager.getCustomName(id) ?: id
+    }
+
+    fun getSchemaDisplayName(schemaId: String, fallback: String = ""): String = if (schemaId == BUILTIN_SCHEMA_ID) {
+        appContext.getString(R.string.builtin_package)
+    } else {
+        fallback.ifBlank { schemaId }
+    }
 
     private fun isPackageDir(dir: File): Boolean {
         if (!dir.isDirectory) return false
         if (dir.name in excludedDirs) return false
         if (dir.name.startsWith(".")) return false
-        val hasDefault = File(dir, "default.yaml").exists()
-        val hasSchema = dir.listFiles()?.any { it.name.endsWith(".schema.yaml") } ?: false
-        if (!hasDefault) {
-            Timber.d("discoverPackages: ${dir.absolutePath} skipped, no default.yaml")
-        }
+        val hasSchema = dir.listFiles()?.any { it.isFile && it.name.endsWith(".schema.yaml") } ?: false
         if (!hasSchema) {
             Timber.d("discoverPackages: ${dir.absolutePath} skipped, no .schema.yaml files")
         }
-        return hasDefault && hasSchema
+        return hasSchema
     }
 
     private fun buildPackage(dir: File): SchemaPackage {
@@ -53,20 +75,25 @@ object SchemaPackageManager {
         return SchemaPackage(id = id, name = name, schemas = schemas, path = dir)
     }
 
-    fun discoverPackages(): List<SchemaPackage> {
-        val candidates = mutableMapOf<String, File>()
+    private fun buildBuiltinPackage(dir: File): SchemaPackage {
+        val schemas = discoverSchemasInDir(dir).map {
+            it.copy(name = getSchemaDisplayName(it.id, it.name))
+        }
+        return SchemaPackage(
+            id = BUILTIN_PACKAGE_ID,
+            name = getPackageDisplayName(BUILTIN_PACKAGE_ID),
+            schemas = schemas,
+            path = dir,
+        )
+    }
 
-        val sharedDir = DataManager.externalFilesDir
+    fun discoverPackages(): List<SchemaPackage> {
+        val result = mutableListOf<SchemaPackage>()
+
+        val sharedDir = DataManager.sharedDataDir
         Timber.d("discoverPackages: scanning sharedDir=$sharedDir, exists=${sharedDir.exists()}")
-        if (sharedDir.exists() && sharedDir.isDirectory) {
-            val sharedChildren = sharedDir.listFiles()?.filter { it.isDirectory }
-            Timber.d("discoverPackages: sharedDir children: ${sharedChildren?.map { it.name }}")
-            sharedChildren?.forEach { dir ->
-                if (isPackageDir(dir)) {
-                    Timber.d("discoverPackages: found package in shared: ${dir.name}")
-                    candidates.putIfAbsent(dir.name, dir)
-                }
-            }
+        if (isPackageDir(sharedDir)) {
+            result += buildBuiltinPackage(sharedDir)
         }
 
         val userDir = DataManager.userDataBaseDir
@@ -75,23 +102,24 @@ object SchemaPackageManager {
             val userChildren = userDir.listFiles()?.filter { it.isDirectory }
             Timber.d("discoverPackages: userDir children: ${userChildren?.map { it.name }}")
             userChildren?.forEach { dir ->
+                if (dir.name == BUILTIN_PACKAGE_ID) return@forEach
                 if (isPackageDir(dir)) {
                     Timber.d("discoverPackages: found package in userDir: ${dir.name}")
-                    candidates[dir.name] = dir
+                    result += buildPackage(dir)
                 }
             }
         }
 
-        val result = candidates.values.map { buildPackage(it) }.sortedBy { it.name }
-        Timber.d("discoverPackages: result size=${result.size}, packages=${result.map { it.id }}")
-        result.forEach { pkg ->
+        val sorted = result.sortedWith(compareBy({ it.id != BUILTIN_PACKAGE_ID }, { it.name }))
+        Timber.d("discoverPackages: result size=${sorted.size}, packages=${sorted.map { it.id }}")
+        sorted.forEach { pkg ->
             Timber.d("discoverPackages: pkg id=${pkg.id} name=${pkg.name} schemas=${pkg.schemas.map { it.id }}")
         }
-        return result
+        return sorted
     }
 
     private fun discoverSchemasInDir(dir: File): List<SchemaItem> = dir.listFiles()
-        ?.filter { it.name.endsWith(".schema.yaml") }
+        ?.filter { it.isFile && it.name.endsWith(".schema.yaml") }
         ?.map { file ->
             val id = file.nameWithoutExtension.removeSuffix(".schema")
             val name = runCatching {
@@ -146,6 +174,10 @@ object SchemaPackageManager {
     }
 
     fun deletePackage(packageId: String): Boolean {
+        if (packageId.isEmpty() || packageId == BUILTIN_PACKAGE_ID) {
+            Timber.w("Cannot delete built-in package")
+            return false
+        }
         if (packageId == activePackageId) {
             Timber.w("Cannot delete active package")
             return false
@@ -161,6 +193,10 @@ object SchemaPackageManager {
     fun installPackage(source: File): Boolean {
         if (!source.isDirectory) return false
         val id = source.name
+        if (id == BUILTIN_PACKAGE_ID) {
+            Timber.w("Cannot install package with reserved id '$id'")
+            return false
+        }
         val dest = File(DataManager.userDataBaseDir, id)
         if (dest.exists()) {
             Timber.w("Package '$id' already installed")
