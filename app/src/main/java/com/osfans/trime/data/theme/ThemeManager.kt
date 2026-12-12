@@ -30,7 +30,7 @@ import kotlin.concurrent.thread
 const val DEFAULT_THEME_ID = "catppuccin"
 
 private const val FALLBACK_THEME_ID = "fallback"
-private const val BUILTIN_THEMES_ASSET_DIR = "themes"
+internal const val BUILTIN_THEMES_ASSET_DIR = "themes"
 private const val BUILTIN_THEME_CACHE_TIME = -1L
 
 object ThemeManager {

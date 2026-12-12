@@ -14,7 +14,6 @@ import com.osfans.trime.data.prefs.PreferenceDelegateOwner
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.BottomSplitScreen1
 import top.yukonga.miuix.kmp.icon.symbol.DisplayBrightness
-import top.yukonga.miuix.kmp.icon.symbol.Keyboard
 import top.yukonga.miuix.kmp.icon.symbol.Theme
 import top.yukonga.miuix.kmp.icon.symbol.ThemeCategories
 
@@ -28,15 +27,6 @@ class ThemePrefs(
             DEFAULT_THEME_ID,
             R.string.selected_theme_summary,
             icon = MiuixIcons.Symbol.Theme,
-        )
-
-    val keyboardLayout =
-        string(
-            R.string.keyboard_layout,
-            KEYBOARD_LAYOUT,
-            "",
-            R.string.keyboard_layout_summary,
-            icon = MiuixIcons.Symbol.Keyboard,
         )
 
     val normalModeColor =
@@ -84,7 +74,6 @@ class ThemePrefs(
         )
 
     companion object {
-        const val KEYBOARD_LAYOUT = "keyboard_layout"
         const val SELECTED_THEME = "selected_theme"
         const val NORMAL_MODE_COLOR = "normal_mode_color"
         const val FOLLOW_SYSTEM_DAY_NIGHT = "follow_system_day_night"

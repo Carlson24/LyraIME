@@ -10,12 +10,15 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import com.osfans.trime.R
 import com.osfans.trime.data.prefs.AppPrefs
 import com.osfans.trime.data.soundeffect.SoundEffectManager
 import com.osfans.trime.data.theme.ColorManager
+import com.osfans.trime.data.theme.ThemeCheckResult
+import com.osfans.trime.data.theme.ThemeChecker
 import com.osfans.trime.data.theme.ThemeItem
 import com.osfans.trime.data.theme.ThemeManager
 import com.osfans.trime.data.theme.ThemePrefs
@@ -26,9 +29,10 @@ import com.osfans.trime.ui.compose.components.settingsSection
 import com.osfans.trime.ui.compose.prefs.PreferenceRows
 import com.osfans.trime.ui.compose.prefs.rememberPreferenceValue
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Keyboard
+import top.yukonga.miuix.kmp.icon.symbol.ErrorCorrection
 import top.yukonga.miuix.kmp.icon.symbol.Music2
 import top.yukonga.miuix.kmp.icon.symbol.Theme
 import top.yukonga.miuix.kmp.icon.symbol.ThemeCategories
@@ -82,10 +86,13 @@ fun KeyboardSettingsScreen(onBack: () -> Unit) {
 fun ThemeSettingsScreen(onBack: () -> Unit) {
     val prefs = ThemeManager.prefs
     val selectedTheme by prefs.selectedTheme.rememberPreferenceValue()
+    val scope = rememberCoroutineScope()
     var themes by remember { mutableStateOf<List<ThemeItem>>(emptyList()) }
     var showThemePicker by remember { mutableStateOf(false) }
-    var showKeyboardPicker by remember { mutableStateOf(false) }
+    var showCheckPicker by remember { mutableStateOf(false) }
     var showColorPicker by remember { mutableStateOf(false) }
+    var checkingTheme by remember { mutableStateOf<ThemeItem?>(null) }
+    var checkResult by remember { mutableStateOf<ThemeCheckResult?>(null) }
 
     LaunchedEffect(Unit) {
         themes = withContext(Dispatchers.IO) { ThemeManager.getAllThemes() }
@@ -98,10 +105,23 @@ fun ThemeSettingsScreen(onBack: () -> Unit) {
     val excludedPreferenceKeys = remember {
         buildSet {
             add(ThemePrefs.SELECTED_THEME)
-            add(ThemePrefs.KEYBOARD_LAYOUT)
             add(ThemePrefs.NORMAL_MODE_COLOR)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
                 add(ThemePrefs.NAVBAR_BACKGROUND)
+            }
+        }
+    }
+
+    fun checkTheme(theme: ThemeItem, switchOnSuccess: Boolean) {
+        if (checkingTheme != null) return
+        checkingTheme = theme
+        scope.launch {
+            val result = withContext(Dispatchers.IO) { ThemeChecker.check(theme.configId) }
+            checkingTheme = null
+            if (switchOnSuccess && result.isSuccess) {
+                ThemeManager.selectTheme(theme.configId)
+            } else {
+                checkResult = result
             }
         }
     }
@@ -117,10 +137,11 @@ fun ThemeSettingsScreen(onBack: () -> Unit) {
                     holdDownState = showThemePicker,
                 )
                 ArrowPreference(
-                    title = stringResource(R.string.keyboard_layout),
-                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Keyboard) },
-                    onClick = { showKeyboardPicker = true },
-                    holdDownState = showKeyboardPicker,
+                    title = stringResource(R.string.theme_check),
+                    summary = stringResource(R.string.theme_check_summary),
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.ErrorCorrection) },
+                    onClick = { showCheckPicker = true },
+                    holdDownState = showCheckPicker,
                 )
                 ArrowPreference(
                     title = stringResource(R.string.normal_mode_color),
@@ -143,21 +164,26 @@ fun ThemeSettingsScreen(onBack: () -> Unit) {
             selectedIndex = themes.indexOfFirst { it.configId == selectedTheme },
             onDismiss = { showThemePicker = false },
             onSelect = { index ->
-                themes.getOrNull(index)?.let { ThemeManager.selectTheme(it.configId) }
+                themes.getOrNull(index)?.let { theme ->
+                    if (ThemeChecker.isUserTheme(theme.configId)) {
+                        checkTheme(theme, switchOnSuccess = true)
+                    } else {
+                        ThemeManager.selectTheme(theme.configId)
+                    }
+                }
             },
         )
     }
 
-    if (showKeyboardPicker) {
-        val ids = remember(themes, showKeyboardPicker) { visibleKeyboardIds() }
-        val names = ids.map { ThemeManager.getKeyboard(it)?.name ?: it }
+    if (showCheckPicker) {
         SingleChoiceDialog(
-            title = stringResource(R.string.keyboard_layout),
-            items = names,
-            selectedIndex = -1,
-            onDismiss = { showKeyboardPicker = false },
-            onSelect = { },
-
+            title = stringResource(R.string.theme_check_pick_title),
+            items = themes.map { it.name },
+            selectedIndex = themes.indexOfFirst { it.configId == selectedTheme },
+            onDismiss = { showCheckPicker = false },
+            onSelect = { index ->
+                themes.getOrNull(index)?.let { checkTheme(it, switchOnSuccess = false) }
+            },
         )
     }
 
@@ -172,19 +198,19 @@ fun ThemeSettingsScreen(onBack: () -> Unit) {
             },
         )
     }
-}
 
-private fun visibleKeyboardIds(): List<String> {
-    val visibleIds = linkedSetOf<String>()
-    for (id in ThemeManager.keyboardNames) {
-        val keyboard = ThemeManager.getKeyboard(id) ?: continue
-        if (keyboard.dynamicMode) {
-            if (keyboard.dynamicOriginal.isNotEmpty()) {
-                visibleIds.add(keyboard.dynamicOriginal)
-            }
-        } else {
-            visibleIds.add(id)
-        }
+    checkingTheme?.let { theme ->
+        ProgressDialog(
+            title = stringResource(R.string.theme_check),
+            message = stringResource(R.string.theme_check_loading, theme.name),
+            progress = null,
+        )
     }
-    return visibleIds.toList()
+
+    checkResult?.let { result ->
+        ThemeCheckDialog(
+            result = result,
+            onDismiss = { checkResult = null },
+        )
+    }
 }

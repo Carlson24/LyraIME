@@ -205,7 +205,7 @@ private fun LogScreen(
                     } ?: error("Cannot open output")
                 }.isSuccess
             }
-            context.toast(if (ok) R.string.stats_export_success else R.string.stats_export_failure)
+            context.toast(if (ok) R.string.log_export_success else R.string.log_export_failure)
         }
     }
 
