@@ -10,7 +10,7 @@ on:
 
 env:
   CI_NAME: Nightly CI
-  QNN_SDK_VERSION: "2.51.0.260929"
+  QNN_SDK_VERSION: "2.53.40.261203"
 jobs:
   build:
     runs-on: ubuntu-24.04
@@ -24,6 +24,9 @@ jobs:
           - variant: v81
             label: Qnnv81
             qnn_variant: v81
+          - variant: v79
+            label: Qnnv79
+            qnn_variant: v79
     env:
       QNN_VARIANT: ${{ matrix.qnn_variant }}
     steps:
