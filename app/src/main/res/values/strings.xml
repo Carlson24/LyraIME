@@ -25,6 +25,11 @@
     <string name="selected_theme_summary">Select desired theme</string>
     <string name="normal_mode_color">Colors</string>
     <string name="normal_mode_color_summary">Select desired color</string>
+    <string name="theme_font_list">Theme font list</string>
+    <string name="theme_font_list_hint">Fonts are scanned from files/fonts. The first enabled font is primary; missing glyphs fall through to the next.</string>
+    <string name="theme_font_list_empty">No fonts found in files/fonts. Put font files (.ttf/.otf/.ttc/.otc) there first.</string>
+    <string name="theme_font_list_enabled_count">%1$d font(s) enabled</string>
+    <string name="theme_font_list_default">Using built-in font</string>
     <string name="reset">Reset</string>
     <string name="reset_hint">Overwrite the same files in shared directory with default built-in assets</string>
     <string name="backup_and_restore">Backup &amp; Restore</string>

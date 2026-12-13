@@ -25,6 +25,11 @@
     <string name="selected_theme_summary">選取想要的主題</string>
     <string name="normal_mode_color">配色</string>
     <string name="normal_mode_color_summary">選取想要的配色</string>
+    <string name="theme_font_list">主題字型列表</string>
+    <string name="theme_font_list_hint">字型從 files/fonts 掃描。第一項為主字型，缺少的字形會依序向下回退。</string>
+    <string name="theme_font_list_empty">未在 files/fonts 中找到字型。請先將字型檔案（.ttf/.otf/.ttc/.otc）放入該目錄。</string>
+    <string name="theme_font_list_enabled_count">已啟用 %1$d 個字型</string>
+    <string name="theme_font_list_default">使用內建字型</string>
     <string name="reset">回廠</string>
     <string name="reset_hint">使用預設的內建設置覆蓋共享資料夾下相同檔案</string>
     <string name="backup_and_restore">備份與還原</string>

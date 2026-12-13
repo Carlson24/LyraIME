@@ -155,9 +155,8 @@ return theme {
   -- 每个属性后注释说明其类型和用途，可注释掉使用默认值
   -- ========================================================================
   style = style {
-    -- ── 字体（统一定义在 fonts 子表中）──
+    -- ── 字体（字体文件由应用设置中的“主题字体列表”统一管理）──
     fonts = {
-      font_list = { "symbol.ttf", "label.ttf", "latin.ttf", "comment.ttf", "han.ttf", "hanb.ttf" },
       key_size = 22,
       key_long_size = 14,
       label_size = 22,

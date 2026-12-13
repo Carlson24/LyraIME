@@ -76,6 +76,15 @@ object ThemeManager {
 
     val prefs = AppPrefs.defaultInstance().registerProvider(::ThemePrefs)
 
+    init {
+        prefs.registerOnChangeListener { key ->
+            if (key == ThemePrefs.THEME_FONT_LIST) {
+                FontManager.resetCache()
+                if (::_activeTheme.isInitialized) fireChange()
+            }
+        }
+    }
+
     private data class ResolvedTheme(
         val configId: String,
         val theme: Theme,
@@ -273,7 +282,7 @@ object ThemeManager {
             prefs.selectedTheme.setValue(resolvedTheme.configId)
         }
         KeyActionManager.resetCache()
-        FontManager.resetCache(newTheme)
+        FontManager.resetCache()
         ColorManager.switchTheme(newTheme, suppressFireChange = true)
         LiquidData.init(newTheme)
         return newTheme
@@ -304,7 +313,7 @@ object ThemeManager {
         val theme = resolvedTheme.theme
         KeyActionManager.resetCache()
         keyboardCache.clear()
-        FontManager.resetCache(theme)
+        FontManager.resetCache()
         ColorManager.switchTheme(theme, suppressFireChange = true)
         LiquidData.init(theme)
         _activeTheme = theme

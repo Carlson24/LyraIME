@@ -2,7 +2,6 @@
   "name": "預設",
   "style": {
     "fonts": {
-      "font_list": ["symbol.ttf", "label.ttf", "latin.ttf", "comment.ttf", "han.ttf", "hanb.ttf"],
       "candidate_size": 22,
       "candidate_label_size": 22,
       "comment_size": 12,

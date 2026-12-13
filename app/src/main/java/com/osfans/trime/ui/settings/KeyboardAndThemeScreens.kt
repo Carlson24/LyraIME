@@ -19,6 +19,7 @@ import com.osfans.trime.data.soundeffect.SoundEffectManager
 import com.osfans.trime.data.theme.ColorManager
 import com.osfans.trime.data.theme.ThemeCheckResult
 import com.osfans.trime.data.theme.ThemeChecker
+import com.osfans.trime.data.theme.ThemeFontList
 import com.osfans.trime.data.theme.ThemeItem
 import com.osfans.trime.data.theme.ThemeManager
 import com.osfans.trime.data.theme.ThemePrefs
@@ -34,6 +35,7 @@ import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.ErrorCorrection
 import top.yukonga.miuix.kmp.icon.symbol.Music2
+import top.yukonga.miuix.kmp.icon.symbol.Notes
 import top.yukonga.miuix.kmp.icon.symbol.Theme
 import top.yukonga.miuix.kmp.icon.symbol.ThemeCategories
 import top.yukonga.miuix.kmp.preference.ArrowPreference
@@ -83,9 +85,13 @@ fun KeyboardSettingsScreen(onBack: () -> Unit) {
 }
 
 @Composable
-fun ThemeSettingsScreen(onBack: () -> Unit) {
+fun ThemeSettingsScreen(
+    onBack: () -> Unit,
+    onOpenThemeFonts: () -> Unit,
+) {
     val prefs = ThemeManager.prefs
     val selectedTheme by prefs.selectedTheme.rememberPreferenceValue()
+    val themeFontList by prefs.themeFontList.rememberPreferenceValue()
     val scope = rememberCoroutineScope()
     var themes by remember { mutableStateOf<List<ThemeItem>>(emptyList()) }
     var showThemePicker by remember { mutableStateOf(false) }
@@ -135,6 +141,17 @@ fun ThemeSettingsScreen(onBack: () -> Unit) {
                     startAction = { DialogRowIcon(MiuixIcons.Symbol.Theme) },
                     onClick = { showThemePicker = true },
                     holdDownState = showThemePicker,
+                )
+                val enabledFontCount = ThemeFontList.enabledFiles(themeFontList).size
+                ArrowPreference(
+                    title = stringResource(R.string.theme_font_list),
+                    summary = if (enabledFontCount > 0) {
+                        stringResource(R.string.theme_font_list_enabled_count, enabledFontCount)
+                    } else {
+                        stringResource(R.string.theme_font_list_default)
+                    },
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Notes) },
+                    onClick = onOpenThemeFonts,
                 )
                 ArrowPreference(
                     title = stringResource(R.string.theme_check),

@@ -69,7 +69,6 @@ data class GeneralStyle(
     @Parcelize
     @Serializable
     data class FontStyle(
-        val font_list: List<String> = emptyList(),
         val candidate_size: Float = 15f,
         val candidate_label_size: Float = 14f,
         val comment_size: Float = 10f,

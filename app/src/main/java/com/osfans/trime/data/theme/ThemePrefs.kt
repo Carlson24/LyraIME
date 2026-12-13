@@ -73,10 +73,14 @@ class ThemePrefs(
             icon = MiuixIcons.Symbol.DisplayBrightness,
         )
 
+    /** Global keyboard font fallback list, shared by all themes. */
+    val themeFontList = string(THEME_FONT_LIST, "")
+
     companion object {
         const val SELECTED_THEME = "selected_theme"
         const val NORMAL_MODE_COLOR = "normal_mode_color"
         const val FOLLOW_SYSTEM_DAY_NIGHT = "follow_system_day_night"
         const val NAVBAR_BACKGROUND = "navbar_background"
+        const val THEME_FONT_LIST = "theme_font_list"
     }
 }

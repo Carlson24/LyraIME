@@ -17,18 +17,15 @@ import timber.log.Timber
 import java.io.File
 
 object FontManager {
-    private lateinit var theme: Theme
-
     private val fontDir get() = DataManager.fontsDir
 
     private var typeface: Typeface? = null
     private var defaultTypeface: Typeface? = null
     private val fontFamilyCache = mutableMapOf<String, FontFamily>()
 
-    fun resetCache(theme: Theme) {
+    fun resetCache() {
         typeface = null
         fontFamilyCache.clear()
-        this.theme = theme
     }
 
     /**
@@ -71,7 +68,7 @@ object FontManager {
         return builder.setSystemFallback("sans-serif").build()
     }
 
-    private fun getTypefaceOrDefault(): Typeface = getFontFromStyle()
+    private fun getTypefaceOrDefault(): Typeface = getConfiguredFonts()
         .firstNotNullOfOrNull { handler(it) } ?: getDefaultTypeface()
 
     private fun handler(fontName: String): Typeface? {
@@ -83,7 +80,9 @@ object FontManager {
         return null
     }
 
-    private fun getFontFromStyle(): List<String> = theme.generalStyle.fonts.font_list
+    private fun getConfiguredFonts(): List<String> = ThemeFontList.enabledFiles(
+        ThemeManager.prefs.themeFontList.getValue(),
+    )
 
     @RequiresApi(Build.VERSION_CODES.Q)
     private fun getFontFamily(fontName: String): FontFamily? {
@@ -99,5 +98,5 @@ object FontManager {
     }
 
     @RequiresApi(Build.VERSION_CODES.Q)
-    private fun getFontFamilies(): List<FontFamily> = getFontFromStyle().mapNotNull { getFontFamily(it) }
+    private fun getFontFamilies(): List<FontFamily> = getConfiguredFonts().mapNotNull { getFontFamily(it) }
 }

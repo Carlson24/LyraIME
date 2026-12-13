@@ -15,15 +15,7 @@ import java.io.File
 
 object FontLoader {
 
-    private val FONT_EXTENSIONS = setOf("ttf", "otf", "ttc", "otc")
-
     fun fontsDir(): File = DataManager.fontsDir
-
-    fun listFontFiles(): List<String> = fontsDir()
-        .listFiles { file -> file.isFile && file.extension.lowercase() in FONT_EXTENSIONS }
-        ?.map { it.name }
-        ?.sorted()
-        ?: emptyList()
 
     // Cache key is the in-order list of resolved absolute paths + their lastModified stamps, so
     // re-importing a same-named font (different bytes) still invalidates correctly.

@@ -28,6 +28,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import com.osfans.trime.R
+import com.osfans.trime.data.theme.FontEntry
+import com.osfans.trime.data.theme.ThemeFontList
 import com.osfans.trime.ui.compose.components.DialogRowIcon
 import com.osfans.trime.ui.compose.components.SettingsList
 import com.osfans.trime.ui.compose.components.SettingsPage
@@ -46,8 +48,6 @@ import top.yukonga.miuix.kmp.icon.symbol.ZoomOut
 import top.yukonga.miuix.kmp.preference.SliderPreference
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-
-data class FontEntry(val name: String, var enabled: Boolean)
 
 class EditorOptionsActivity : AppCompatActivity() {
     private lateinit var prefs: SharedPreferences
@@ -74,37 +74,12 @@ class EditorOptionsActivity : AppCompatActivity() {
         const val DEFAULT_FONT_SIZE = 14
         const val MIN_FONT_SIZE = 10
         const val MAX_FONT_SIZE = 24
-        private const val DISABLED_PREFIX = '!'
 
-        fun scanFontEntries(raw: String): List<FontEntry> {
-            val onDisk = FontLoader.listFontFiles().toMutableSet()
-            val ordered = mutableListOf<FontEntry>()
-            raw.split(',').forEach { token ->
-                val t = token.trim()
-                if (t.isEmpty()) return@forEach
-                val disabled = t.startsWith(DISABLED_PREFIX)
-                val name = if (disabled) t.substring(1) else t
-                if (name in onDisk) {
-                    ordered.add(FontEntry(name, enabled = !disabled))
-                    onDisk.remove(name)
-                }
-            }
-            onDisk.sorted().forEach { ordered.add(FontEntry(it, enabled = false)) }
-            return ordered
-        }
+        fun scanFontEntries(raw: String): List<FontEntry> = ThemeFontList.scan(raw)
 
-        fun encodeFontOrder(entries: List<FontEntry>): String = entries.joinToString(",") {
-            if (it.enabled) it.name else "$DISABLED_PREFIX${it.name}"
-        }
+        fun encodeFontOrder(entries: List<FontEntry>): String = ThemeFontList.encode(entries)
 
-        fun enabledFontFiles(raw: String): List<String> = raw.split(',').mapNotNull { token ->
-            val t = token.trim()
-            when {
-                t.isEmpty() -> null
-                t.startsWith(DISABLED_PREFIX) -> null
-                else -> t
-            }
-        }
+        fun enabledFontFiles(raw: String): List<String> = ThemeFontList.enabledFiles(raw)
     }
 }
 

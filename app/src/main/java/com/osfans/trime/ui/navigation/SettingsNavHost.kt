@@ -23,6 +23,7 @@ import com.osfans.trime.ui.settings.LicenseSettingsScreen
 import com.osfans.trime.ui.settings.PackageListSettingsScreen
 import com.osfans.trime.ui.settings.ProfileSettingsScreen
 import com.osfans.trime.ui.settings.SchemaListSettingsScreen
+import com.osfans.trime.ui.settings.ThemeFontsScreen
 import com.osfans.trime.ui.settings.ThemeSettingsScreen
 import com.osfans.trime.ui.settings.UserDictSettingsScreen
 import com.osfans.trime.ui.settings.VoiceInputSettingsScreen
@@ -138,7 +139,13 @@ fun SettingsNavHost(
             KeyboardSettingsScreen(onBack = { nav.pop() })
         }
         entry<SettingsRoute.Theme>(swipeDismiss = swipeDismiss) {
-            ThemeSettingsScreen(onBack = { nav.pop() })
+            ThemeSettingsScreen(
+                onBack = { nav.pop() },
+                onOpenThemeFonts = { nav.push(SettingsRoute.ThemeFonts) },
+            )
+        }
+        entry<SettingsRoute.ThemeFonts>(swipeDismiss = swipeDismiss) {
+            ThemeFontsScreen(onBack = { nav.pop() })
         }
         entry<SettingsRoute.Clipboard>(swipeDismiss = swipeDismiss) {
             ClipboardSettingsScreen(onBack = { nav.pop() })

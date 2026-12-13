@@ -59,6 +59,10 @@ sealed interface SettingsRoute : NavKey {
     @Serializable
     data object Theme : SettingsRoute
 
+    @SerialName("theme_fonts")
+    @Serializable
+    data object ThemeFonts : SettingsRoute
+
     @SerialName("clipboard")
     @Serializable
     data object Clipboard : SettingsRoute
