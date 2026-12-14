@@ -189,12 +189,9 @@ class KeyboardWindow :
                 }
             }
         if (!preserveSession) {
-            val composition = rime.run { compositionCached }
             controller.configure(
                 config?.dynamicOriginal?.takeIf { it.isNotEmpty() } ?: ".default",
                 config?.dynamicMode ?: false,
-                composition.length,
-                composition.cursorPos,
             )
             if (BuildConfig.DEBUG) {
                 Timber.d(

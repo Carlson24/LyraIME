@@ -544,14 +544,14 @@ class CommonKeyboardActionListener {
                     val handled = processKey(value, modifiers)
                     val rawAfter = getRawInput()
                     val lenAfter = rawAfter.length
-                    val composition = if (dc?.isDynamicMode == true) getComposition() else null
 
                     shouldCancelRepeat = isDel && lenBefore > 0 && lenAfter == 0
 
-                    if (composition != null && dc != null) {
-                        val controller = dc
+                    val controller = dc
+                    if (controller?.isDynamicMode == true) {
+                        val caret = getCaretPos()
                         ContextCompat.getMainExecutor(service).execute {
-                            controller.onCompositionChanged(composition.length, composition.cursorPos)
+                            controller.onInputChanged(lenAfter, caret, isDel)
                         }
                     }
 

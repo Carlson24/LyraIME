@@ -512,9 +512,7 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
             if (candidatesStart == candidatesEnd) return
             if (newSelStart in candidatesStart..candidatesEnd) {
                 val position = newSelStart - candidatesStart
-                if (composingText == cursorComposingText) {
-                    KeyboardWindow.dynamicController?.onCaretMoved(position)
-                }
+                val movedInsideComposition = composingText == cursorComposingText
                 cursorComposingText = composingText
                 if (position != composingText.length) {
                     postRimeJob {
@@ -523,9 +521,22 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
                         moveCursorPos(position)
                     }
                 }
+                if (movedInsideComposition) {
+                    // The caret reported here is relative to the pre-edit text, while the
+                    // dynamic keyboard stack is indexed by raw input, so read the raw caret.
+                    postRimeJob {
+                        if (updateIndex != cursorUpdateIndex) return@postRimeJob
+                        val rawCaret = getCaretPos()
+                        val controller = KeyboardWindow.dynamicController
+                        ContextCompat.getMainExecutor(this@TrimeInputMethodService).execute {
+                            controller?.onCaretMoved(rawCaret)
+                        }
+                    }
+                }
             } else {
                 if (BuildConfig.DEBUG) Timber.d("handleCursorUpdate: clear composition")
                 cursorComposingText = ""
+                KeyboardWindow.dynamicController?.clear()
                 postRimeJob {
                     clearComposition()
                 }

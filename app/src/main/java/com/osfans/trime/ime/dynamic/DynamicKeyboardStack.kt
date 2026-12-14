@@ -7,12 +7,15 @@ package com.osfans.trime.ime.dynamic
 /**
  * Tracks the keyboard bound to each key press of a dynamic keyboard session.
  *
- * Every slot represents the pre-edit range produced by one input key. Slots are
- * kept sorted by their range, so the currently visible keyboard is the slot
- * whose range ends right after the caret.
+ * Every slot represents the raw-input range produced by one input key. Slots
+ * are kept sorted by their range, so the currently visible keyboard is the slot
+ * whose range starts right before the caret.
  *
- * A key press is inserted provisionally with a length of one character and is
- * reconciled with the authoritative pre-edit length reported by Rime later.
+ * The stack is reconciled with the authoritative **raw input** length reported
+ * by Rime, never with the pre-edit text: schemas may rewrite the pre-edit (tone
+ * collapse, separators, ...), so its length does not grow by one unit per key
+ * press. A key press is inserted provisionally with a length of one character
+ * and is confirmed by the next reconciliation.
  *
  * This class is deliberately free of Android dependencies so it can be unit
  * tested. Callers are expected to mutate it from a single thread.
@@ -34,9 +37,15 @@ class DynamicKeyboardStack {
     val size: Int
         get() = slots.size
 
-    fun clear(baselineLength: Int = 0) {
+    fun clear() {
         slots.clear()
-        lastLength = baselineLength
+        lastLength = 0
+        pendingIndex = -1
+    }
+
+    /** Discards every slot while keeping the raw input baseline. */
+    fun dropSlots() {
+        slots.clear()
         pendingIndex = -1
     }
 
@@ -53,10 +62,18 @@ class DynamicKeyboardStack {
     }
 
     /**
-     * Reconciles the stack with the authoritative pre-edit length and caret
-     * reported by Rime.
+     * Reconciles the stack with the authoritative raw input length and caret
+     * reported by Rime after a key event.
+     *
+     * [isDelete] must only be true for deletion keys: a shrinking length caused
+     * by something else (candidate commit, input rewrite) is not a reliable
+     * signal and must not remove slots.
      */
-    fun sync(length: Int, caret: Int) {
+    fun sync(
+        length: Int,
+        caret: Int,
+        isDelete: Boolean = false,
+    ) {
         if (slots.isEmpty()) {
             lastLength = length
             pendingIndex = -1
@@ -67,12 +84,15 @@ class DynamicKeyboardStack {
         when {
             delta > 0 -> grow(delta)
 
-            delta == 0 -> dropPending()
+            // The key press did not extend the raw input (it rewrote the input
+            // instead): keep the provisional slot rather than discarding it.
+            delta == 0 -> Unit
 
-            else -> {
-                dropPending()
-                removeRange(caret, -delta)
-            }
+            isDelete -> removeRange(caret, -delta)
+
+            // A non-delete shrink is a commit or an input rewrite, so leave the
+            // stack alone and let the caller end the session explicitly.
+            else -> Unit
         }
 
         pendingIndex = -1
@@ -101,15 +121,6 @@ class DynamicKeyboardStack {
         for (i in from + 1 until slots.size) {
             slots[i].start += extra
             slots[i].end += extra
-        }
-    }
-
-    private fun dropPending() {
-        if (pendingIndex !in slots.indices) return
-        slots.removeAt(pendingIndex)
-        for (i in pendingIndex until slots.size) {
-            slots[i].start -= 1
-            slots[i].end -= 1
         }
     }
 
@@ -144,7 +155,7 @@ class DynamicKeyboardStack {
         }
     }
 
-    /** Removes the pre-edit range `[from, from + count)`. */
+    /** Removes the raw input range `[from, from + count)`. */
     private fun removeRange(
         from: Int,
         count: Int,

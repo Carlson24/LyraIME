@@ -204,8 +204,6 @@ class Rime :
 
     override suspend fun getCaretPos(): Int = withRimeContext { getRimeCaretPos() }
 
-    override suspend fun getComposition(): CompositionProto = withRimeContext { getRimeContext().composition }
-
     override suspend fun availableSchemata(): Array<SchemaItem> = withRimeContext { getAvailableRimeSchemaList() }
 
     override suspend fun enabledSchemata(): Array<SchemaItem> = withRimeContext { getSelectedRimeSchemaList() }

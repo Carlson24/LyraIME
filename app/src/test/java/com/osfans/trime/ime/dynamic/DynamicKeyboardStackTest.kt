@@ -33,13 +33,46 @@ class DynamicKeyboardStackTest :
             }
         }
 
-        Given("a key that produces no pre-edit text") {
+        Given("a key that does not extend the raw input") {
             val stack = DynamicKeyboardStack()
             stack.push("kana_a", caret = 0)
             stack.sync(length = 0, caret = 0)
 
-            Then("the provisional slot is dropped") {
-                stack.isEmpty shouldBe true
+            Then("the provisional slot is kept") {
+                stack.isEmpty shouldBe false
+                stack.keyboardAt(1, "base") shouldBe "kana_a"
+            }
+        }
+
+        Given("a rewritten pre-edit that keeps the same length") {
+            val stack = DynamicKeyboardStack()
+            stack.push("kana_a", caret = 0)
+            stack.sync(length = 1, caret = 1)
+            stack.push("kana_b", caret = 1)
+            stack.sync(length = 2, caret = 2)
+            // A schema may rewrite the pre-edit (e.g. tone collapse) without
+            // changing the raw input, which used to remove the newest slot.
+            stack.sync(length = 1, caret = 1)
+
+            Then("no confirmed slot is removed") {
+                stack.size shouldBe 2
+                stack.keyboardAt(stack.displayIndexFor(2), "base") shouldBe "kana_b"
+            }
+        }
+
+        Given("a three-step chain whose last key does not grow the raw input") {
+            val stack = DynamicKeyboardStack()
+            stack.push("kana_a", caret = 0)
+            stack.sync(length = 1, caret = 1)
+            stack.push("kana_b", caret = 1)
+            stack.sync(length = 2, caret = 2)
+            stack.push("base", caret = 2)
+            stack.sync(length = 2, caret = 2)
+
+            Then("each step is still reachable") {
+                stack.keyboardAt(stack.displayIndexFor(1), "base") shouldBe "kana_a"
+                stack.keyboardAt(stack.displayIndexFor(2), "base") shouldBe "kana_b"
+                stack.size shouldBe 3
             }
         }
 
@@ -69,7 +102,7 @@ class DynamicKeyboardStackTest :
             }
 
             When("one character is deleted") {
-                stack.sync(length = 2, caret = 2)
+                stack.sync(length = 2, caret = 2, isDelete = true)
 
                 Then("the slot is kept") {
                     stack.size shouldBe 1
@@ -84,7 +117,7 @@ class DynamicKeyboardStackTest :
             stack.sync(length = 1, caret = 1)
             stack.push("kana_b", caret = 1)
             stack.sync(length = 2, caret = 2)
-            stack.sync(length = 0, caret = 0)
+            stack.sync(length = 0, caret = 0, isDelete = true)
 
             Then("the stack is empty") {
                 stack.isEmpty shouldBe true
@@ -114,12 +147,40 @@ class DynamicKeyboardStackTest :
             stack.sync(length = 1, caret = 1)
             stack.push("kana_b", caret = 1)
             stack.sync(length = 2, caret = 2)
-            stack.sync(length = 1, caret = 1)
+            stack.sync(length = 1, caret = 1, isDelete = true)
 
             Then("only the matching slot is removed") {
                 stack.size shouldBe 1
                 stack.keyboardAt(stack.displayIndexFor(0), "base") shouldBe "base"
                 stack.keyboardAt(stack.displayIndexFor(1), "base") shouldBe "kana_a"
+            }
+        }
+
+        Given("a chain that ends on the original keyboard") {
+            val stack = DynamicKeyboardStack()
+            stack.push("kana_a", caret = 0)
+            stack.sync(length = 1, caret = 1)
+            stack.push("kana_b", caret = 1)
+            stack.sync(length = 2, caret = 2)
+            stack.push("base", caret = 2)
+            stack.sync(length = 3, caret = 3)
+
+            Then("the original keyboard is shown at the end of the chain") {
+                stack.keyboardAt(stack.displayIndexFor(3), "base") shouldBe "base"
+            }
+
+            When("one character is deleted at a time") {
+                stack.sync(length = 2, caret = 2, isDelete = true)
+                val afterFirst = stack.keyboardAt(stack.displayIndexFor(2), "base")
+                stack.sync(length = 1, caret = 1, isDelete = true)
+                val afterSecond = stack.keyboardAt(stack.displayIndexFor(1), "base")
+                stack.sync(length = 0, caret = 0, isDelete = true)
+
+                Then("the keyboard walks back through the whole chain") {
+                    afterFirst shouldBe "kana_b"
+                    afterSecond shouldBe "kana_a"
+                    stack.isEmpty shouldBe true
+                }
             }
         }
 

@@ -84,8 +84,6 @@ interface RimeApi {
 
     suspend fun getCaretPos(): Int
 
-    suspend fun getComposition(): CompositionProto
-
     suspend fun getRawInput(): String
 
     suspend fun setRawInput(input: String): Boolean
