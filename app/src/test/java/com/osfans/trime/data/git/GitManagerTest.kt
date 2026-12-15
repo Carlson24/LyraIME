@@ -185,6 +185,44 @@ class GitManagerTest :
             }
         }
 
+        "shallow clone and fetch reset to branch" {
+            val origin = Files.createTempDirectory("lyra-git-shallow-origin").toFile()
+            val work = Files.createTempDirectory("lyra-git-shallow-work").toFile()
+            val cache = File(work, "cache")
+            try {
+                Git.init().setBare(true).setDirectory(origin).call().use {}
+                val url = origin.toURI().toString()
+
+                GitManager.clone(url, cache, "master", null, null, null)
+                File(cache, "a.yaml").writeText("one\n")
+                GitManager.stage(cache, listOf("a.yaml"))
+                GitManager.commit(cache, "first", "Test", "test@example.com")
+                GitManager.push(cache, null, null, null).successful shouldBe true
+
+                val shallow = File(work, "shallow")
+                val status = GitManager.clone(url, shallow, "master", null, null, null, depth = 1)
+                status.isRepository shouldBe true
+                File(shallow, "a.yaml").readText() shouldBe "one\n"
+                val firstHead = GitManager.headCommit(shallow)
+                firstHead.isNullOrBlank() shouldBe false
+
+                File(cache, "b.yaml").writeText("two\n")
+                GitManager.stage(cache, listOf("b.yaml"))
+                GitManager.commit(cache, "second", "Test", "test@example.com")
+                GitManager.push(cache, null, null, null).successful shouldBe true
+                val cacheHead = GitManager.headCommit(cache)
+
+                val head = GitManager.fetchAndResetToBranch(shallow, "master", null, null, null, depth = 1)
+                head shouldBe cacheHead
+                head shouldBe GitManager.headCommit(shallow)
+                (head == firstHead) shouldBe false
+                File(shallow, "b.yaml").readText() shouldBe "two\n"
+            } finally {
+                origin.deleteRecursively()
+                work.deleteRecursively()
+            }
+        }
+
         "merge pull reports conflicting files" {
             val origin = Files.createTempDirectory("lyra-git-conflict-origin").toFile()
             val first = Files.createTempDirectory("lyra-git-conflict-first").toFile()

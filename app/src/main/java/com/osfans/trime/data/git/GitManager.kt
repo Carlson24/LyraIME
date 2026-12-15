@@ -646,6 +646,7 @@ object GitManager {
         credentials: GitCredentials?,
         sshFactory: GitSshSessionFactory?,
         monitor: ProgressMonitor?,
+        depth: Int = 0,
     ): GitStatus {
         if (dir.exists() && dir.listFiles()?.isNotEmpty() == true) {
             throw IllegalStateException("目标目录不是空目录")
@@ -654,8 +655,11 @@ object GitManager {
         Git.cloneRepository()
             .setURI(url)
             .setDirectory(dir)
-            .setCloneAllBranches(true)
-            .apply { if (branch.isNotBlank()) setBranch(branch) }
+            .setCloneAllBranches(depth <= 0)
+            .apply {
+                if (branch.isNotBlank()) setBranch(branch)
+                if (depth > 0) setDepth(depth)
+            }
             .setCredentialsProvider(credentials?.toProvider())
             .setTransportConfigCallback(transportConfig(sshFactory))
             .setProgressMonitor(monitor)
@@ -664,6 +668,59 @@ object GitManager {
             .use { git -> configureRepository(git.repository) }
         return status(dir)
     }
+
+    /**
+     * Fetches [branch] from origin and hard-resets the work tree to its tip.
+     * Used for disposable shallow cache repos (e.g. plum recipe sources).
+     */
+    fun fetchAndResetToBranch(
+        dir: File,
+        branch: String,
+        credentials: GitCredentials?,
+        sshFactory: GitSshSessionFactory?,
+        monitor: ProgressMonitor?,
+        depth: Int = 0,
+    ): String {
+        Git.open(dir).use { git ->
+            val repo = git.repository
+            val refSpec = RefSpec("+refs/heads/$branch:refs/remotes/$ORIGIN/$branch")
+            fun runFetch(withDepth: Boolean) {
+                git.fetch()
+                    .setRemote(ORIGIN)
+                    .setRefSpecs(refSpec)
+                    .setRemoveDeletedRefs(true)
+                    .setForceUpdate(true)
+                    .apply { if (withDepth && depth > 0) setDepth(depth) }
+                    .setCredentialsProvider(credentials?.toProvider())
+                    .setTransportConfigCallback(transportConfig(sshFactory))
+                    .setProgressMonitor(monitor)
+                    .setTimeout(TRANSPORT_TIMEOUT_SECONDS)
+                    .call()
+            }
+            try {
+                runFetch(true)
+            } catch (error: Exception) {
+                if (depth <= 0 || monitor?.isCancelled == true) throw error
+                runFetch(false)
+            }
+            val target = repo.resolve("refs/remotes/$ORIGIN/$branch")
+                ?: throw IllegalStateException("Remote branch not found: $branch")
+            git.reset()
+                .setMode(ResetCommand.ResetType.HARD)
+                .setRef(target.name)
+                .call()
+            git.clean()
+                .setCleanDirectories(true)
+                .setForce(true)
+                .call()
+            return repo.resolve(Constants.HEAD)?.name
+                ?: throw IllegalStateException("Unable to resolve HEAD")
+        }
+    }
+
+    fun headCommit(dir: File): String? = runCatching {
+        Git.open(dir).use { it.repository.resolve(Constants.HEAD)?.name }
+    }.getOrNull()
 
     fun init(
         dir: File,

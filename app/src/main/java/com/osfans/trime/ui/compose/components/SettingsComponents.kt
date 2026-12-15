@@ -169,10 +169,12 @@ fun SettingsInfoRow(
     title: String,
     summary: String? = null,
     modifier: Modifier = Modifier,
+    startAction: @Composable (() -> Unit)? = null,
 ) {
     top.yukonga.miuix.kmp.basic.BasicComponent(
         modifier = modifier,
         title = title,
         summary = summary,
+        startAction = startAction,
     )
 }

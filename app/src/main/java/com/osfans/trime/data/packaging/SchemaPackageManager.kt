@@ -3,6 +3,7 @@ package com.osfans.trime.data.packaging
 import com.osfans.trime.R
 import com.osfans.trime.core.SchemaItem
 import com.osfans.trime.data.base.DataManager
+import com.osfans.trime.data.plum.PlumInstaller
 import com.osfans.trime.data.prefs.AppPrefs
 import com.osfans.trime.data.theme.LuaThemeBridge
 import com.osfans.trime.util.appContext
@@ -187,6 +188,7 @@ object SchemaPackageManager {
             if (it.exists()) deleted = it.deleteRecursively() || deleted
         }
         PackageStateManager.removeState(packageId)
+        PlumInstaller.forget(appContext, packageId)
         return deleted
     }
 

@@ -19,6 +19,10 @@ sealed interface SettingsRoute : NavKey {
     @Serializable
     data object PackageList : SettingsRoute
 
+    @SerialName("plum")
+    @Serializable
+    data object Plum : SettingsRoute
+
     @SerialName("schema_list")
     @Serializable
     data object SchemaList : SettingsRoute

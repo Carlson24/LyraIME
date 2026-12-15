@@ -21,6 +21,7 @@ import com.osfans.trime.ui.settings.InputStatsSettingsScreen
 import com.osfans.trime.ui.settings.KeyboardSettingsScreen
 import com.osfans.trime.ui.settings.LicenseSettingsScreen
 import com.osfans.trime.ui.settings.PackageListSettingsScreen
+import com.osfans.trime.ui.settings.PlumSettingsScreen
 import com.osfans.trime.ui.settings.ProfileSettingsScreen
 import com.osfans.trime.ui.settings.SchemaListSettingsScreen
 import com.osfans.trime.ui.settings.ThemeFontsScreen
@@ -172,7 +173,13 @@ fun SettingsNavHost(
             InputStatsSettingsScreen(onBack = { nav.pop() })
         }
         entry<SettingsRoute.PackageList>(swipeDismiss = swipeDismiss) {
-            PackageListSettingsScreen(onBack = { nav.pop() })
+            PackageListSettingsScreen(
+                onBack = { nav.pop() },
+                onOpenPlum = { nav.push(SettingsRoute.Plum) },
+            )
+        }
+        entry<SettingsRoute.Plum>(swipeDismiss = swipeDismiss) {
+            PlumSettingsScreen(onBack = { nav.pop() })
         }
         entry<SettingsRoute.SchemaList>(swipeDismiss = swipeDismiss) {
             SchemaListSettingsScreen(onBack = { nav.pop() })

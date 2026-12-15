@@ -331,6 +331,9 @@ dependencies {
     implementation(libs.bouncycastle.pgp)
     implementation(libs.slf4j.nop)
 
+    // TOML parser (plum recipe catalog)
+    implementation(libs.tomlj)
+
     // Testing
     testImplementation(libs.kotest.runner.junit5)
     testImplementation(libs.kotest.assertions.core)

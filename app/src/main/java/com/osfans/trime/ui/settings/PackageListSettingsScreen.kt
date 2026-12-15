@@ -20,6 +20,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.osfans.trime.R
 import com.osfans.trime.data.packaging.BUILTIN_PACKAGE_ID
@@ -40,12 +42,16 @@ import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Delete
 import top.yukonga.miuix.kmp.icon.symbol.Edit
 import top.yukonga.miuix.kmp.icon.symbol.Layers
+import top.yukonga.miuix.kmp.icon.symbol.Store
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
-fun PackageListSettingsScreen(onBack: () -> Unit) {
+fun PackageListSettingsScreen(
+    onBack: () -> Unit,
+    onOpenPlum: () -> Unit = {},
+) {
     val context = LocalContext.current
     val owner = context as ComponentActivity
     val viewModel: MainViewModel = viewModel(viewModelStoreOwner = owner)
@@ -55,12 +61,26 @@ fun PackageListSettingsScreen(onBack: () -> Unit) {
     var deleteTarget by remember { mutableStateOf<SchemaPackage?>(null) }
     var selectTarget by remember { mutableStateOf<SchemaPackage?>(null) }
 
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { version++ }
+
     val packages = remember(version) { SchemaPackageManager.discoverPackages() }
     val enabledIds = remember(version) { SchemaPackageManager.getAllEnabledSchemaIds() }
     val activePackageId by AppPrefs.defaultInstance().profile.activePackageId.rememberPreferenceValue()
     val effectiveActiveId = SchemaPackageManager.resolvePackageId(activePackageId)
 
-    SettingsPage(title = stringResource(R.string.packages_title), onBack = onBack) { padding ->
+    SettingsPage(
+        title = stringResource(R.string.packages_title),
+        onBack = onBack,
+        actions = {
+            IconButton(onClick = onOpenPlum) {
+                Icon(
+                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Store),
+                    contentDescription = stringResource(R.string.plum_title),
+                    modifier = Modifier.size(22.dp),
+                )
+            }
+        },
+    ) { padding ->
         SettingsList(padding) {
             settingsSection(key = "packages") {
                 packages.forEach { pkg ->
