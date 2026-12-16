@@ -40,7 +40,7 @@ object ThemeManager {
 
     fun getAllThemes(): List<ThemeItem> {
         val bundledThemes = ThemeFilesManager.listThemes(appContext.assets, BUILTIN_THEMES_ASSET_DIR)
-        val userThemes = ThemeFilesManager.listThemes(DataManager.userThemesDir)
+        val userThemes = ThemeFilesManager.listThemes(DataManager.themesDir)
         val userIds = userThemes.mapTo(mutableSetOf()) { it.configId }
         return bundledThemes.filterNot { it.configId in userIds } + userThemes
     }
@@ -124,7 +124,7 @@ object ThemeManager {
     }
 
     private fun loadThemeByIdOrNull(id: String): Theme? {
-        val userSource = DataManager.userThemesDir.resolve("$id.lua")
+        val userSource = DataManager.themesDir.resolve("$id.lua")
         if (userSource.exists()) {
             val lastModified = userSource.lastModified()
             themeCache[id]?.let { (cachedTime, cachedTheme) ->
@@ -151,7 +151,7 @@ object ThemeManager {
     )
 
     private fun loadThemeFromLua(file: File, id: String): Theme? {
-        val cacheFile = DataManager.userThemesDir.resolve("build/$id.json")
+        val cacheFile = DataManager.themesDir.resolve("build/$id.json")
         val themesDir = file.parentFile!!
         val latestMtime = themesDir.walkTopDown()
             .filter { it.isFile && !it.startsWith(themesDir.resolve("build")) }
@@ -290,7 +290,7 @@ object ThemeManager {
 
     fun initNative() {
         try {
-            LuaThemeBridge.nativeInit("", DataManager.userThemesDir.absolutePath)
+            LuaThemeBridge.nativeInit("", DataManager.themesDir.absolutePath)
             Timber.d("nativeInit succeeded")
         } catch (e: Throwable) {
             Timber.e(e, "nativeInit FAILED")

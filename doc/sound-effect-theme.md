@@ -10,24 +10,24 @@ SPDX-License-Identifier: GPL-3.0-or-later
 - 一个 `.sound.lua` 描述文件；
 - 若干音频文件。
 
-描述文件会在 Lua 沙箱中执行，它的返回值会被转换为音效配置。音效主题放在用户数据目录中即可使用，不需要重新编译 APK。
+描述文件会在 Lua 沙箱中执行，它的返回值会被转换为音效配置。音效主题放在 `files/themes/` 中即可使用，不需要重新编译 APK。
 
 ## 快速开始
 
-1. 打开用户数据目录。
+1. 准备应用文件目录。
 
-   默认目录是 `Android/data/com.carlson.lyraime/files/user`，调试版是 `Android/data/com.carlson.lyraime.debug/files/user`。可以在应用内“设置 → 存储 → 用户文件夹”中直接打开该目录。
+   音效主题目录固定为 `Android/data/com.carlson.lyraime/files/themes/`，调试版是 `Android/data/com.carlson.lyraime.debug/files/themes/`。
 
 2. 创建音效目录：
 
    ```text
-   Android/data/com.carlson.lyraime/files/user/themes/soundeffect/
+   Android/data/com.carlson.lyraime/files/themes/soundeffect/
    ```
 
 3. 在 `themes/soundeffect/` 下创建描述文件 `my.sound.lua`，并准备音频文件：
 
    ```text
-   Android/data/com.carlson.lyraime/files/user/
+   Android/data/com.carlson.lyraime/files/
    └── themes/
        └── soundeffect/
            ├── my.sound.lua
@@ -59,7 +59,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
 ### 推荐目录结构
 
 ```text
-<用户数据目录>/
+<应用文件目录>/
 └── themes/
     └── soundeffect/
         ├── typewriter.sound.lua
@@ -89,13 +89,11 @@ themes/soundeffect/
 
 | 项目 | 规则 |
 |---|---|
-| 描述文件位置 | `<用户数据目录>/themes/soundeffect/` |
+| 描述文件位置 | `<应用文件目录>/themes/soundeffect/` |
 | 扫描方式 | 只扫描该目录的第一层，不会递归扫描子目录 |
 | 文件后缀 | 必须是 `.sound.lua` |
 | 默认显示名 | 文件名去掉 `.sound.lua`，例如 `my.sound.lua` 默认显示为 `my` |
-| 音频位置 | `<用户数据目录>/themes/soundeffect/<folder>/<文件名>` |
-| 兼容目录 | `<用户数据目录>/soundeffect/` 仍可作为回退目录读取 |
-| 旧版目录 | 旧的 `<用户数据目录>/sound/` 会被尝试迁移到 `soundeffect/` |
+| 音频位置 | `<应用文件目录>/themes/soundeffect/<folder>/<文件名>` |
 
 注意：
 
@@ -119,7 +117,7 @@ return {
 
 描述文件在 Lua 沙箱中执行，返回值会先转换为 JSON，再按照 `SoundEffect` 数据结构解析。字段名使用 `snake_case`。
 
-Lua 沙箱提供基础的 Lua 库，但禁用了 `io`、`debug`、`dofile` 和 `loadfile`。如果需要复用自己写的 Lua 模块，可以把模块放在 `themes/lib/` 下，并使用 `safe_require` 加载；普通的 `require` 在沙箱中不可用。描述文件没有返回值或返回 `nil` 时会被当作空配置，不会产生声音。
+Lua 沙箱提供基础的 Lua 库，但禁用了 `io`、`debug`、`dofile` 和 `loadfile`。如果需要复用自己写的 Lua 模块，可以把模块放在 `files/themes/lib/` 下，并使用 `safe_require` 加载；普通的 `require` 在沙箱中不可用。描述文件没有返回值或返回 `nil` 时会被当作空配置，不会产生声音。
 
 ### 顶层字段
 
@@ -490,12 +488,9 @@ adb logcat | grep -i SoundEffectManager
 | 按键时应用异常 | 检查 `sounds` 中是否存在超出 `sound` 长度的索引 |
 | 选择框中有重复项 | 检查多个描述文件是否使用了相同的 `name`，建议保持名称唯一 |
 
-## 兼容性与实现说明
+## 实现说明
 
-- 推荐使用 `<用户数据目录>/themes/soundeffect/`。
-- 旧的 `<用户数据目录>/soundeffect/` 仍会作为回退目录读取。
-- 旧的 `<用户数据目录>/sound/` 会被尝试迁移到 `soundeffect/`；如果仍有旧文件，建议手动整理到新目录。
-- 搜索音频时，会先找 `themes/soundeffect/<folder>/<文件名>`，找不到时再找 `soundeffect/<folder>/<文件名>`。
+- 音效主题目录固定为 `<应用文件目录>/themes/soundeffect/`，即 `Android/data/com.carlson.lyraime/files/themes/soundeffect/`。
 - 当前实现只扫描 `.sound.lua`，旧版 YAML 音效配置不会再被加载。
 - `name` 会作为当前选择的持久化值使用；修改名称后，需要在设置中重新选择。
 
@@ -508,7 +503,7 @@ adb logcat | grep -i SoundEffectManager
 
 ## 制作检查清单
 
-- [ ] 描述文件以 `.sound.lua` 结尾，并且位于 `themes/soundeffect/` 第一层
+- [ ] 描述文件以 `.sound.lua` 结尾，并且位于 `files/themes/soundeffect/` 第一层
 - [ ] 顶层使用了 `return { ... }`
 - [ ] `name` 唯一，且没有和已有音效重名
 - [ ] `folder` 指向正确的音频子目录

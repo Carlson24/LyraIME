@@ -326,9 +326,9 @@ object ColorManager {
     }
 
     private fun resolveImageFilePath(value: String): String {
-        val default = DataManager.userDataBaseDir.resolve("themes/backgrounds/$backgroundFolder/$value")
+        val default = DataManager.themesDir.resolve("backgrounds/$backgroundFolder/$value")
         if (default.exists()) return default.absolutePath
-        val fallback = DataManager.userDataBaseDir.resolve("themes/backgrounds/$value")
+        val fallback = DataManager.themesDir.resolve("backgrounds/$value")
         return fallback.absolutePath
     }
 

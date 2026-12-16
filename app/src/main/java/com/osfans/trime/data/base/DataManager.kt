@@ -65,7 +65,7 @@ object DataManager {
     val defaultDataDir: File
         get() = File(externalFilesDir, "user")
 
-    val userThemesDir get() = File(userDataBaseDir, "themes").also { it.mkdirs() }
+    val themesDir = File(externalFilesDir, "themes").also { it.mkdirs() }
 
     /**
      * Shared custom font directory, fixed at `<externalFilesDir>/fonts`.
@@ -103,7 +103,7 @@ object DataManager {
     private fun File.isUsableUserDataDir(): Boolean = runCatching {
         val path = canonicalPath
         val roots = listOf(externalFilesDir, appContext.filesDir).map { it.canonicalPath }
-        val reserved = listOf(File(externalFilesDir, "themes"), voiceDataDir, sharedDataDir, fontsDir, logsDir).map { it.canonicalPath }
+        val reserved = listOf(themesDir, voiceDataDir, sharedDataDir, fontsDir, logsDir).map { it.canonicalPath }
         if (roots.any { path == it }) return false
         if (reserved.any { path == it || path.startsWith("$it${File.separator}") }) return false
         roots.any { path.startsWith("$it${File.separator}") }
@@ -150,11 +150,6 @@ object DataManager {
         }
 
         ResourceUtils.copyFile(DATA_CHECKSUMS_NAME, dataDir.resolve(DATA_CHECKSUMS_NAME).absolutePath)
-
-        val legacyThemesDir = File(externalFilesDir, "themes")
-        if (legacyThemesDir.exists() && legacyThemesDir.deleteRecursively()) {
-            Timber.d("DataManager.sync: removed legacy themes dir ${legacyThemesDir.absolutePath}")
-        }
 
         Timber.d("DataManager.sync: sharedDataDir=$sharedDataDir")
         sharedDataDir.listFiles()?.forEach { f ->

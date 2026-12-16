@@ -38,10 +38,10 @@ data class ThemeCheckResult(
  * reported even when a previously built `build/<id>.json` cache exists.
  */
 object ThemeChecker {
-    fun isUserTheme(configId: String): Boolean = DataManager.userThemesDir.resolve("$configId.lua").exists()
+    fun isUserTheme(configId: String): Boolean = DataManager.themesDir.resolve("$configId.lua").exists()
 
     fun check(configId: String): ThemeCheckResult {
-        val userFile = DataManager.userThemesDir.resolve("$configId.lua")
+        val userFile = DataManager.themesDir.resolve("$configId.lua")
         val issues = mutableListOf<ThemeCheckIssue>()
 
         val jsonStr = if (userFile.exists()) {

@@ -9,24 +9,17 @@ import com.osfans.trime.data.base.DataManager
 import com.osfans.trime.data.prefs.AppPrefs
 import com.osfans.trime.data.theme.LuaThemeBridge
 import com.osfans.trime.ime.keyboard.InputFeedbackManager
-import com.osfans.trime.util.FileUtils
 import timber.log.Timber
 import java.io.File
 
 object SoundEffectManager {
 
     private val userDir: File
-        get() {
-            val dest = File(DataManager.userDataBaseDir, "themes/soundeffect")
-            val old = File(DataManager.userDataBaseDir, "sound")
-            return FileUtils.rename(old, dest.name).getOrDefault(dest.also { it.mkdirs() })
-        }
-
-    private val userDirFallback get() = File(DataManager.userDataBaseDir, "soundeffect")
+        get() = DataManager.themesDir.resolve("soundeffect").also { it.mkdirs() }
 
     private fun listSounds(): MutableList<SoundEffect> {
         fun list(dir: File) = dir.listFiles { f -> f.name.endsWith(".sound.lua") }.orEmpty().toList()
-        val files = list(userDir) + list(userDirFallback)
+        val files = list(userDir)
         return files
             .mapNotNull decode@{ f ->
                 val effect = try {
@@ -101,14 +94,8 @@ object SoundEffectManager {
         get() {
             return activeSoundEffect?.let { e ->
                 val subPath = e.folder
-                e.sound.mapNotNull { name ->
-                    val primary = userDir.resolve(subPath).resolve(name)
-                    if (primary.exists()) {
-                        primary.path
-                    } else {
-                        val fallback = userDirFallback.resolve(subPath).resolve(name)
-                        if (fallback.exists()) fallback.path else primary.path
-                    }
+                e.sound.map { name ->
+                    userDir.resolve(subPath).resolve(name).path
                 }
             } ?: listOf()
         }
