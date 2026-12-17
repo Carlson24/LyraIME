@@ -30,6 +30,8 @@ import com.osfans.trime.ui.compose.components.settingsSection
 import com.osfans.trime.ui.compose.prefs.PreferenceRows
 import com.osfans.trime.ui.compose.prefs.rememberPreferenceValue
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.icon.MiuixIcons
@@ -98,6 +100,8 @@ fun ThemeSettingsScreen(
     var showCheckPicker by remember { mutableStateOf(false) }
     var showColorPicker by remember { mutableStateOf(false) }
     var checkingTheme by remember { mutableStateOf<ThemeItem?>(null) }
+    var checkingCancelling by remember { mutableStateOf(false) }
+    var checkJob by remember { mutableStateOf<Job?>(null) }
     var checkResult by remember { mutableStateOf<ThemeCheckResult?>(null) }
 
     LaunchedEffect(Unit) {
@@ -121,13 +125,21 @@ fun ThemeSettingsScreen(
     fun checkTheme(theme: ThemeItem, switchOnSuccess: Boolean) {
         if (checkingTheme != null) return
         checkingTheme = theme
-        scope.launch {
-            val result = withContext(Dispatchers.IO) { ThemeChecker.check(theme.configId) }
-            checkingTheme = null
-            if (switchOnSuccess && result.isSuccess) {
-                ThemeManager.selectTheme(theme.configId)
-            } else {
-                checkResult = result
+        checkingCancelling = false
+        checkJob = scope.launch {
+            try {
+                val result = withContext(Dispatchers.IO) {
+                    ThemeChecker.check(theme.configId) { !isActive }
+                }
+                if (switchOnSuccess && result.isSuccess) {
+                    ThemeManager.selectTheme(theme.configId)
+                } else {
+                    checkResult = result
+                }
+            } finally {
+                checkingTheme = null
+                checkingCancelling = false
+                checkJob = null
             }
         }
     }
@@ -221,6 +233,11 @@ fun ThemeSettingsScreen(
             title = stringResource(R.string.theme_check),
             message = stringResource(R.string.theme_check_loading, theme.name),
             progress = null,
+            onCancel = {
+                checkingCancelling = true
+                checkJob?.cancel()
+            },
+            cancelling = checkingCancelling,
         )
     }
 

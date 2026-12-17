@@ -240,6 +240,7 @@ fun ProgressDialog(
     message: String,
     progress: Float?,
     onCancel: (() -> Unit)? = null,
+    cancelling: Boolean = false,
 ) {
     OverlayDialog(
         show = true,
@@ -247,14 +248,17 @@ fun ProgressDialog(
         onDismissRequest = null,
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            Text(message)
-            Spacer(Modifier.height(12.dp))
+            if (message.isNotEmpty()) {
+                Text(message)
+                Spacer(Modifier.height(12.dp))
+            }
             LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), progress = progress)
             if (onCancel != null) {
                 Spacer(Modifier.height(12.dp))
                 TextButton(
-                    text = stringResource(android.R.string.cancel),
+                    text = stringResource(if (cancelling) R.string.cancelling else android.R.string.cancel),
                     onClick = onCancel,
+                    enabled = !cancelling,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }

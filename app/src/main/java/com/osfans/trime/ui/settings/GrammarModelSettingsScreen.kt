@@ -50,6 +50,7 @@ import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.RadioButtonPreference
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicBoolean
 
 @Composable
 fun GrammarModelSettingsScreen(onBack: () -> Unit) {
@@ -63,6 +64,8 @@ fun GrammarModelSettingsScreen(onBack: () -> Unit) {
     var deleteTarget by remember { mutableStateOf<GrammarModel?>(null) }
     var downloading by remember { mutableStateOf<GrammarModel?>(null) }
     var downloadJob by remember { mutableStateOf<Job?>(null) }
+    var downloadCancelling by remember { mutableStateOf(false) }
+    val downloadCancelFlag = remember { AtomicBoolean(false) }
     var progress by remember { mutableFloatStateOf(0f) }
     var indeterminate by remember { mutableStateOf(true) }
     var progressText by remember { mutableStateOf("") }
@@ -90,6 +93,9 @@ fun GrammarModelSettingsScreen(onBack: () -> Unit) {
 
     fun startDownload(model: GrammarModel) {
         val modelTitle = context.getString(model.titleRes)
+        if (downloadJob?.isActive == true) return
+        downloadCancelFlag.set(false)
+        downloadCancelling = false
         downloading = model
         progress = 0f
         indeterminate = true
@@ -98,6 +104,7 @@ fun GrammarModelSettingsScreen(onBack: () -> Unit) {
             try {
                 val remote = GrammarModelManager.fetchRemote(model)
                     ?: throw IllegalStateException(context.getString(R.string.grammar_model_remote_unavailable))
+                if (downloadCancelFlag.get()) throw CancellationException("Cancelled")
                 val required = GrammarModelManager.requiredFreeSpace(model, remote)
                 if (!GrammarModelManager.hasEnoughSpace(required)) {
                     throw IllegalStateException(
@@ -112,32 +119,40 @@ fun GrammarModelSettingsScreen(onBack: () -> Unit) {
                         remote = remote,
                         onProgress = { p, downloaded, total ->
                             scope.launch(Dispatchers.Main) {
-                                if (p < 0f) {
-                                    indeterminate = true
-                                } else {
-                                    indeterminate = false
-                                    progress = p.coerceIn(0f, 1f)
+                                if (!downloadCancelFlag.get()) {
+                                    if (p < 0f) {
+                                        indeterminate = true
+                                    } else {
+                                        indeterminate = false
+                                        progress = p.coerceIn(0f, 1f)
+                                    }
+                                    progressText = "$modelTitle — ${formatDownloadStatus(p, downloaded, total)}"
                                 }
-                                progressText = "$modelTitle — ${formatDownloadStatus(p, downloaded, total)}"
                             }
                         },
-                        isCancelled = { downloadJob?.isActive != true },
+                        isCancelled = { downloadCancelFlag.get() },
                     )
                 }
+                if (downloadCancelFlag.get()) throw CancellationException("Cancelled")
                 Toast.makeText(context, R.string.grammar_model_downloaded, Toast.LENGTH_SHORT).show()
             } catch (_: CancellationException) {
-                // Cancelled by the user.
+                Toast.makeText(context, R.string.operation_cancelled, Toast.LENGTH_SHORT).show()
             } catch (e: Exception) {
-                Timber.e(e, "Grammar model download failed")
-                Toast.makeText(
-                    context,
-                    e.message ?: context.getString(R.string.grammar_model_download_failed, ""),
-                    Toast.LENGTH_SHORT,
-                ).show()
+                if (downloadCancelFlag.get()) {
+                    Toast.makeText(context, R.string.operation_cancelled, Toast.LENGTH_SHORT).show()
+                } else {
+                    Timber.e(e, "Grammar model download failed")
+                    Toast.makeText(
+                        context,
+                        e.message ?: context.getString(R.string.grammar_model_download_failed, ""),
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                }
             } finally {
                 downloading = null
                 downloadJob = null
-                check(false)
+                downloadCancelling = false
+                scope.launch { check(false) }
             }
         }
     }
@@ -256,7 +271,12 @@ fun GrammarModelSettingsScreen(onBack: () -> Unit) {
             title = stringResource(R.string.grammar_model_downloading),
             message = progressText,
             progress = if (indeterminate) null else progress,
-            onCancel = { downloadJob?.cancel() },
+            onCancel = {
+                downloadCancelFlag.set(true)
+                downloadCancelling = true
+                downloadJob?.cancel()
+            },
+            cancelling = downloadCancelling,
         )
     }
 }

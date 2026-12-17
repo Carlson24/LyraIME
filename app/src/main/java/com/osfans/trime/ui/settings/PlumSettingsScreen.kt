@@ -132,6 +132,7 @@ fun PlumSettingsScreen(onBack: () -> Unit) {
     val progressFlow = remember { MutableStateFlow<PlumProgress?>(null) }
     val progress by progressFlow.collectAsState()
     var installJob by remember { mutableStateOf<Job?>(null) }
+    var installCancelling by remember { mutableStateOf(false) }
     var installingRecipe by remember { mutableStateOf<PlumRecipe?>(null) }
     var pendingConflict by remember { mutableStateOf<PlumPendingConflict?>(null) }
     var pendingInstall by remember { mutableStateOf<PlumPendingInstall?>(null) }
@@ -184,6 +185,7 @@ fun PlumSettingsScreen(onBack: () -> Unit) {
         detailRecipe = null
         pendingConflict = null
         installingRecipe = recipe
+        installCancelling = false
         progressFlow.value = PlumProgress.Resolving
         installJob = scope.launch {
             try {
@@ -223,6 +225,7 @@ fun PlumSettingsScreen(onBack: () -> Unit) {
                 )
             } finally {
                 installingRecipe = null
+                installCancelling = false
                 progressFlow.value = null
             }
         }
@@ -552,7 +555,11 @@ fun PlumSettingsScreen(onBack: () -> Unit) {
             ),
             message = progressMessage(progress),
             progress = (progress as? PlumProgress.Cloning)?.takeIf { it.percent >= 0 }?.let { it.percent / 100f },
-            onCancel = { installJob?.cancel() },
+            onCancel = {
+                installCancelling = true
+                installJob?.cancel()
+            },
+            cancelling = installCancelling,
         )
     }
 

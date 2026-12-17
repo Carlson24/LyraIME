@@ -8,6 +8,7 @@ package com.osfans.trime.data.theme
 import com.osfans.trime.data.base.DataManager
 import com.osfans.trime.data.theme.model.TextKeyboard
 import com.osfans.trime.util.appContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.jsonObject
@@ -40,9 +41,13 @@ data class ThemeCheckResult(
 object ThemeChecker {
     fun isUserTheme(configId: String): Boolean = DataManager.themesDir.resolve("$configId.lua").exists()
 
-    fun check(configId: String): ThemeCheckResult {
+    fun check(
+        configId: String,
+        isCancelled: () -> Boolean = { false },
+    ): ThemeCheckResult {
         val userFile = DataManager.themesDir.resolve("$configId.lua")
         val issues = mutableListOf<ThemeCheckIssue>()
+        checkCancelled(isCancelled)
 
         val jsonStr = if (userFile.exists()) {
             try {
@@ -59,6 +64,7 @@ object ThemeChecker {
                 issues += ThemeCheckIssue(ThemeCheckStage.FILE, detail = assetPath)
                 return ThemeCheckResult(configId, issues)
             }
+            checkCancelled(isCancelled)
             try {
                 LuaThemeBridge.nativeLoadThemeFromBytes(source, "@$assetPath")
             } catch (e: Exception) {
@@ -66,6 +72,7 @@ object ThemeChecker {
                 return ThemeCheckResult(configId, issues)
             }
         }
+        checkCancelled(isCancelled)
 
         val root = try {
             Theme.json.parseToJsonElement(jsonStr).jsonObject
@@ -85,6 +92,7 @@ object ThemeChecker {
         }
         val keyboards = (keyboardsElement as? JsonObject)?.toSortedMap().orEmpty()
         for ((keyboardName, keyboardElement) in keyboards) {
+            checkCancelled(isCancelled)
             runCatching { Theme.json.decodeFromJsonElement<TextKeyboard>(keyboardElement) }
                 .onFailure { e ->
                     issues += ThemeCheckIssue(
@@ -95,6 +103,7 @@ object ThemeChecker {
                 }
         }
 
+        checkCancelled(isCancelled)
         val stripped = JsonObject(
             root.toMutableMap().apply {
                 this["preset_keyboards"] = JsonObject(emptyMap())
@@ -106,6 +115,10 @@ object ThemeChecker {
             }
 
         return ThemeCheckResult(themeName, issues)
+    }
+
+    private fun checkCancelled(isCancelled: () -> Boolean) {
+        if (isCancelled()) throw CancellationException("Theme check cancelled")
     }
 
     private fun JsonObject.themeNameOrNull(): String? = runCatching {

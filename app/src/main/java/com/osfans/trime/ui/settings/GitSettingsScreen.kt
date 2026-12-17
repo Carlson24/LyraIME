@@ -49,6 +49,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.osfans.trime.R
 import com.osfans.trime.daemon.launchOnReady
 import com.osfans.trime.data.base.DataManager
+import com.osfans.trime.data.git.CallbackProgressMonitor
 import com.osfans.trime.data.git.GitBranchInfo
 import com.osfans.trime.data.git.GitChange
 import com.osfans.trime.data.git.GitChangeKind
@@ -75,7 +76,10 @@ import com.osfans.trime.ui.compose.components.SettingsPage
 import com.osfans.trime.ui.compose.components.settingsSection
 import com.osfans.trime.ui.main.MainViewModel
 import com.osfans.trime.util.AppPathDisplay
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.eclipse.jgit.lib.Signer
@@ -130,6 +134,7 @@ import java.util.Locale
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 
 private const val MAX_OPENPGP_KEY_BYTES = 2 * 1024 * 1024
 private const val PARENT_DIR_LABEL = ".."
@@ -149,6 +154,11 @@ fun GitSettingsScreen(onBack: () -> Unit) {
     var status by remember { mutableStateOf<GitStatus?>(null) }
     var changes by remember { mutableStateOf<List<GitChange>>(emptyList()) }
     var busy by remember { mutableStateOf<String?>(null) }
+    var busyProgress by remember { mutableStateOf("") }
+    var busyCancelling by remember { mutableStateOf(false) }
+    var gitJob by remember { mutableStateOf<Job?>(null) }
+    val gitCancelFlag = remember { AtomicBoolean(false) }
+    val hostKeyRequestRef = remember { AtomicReference<HostKeyRequest?>(null) }
     var hostKeyPrompt by remember { mutableStateOf<HostKeyRequest?>(null) }
     var showPathDialog by remember { mutableStateOf(false) }
     var showPackagePicker by remember { mutableStateOf(false) }
@@ -159,6 +169,7 @@ fun GitSettingsScreen(onBack: () -> Unit) {
     var showPullForceConfirm by remember { mutableStateOf(false) }
     var pullMode by remember { mutableStateOf(GitPullMode.FAST_FORWARD) }
     var showHistoryDialog by remember { mutableStateOf(false) }
+    var workspaceExpanded by remember { mutableStateOf(true) }
     var showBranchesDialog by remember { mutableStateOf(false) }
     var showNewBranchDialog by remember { mutableStateOf(false) }
     var showRemoteDialog by remember { mutableStateOf(false) }
@@ -306,9 +317,34 @@ fun GitSettingsScreen(onBack: () -> Unit) {
             passphrase = passphrase,
             knownHostsFile = GitSshSessionFactory.defaultKnownHostsFile(context.filesDir),
         ) { message ->
-            val request = HostKeyRequest(message)
-            Handler(Looper.getMainLooper()).post { hostKeyPrompt = request }
-            request.latch.await(5, TimeUnit.MINUTES) && request.accepted.get()
+            if (gitCancelFlag.get()) {
+                false
+            } else {
+                val request = HostKeyRequest(message)
+                hostKeyRequestRef.set(request)
+                if (gitCancelFlag.get()) {
+                    request.latch.countDown()
+                    hostKeyRequestRef.compareAndSet(request, null)
+                    false
+                } else {
+                    Handler(Looper.getMainLooper()).post {
+                        if (gitCancelFlag.get() || hostKeyRequestRef.get() !== request) {
+                            request.latch.countDown()
+                            hostKeyRequestRef.compareAndSet(request, null)
+                        } else {
+                            hostKeyPrompt = request
+                        }
+                    }
+                    val accepted = request.latch.await(5, TimeUnit.MINUTES) &&
+                        request.accepted.get() &&
+                        !gitCancelFlag.get()
+                    hostKeyRequestRef.compareAndSet(request, null)
+                    Handler(Looper.getMainLooper()).post {
+                        if (hostKeyPrompt === request) hostKeyPrompt = null
+                    }
+                    accepted
+                }
+            }
         }
     }
 
@@ -331,24 +367,86 @@ fun GitSettingsScreen(onBack: () -> Unit) {
         errorText = message
     }
 
-    suspend fun runGit(
+    fun runGit(
         label: Int,
-        block: suspend () -> Unit,
+        onSuccess: suspend () -> Unit = {},
+        block: (CallbackProgressMonitor) -> Unit,
     ) {
+        if (gitJob?.isActive == true) return
+        gitCancelFlag.set(false)
         busy = context.getString(label)
-        try {
-            withContext(Dispatchers.IO) { block() }
-            refresh()
-        } catch (e: Exception) {
+        busyProgress = ""
+        busyCancelling = false
+        val monitor = CallbackProgressMonitor(
+            onProgress = { title, percent ->
+                Handler(Looper.getMainLooper()).post {
+                    if (busy != null) {
+                        busyProgress = when {
+                            title.isBlank() && percent < 0 -> ""
+                            percent >= 0 -> "$title $percent%"
+                            else -> title
+                        }
+                    }
+                }
+            },
+            cancelled = { gitCancelFlag.get() },
+        )
+        gitJob = scope.launch {
+            var outcome = GitRunOutcome.SUCCESS
             try {
-                refresh()
-            } catch (refreshError: Throwable) {
-                Timber.w(refreshError, "Failed to refresh git status after error")
+                withContext(Dispatchers.IO) { block(monitor) }
+                if (gitCancelFlag.get()) outcome = GitRunOutcome.CANCELLED
+            } catch (e: CancellationException) {
+                outcome = GitRunOutcome.CANCELLED
+            } catch (e: Exception) {
+                if (gitCancelFlag.get()) {
+                    outcome = GitRunOutcome.CANCELLED
+                } else {
+                    outcome = GitRunOutcome.FAILED
+                    handleError(e)
+                }
             }
-            handleError(e)
-        } finally {
-            busy = null
+            withContext(NonCancellable) {
+                try {
+                    when (outcome) {
+                        GitRunOutcome.SUCCESS -> {
+                            refresh()
+                            onSuccess()
+                        }
+
+                        GitRunOutcome.CANCELLED -> {
+                            toast(R.string.git_cancelled)
+                            runCatching { refresh() }
+                                .onFailure { Timber.w(it, "Failed to refresh git status after cancel") }
+                        }
+
+                        GitRunOutcome.FAILED -> {
+                            runCatching { refresh() }
+                                .onFailure { Timber.w(it, "Failed to refresh git status after error") }
+                        }
+                    }
+                } catch (e: Exception) {
+                    handleError(e)
+                } finally {
+                    busy = null
+                    busyProgress = ""
+                    busyCancelling = false
+                    gitJob = null
+                }
+            }
         }
+    }
+
+    fun cancelGitOperation() {
+        if (busy == null) return
+        busyCancelling = true
+        gitCancelFlag.set(true)
+        hostKeyRequestRef.get()?.let { request ->
+            request.accepted.set(false)
+            request.latch.countDown()
+            hostKeyRequestRef.compareAndSet(request, null)
+        }
+        hostKeyPrompt = null
     }
 
     LaunchedEffect(repoDir) {
@@ -395,7 +493,7 @@ fun GitSettingsScreen(onBack: () -> Unit) {
     }
 
     val st = status
-    val stageTitle = stringResource(R.string.git_stage)
+    val stageTitle = stringResource(R.string.git_workspace)
     val historyTitle = stringResource(R.string.git_history)
     val credentialsTitle = stringResource(R.string.git_credentials_title)
     val advancedTitle = stringResource(R.string.git_advanced)
@@ -406,24 +504,24 @@ fun GitSettingsScreen(onBack: () -> Unit) {
     val hasSshKey = credentialStore.hasSshKey()
 
     fun runPull(mode: GitPullMode) {
-        scope.launch {
+        runGit(
+            label = R.string.git_pull,
+            onSuccess = { toast(R.string.git_pulled) },
+        ) { monitor ->
             if (mode == GitPullMode.RESET || mode == GitPullMode.FORCE_RESET) {
-                withContext(Dispatchers.IO) { GitManager.resetHard(repoDir) }
+                GitManager.resetHard(repoDir)
             }
-            runGit(R.string.git_pull) {
-                val result = GitManager.pull(
-                    repoDir,
-                    credentialsFor(currentUrl),
-                    sshFactory(),
-                    mode,
-                    null,
-                )
-                if (result.conflicts.isNotEmpty()) {
-                    throw com.osfans.trime.data.git.GitConflictException(result.conflicts)
-                }
-                if (!result.successful) error(result.message ?: context.getString(R.string.git_pull_failed))
+            val result = GitManager.pull(
+                repoDir,
+                credentialsFor(currentUrl),
+                sshFactory(),
+                mode,
+                monitor,
+            )
+            if (result.conflicts.isNotEmpty()) {
+                throw com.osfans.trime.data.git.GitConflictException(result.conflicts)
             }
-            toast(R.string.git_pulled)
+            if (!result.successful) error(result.message ?: context.getString(R.string.git_pull_failed))
         }
     }
 
@@ -457,11 +555,11 @@ fun GitSettingsScreen(onBack: () -> Unit) {
                         summary = stringResource(R.string.git_not_repo),
                         startAction = { DialogRowIcon(MiuixIcons.Symbol.Add) },
                         onClick = {
-                            scope.launch {
-                                runGit(R.string.git_init) {
-                                    GitManager.init(repoDir, "master", null)
-                                }
-                                toast(R.string.git_init_success)
+                            runGit(
+                                label = R.string.git_init,
+                                onSuccess = { toast(R.string.git_init_success) },
+                            ) {
+                                GitManager.init(repoDir, "master", null)
                             }
                         },
                     )
@@ -493,11 +591,11 @@ fun GitSettingsScreen(onBack: () -> Unit) {
                         title = stringResource(R.string.git_fetch),
                         startAction = { DialogRowIcon(MiuixIcons.Symbol.Refresh) },
                         onClick = {
-                            scope.launch {
-                                runGit(R.string.git_fetch) {
-                                    GitManager.fetch(repoDir, credentialsFor(currentUrl), sshFactory(), null)
-                                }
-                                toast(R.string.git_fetch_done)
+                            runGit(
+                                label = R.string.git_fetch,
+                                onSuccess = { toast(R.string.git_fetch_done) },
+                            ) { monitor ->
+                                GitManager.fetch(repoDir, credentialsFor(currentUrl), sshFactory(), monitor)
                             }
                         },
                     )
@@ -522,12 +620,12 @@ fun GitSettingsScreen(onBack: () -> Unit) {
                         title = stringResource(R.string.git_push),
                         startAction = { DialogRowIcon(MiuixIcons.Symbol.UploadCloud) },
                         onClick = {
-                            scope.launch {
-                                runGit(R.string.git_push) {
-                                    val result = GitManager.push(repoDir, credentialsFor(currentUrl), sshFactory(), null)
-                                    if (!result.successful) error(result.message ?: context.getString(R.string.git_push_failed))
-                                }
-                                toast(R.string.git_pushed)
+                            runGit(
+                                label = R.string.git_push,
+                                onSuccess = { toast(R.string.git_pushed) },
+                            ) { monitor ->
+                                val result = GitManager.push(repoDir, credentialsFor(currentUrl), sshFactory(), monitor)
+                                if (!result.successful) error(result.message ?: context.getString(R.string.git_push_failed))
                             }
                         },
                     )
@@ -535,7 +633,13 @@ fun GitSettingsScreen(onBack: () -> Unit) {
             }
 
             if (st?.isRepository == true) {
-                settingsSection(title = stageTitle) {
+                settingsSection(
+                    title = stageTitle,
+                    key = "workspace",
+                    collapsible = true,
+                    expanded = workspaceExpanded,
+                    onToggle = { workspaceExpanded = !workspaceExpanded },
+                ) {
                     if (changes.isEmpty()) {
                         SettingsInfoRow(title = stringResource(R.string.git_clean))
                     }
@@ -547,19 +651,17 @@ fun GitSettingsScreen(onBack: () -> Unit) {
                             endActions = {
                                 if (change.staged) {
                                     SmallIcon(MiuixIcons.Symbol.Remove1) {
-                                        scope.launch {
-                                            runGit(R.string.git_stage) {
-                                                GitManager.unstage(repoDir, listOf(change.path))
-                                            }
+                                        runGit(R.string.git_stage) {
+                                            GitManager.unstage(repoDir, listOf(change.path))
                                         }
                                     }
                                 } else {
                                     SmallIcon(MiuixIcons.Symbol.Play) {
-                                        scope.launch {
-                                            runGit(R.string.git_stage) {
-                                                GitManager.stage(repoDir, listOf(change.path))
-                                            }
-                                            toast(R.string.git_staged_done)
+                                        runGit(
+                                            label = R.string.git_stage,
+                                            onSuccess = { toast(R.string.git_staged_done) },
+                                        ) {
+                                            GitManager.stage(repoDir, listOf(change.path))
                                         }
                                     }
                                     SmallIcon(MiuixIcons.Symbol.Delete) {
@@ -738,19 +840,31 @@ fun GitSettingsScreen(onBack: () -> Unit) {
             onDismiss = { showCloneDialog = false },
             onConfirm = { url, target, branch ->
                 showCloneDialog = false
-                repoPath = target
-                scope.launch {
-                    runGit(R.string.git_clone) {
+                val targetDir = File(target)
+                val existedBefore = targetDir.exists()
+                runGit(
+                    label = R.string.git_clone,
+                    onSuccess = {
+                        repoPath = target
+                        toast(R.string.git_clone_success)
+                    },
+                ) { monitor ->
+                    try {
                         status = GitManager.clone(
                             url,
-                            File(target),
+                            targetDir,
                             branch,
                             credentialsFor(url),
                             sshFactory(),
-                            null,
+                            monitor,
                         )
+                        if (gitCancelFlag.get()) throw CancellationException("Cancelled")
+                    } catch (e: Exception) {
+                        if (gitCancelFlag.get() && !existedBefore) {
+                            targetDir.deleteRecursively()
+                        }
+                        throw e
                     }
-                    toast(R.string.git_clone_success)
                 }
             },
         )
@@ -767,19 +881,26 @@ fun GitSettingsScreen(onBack: () -> Unit) {
                 if (message.isBlank()) {
                     toast(R.string.git_commit_message_required)
                 } else {
-                    scope.launch {
-                        val signer = openPgpSigner()
-                        runGit(R.string.git_commit) {
-                            GitManager.commit(
-                                repoDir,
-                                message,
-                                authorName,
-                                authorEmail,
-                                signer,
-                            )
-                        }
-                        toast(if (signer != null) R.string.git_openpgp_signed else R.string.git_commit_success)
-                        if (prefs.autoDeploy) viewModel.rime.launchOnReady { it.deploy() }
+                    val signer = try {
+                        openPgpSigner()
+                    } catch (e: Exception) {
+                        handleError(e)
+                        return@TextInputDialog
+                    }
+                    runGit(
+                        label = R.string.git_commit,
+                        onSuccess = {
+                            toast(if (signer != null) R.string.git_openpgp_signed else R.string.git_commit_success)
+                            if (prefs.autoDeploy) viewModel.rime.launchOnReady { it.deploy() }
+                        },
+                    ) {
+                        GitManager.commit(
+                            repoDir,
+                            message,
+                            authorName,
+                            authorEmail,
+                            signer,
+                        )
                     }
                 }
             },
@@ -866,15 +987,15 @@ fun GitSettingsScreen(onBack: () -> Unit) {
             onDelete = { branch -> deleteBranchTarget = branch },
             onSelect = { branch ->
                 showBranchesDialog = false
-                scope.launch {
-                    runGit(R.string.git_branch_title) {
-                        if (branch.remote) {
-                            GitManager.checkoutRemote(repoDir, branch.name)
-                        } else {
-                            GitManager.checkoutLocal(repoDir, branch.name)
-                        }
+                runGit(
+                    label = R.string.git_branch_title,
+                    onSuccess = { toast(R.string.git_branch_checked_out) },
+                ) {
+                    if (branch.remote) {
+                        GitManager.checkoutRemote(repoDir, branch.name)
+                    } else {
+                        GitManager.checkoutLocal(repoDir, branch.name)
                     }
-                    toast(R.string.git_branch_checked_out)
                 }
             },
         )
@@ -885,9 +1006,11 @@ fun GitSettingsScreen(onBack: () -> Unit) {
             title = stringResource(R.string.git_branch_delete),
             message = stringResource(R.string.git_branch_delete_confirm, branch.name),
             onConfirm = {
-                scope.launch {
-                    runGit(R.string.git_branch_delete) { GitManager.deleteBranch(repoDir, branch.name) }
-                    toast(R.string.git_branch_deleted)
+                runGit(
+                    label = R.string.git_branch_delete,
+                    onSuccess = { toast(R.string.git_branch_deleted) },
+                ) {
+                    GitManager.deleteBranch(repoDir, branch.name)
                 }
                 deleteBranchTarget = null
             },
@@ -903,9 +1026,11 @@ fun GitSettingsScreen(onBack: () -> Unit) {
             onConfirm = { name ->
                 showNewBranchDialog = false
                 if (name.isNotBlank()) {
-                    scope.launch {
-                        runGit(R.string.git_branch_new) { GitManager.createBranch(repoDir, name) }
-                        toast(R.string.git_branch_created)
+                    runGit(
+                        label = R.string.git_branch_new,
+                        onSuccess = { toast(R.string.git_branch_created) },
+                    ) {
+                        GitManager.createBranch(repoDir, name)
                     }
                 }
             },
@@ -917,11 +1042,13 @@ fun GitSettingsScreen(onBack: () -> Unit) {
             title = stringResource(R.string.git_remote_url),
             initial = currentUrl.orEmpty(),
             onDismiss = { showRemoteDialog = false },
-            onConfirm = {
+            onConfirm = { remoteUrl ->
                 showRemoteDialog = false
-                scope.launch {
-                    runGit(R.string.git_remote_settings) { GitManager.setRemoteUrl(repoDir, it) }
-                    toast(R.string.git_remote_saved)
+                runGit(
+                    label = R.string.git_remote_settings,
+                    onSuccess = { toast(R.string.git_remote_saved) },
+                ) {
+                    GitManager.setRemoteUrl(repoDir, remoteUrl)
                 }
             },
         )
@@ -1116,12 +1243,14 @@ fun GitSettingsScreen(onBack: () -> Unit) {
             title = stringResource(R.string.git_discard_all),
             message = stringResource(R.string.git_discard_all_confirm),
             onConfirm = {
-                scope.launch {
-                    val tracked = changes
-                        .filter { it.kind != GitChangeKind.UNTRACKED }
-                        .map { it.path }
-                    runGit(R.string.git_discard) { GitManager.discardPaths(repoDir, tracked) }
-                    toast(R.string.git_discarded_done)
+                val tracked = changes
+                    .filter { it.kind != GitChangeKind.UNTRACKED }
+                    .map { it.path }
+                runGit(
+                    label = R.string.git_discard,
+                    onSuccess = { toast(R.string.git_discarded_done) },
+                ) {
+                    GitManager.discardPaths(repoDir, tracked)
                 }
             },
             onDismiss = { showDiscardAllConfirm = false },
@@ -1133,9 +1262,11 @@ fun GitSettingsScreen(onBack: () -> Unit) {
             title = stringResource(R.string.git_clean_untracked),
             message = stringResource(R.string.git_clean_confirm),
             onConfirm = {
-                scope.launch {
-                    runGit(R.string.git_clean_untracked) { GitManager.clean(repoDir) }
-                    toast(R.string.git_clean_done)
+                runGit(
+                    label = R.string.git_clean_untracked,
+                    onSuccess = { toast(R.string.git_clean_done) },
+                ) {
+                    GitManager.clean(repoDir)
                 }
             },
             onDismiss = { showCleanConfirm = false },
@@ -1160,9 +1291,11 @@ fun GitSettingsScreen(onBack: () -> Unit) {
             title = stringResource(R.string.git_discard),
             message = stringResource(R.string.git_discard_selected_confirm),
             onConfirm = {
-                scope.launch {
-                    runGit(R.string.git_discard) { GitManager.discardPaths(repoDir, paths) }
-                    toast(R.string.git_discarded_done)
+                runGit(
+                    label = R.string.git_discard,
+                    onSuccess = { toast(R.string.git_discarded_done) },
+                ) {
+                    GitManager.discardPaths(repoDir, paths)
                 }
                 discardTargets = emptyList()
             },
@@ -1207,7 +1340,15 @@ fun GitSettingsScreen(onBack: () -> Unit) {
         }
     }
 
-    busy?.let { ProgressDialog(title = it, message = "", progress = null) }
+    busy?.let {
+        ProgressDialog(
+            title = it,
+            message = busyProgress,
+            progress = null,
+            onCancel = { cancelGitOperation() },
+            cancelling = busyCancelling,
+        )
+    }
 
     hostKeyPrompt?.let { request ->
         ConfirmDialog(
@@ -1217,14 +1358,23 @@ fun GitSettingsScreen(onBack: () -> Unit) {
             onConfirm = {
                 request.accepted.set(true)
                 request.latch.countDown()
+                hostKeyRequestRef.compareAndSet(request, null)
                 hostKeyPrompt = null
             },
             onDismiss = {
+                request.accepted.set(false)
                 request.latch.countDown()
+                hostKeyRequestRef.compareAndSet(request, null)
                 hostKeyPrompt = null
             },
         )
     }
+}
+
+private enum class GitRunOutcome {
+    SUCCESS,
+    CANCELLED,
+    FAILED,
 }
 
 private class HostKeyRequest(val message: String) {

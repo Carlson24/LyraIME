@@ -4,9 +4,11 @@
  */
 package com.osfans.trime.ui.compose.components
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,6 +18,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -31,6 +34,8 @@ import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Back
+import top.yukonga.miuix.kmp.icon.symbol.ExpandLess
+import top.yukonga.miuix.kmp.icon.symbol.ExpandMore1
 import top.yukonga.miuix.kmp.symbol.VariableSymbol
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -124,20 +129,47 @@ fun SettingsList(
 fun LazyListScope.settingsSection(
     title: String? = null,
     key: String = title ?: "section",
+    collapsible: Boolean = false,
+    expanded: Boolean = true,
+    onToggle: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     if (title != null) {
         item(key = "title:$key") {
-            SmallTitle(text = title)
+            if (collapsible) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onToggle?.invoke() },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    SmallTitle(
+                        text = title,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Icon(
+                        painter = rememberSymbolPainter(
+                            if (expanded) MiuixIcons.Symbol.ExpandLess else MiuixIcons.Symbol.ExpandMore1,
+                        ),
+                        contentDescription = null,
+                        tint = MiuixTheme.colorScheme.onBackgroundVariant,
+                        modifier = Modifier.padding(end = 16.dp).size(18.dp),
+                    )
+                }
+            } else {
+                SmallTitle(text = title)
+            }
         }
     }
-    item(key = "card:$key") {
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 6.dp),
-        ) {
-            Column(modifier = Modifier.fillMaxWidth(), content = content)
+    if (!collapsible || expanded) {
+        item(key = "card:$key") {
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 6.dp),
+            ) {
+                Column(modifier = Modifier.fillMaxWidth(), content = content)
+            }
         }
     }
 }

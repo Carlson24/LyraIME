@@ -503,6 +503,15 @@
     <string name="custom_desc">Select and batch execute, or expand individual configs. Local files and remote URLs supported.</string>
     <string name="custom_batch_queue">Pending Queue</string>
     <string name="custom_batch_execute">Batch Execute</string>
+    <string name="custom_batch_running">Batch execution</string>
+    <string name="custom_batch_finished">Batch finished</string>
+    <string name="custom_batch_progress">Completed %1$d / %2$d</string>
+    <string name="custom_batch_close">Close</string>
+    <string name="custom_task_pending">Waiting</string>
+    <string name="custom_task_running">Running…</string>
+    <string name="custom_dl_cancelled">Cancelled</string>
+    <string name="cancelling">Cancelling…</string>
+    <string name="operation_cancelled">Operation cancelled</string>
     <string name="custom_no_tasks">No custom tasks. Tap the + button in the top right to add one.</string>
     <string name="custom_add_task">Add Custom Task</string>
     
@@ -680,6 +689,7 @@
     <string name="git_unstaged_title">Unstaged changes</string>
     <string name="git_unstaged_message">These files have local changes that are not staged. Commit, stash, or discard them before pulling.</string>
     <string name="git_stage">Stage</string>
+    <string name="git_workspace">Workspace</string>
     <string name="git_discard">Discard</string>
     <string name="git_staged_done">Files staged</string>
     <string name="git_discarded_done">Local changes discarded</string>

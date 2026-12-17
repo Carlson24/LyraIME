@@ -502,6 +502,15 @@
     <string name="custom_desc">打勾并点击批量执行，或单独展开配置。本地文件与网络直链均支持。</string>
     <string name="custom_batch_queue">待执行队列</string>
     <string name="custom_batch_execute">批量执行</string>
+    <string name="custom_batch_running">正在批量执行</string>
+    <string name="custom_batch_finished">批量执行完成</string>
+    <string name="custom_batch_progress">已完成 %1$d / %2$d</string>
+    <string name="custom_batch_close">关闭</string>
+    <string name="custom_task_pending">等待中</string>
+    <string name="custom_task_running">执行中…</string>
+    <string name="custom_dl_cancelled">已取消</string>
+    <string name="cancelling">正在取消…</string>
+    <string name="operation_cancelled">操作已取消</string>
     <string name="custom_no_tasks">暂无自定义任务，请点击右上角加号添加</string>
     <string name="custom_add_task">添加自定义任务</string>
     
@@ -679,6 +688,7 @@
     <string name="git_unstaged_title">存在未暂存修改</string>
     <string name="git_unstaged_message">以下文件有尚未暂存的本地修改。请先提交、暂存或放弃这些修改，再执行拉取。</string>
     <string name="git_stage">暂存</string>
+    <string name="git_workspace">工作区</string>
     <string name="git_discard">放弃</string>
     <string name="git_staged_done">已暂存所选文件</string>
     <string name="git_discarded_done">已放弃所选文件的修改</string>

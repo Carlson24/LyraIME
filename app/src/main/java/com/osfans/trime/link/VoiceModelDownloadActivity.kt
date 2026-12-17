@@ -34,6 +34,8 @@ import com.osfans.trime.ui.settings.ProgressDialog
 import com.osfans.trime.util.FileDownloader
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
@@ -42,6 +44,9 @@ import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import java.io.File
 import java.io.FileOutputStream
+import java.io.InputStream
+import java.io.OutputStream
+import java.util.concurrent.atomic.AtomicBoolean
 
 class VoiceModelDownloadActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -80,41 +85,70 @@ private fun VoiceModelDownloadScreen(
     var indeterminate by remember { mutableStateOf(true) }
     var message by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
+    var workJob by remember { mutableStateOf<Job?>(null) }
+    var cancelling by remember { mutableStateOf(false) }
+    val cancelFlag = remember { AtomicBoolean(false) }
+
+    fun cancelWork() {
+        cancelFlag.set(true)
+        cancelling = true
+        workJob?.cancel()
+    }
 
     fun importUri(uri: Uri) {
         phase = Phase.WORKING
-        scope.launch {
-            val displayName = context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
-                if (cursor.moveToFirst()) {
-                    val idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-                    if (idx >= 0) cursor.getString(idx) else null
-                } else {
-                    null
-                }
-            } ?: "voice_model_selected"
+        indeterminate = true
+        cancelling = false
+        cancelFlag.set(false)
+        workJob = scope.launch {
+            var tempFile: File? = null
             try {
-                val tempFile = File(context.cacheDir, "voice_selected_$displayName")
+                val displayName = context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+                    if (cursor.moveToFirst()) {
+                        val idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                        if (idx >= 0) cursor.getString(idx) else null
+                    } else {
+                        null
+                    }
+                } ?: "voice_model_selected"
+                val file = File(context.cacheDir, "voice_selected_$displayName")
+                tempFile = file
                 withContext(Dispatchers.IO) {
+                    val isCancelled = { cancelFlag.get() || !isActive }
                     context.contentResolver.openInputStream(uri)?.use { input ->
-                        FileOutputStream(tempFile).use { output -> input.copyTo(output) }
+                        FileOutputStream(file).use { output ->
+                            copyCancellable(input, output, isCancelled)
+                        }
                     } ?: error("Cannot open file")
-                    if (!VoiceModelManager.verifySha256AnyVariant(tempFile)) {
-                        tempFile.delete()
+                    if (isCancelled()) throw CancellationException("Cancelled")
+                    if (!VoiceModelManager.verifySha256AnyVariant(file)) {
                         throw SecurityException(context.getString(R.string.voice_model_verification_failed))
                     }
-                    if (!VoiceModelManager.hasEnoughSpace(tempFile.length() * 2)) {
-                        tempFile.delete()
+                    if (isCancelled()) throw CancellationException("Cancelled")
+                    if (!VoiceModelManager.hasEnoughSpace(file.length() * 2)) {
                         throw RuntimeException(context.getString(R.string.voice_model_not_enough_space))
                     }
-                    VoiceModelManager.installArchive(tempFile, displayName)
-                    tempFile.delete()
+                    if (isCancelled()) throw CancellationException("Cancelled")
+                    VoiceModelManager.installArchive(file, displayName)
                     SherpaSpeechClient.initializeAfterInstall()
                 }
+                file.delete()
+                tempFile = null
                 onDone()
-            } catch (e: Exception) {
-                Timber.e(e, "Voice model import failed")
-                error = e.message ?: context.getString(R.string.voice_model_download_failed, "")
+            } catch (_: CancellationException) {
                 phase = Phase.ASK
+            } catch (e: Exception) {
+                if (cancelFlag.get()) {
+                    phase = Phase.ASK
+                } else {
+                    Timber.e(e, "Voice model import failed")
+                    error = e.message ?: context.getString(R.string.voice_model_download_failed, "")
+                    phase = Phase.ASK
+                }
+            } finally {
+                tempFile?.delete()
+                cancelling = false
+                workJob = null
             }
         }
     }
@@ -128,41 +162,59 @@ private fun VoiceModelDownloadScreen(
         indeterminate = true
         progress = 0f
         message = "0%"
-        scope.launch {
+        cancelling = false
+        cancelFlag.set(false)
+        workJob = scope.launch {
+            var dest: File? = null
             try {
                 val url = VoiceModelManager.getDownloadUrl()
-                val dest = File(context.cacheDir, "voice_model_download${VoiceModelManager.archiveExtensionFromUrl(url)}")
+                val file = File(context.cacheDir, "voice_model_download${VoiceModelManager.archiveExtensionFromUrl(url)}")
+                dest = file
                 if (!VoiceModelManager.hasEnoughSpace(VoiceModelManager.getRequiredFreeSpaceBytes())) {
                     throw RuntimeException(context.getString(R.string.voice_model_not_enough_space))
                 }
                 withContext(Dispatchers.IO) {
+                    val isCancelled = { cancelFlag.get() || !isActive }
                     FileDownloader.download(
                         url = url,
-                        destFile = dest,
+                        destFile = file,
                         expectedSha256 = VoiceModelManager.getExpectedSha256(),
                         onProgress = { p, downloaded, total ->
                             scope.launch(Dispatchers.Main) {
-                                indeterminate = p < 0
-                                progress = p.coerceIn(0f, 1f)
-                                message = if (p >= 0f && total > 0) {
-                                    "${(p * 100).toInt()}% ${formatBytes(downloaded)}/${formatBytes(total)}"
-                                } else {
-                                    "${(p * 100).toInt()}%"
+                                if (!cancelFlag.get()) {
+                                    indeterminate = p < 0
+                                    progress = p.coerceIn(0f, 1f)
+                                    message = if (p >= 0f && total > 0) {
+                                        "${(p * 100).toInt()}% ${formatBytes(downloaded)}/${formatBytes(total)}"
+                                    } else {
+                                        "${(p * 100).toInt()}%"
+                                    }
                                 }
                             }
                         },
+                        isCancelled = isCancelled,
                     )
-                    VoiceModelManager.installArchive(dest, url.substringAfterLast('/'))
-                    dest.delete()
+                    if (isCancelled()) throw CancellationException("Cancelled")
+                    VoiceModelManager.installArchive(file, url.substringAfterLast('/'))
                     SherpaSpeechClient.initializeAfterInstall()
                 }
+                file.delete()
+                dest = null
                 onDone()
             } catch (_: CancellationException) {
                 phase = Phase.ASK
             } catch (e: Exception) {
-                Timber.e(e, "Voice model download failed")
-                error = e.message ?: context.getString(R.string.voice_model_download_failed, "")
-                phase = Phase.ASK
+                if (cancelFlag.get()) {
+                    phase = Phase.ASK
+                } else {
+                    Timber.e(e, "Voice model download failed")
+                    error = e.message ?: context.getString(R.string.voice_model_download_failed, "")
+                    phase = Phase.ASK
+                }
+            } finally {
+                dest?.delete()
+                cancelling = false
+                workJob = null
             }
         }
     }
@@ -210,7 +262,8 @@ private fun VoiceModelDownloadScreen(
                 title = stringResource(R.string.voice_model_downloading),
                 message = message,
                 progress = if (indeterminate) null else progress,
-                onCancel = { onCancel() },
+                onCancel = { cancelWork() },
+                cancelling = cancelling,
             )
         }
     }
@@ -219,6 +272,21 @@ private fun VoiceModelDownloadScreen(
 private enum class Phase {
     ASK,
     WORKING,
+}
+
+private fun copyCancellable(
+    input: InputStream,
+    output: OutputStream,
+    isCancelled: () -> Boolean,
+) {
+    val buffer = ByteArray(64 * 1024)
+    while (true) {
+        if (isCancelled()) throw CancellationException("Cancelled")
+        val read = input.read(buffer)
+        if (read < 0) break
+        output.write(buffer, 0, read)
+    }
+    output.flush()
 }
 
 private fun formatBytes(bytes: Long): String = when {

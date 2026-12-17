@@ -50,7 +50,7 @@ object FileDownloader {
         var lastErrorMsg = ""
 
         if (isLocalFile) {
-            success = downloadLocal(url, destFile, contentResolver)
+            success = downloadLocal(url, destFile, contentResolver, isCancelled)
             if (!success) lastErrorMsg = "Local file read failed"
         } else {
             for (attempt in 1..3) {
@@ -98,6 +98,7 @@ object FileDownloader {
         url: String,
         tmpFile: File,
         contentResolver: ContentResolver?,
+        isCancelled: () -> Boolean,
     ): Boolean {
         return try {
             val uri = if (url.startsWith("/")) {
@@ -107,9 +108,19 @@ object FileDownloader {
             }
             val input = contentResolver?.openInputStream(uri) ?: return false
             input.use { inputStream ->
-                FileOutputStream(tmpFile).use { output -> inputStream.copyTo(output) }
+                FileOutputStream(tmpFile).use { output ->
+                    val buffer = ByteArray(64 * 1024)
+                    while (true) {
+                        if (isCancelled()) throw CancellationException("Download cancelled")
+                        val read = inputStream.read(buffer)
+                        if (read < 0) break
+                        output.write(buffer, 0, read)
+                    }
+                }
             }
             true
+        } catch (e: CancellationException) {
+            throw e
         } catch (_: Exception) {
             false
         }

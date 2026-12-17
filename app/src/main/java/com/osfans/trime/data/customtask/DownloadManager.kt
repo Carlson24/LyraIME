@@ -70,9 +70,9 @@ object DownloadManager {
                 onProgress(task)
                 return@withContext
             } catch (e: CancellationException) {
-                task.isError = true
+                task.isError = false
                 task.progress = 0f
-                task.status = context.getString(R.string.custom_dl_network_error)
+                task.status = context.getString(R.string.custom_dl_cancelled)
                 onProgress(task)
                 throw e
             }
@@ -81,9 +81,9 @@ object DownloadManager {
 
             deploy(task, tmpFile, stagingDir, rules, isDict, targetPaths, context, onProgress)
         } catch (e: CancellationException) {
-            task.isError = true
+            task.isError = false
             task.progress = 0f
-            task.status = context.getString(R.string.custom_dl_network_error)
+            task.status = context.getString(R.string.custom_dl_cancelled)
             onProgress(task)
             throw e
         } finally {
@@ -195,6 +195,8 @@ object DownloadManager {
                 if (needsExtract) R.string.custom_dl_done else R.string.custom_dl_copied,
             )
             onProgress(task)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             task.isError = true
             task.progress = 0f

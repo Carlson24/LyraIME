@@ -45,7 +45,10 @@ import com.osfans.trime.util.ResourceUtils
 import com.osfans.trime.util.getFileFromUri
 import com.osfans.trime.util.openFolderInDocumentsUi
 import com.osfans.trime.worker.BackgroundSyncWork
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.NumberPicker
@@ -67,6 +70,7 @@ import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.symbol.VariableSymbol
 import java.io.File
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicBoolean
 
 @Composable
 fun ProfileSettingsScreen(onBack: () -> Unit) {
@@ -94,9 +98,39 @@ fun ProfileSettingsScreen(onBack: () -> Unit) {
     var pendingRestore by remember { mutableStateOf<BackupData?>(null) }
     var pendingBackupFile by remember { mutableStateOf<File?>(null) }
     var loading by remember { mutableStateOf<String?>(null) }
+    var loadingCancelling by remember { mutableStateOf(false) }
+    var loadingJob by remember { mutableStateOf<Job?>(null) }
+    val loadingCancelFlag = remember { AtomicBoolean(false) }
     var restartPrompt by remember { mutableStateOf(false) }
 
     fun toast(msg: String) = Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+
+    fun cancelLoading() {
+        loadingCancelFlag.set(true)
+        loadingCancelling = true
+    }
+
+    fun runLoadingTask(label: String, block: suspend () -> Unit) {
+        if (loadingJob?.isActive == true) return
+        loadingCancelFlag.set(false)
+        loading = label
+        loadingCancelling = false
+        loadingJob = scope.launch {
+            try {
+                block()
+                if (loadingCancelFlag.get()) {
+                    toast(context.getString(R.string.operation_cancelled))
+                }
+            } catch (_: CancellationException) {
+            } finally {
+                withContext(NonCancellable) {
+                    loading = null
+                    loadingCancelling = false
+                    loadingJob = null
+                }
+            }
+        }
+    }
 
     fun triggerFullSync() {
         scope.launch {
@@ -167,48 +201,50 @@ fun ProfileSettingsScreen(onBack: () -> Unit) {
 
     val restoreLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
-        scope.launch {
-            loading = context.getString(R.string.restore)
+        runLoadingTask(context.getString(R.string.restore)) {
             val file = withContext(Dispatchers.IO) { context.getFileFromUri(uri) }
+            if (loadingCancelFlag.get()) return@runLoadingTask
             if (file == null || !file.exists()) {
-                loading = null
                 toast(context.getString(R.string.backup_file_invalid))
-                return@launch
+                return@runLoadingTask
             }
             val data = withContext(Dispatchers.IO) { BackupManager.loadBackupFromFile(file).getOrNull() }
-            loading = null
+            if (loadingCancelFlag.get()) return@runLoadingTask
             if (data == null) {
                 toast(context.getString(R.string.backup_file_invalid))
-                return@launch
+                return@runLoadingTask
             }
             if (data.version > BackupData.CURRENT_VERSION) {
                 toast(context.getString(R.string.backup_version_too_new))
-                return@launch
+                return@runLoadingTask
             }
             pendingRestore = data
         }
     }
 
     fun performBackup(includePreferences: Boolean, includeClipboard: Boolean, includeTasks: Boolean, includeStats: Boolean) {
-        scope.launch {
-            loading = context.getString(R.string.backup)
+        runLoadingTask(context.getString(R.string.backup)) {
+            val tempFile = File(context.cacheDir, "temp_backup.json")
             val file = withContext(Dispatchers.IO) {
                 runCatching {
-                    File(context.cacheDir, "temp_backup.json").also { it.delete() }
+                    tempFile.delete()
                     val data = BackupManager.createBackup(
                         includePreferences = includePreferences,
                         includeClipboard = includeClipboard,
                         includeCustomTasks = includeTasks,
                         includeInputStats = includeStats,
                     )
-                    BackupManager.saveBackupToFile(data, File(context.cacheDir, "temp_backup.json")).getOrThrow()
-                    File(context.cacheDir, "temp_backup.json")
+                    BackupManager.saveBackupToFile(data, tempFile).getOrThrow()
+                    tempFile
                 }.getOrNull()
             }
-            loading = null
+            if (loadingCancelFlag.get()) {
+                withContext(NonCancellable + Dispatchers.IO) { tempFile.delete() }
+                return@runLoadingTask
+            }
             if (file == null) {
                 toast(context.getString(R.string.backup_failure))
-                return@launch
+                return@runLoadingTask
             }
             pendingBackupFile = file
             backupSaveLauncher.launch("trime_backup_${System.currentTimeMillis()}.json")
@@ -216,8 +252,7 @@ fun ProfileSettingsScreen(onBack: () -> Unit) {
     }
 
     fun restore(data: BackupData, prefs: Boolean, clipboard: Boolean, tasks: Boolean, stats: Boolean) {
-        scope.launch {
-            loading = context.getString(R.string.restore)
+        runLoadingTask(context.getString(R.string.restore)) {
             val result = withContext(Dispatchers.IO) {
                 BackupManager.restoreBackup(
                     data,
@@ -227,7 +262,7 @@ fun ProfileSettingsScreen(onBack: () -> Unit) {
                     restoreInputStats = stats,
                 )
             }
-            loading = null
+            if (loadingCancelFlag.get()) return@runLoadingTask
             toast(context.getString(if (result.isSuccess) R.string.restore_success else R.string.restore_failure))
             if (result.isSuccess && prefs) restartPrompt = true
         }
@@ -334,10 +369,9 @@ fun ProfileSettingsScreen(onBack: () -> Unit) {
                         if (webdavUrl.isEmpty()) {
                             toast(context.getString(R.string.webdav_invalid_url))
                         } else {
-                            scope.launch {
-                                loading = context.getString(R.string.webdav_test_connection)
+                            runLoadingTask(context.getString(R.string.webdav_test_connection)) {
                                 val result = withContext(Dispatchers.IO) { WebDavSync.testConnection() }
-                                loading = null
+                                if (loadingCancelFlag.get()) return@runLoadingTask
                                 toast(
                                     result.fold(
                                         onSuccess = { context.getString(R.string.webdav_test_success) },
@@ -533,7 +567,15 @@ fun ProfileSettingsScreen(onBack: () -> Unit) {
         )
     }
 
-    loading?.let { ProgressDialog(title = it, message = "", progress = null) }
+    loading?.let {
+        ProgressDialog(
+            title = it,
+            message = "",
+            progress = null,
+            onCancel = { cancelLoading() },
+            cancelling = loadingCancelling,
+        )
+    }
 
     if (restartPrompt) {
         ConfirmDialog(

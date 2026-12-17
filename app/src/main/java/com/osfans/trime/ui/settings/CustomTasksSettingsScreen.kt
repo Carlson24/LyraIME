@@ -20,8 +20,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -51,8 +54,10 @@ import com.osfans.trime.util.AppPathDisplay
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.BasicComponent
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Checkbox
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
@@ -70,11 +75,13 @@ import top.yukonga.miuix.kmp.icon.symbol.ExpandMore1
 import top.yukonga.miuix.kmp.icon.symbol.Folder
 import top.yukonga.miuix.kmp.icon.symbol.Link
 import top.yukonga.miuix.kmp.icon.symbol.Play
+import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.util.UUID
+import java.util.concurrent.atomic.AtomicBoolean
 
 @Composable
 fun CustomTasksSettingsScreen(onBack: () -> Unit) {
@@ -93,8 +100,12 @@ fun CustomTasksSettingsScreen(onBack: () -> Unit) {
     var progress by remember { mutableFloatStateOf(0f) }
     var indeterminate by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("") }
-    var cancelRequested by remember { mutableStateOf(false) }
+    var cancelling by remember { mutableStateOf(false) }
     var job by remember { mutableStateOf<Job?>(null) }
+    val cancelFlag = remember { AtomicBoolean(false) }
+    var batchStates by remember { mutableStateOf<List<BatchTaskState>>(emptyList()) }
+    var batchRunning by remember { mutableStateOf(false) }
+    var batchCancelling by remember { mutableStateOf(false) }
 
     fun save() = saveCustomTasks(tasks.toList(), sharedPref)
 
@@ -111,82 +122,189 @@ fun CustomTasksSettingsScreen(onBack: () -> Unit) {
         }
     }
 
-    fun execute(task: CustomTask) {
-        if (runningId != null || task.url.isBlank()) return
-        update(task) { it.copy(isExpanded = true) }
-        runningId = task.id
-        cancelRequested = false
-        progress = 0f
-        indeterminate = true
-        status = ""
+    fun taskDisplayName(task: CustomTask): String = task.name.ifBlank { context.getString(R.string.custom_default_short) }
+
+    fun taskTitle(task: CustomTask): String = "${taskDisplayName(task)} (${task.url.substringAfterLast("/")})"
+
+    fun updateBatchState(id: String, transform: (BatchTaskState) -> BatchTaskState) {
+        batchStates = batchStates.map { if (it.id == id) transform(it) else it }
+    }
+
+    fun startTasks(taskList: List<CustomTask>, isBatch: Boolean) {
+        if (taskList.isEmpty()) return
+        if (job?.isActive == true || batchRunning || runningId != null) return
+        val flag = cancelFlag
+        flag.set(false)
+        if (isBatch) {
+            batchStates = taskList.map {
+                BatchTaskState(id = it.id, name = taskDisplayName(it))
+            }
+            batchRunning = true
+            batchCancelling = false
+        } else {
+            cancelling = false
+        }
         job = scope.launch {
-            val state = TaskState(
-                title = "${task.name.ifBlank { context.getString(R.string.custom_default_short) }} (${task.url.substringAfterLast("/")})",
-                url = task.url,
-                needsDecompress = task.needsDecompress,
-            )
+            var cancelled = false
             try {
-                DownloadManager.downloadAndDeploy(
-                    task = state,
-                    token = "",
-                    context = context,
-                    rules = task.excludeRules.lines().filter { it.isNotBlank() },
-                    targetPaths = task.boundPaths,
-                    onProgress = { t ->
-                        scope.launch(Dispatchers.Main) {
-                            progress = t.progress
-                            indeterminate = t.progress < 0
-                            status = t.status
+                for (task in taskList) {
+                    if (flag.get() || !isActive) {
+                        cancelled = true
+                        break
+                    }
+                    if (isBatch) {
+                        updateBatchState(task.id) {
+                            it.copy(phase = BatchPhase.RUNNING, progress = -1f, status = "")
                         }
-                    },
-                    isCancelled = { cancelRequested },
-                )
-            } catch (_: CancellationException) {
+                    } else {
+                        update(task) { it.copy(isExpanded = true) }
+                        runningId = task.id
+                        cancelling = false
+                        progress = 0f
+                        indeterminate = true
+                        status = ""
+                    }
+                    val state = TaskState(
+                        title = taskTitle(task),
+                        url = task.url,
+                        needsDecompress = task.needsDecompress,
+                    )
+                    try {
+                        DownloadManager.downloadAndDeploy(
+                            task = state,
+                            token = "",
+                            context = context,
+                            rules = task.excludeRules.lines().filter { it.isNotBlank() },
+                            targetPaths = task.boundPaths,
+                            onProgress = { t ->
+                                scope.launch(Dispatchers.Main) {
+                                    if (isBatch) {
+                                        updateBatchState(task.id) { item ->
+                                            if (item.phase == BatchPhase.PENDING || item.phase == BatchPhase.RUNNING) {
+                                                item.copy(
+                                                    progress = t.progress,
+                                                    status = t.status,
+                                                    phase = when {
+                                                        t.isFinished -> BatchPhase.SUCCESS
+
+                                                        t.isError -> BatchPhase.FAILED
+
+                                                        t.status == context.getString(R.string.custom_dl_cancelled) ->
+                                                            BatchPhase.CANCELLED
+
+                                                        else -> item.phase
+                                                    },
+                                                )
+                                            } else {
+                                                item
+                                            }
+                                        }
+                                    } else if (runningId == task.id) {
+                                        progress = t.progress
+                                        indeterminate = t.progress < 0
+                                        status = t.status
+                                    }
+                                }
+                            },
+                            isCancelled = { flag.get() },
+                        )
+                        if (flag.get() || !isActive) throw CancellationException("Cancelled")
+                        if (isBatch) {
+                            updateBatchState(task.id) {
+                                it.copy(
+                                    phase = if (state.isError) BatchPhase.FAILED else BatchPhase.SUCCESS,
+                                    progress = state.progress,
+                                    status = state.status,
+                                )
+                            }
+                        }
+                    } catch (_: CancellationException) {
+                        cancelled = true
+                        if (isBatch) {
+                            updateBatchState(task.id) {
+                                it.copy(
+                                    phase = BatchPhase.CANCELLED,
+                                    progress = -1f,
+                                    status = context.getString(R.string.custom_dl_cancelled),
+                                )
+                            }
+                        } else {
+                            indeterminate = false
+                            status = context.getString(R.string.custom_dl_cancelled)
+                        }
+                    } catch (e: Exception) {
+                        if (isBatch) {
+                            updateBatchState(task.id) {
+                                it.copy(
+                                    phase = BatchPhase.FAILED,
+                                    progress = -1f,
+                                    status = e.message ?: e.javaClass.simpleName,
+                                )
+                            }
+                        } else if (runningId == task.id) {
+                            indeterminate = false
+                            status = e.message ?: e.javaClass.simpleName
+                        }
+                    } finally {
+                        if (!isBatch) {
+                            runningId = null
+                            indeterminate = false
+                        }
+                    }
+                    if (cancelled) break
+                }
+                if (cancelled && isBatch) {
+                    batchStates = batchStates.map {
+                        if (it.phase == BatchPhase.PENDING) {
+                            it.copy(
+                                phase = BatchPhase.CANCELLED,
+                                progress = -1f,
+                                status = context.getString(R.string.custom_dl_cancelled),
+                            )
+                        } else {
+                            it
+                        }
+                    }
+                }
             } finally {
-                runningId = null
-                indeterminate = false
+                if (isBatch) {
+                    batchRunning = false
+                    batchCancelling = false
+                } else {
+                    runningId = null
+                    indeterminate = false
+                    cancelling = false
+                }
+                job = null
             }
         }
     }
 
+    fun execute(task: CustomTask) {
+        if (task.url.isBlank()) return
+        startTasks(listOf(task), isBatch = false)
+    }
+
     fun executeBatch() {
         val selected = tasks.filter { it.isSelected && it.url.isNotBlank() }
-        if (selected.isEmpty() || runningId != null) return
-        scope.launch {
-            for (task in selected) {
-                if (runningId != null) break
-                update(task) { it.copy(isExpanded = true) }
-                runningId = task.id
-                cancelRequested = false
-                progress = 0f
-                indeterminate = true
-                val state = TaskState(
-                    title = "${task.name.ifBlank { context.getString(R.string.custom_default_short) }} (${task.url.substringAfterLast("/")})",
-                    url = task.url,
-                    needsDecompress = task.needsDecompress,
-                )
-                try {
-                    DownloadManager.downloadAndDeploy(
-                        task = state,
-                        token = "",
-                        context = context,
-                        rules = task.excludeRules.lines().filter { it.isNotBlank() },
-                        targetPaths = task.boundPaths,
-                        onProgress = { t ->
-                            scope.launch(Dispatchers.Main) {
-                                progress = t.progress
-                                indeterminate = t.progress < 0
-                                status = t.status
-                            }
-                        },
-                        isCancelled = { cancelRequested },
-                    )
-                } catch (_: CancellationException) {
-                } finally {
-                    runningId = null
-                    indeterminate = false
-                }
-            }
+        if (selected.isEmpty()) return
+        startTasks(selected, isBatch = true)
+    }
+
+    fun cancelTasks() {
+        cancelFlag.set(true)
+        if (batchRunning) {
+            batchCancelling = true
+        } else if (runningId != null) {
+            cancelling = true
+        }
+        job?.cancel()
+    }
+
+    fun dismissBatchResult() {
+        if (!batchRunning) {
+            batchStates = emptyList()
+            batchCancelling = false
         }
     }
 
@@ -250,6 +368,7 @@ fun CustomTasksSettingsScreen(onBack: () -> Unit) {
                         TextButton(
                             text = stringResource(R.string.custom_batch_execute),
                             onClick = { executeBatch() },
+                            enabled = job?.isActive != true && runningId == null && !batchRunning,
                         )
                     }
                 }
@@ -307,7 +426,7 @@ fun CustomTasksSettingsScreen(onBack: () -> Unit) {
                             }
                             IconButton(
                                 onClick = { execute(task) },
-                                enabled = runningId == null && task.url.isNotBlank(),
+                                enabled = job?.isActive != true && runningId == null && !batchRunning && task.url.isNotBlank(),
                             ) {
                                 Icon(
                                     painter = rememberSymbolPainter(MiuixIcons.Symbol.Play),
@@ -383,11 +502,9 @@ fun CustomTasksSettingsScreen(onBack: () -> Unit) {
                                         Text(status)
                                     }
                                     TextButton(
-                                        text = stringResource(android.R.string.cancel),
-                                        onClick = {
-                                            cancelRequested = true
-                                            job?.cancel()
-                                        },
+                                        text = stringResource(if (cancelling) R.string.cancelling else android.R.string.cancel),
+                                        onClick = { cancelTasks() },
+                                        enabled = !cancelling,
                                     )
                                 }
                             }
@@ -448,10 +565,117 @@ fun CustomTasksSettingsScreen(onBack: () -> Unit) {
             )
         }
     }
+    if (batchStates.isNotEmpty()) {
+        BatchProgressDialog(
+            states = batchStates,
+            running = batchRunning,
+            cancelling = batchCancelling,
+            onCancel = { cancelTasks() },
+            onDismiss = { dismissBatchResult() },
+        )
+    }
 }
 
 private enum class EditField {
     Name,
     Url,
     ExcludeRules,
+}
+
+private enum class BatchPhase {
+    PENDING,
+    RUNNING,
+    SUCCESS,
+    FAILED,
+    CANCELLED,
+}
+
+private data class BatchTaskState(
+    val id: String,
+    val name: String,
+    val phase: BatchPhase = BatchPhase.PENDING,
+    val progress: Float = -1f,
+    val status: String = "",
+)
+
+@Composable
+private fun BatchProgressDialog(
+    states: List<BatchTaskState>,
+    running: Boolean,
+    cancelling: Boolean,
+    onCancel: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val finishedCount = states.count {
+        it.phase == BatchPhase.SUCCESS || it.phase == BatchPhase.FAILED || it.phase == BatchPhase.CANCELLED
+    }
+    val overallProgress = if (states.isEmpty()) 0f else finishedCount.toFloat() / states.size
+    OverlayDialog(
+        show = true,
+        title = stringResource(
+            if (running) R.string.custom_batch_running else R.string.custom_batch_finished,
+        ),
+        onDismissRequest = if (running) null else onDismiss,
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.custom_batch_progress, finishedCount, states.size))
+            Spacer(Modifier.height(8.dp))
+            LinearProgressIndicator(
+                modifier = Modifier.fillMaxWidth(),
+                progress = if (running && finishedCount == 0) null else overallProgress,
+            )
+            Spacer(Modifier.height(8.dp))
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 360.dp)
+                    .verticalScroll(rememberScrollState()),
+            ) {
+                states.forEach { item ->
+                    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+                        Text(item.name)
+                        val label = when (item.phase) {
+                            BatchPhase.PENDING -> stringResource(R.string.custom_task_pending)
+                            BatchPhase.RUNNING -> item.status.ifBlank { stringResource(R.string.custom_task_running) }
+                            BatchPhase.SUCCESS -> item.status.ifBlank { stringResource(R.string.custom_dl_done) }
+                            BatchPhase.FAILED -> item.status.ifBlank { stringResource(R.string.custom_dl_all_failed) }
+                            BatchPhase.CANCELLED -> stringResource(R.string.custom_dl_cancelled)
+                        }
+                        Text(
+                            text = label,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        )
+                        if (item.phase == BatchPhase.RUNNING) {
+                            Spacer(Modifier.height(4.dp))
+                            LinearProgressIndicator(
+                                modifier = Modifier.fillMaxWidth(),
+                                progress = if (item.progress < 0f) null else item.progress,
+                            )
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                if (running) {
+                    TextButton(
+                        text = stringResource(if (cancelling) R.string.cancelling else android.R.string.cancel),
+                        onClick = onCancel,
+                        enabled = !cancelling,
+                        modifier = Modifier.weight(1f),
+                    )
+                } else {
+                    TextButton(
+                        text = stringResource(R.string.custom_batch_close),
+                        onClick = onDismiss,
+                        modifier = Modifier.weight(1f),
+                        colors = ButtonDefaults.textButtonColorsPrimary(),
+                    )
+                }
+            }
+        }
+    }
 }
