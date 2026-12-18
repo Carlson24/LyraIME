@@ -84,6 +84,7 @@ class KeyboardWindow :
 
     companion object : ResidentWindow.Key {
         private const val MAX_CACHED_KEYBOARDS = 8
+        private const val KEY_XLIT_PROPERTY = "layout_key_xlit"
 
         lateinit var currentKeyboard: Keyboard
         var sidebarController: SidebarInputController? = null
@@ -107,10 +108,15 @@ class KeyboardWindow :
 
     private val appPrefs = AppPrefs.defaultInstance()
     private val internalPrefs = appPrefs.internal
+    private val themePrefs = ThemeManager.prefs
+    private val manualLayoutModePref = themePrefs.manualLayoutMode
+    private val manualLayoutMode: Boolean
+        get() = manualLayoutModePref.getValue()
     private val expandKeypressAreaPref = appPrefs.keyboard.expandKeypressArea
     private val presetKeyboardIds: List<String> = ThemeManager.keyboardNames
     private val presetKeyboardIdSet: Set<String> = presetKeyboardIds.toSet()
     private var initializeKeyboardId = internalPrefs.initializeKeyboardId.getValue()
+    private var manualKeyboardId = internalPrefs.manualKeyboardId.getValue()
     private val keyboardSourceMap = mutableMapOf<String, String>()
     private var currentKeyboardId = ""
     private var lastKeyboardId = ""
@@ -126,6 +132,26 @@ class KeyboardWindow :
     private val onExpandKeypressAreaChangeListener =
         PreferenceDelegate.OnChangeListener<Boolean> { _, _ ->
             refreshKeyboards(true)
+        }
+
+    @Keep
+    private val onManualLayoutModeChangeListener =
+        PreferenceDelegate.OnChangeListener<Boolean> { _, enabled ->
+            if (enabled) {
+                if (manualKeyboardId !in presetKeyboardIdSet) {
+                    val remembered =
+                        listOf(
+                            internalPrefs.initializeKeyboardId.getValue(),
+                            currentKeyboardId,
+                        ).firstOrNull { it.isNotEmpty() && it in presetKeyboardIdSet }
+                    if (remembered != null) {
+                        manualKeyboardId = remembered
+                        internalPrefs.manualKeyboardId.setValue(remembered)
+                    }
+                }
+            } else {
+                switchKeyboard(".default")
+            }
         }
 
     private val onKeyboardViewLayoutChangeListener =
@@ -146,7 +172,8 @@ class KeyboardWindow :
 
         restoreKeyboardSourceMap()
         // 使用记忆的键盘ID，否则根据方案匹配
-        val targetKeyboardId = initializeKeyboardId.takeIf {
+        val rememberedId = if (manualLayoutMode) manualKeyboardId else initializeKeyboardId
+        val targetKeyboardId = rememberedId.takeIf {
             it.isNotEmpty() && presetKeyboardIdSet.contains(it)
         } ?: ".default"
 
@@ -218,6 +245,13 @@ class KeyboardWindow :
         }
     }
 
+    private fun syncKeyXlit(config: TextKeyboard?) {
+        val xlit = config?.keyXlit.orEmpty()
+        service.postRimeJob {
+            setRuntimeProperty(KEY_XLIT_PROPERTY, xlit)
+        }
+    }
+
     private fun attachKeyboard(
         target: String,
         transient: Boolean = false,
@@ -227,6 +261,7 @@ class KeyboardWindow :
         if (!transient) lastKeyboardId = target
 
         val config = getKeyboardConfig(target)
+        syncKeyXlit(config)
         SoundEffectManager.applyLayoutSoundTheme(config?.soundTheme.orEmpty())
         val keyboard = currentKeyboard ?: Keyboard(context, theme, config)
 
@@ -353,13 +388,19 @@ class KeyboardWindow :
     private fun evalKeyboard(
         id: String,
         persist: Boolean = true,
+        userSelected: Boolean = false,
     ): String {
         val dot =
             if (id.isNotEmpty() && id in presetKeyboardIdSet) {
                 id
             } else {
                 when (id) {
-                    ".default" -> smartMatchKeyboard()
+                    ".default" -> {
+                        val manualDefault = manualKeyboardId.takeIf {
+                            manualLayoutMode && it in presetKeyboardIdSet
+                        }
+                        manualDefault ?: smartMatchKeyboard()
+                    }
 
                     ".prior" -> {
                         val currentIdx = presetKeyboardIds.indexOfFirst { currentKeyboardId == it }
@@ -384,7 +425,11 @@ class KeyboardWindow :
 
                     else -> {
                         id.ifEmpty {
-                            if (currentKeyboard?.isLock == true) currentKeyboardId else lastLockKeyboardId
+                            val manualDefault = manualKeyboardId.takeIf {
+                                manualLayoutMode && it in presetKeyboardIdSet
+                            }
+                            manualDefault
+                                ?: if (currentKeyboard?.isLock == true) currentKeyboardId else lastLockKeyboardId
                         }
                     }
                 }
@@ -393,7 +438,14 @@ class KeyboardWindow :
 
         // 记忆最终键盘ID（排除横屏键盘与动态键盘的临时切换）
         if (persist && final != currentKeyboardId) {
+            initializeKeyboardId = final
             internalPrefs.initializeKeyboardId.setValue(final)
+        }
+
+        // 仅用户主动选择时更新手动布局记忆
+        if (userSelected && final in presetKeyboardIdSet) {
+            manualKeyboardId = final
+            internalPrefs.manualKeyboardId.setValue(final)
         }
 
         // 切换到横屏布局
@@ -424,9 +476,10 @@ class KeyboardWindow :
     fun switchKeyboard(
         to: String,
         transient: Boolean = false,
+        userSelected: Boolean = false,
     ) {
         runOnMain {
-            val target = evalKeyboard(to, persist = !transient)
+            val target = evalKeyboard(to, persist = !transient, userSelected = userSelected)
 
             // A user-initiated switch always leaves the current dynamic session.
             if (!transient && dynamicController?.hasActiveStack == true) {
@@ -434,6 +487,7 @@ class KeyboardWindow :
             }
 
             if (target == currentKeyboardId && cachedKeyboards.containsKey(target)) {
+                syncKeyXlit(getKeyboardConfig(currentKeyboardId))
                 if (currentKeyboard?.isSidebarMode == true) {
                     refreshSidebarForReopen()
                 }
@@ -464,6 +518,7 @@ class KeyboardWindow :
                 currentKeyboardId = target
                 if (!transient) lastKeyboardId = target
                 cacheKeyboard(target, moved)
+                syncKeyXlit(targetConfig)
                 SoundEffectManager.applyLayoutSoundTheme(targetConfig.soundTheme)
                 val changed = currentKeyboard?.refreshKeyBehaviors(targetConfig) ?: emptySet()
                 if (changed.isNotEmpty()) {
@@ -623,6 +678,7 @@ class KeyboardWindow :
     }
 
     override fun onRimeSchemaUpdated(schema: SchemaItem) {
+        if (manualLayoutMode) return
         switchKeyboard(".default")
     }
 
@@ -630,9 +686,11 @@ class KeyboardWindow :
         val option = value.option
         when {
             option.startsWith("_keyboard_") -> {
-                val target = option.removePrefix("_keyboard_")
-                if (target.isNotEmpty()) {
-                    switchKeyboard(target)
+                if (!manualLayoutMode) {
+                    val target = option.removePrefix("_keyboard_")
+                    if (target.isNotEmpty()) {
+                        switchKeyboard(target)
+                    }
                 }
             }
 
@@ -658,6 +716,7 @@ class KeyboardWindow :
 
     override fun onAttached() {
         expandKeypressAreaPref.registerOnChangeListener(onExpandKeypressAreaChangeListener)
+        manualLayoutModePref.registerOnChangeListener(onManualLayoutModeChangeListener)
         if (sidebarController == null && currentKeyboard?.isSidebarMode == true) {
             val newController = SidebarInputController(rime, currentKeyboard!!.sidebarLayout)
             sidebarController = newController
@@ -680,6 +739,7 @@ class KeyboardWindow :
 
     override fun onDetached() {
         expandKeypressAreaPref.unregisterOnChangeListener(onExpandKeypressAreaChangeListener)
+        manualLayoutModePref.unregisterOnChangeListener(onManualLayoutModeChangeListener)
         inputBarDelegate.navBar.detach()
         dynamicController?.reset()
         currentKeyboardView?.onDetach()

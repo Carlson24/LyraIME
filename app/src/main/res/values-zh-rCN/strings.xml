@@ -22,6 +22,8 @@
     <string name="build_info_format">构建者：%1$s\n构建 Git 哈希：%2$s\n构建时间：%3$s</string>
     <string name="selected_theme">主题</string>
     <string name="selected_theme_summary">选取主题</string>
+    <string name="manual_layout_mode">手动布局模式</string>
+    <string name="manual_layout_mode_summary">记住手动选择的布局，不再跟随方案自动切换</string>
     <string name="normal_mode_color">配色</string>
     <string name="normal_mode_color_summary">选取配色</string>
     <string name="theme_font_list">主题字体列表</string>

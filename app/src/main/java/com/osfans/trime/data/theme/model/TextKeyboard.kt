@@ -67,6 +67,7 @@ data class TextKeyboard(
     val lock: Boolean = false,
     val asciiKeyboard: String = "",
     val landscapeKeyboard: String = "",
+    val keyXlit: String = "",
     val soundTheme: String = "",
     val landscapeSplitPercent: Int = 0,
     val keyTextOffsetX: Float = 0f,
@@ -94,6 +95,10 @@ data class TextKeyboard(
     val keyShadowDirection: List<String>? = null,
     val rows: List<KeyboardRow> = emptyList(),
 ) : Parcelable {
+    init {
+        KeyXlitMapping.validate(keyXlit)
+    }
+
     fun isStructurallyIdenticalTo(other: TextKeyboard): Boolean {
         if (this === other) return true
         if (keyboardHeight != other.keyboardHeight) return false
@@ -101,6 +106,7 @@ data class TextKeyboard(
         if (horizontalGap != other.horizontalGap) return false
         if (verticalGap != other.verticalGap) return false
         if (keyboardPaddingTop != other.keyboardPaddingTop) return false
+        if (keyXlit != other.keyXlit) return false
         if (landscapeSplitPercent != other.landscapeSplitPercent) return false
         if (roundCorner != other.roundCorner) return false
         if (keyBorder != other.keyBorder) return false
@@ -370,6 +376,7 @@ internal object TextKeyboardSerializer : KSerializer<TextKeyboard> {
         map["lock"] = JsonPrimitive(value.lock)
         map["ascii_keyboard"] = JsonPrimitive(value.asciiKeyboard)
         map["landscape_keyboard"] = JsonPrimitive(value.landscapeKeyboard)
+        map["key_xlit"] = JsonPrimitive(value.keyXlit)
         map["sound_theme"] = JsonPrimitive(value.soundTheme)
         map["landscape_split_percent"] = JsonPrimitive(value.landscapeSplitPercent)
         map["key_text_offset_x"] = JsonPrimitive(value.keyTextOffsetX)
@@ -460,6 +467,7 @@ internal object TextKeyboardSerializer : KSerializer<TextKeyboard> {
             lock = bool(obj, "lock"),
             asciiKeyboard = str(obj, "ascii_keyboard"),
             landscapeKeyboard = str(obj, "landscape_keyboard"),
+            keyXlit = str(obj, "key_xlit"),
             soundTheme = str(obj, "sound_theme"),
             landscapeSplitPercent = int(obj, "landscape_split_percent"),
             keyTextOffsetX = flt(obj, "key_text_offset_x"),

@@ -126,6 +126,10 @@ class Rime {
     return rime->get_option(session(), key.data());
   }
 
+  void setProperty(const std::string& key, const std::string& value) {
+    rime->set_property(session(), key.c_str(), value.c_str());
+  }
+
   std::string currentSchemaId() {
     char result[MAX_BUFFER_LENGTH];
     return rime->get_current_schema(session(), result, MAX_BUFFER_LENGTH)
@@ -360,6 +364,14 @@ extern "C" JNIEXPORT jboolean JNICALL
 Java_com_osfans_trime_core_Rime_getRimeOption(JNIEnv* env, jclass /* thiz */,
                                               jstring option) {
   return Rime::Instance().getOption(*CString(env, option));
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_osfans_trime_core_Rime_setRimeProperty(JNIEnv* env, jclass /* thiz */,
+                                                jstring key, jstring value) {
+  std::string k = CString(env, key);
+  std::string v = CString(env, value);
+  Rime::Instance().setProperty(k, v);
 }
 
 extern "C" JNIEXPORT jobjectArray JNICALL

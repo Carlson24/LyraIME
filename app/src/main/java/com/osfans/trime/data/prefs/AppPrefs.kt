@@ -184,6 +184,7 @@ class AppPrefs(
             const val PID = "general__pid"
             const val PREVIOUS_KEYBOARD_IDS = "internal__previous_keyboard_ids"
             const val INITIALIZE_KEYBOARD_ID = "internal__initialize_keyboard_id"
+            const val MANUAL_KEYBOARD_ID = "internal__manual_keyboard_id"
             const val FLOATING_KEYBOARD_WIDTH = "floating_keyboard_width"
             const val FLOATING_KEYBOARD_HEIGHT = "floating_keyboard_height"
             const val FLOATING_KEYBOARD_X_PORTRAIT = "floating_keyboard_x_portrait"
@@ -198,6 +199,7 @@ class AppPrefs(
         val pid = int(PID, 0)
         val previousKeyboardIds = string(PREVIOUS_KEYBOARD_IDS, "")
         val initializeKeyboardId = string(INITIALIZE_KEYBOARD_ID, "")
+        val manualKeyboardId = string(MANUAL_KEYBOARD_ID, "")
         val floatingKeyboardWidth = int(FLOATING_KEYBOARD_WIDTH, 0)
         val floatingKeyboardHeight = int(FLOATING_KEYBOARD_HEIGHT, 0)
         val floatingKeyboardXPortrait = int(FLOATING_KEYBOARD_X_PORTRAIT, -1)

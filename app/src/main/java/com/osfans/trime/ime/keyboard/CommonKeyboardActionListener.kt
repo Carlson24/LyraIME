@@ -94,7 +94,7 @@ class CommonKeyboardActionListener {
                 scope = service.lifecycleScope,
                 context = context,
                 afterConfirm = { api.commitComposition() },
-                onSelectKeyboard = { id -> keyboardWindow.switchKeyboard(id) },
+                onSelectKeyboard = { id -> keyboardWindow.switchKeyboard(id, userSelected = true) },
             )
         }
     }
@@ -182,7 +182,7 @@ class CommonKeyboardActionListener {
                             if (KeyboardWindow.dynamicController?.isDynamicMode == true) {
                                 KeyboardWindow.dynamicController?.reset()
                             }
-                            keyboardWindow.switchKeyboard(action.select)
+                            keyboardWindow.switchKeyboard(action.select, userSelected = true)
                         }
 
                         KeyEvent.KEYCODE_LANGUAGE_SWITCH -> handleLanguageSwitch(action)

@@ -23,6 +23,8 @@
     <string name="build_info_format">Builder: %1$s\nBuild Git Hash: %2$s\nBuild Time: %3$s</string>
     <string name="selected_theme">Themes</string>
     <string name="selected_theme_summary">Select desired theme</string>
+    <string name="manual_layout_mode">Manual layout mode</string>
+    <string name="manual_layout_mode_summary">Keep the manually selected layout instead of following schema changes</string>
     <string name="normal_mode_color">Colors</string>
     <string name="normal_mode_color_summary">Select desired color</string>
     <string name="theme_font_list">Theme font list</string>

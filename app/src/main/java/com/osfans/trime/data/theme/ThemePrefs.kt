@@ -14,6 +14,7 @@ import com.osfans.trime.data.prefs.PreferenceDelegateOwner
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.BottomSplitScreen1
 import top.yukonga.miuix.kmp.icon.symbol.DisplayBrightness
+import top.yukonga.miuix.kmp.icon.symbol.Keyboard
 import top.yukonga.miuix.kmp.icon.symbol.Theme
 import top.yukonga.miuix.kmp.icon.symbol.ThemeCategories
 
@@ -76,11 +77,21 @@ class ThemePrefs(
     /** Global keyboard font fallback list, shared by all themes. */
     val themeFontList = string(THEME_FONT_LIST, "")
 
+    val manualLayoutMode =
+        switch(
+            R.string.manual_layout_mode,
+            MANUAL_LAYOUT_MODE,
+            false,
+            R.string.manual_layout_mode_summary,
+            icon = MiuixIcons.Symbol.Keyboard,
+        )
+
     companion object {
         const val SELECTED_THEME = "selected_theme"
         const val NORMAL_MODE_COLOR = "normal_mode_color"
         const val FOLLOW_SYSTEM_DAY_NIGHT = "follow_system_day_night"
         const val NAVBAR_BACKGROUND = "navbar_background"
         const val THEME_FONT_LIST = "theme_font_list"
+        const val MANUAL_LAYOUT_MODE = "manual_layout_mode"
     }
 }

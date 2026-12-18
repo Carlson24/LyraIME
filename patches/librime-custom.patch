@@ -1,8 +1,8 @@
 diff --git a/src/rime_api.h b/src/rime_api.h
-index 5b8985df..c2a48d39 100644
+index 5dd39527..115d4541 100644
 --- a/src/rime_api.h
 +++ b/src/rime_api.h
-@@ -127,6 +127,7 @@ typedef struct {
+@@ -131,6 +131,7 @@ typedef struct {
  typedef struct rime_candidate_t {
    char* text;
    char* comment;
@@ -10,11 +10,11 @@ index 5b8985df..c2a48d39 100644
    void* reserved;
  } RimeCandidate;
  
-diff --git a/src/rime_api_impl.cc b/src/rime_api_impl.h
-index 0fb6c696..1eb3b7b4 100644
+diff --git a/src/rime_api_impl.h b/src/rime_api_impl.h
+index badf4983..a62e5d1e 100644
 --- a/src/rime_api_impl.h
 +++ b/src/rime_api_impl.h
-@@ -203,6 +203,13 @@ static void rime_candidate_copy(RimeCandidate* dest, const an<Candidate>& src) {
+@@ -210,6 +210,13 @@ static void rime_candidate_copy(RimeCandidate* dest, const an<Candidate>& src) {
    } else {
      dest->comment = nullptr;
    }
@@ -28,7 +28,7 @@ index 0fb6c696..1eb3b7b4 100644
    dest->reserved = nullptr;
  }
  
-@@ -289,6 +296,7 @@ RIME_DEPRECATED Bool RimeFreeContext(RIME_FLAVORED(RimeContext) * context) {
+@@ -293,6 +300,7 @@ RIME_DEPRECATED Bool RimeFreeContext(RIME_FLAVORED(RimeContext) * context) {
    for (int i = 0; i < context->menu.num_candidates; ++i) {
      delete[] context->menu.candidates[i].text;
      delete[] context->menu.candidates[i].comment;
@@ -36,7 +36,7 @@ index 0fb6c696..1eb3b7b4 100644
    }
    delete[] context->menu.candidates;
    delete[] context->menu.select_keys;
-@@ -404,6 +412,7 @@ RimeCandidateListNext(RimeCandidateListIterator* iterator) {
+@@ -408,6 +416,7 @@ RimeCandidateListNext(RimeCandidateListIterator* iterator) {
    if (auto cand = menu->GetCandidateAt((size_t)iterator->index)) {
      delete[] iterator->candidate.text;
      delete[] iterator->candidate.comment;
@@ -44,7 +44,7 @@ index 0fb6c696..1eb3b7b4 100644
      rime_candidate_copy(&iterator->candidate, cand);
      return True;
    }
-@@ -415,6 +424,7 @@ RIME_DEPRECATED void RimeCandidateListEnd(RimeCandidateListIterator* iterator) {
+@@ -419,6 +428,7 @@ RIME_DEPRECATED void RimeCandidateListEnd(RimeCandidateListIterator* iterator) {
      return;
    delete[] iterator->candidate.text;
    delete[] iterator->candidate.comment;

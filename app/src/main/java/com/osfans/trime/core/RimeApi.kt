@@ -95,6 +95,11 @@ interface RimeApi {
 
     suspend fun getRuntimeOption(option: String): Boolean
 
+    suspend fun setRuntimeProperty(
+        key: String,
+        value: String,
+    )
+
     suspend fun setNullInputType(value: Boolean)
 
     suspend fun getCandidates(

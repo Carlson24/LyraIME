@@ -294,6 +294,13 @@ class Rime :
         getRimeOption(option)
     }
 
+    override suspend fun setRuntimeProperty(
+        key: String,
+        value: String,
+    ): Unit = withRimeContext {
+        setRimeProperty(key, value)
+    }
+
     override suspend fun setNullInputType(value: Boolean) = withRimeContext {
         isNullInputType = value
     }
@@ -628,6 +635,12 @@ class Rime :
 
         @JvmStatic
         external fun getRimeOption(option: String): Boolean
+
+        @JvmStatic
+        external fun setRimeProperty(
+            key: String,
+            value: String,
+        )
 
         @JvmStatic
         external fun getRimeSchemaList(): Array<SchemaItem>

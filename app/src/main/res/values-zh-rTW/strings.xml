@@ -23,6 +23,8 @@
     <string name="build_info_format">建構者：%1$s\n建構 Git 雜湊值：%2$s\n建構時間：%3$s</string>
     <string name="selected_theme">主題</string>
     <string name="selected_theme_summary">選取想要的主題</string>
+    <string name="manual_layout_mode">手動佈局模式</string>
+    <string name="manual_layout_mode_summary">記住手動選擇的佈局，不再跟隨方案自動切換</string>
     <string name="normal_mode_color">配色</string>
     <string name="normal_mode_color_summary">選取想要的配色</string>
     <string name="theme_font_list">主題字型列表</string>
