@@ -36,6 +36,10 @@ internal val EXCLUDED_LOG_LINE_PATTERNS = listOf(
     "FrameScheduleFW",
     // Redmi 25102RKBEC (HyperOS): one `D/VRI[*]` line for every drag gesture
     "getMiuiFreeformStackInfo",
+    // Redmi 25102RKBEC (HyperOS): framework FPS logging noise
+    "FPS-BOOST",
+    // Redmi 25102RKBEC (HyperOS): MIUI ContentCatcher reflection failure stack traces
+    "SettingTrigger",
 )
 
 class Logcat(
