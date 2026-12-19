@@ -35,6 +35,8 @@ data class InputStatsSnapshot(
     val keyboardTimedChars: Long = 0,
     val keyboardKeystrokes: Long = 0,
     val keyboardKeystrokesToday: Long = 0,
+    val keyboardKeyPresses: Long = 0,
+    val keyboardKeyActiveMs: Long = 0,
     val keyboardCodingKeys: Long = 0,
     val keyboardCodingChars: Long = 0,
     val keyboardPeakCharsPerMinute: Long = 0,
@@ -51,8 +53,8 @@ data class InputStatsSnapshot(
         get() = keyboardPeakCharsPerMinute.takeIf { it > 0L }?.toDouble()
 
     val keystrokesPerSecond: Double?
-        get() = if (keyboardActiveMs > 0L && keyboardKeystrokes > 0L) {
-            keyboardKeystrokes * 1_000.0 / keyboardActiveMs
+        get() = if (keyboardKeyActiveMs > 0L && keyboardKeyPresses > 0L) {
+            keyboardKeyPresses * 1_000.0 / keyboardKeyActiveMs
         } else {
             null
         }
@@ -97,6 +99,8 @@ data class InputStatsSnapshot(
             var keyboardTimedChars = 0L
             var keyboardKeystrokes = 0L
             var keyboardKeystrokesToday = 0L
+            var keyboardKeyPresses = 0L
+            var keyboardKeyActiveMs = 0L
             var keyboardCodingKeys = 0L
             var keyboardCodingChars = 0L
             var keyboardPeakCharsPerMinute = 0L
@@ -113,6 +117,8 @@ data class InputStatsSnapshot(
                         keyboardActiveMs += row.activeMs
                         keyboardTimedChars += row.timedChars
                         keyboardKeystrokes += row.keystrokeCount
+                        keyboardKeyPresses += row.keyPressCount
+                        keyboardKeyActiveMs += row.keyActiveMs
                         keyboardCodingKeys += row.codingKeyCount
                         keyboardCodingChars += row.codingCharCount
                         keyboardPeakCharsPerMinute = maxOf(keyboardPeakCharsPerMinute, row.peakSpeedCharsPerMinute)
@@ -166,6 +172,8 @@ data class InputStatsSnapshot(
                 keyboardTimedChars = keyboardTimedChars,
                 keyboardKeystrokes = keyboardKeystrokes,
                 keyboardKeystrokesToday = keyboardKeystrokesToday,
+                keyboardKeyPresses = keyboardKeyPresses,
+                keyboardKeyActiveMs = keyboardKeyActiveMs,
                 keyboardCodingKeys = keyboardCodingKeys,
                 keyboardCodingChars = keyboardCodingChars,
                 keyboardPeakCharsPerMinute = keyboardPeakCharsPerMinute,

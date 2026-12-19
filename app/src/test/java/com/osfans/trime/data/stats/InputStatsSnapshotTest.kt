@@ -145,7 +145,9 @@ class InputStatsSnapshotTest :
                             charCount = 6,
                             activeMs = 2_000,
                             timedChars = 6,
-                            keystrokeCount = 8,
+                            keystrokeCount = 6,
+                            keyPressCount = 8,
+                            keyActiveMs = 2_000,
                             codingKeyCount = 3,
                             codingCharCount = 6,
                             peakSpeedCharsPerMinute = 180,
@@ -158,6 +160,7 @@ class InputStatsSnapshotTest :
                             entryCount = 1,
                             charCount = 1,
                             keystrokeCount = 4,
+                            keyPressCount = 4,
                         ),
                         InputStatsDailyEntity(
                             day = "2026-11-02",
@@ -179,7 +182,9 @@ class InputStatsSnapshotTest :
                     ),
                 )
 
-            snapshot.keyboardKeystrokes shouldBe 12
+            snapshot.keyboardKeystrokes shouldBe 10
+            snapshot.keyboardKeyPresses shouldBe 12
+            snapshot.keyboardKeyActiveMs shouldBe 2_000
             snapshot.keyboardKeystrokesToday shouldBe 4
             snapshot.codeLength shouldBe 0.5
             snapshot.fastestSpeedCharsPerMinute shouldBe 180.0

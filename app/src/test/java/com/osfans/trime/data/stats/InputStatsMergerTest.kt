@@ -150,12 +150,16 @@ class InputStatsMergerTest :
                     entryCount = 1,
                     charCount = 2,
                     keystrokeCount = 4,
+                    keyPressCount = 5,
+                    keyActiveMs = 1_000,
                     codingKeyCount = 3,
                     peakSpeedCharsPerMinute = 120,
                 )
             val second =
                 first.copy(
                     keystrokeCount = 6,
+                    keyPressCount = 8,
+                    keyActiveMs = 2_000,
                     codingKeyCount = 5,
                     peakSpeedCharsPerMinute = 180,
                 )
@@ -181,6 +185,8 @@ class InputStatsMergerTest :
 
             val row = merged.daily.single()
             row.keystrokeCount shouldBe 10
+            row.keyPressCount shouldBe 13
+            row.keyActiveMs shouldBe 3_000
             row.codingKeyCount shouldBe 8
             row.peakSpeedCharsPerMinute shouldBe 180
             merged.keys.toSet() shouldBe

@@ -12,18 +12,31 @@ package com.osfans.trime.data.stats
  * 4 = four characters, 5 = more than four characters.
  */
 object InputStatsClassifier {
-    const val MAX_BUCKET = 5
+    const val LONG_BUCKET = 5
+    const val SENTENCE_BUCKET = 6
+    const val MAX_BUCKET = SENTENCE_BUCKET
+    const val SENTENCE_CANDIDATE_TYPE = "sentence"
 
     data class Sample(
         val bucket: Int,
         val hanCount: Int,
     )
 
-    fun classify(text: String): Sample? {
+    fun classify(
+        text: String,
+        candidateType: String? = null,
+    ): Sample? {
         val hanCount = countHan(text)
         if (hanCount <= 0) return null
+        val bucket =
+            when {
+                hanCount > 4 && candidateType.equals(SENTENCE_CANDIDATE_TYPE, ignoreCase = true) ->
+                    SENTENCE_BUCKET
+
+                else -> hanCount.coerceAtMost(LONG_BUCKET)
+            }
         return Sample(
-            bucket = hanCount.coerceAtMost(MAX_BUCKET),
+            bucket = bucket,
             hanCount = hanCount,
         )
     }

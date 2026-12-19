@@ -106,6 +106,8 @@ internal object InputStatsSyncStore {
                     timedChars = row.timedChars,
                     durationMs = row.durationMs,
                     keystrokeCount = row.keystrokeCount,
+                    keyPressCount = row.keyPressCount,
+                    keyActiveMs = row.keyActiveMs,
                     codingKeyCount = row.codingKeyCount,
                     codingCharCount = row.codingCharCount,
                     peakSpeedCharsPerMinute = row.peakSpeedCharsPerMinute,

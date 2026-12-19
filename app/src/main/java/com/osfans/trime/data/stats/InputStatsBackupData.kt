@@ -26,6 +26,8 @@ data class InputStatsBackupDaily(
     val timedChars: Long = 0,
     val durationMs: Long = 0,
     val keystrokeCount: Long = 0,
+    val keyPressCount: Long = 0,
+    val keyActiveMs: Long = 0,
     val codingKeyCount: Long = 0,
     val codingCharCount: Long = 0,
     val peakSpeedCharsPerMinute: Long = 0,

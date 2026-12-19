@@ -40,6 +40,8 @@ interface InputStatsDao {
             timed_chars = timed_chars + :timedChars,
             duration_ms = duration_ms + :durationMs,
             keystroke_count = keystroke_count + :keystrokeCount,
+            key_press_count = key_press_count + :keyPressCount,
+            key_active_ms = key_active_ms + :keyActiveMs,
             coding_key_count = coding_key_count + :codingKeyCount,
             coding_char_count = coding_char_count + :codingCharCount,
             peak_speed = MAX(peak_speed, :peakSpeed)
@@ -60,6 +62,8 @@ interface InputStatsDao {
         timedChars: Long,
         durationMs: Long,
         keystrokeCount: Long,
+        keyPressCount: Long,
+        keyActiveMs: Long,
         codingKeyCount: Long,
         codingCharCount: Long,
         peakSpeed: Long,

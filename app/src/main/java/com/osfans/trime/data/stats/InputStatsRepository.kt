@@ -69,6 +69,8 @@ object InputStatsRepository {
         var timedChars: Long = 0,
         var durationMs: Long = 0,
         var keystrokes: Long = 0,
+        var keyPresses: Long = 0,
+        var keyActiveMs: Long = 0,
         var codingKeys: Long = 0,
         var codingChars: Long = 0,
         var peakSpeed: Long = 0,
@@ -96,6 +98,7 @@ object InputStatsRepository {
 
     private var lastKeyActivityAt: Long = 0L
     private var sessionActiveMs: Long = 0L
+    private var sessionKeyActiveMs: Long = 0L
     private var sessionCodingKeys: Long = 0L
     private val recentCommits = ArrayDeque<SpeedEvent>()
 
@@ -107,10 +110,11 @@ object InputStatsRepository {
         text: String,
         schemaId: String,
         schemaName: String,
+        candidateType: String? = null,
     ) {
         if (!isEnabled()) return
         val commitAt = SystemClock.elapsedRealtime()
-        val sample = InputStatsClassifier.classify(text)
+        val sample = InputStatsClassifier.classify(text, candidateType)
         if (sample == null) {
             lastKeyActivityAt = 0L
             return
@@ -124,12 +128,15 @@ object InputStatsRepository {
             val gap = commitAt - lastKeyActivityAt
             if (lastKeyActivityAt > 0L && gap in 1..MAX_ACTIVE_GAP_MS) {
                 sessionActiveMs += gap
+                sessionKeyActiveMs += gap
             }
             lastKeyActivityAt = 0L
 
             val activeMs = sessionActiveMs
+            val keyActiveMs = sessionKeyActiveMs
             val codingKeys = sessionCodingKeys
             sessionActiveMs = 0L
+            sessionKeyActiveMs = 0L
             sessionCodingKeys = 0L
 
             recentCommits.addLast(SpeedEvent(commitAt, sample.hanCount))
@@ -148,6 +155,7 @@ object InputStatsRepository {
                 entries += 1
                 chars += sample.hanCount
                 this.activeMs += activeMs
+                this.keyActiveMs += keyActiveMs
                 if (activeMs > 0L) {
                     timedChars += sample.hanCount
                 }
@@ -191,18 +199,26 @@ object InputStatsRepository {
         val dimension = schemaId.ifEmpty { InputStats.UNKNOWN_SCHEMA_ID }
         val digit = spec.keyIds.singleOrNull()?.singleOrNull()?.isDigit() == true
         val isCodingKey = spec.isCodeCandidate && !asciiMode && !(digit && hasMenu)
+        val isShift = spec.keyIds == listOf(InputStatsKeys.SHIFT)
+        val isKeyPress = spec.isTypingKey || isShift
 
         val shouldFlush = synchronized(lock) {
-            if (spec.isTypingKey) {
+            if (isKeyPress) {
                 val gap = now - lastKeyActivityAt
                 if (lastKeyActivityAt > 0L && gap in 1..MAX_ACTIVE_GAP_MS) {
                     sessionActiveMs += gap
+                    sessionKeyActiveMs += gap
                 }
                 lastKeyActivityAt = now
                 if (isCodingKey) sessionCodingKeys += 1
 
                 val key = DailyKey(day, InputStats.ORIGIN_RIME, dimension, 0)
-                pendingDaily.getOrPut(key) { DailyDelta() }.keystrokes += 1
+                pendingDaily.getOrPut(key) { DailyDelta() }.apply {
+                    keyPresses += 1
+                    if (spec.isTypingKey) {
+                        keystrokes += 1
+                    }
+                }
             }
             spec.keyIds.forEach { keyId ->
                 val key = KeyUsageKey(day, keyId)
@@ -222,7 +238,7 @@ object InputStatsRepository {
         if (!isEnabled()) return
         if (text.isBlank()) return
         val hanCount = InputStatsClassifier.countHan(text)
-        val bucket = hanCount.coerceAtMost(InputStatsClassifier.MAX_BUCKET)
+        val bucket = hanCount.coerceAtMost(InputStatsClassifier.LONG_BUCKET)
         val day = LocalDate.now().toString()
         val normalizedDuration = durationMs.coerceAtLeast(0L)
 
@@ -316,6 +332,7 @@ object InputStatsRepository {
     private fun resetSessionLocked() {
         lastKeyActivityAt = 0L
         sessionActiveMs = 0L
+        sessionKeyActiveMs = 0L
         sessionCodingKeys = 0L
         recentCommits.clear()
     }
@@ -411,6 +428,8 @@ object InputStatsRepository {
                     timedChars = row.timedChars,
                     durationMs = row.durationMs,
                     keystrokeCount = row.keystrokeCount,
+                    keyPressCount = row.keyPressCount,
+                    keyActiveMs = row.keyActiveMs,
                     codingKeyCount = row.codingKeyCount,
                     codingCharCount = row.codingCharCount,
                     peakSpeedCharsPerMinute = row.peakSpeedCharsPerMinute,
@@ -461,6 +480,8 @@ object InputStatsRepository {
                             timedChars = row.timedChars,
                             durationMs = row.durationMs,
                             keystrokeCount = row.keystrokeCount,
+                            keyPressCount = row.keyPressCount,
+                            keyActiveMs = row.keyActiveMs,
                             codingKeyCount = row.codingKeyCount,
                             codingCharCount = row.codingCharCount,
                             peakSpeedCharsPerMinute = row.peakSpeedCharsPerMinute,
@@ -513,6 +534,8 @@ object InputStatsRepository {
                     .append(row.timedChars).append('\t')
                     .append(row.durationMs).append('\t')
                     .append(row.keystrokeCount).append('\t')
+                    .append(row.keyPressCount).append('\t')
+                    .append(row.keyActiveMs).append('\t')
                     .append(row.codingKeyCount).append('\t')
                     .append(row.codingCharCount).append('\t')
                     .append(row.peakSpeedCharsPerMinute).append('\n')
@@ -574,6 +597,8 @@ object InputStatsRepository {
                         timedChars = delta.timedChars,
                         durationMs = delta.durationMs,
                         keystrokes = delta.keystrokes,
+                        keyPresses = delta.keyPresses,
+                        keyActiveMs = delta.keyActiveMs,
                         codingKeys = delta.codingKeys,
                         codingChars = delta.codingChars,
                         peakSpeed = delta.peakSpeed,
@@ -610,6 +635,8 @@ object InputStatsRepository {
                             timedChars = delta.timedChars,
                             durationMs = delta.durationMs,
                             keystrokeCount = delta.keystrokes,
+                            keyPressCount = delta.keyPresses,
+                            keyActiveMs = delta.keyActiveMs,
                             codingKeyCount = delta.codingKeys,
                             codingCharCount = delta.codingChars,
                             peakSpeed = delta.peakSpeed,
@@ -627,6 +654,8 @@ object InputStatsRepository {
                                     timedChars = delta.timedChars,
                                     durationMs = delta.durationMs,
                                     keystrokeCount = delta.keystrokes,
+                                    keyPressCount = delta.keyPresses,
+                                    keyActiveMs = delta.keyActiveMs,
                                     codingKeyCount = delta.codingKeys,
                                     codingCharCount = delta.codingChars,
                                     peakSpeedCharsPerMinute = delta.peakSpeed,
@@ -678,6 +707,8 @@ object InputStatsRepository {
                             timedChars += delta.timedChars
                             durationMs += delta.durationMs
                             keystrokes += delta.keystrokes
+                            keyPresses += delta.keyPresses
+                            keyActiveMs += delta.keyActiveMs
                             codingKeys += delta.codingKeys
                             codingChars += delta.codingChars
                             peakSpeed = maxOf(peakSpeed, delta.peakSpeed)

@@ -14,7 +14,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
     entities = [InputStatsDailyEntity::class, InputStatsSchemaEntity::class, InputStatsKeyEntity::class],
-    version = 4,
+    version = 5,
 )
 abstract class InputStatsDatabase : RoomDatabase() {
     abstract fun inputStatsDao(): InputStatsDao
@@ -32,6 +32,13 @@ abstract class InputStatsDatabase : RoomDatabase() {
         private val MIGRATION_2_3 = object : Migration(2, 3) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE stats_daily ADD COLUMN duration_ms INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
+        private val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE stats_daily ADD COLUMN key_press_count INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE stats_daily ADD COLUMN key_active_ms INTEGER NOT NULL DEFAULT 0")
             }
         }
 
@@ -60,7 +67,7 @@ abstract class InputStatsDatabase : RoomDatabase() {
         fun get(context: Context): InputStatsDatabase = instance ?: synchronized(this) {
             instance ?: Room
                 .databaseBuilder(context.applicationContext, InputStatsDatabase::class.java, DATABASE_NAME)
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                 .fallbackToDestructiveMigration(true)
                 .build()
                 .also { instance = it }

@@ -24,7 +24,7 @@ data class InputStatsSyncFile(
     val keys: List<InputStatsBackupKey> = emptyList(),
 ) {
     companion object {
-        const val CURRENT_VERSION = 2
+        const val CURRENT_VERSION = 3
         const val FILE_NAME = "input_stats.json"
     }
 }

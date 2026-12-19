@@ -34,6 +34,10 @@ data class InputStatsDailyEntity(
     val durationMs: Long = 0,
     @ColumnInfo(name = "keystroke_count", defaultValue = "0")
     val keystrokeCount: Long = 0,
+    @ColumnInfo(name = "key_press_count", defaultValue = "0")
+    val keyPressCount: Long = 0,
+    @ColumnInfo(name = "key_active_ms", defaultValue = "0")
+    val keyActiveMs: Long = 0,
     @ColumnInfo(name = "coding_key_count", defaultValue = "0")
     val codingKeyCount: Long = 0,
     @ColumnInfo(name = "coding_char_count", defaultValue = "0")

@@ -107,6 +107,7 @@ private val distributionColors =
         Color(0xFFF4A340),
         Color(0xFFE8647A),
         Color(0xFF9B6BDF),
+        Color(0xFF6C8E3D),
     )
 
 private data class MetricItem(
@@ -659,9 +660,10 @@ private fun InputDistribution(snapshot: InputStatsSnapshot) {
             stringResource(R.string.stats_bucket_three),
             stringResource(R.string.stats_bucket_four),
             stringResource(R.string.stats_bucket_more),
+            stringResource(R.string.stats_bucket_sentence),
         )
-    val counts = (1..5).map { snapshot.buckets[it]?.entries ?: 0L }
-    val chars = (1..5).map { snapshot.buckets[it]?.chars ?: 0L }
+    val counts = (1..6).map { snapshot.buckets[it]?.entries ?: 0L }
+    val chars = (1..6).map { snapshot.buckets[it]?.chars ?: 0L }
     val numberFormat = remember { NumberFormat.getIntegerInstance() }
     val total = counts.sum()
     if (total <= 0L) {
@@ -686,7 +688,7 @@ private fun InputDistribution(snapshot: InputStatsSnapshot) {
         Spacer(modifier = Modifier.width(16.dp))
         Column(
             modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             counts.forEachIndexed { index, count ->
                 Row(verticalAlignment = Alignment.CenterVertically) {

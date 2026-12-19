@@ -44,6 +44,18 @@ class InputStatsClassifierTest :
             sample?.hanCount shouldBe 5
         }
 
+        "classifies long sentence candidates separately" {
+            InputStatsClassifier.classify("你好世界啊", "sentence")?.bucket shouldBe 6
+            InputStatsClassifier.classify("你好世界啊", "SENTENCE")?.bucket shouldBe 6
+            InputStatsClassifier.classify("你好世界啊", "phrase")?.bucket shouldBe 5
+            InputStatsClassifier.classify("你好世界啊")?.bucket shouldBe 5
+        }
+
+        "does not classify short sentence candidates as whole sentences" {
+            InputStatsClassifier.classify("你好世界", "sentence")?.bucket shouldBe 4
+            InputStatsClassifier.classify("你好", "sentence")?.bucket shouldBe 2
+        }
+
         "ignores punctuation mixed into Han text" {
             val sample = InputStatsClassifier.classify("你好，世界！")
             sample?.bucket shouldBe 4

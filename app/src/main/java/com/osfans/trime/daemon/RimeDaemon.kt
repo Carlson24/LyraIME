@@ -16,6 +16,7 @@ import com.osfans.trime.core.RimeLifecycle
 import com.osfans.trime.core.RimeMessage
 import com.osfans.trime.core.lifecycleScope
 import com.osfans.trime.core.whenReady
+import com.osfans.trime.data.stats.InputStatsCandidateTracker
 import com.osfans.trime.data.stats.InputStatsRepository
 import com.osfans.trime.ui.main.LogActivity
 import com.osfans.trime.util.CrashLogExporter
@@ -169,19 +170,36 @@ object RimeDaemon {
     }
 
     private suspend fun handleRimeMessage(it: RimeMessage<*>) {
+        if (it is RimeMessage.CandidateMenuMessage) {
+            InputStatsCandidateTracker.update(it.data.candidates, it.data.highlightedCandidateIndex)
+            return
+        }
+        if (it is RimeMessage.CandidateListMessage) {
+            InputStatsCandidateTracker.update(it.data.candidates, it.data.highlighted)
+            return
+        }
+        if (it is RimeMessage.CompositionMessage && it.data.length == 0) {
+            InputStatsCandidateTracker.clear()
+            return
+        }
         if (it is RimeMessage.CommitTextMessage) {
             val text = it.data.text
             if (!text.isNullOrEmpty()) {
+                val candidateType = InputStatsCandidateTracker.consumeType(text)
                 val status = realRime.statusCached
                 InputStatsRepository.recordRimeCommit(
                     text = text,
                     schemaId = status.schemaId,
                     schemaName = status.schemaName,
+                    candidateType = candidateType,
                 )
+            } else {
+                InputStatsCandidateTracker.clear()
             }
             return
         }
         if (it is RimeMessage.SchemaMessage) {
+            InputStatsCandidateTracker.clear()
             InputStatsRepository.markSchemaUsed(it.data.id, it.data.name)
             return
         }

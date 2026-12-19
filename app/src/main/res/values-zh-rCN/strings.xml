@@ -146,6 +146,7 @@
     <string name="stats_bucket_three">三字</string>
     <string name="stats_bucket_four">四字</string>
     <string name="stats_bucket_more">四字以上</string>
+    <string name="stats_bucket_sentence">整句</string>
     <string name="stats_bucket_with_count">%1$s(共%2$s字)</string>
     <string name="stats_voice_category">语音识别</string>
     <string name="stats_voice_builtin">内置语音</string>

@@ -170,6 +170,7 @@
     <string name="stats_bucket_three">Three characters</string>
     <string name="stats_bucket_four">Four characters</string>
     <string name="stats_bucket_more">More than four characters</string>
+    <string name="stats_bucket_sentence">Whole sentence</string>
     <string name="stats_bucket_with_count">%1$s (%2$s chars)</string>
     <string name="stats_voice_category">Voice recognition</string>
     <string name="stats_voice_builtin">Built-in voice input</string>

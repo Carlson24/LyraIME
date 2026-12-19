@@ -44,6 +44,8 @@ object InputStatsMerger {
         var timedChars = 0L
         var durationMs = 0L
         var keystrokes = 0L
+        var keyPresses = 0L
+        var keyActiveMs = 0L
         var codingKeys = 0L
         var codingChars = 0L
         var peakSpeed = 0L
@@ -59,6 +61,8 @@ object InputStatsMerger {
             timedChars = timedChars,
             durationMs = durationMs,
             keystrokeCount = keystrokes,
+            keyPressCount = keyPresses,
+            keyActiveMs = keyActiveMs,
             codingKeyCount = codingKeys,
             codingCharCount = codingChars,
             peakSpeedCharsPerMinute = peakSpeed,
@@ -115,6 +119,8 @@ object InputStatsMerger {
                     timedChars += row.timedChars
                     durationMs += row.durationMs
                     keystrokes += row.keystrokeCount
+                    keyPresses += row.keyPressCount
+                    keyActiveMs += row.keyActiveMs
                     codingKeys += row.codingKeyCount
                     codingChars += row.codingCharCount
                     peakSpeed = maxOf(peakSpeed, row.peakSpeedCharsPerMinute)
