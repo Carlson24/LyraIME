@@ -40,11 +40,20 @@ class SidebarInputController(
 
     @Volatile
     private var pendingRawSets = 0
+
+    @Volatile
+    private var literalMaskGeneration = 0L
     private var messageJob: Job? = null
+
+    private data class RimeInputState(
+        val input: String,
+        val literalMask: String,
+    )
 
     companion object {
         const val SEGMENT_KEY_CHAR = '\''
         const val SEGMENT_KEY_CHAR_ALIAS = '1'
+        const val KEY_XLIT_LITERAL_PROPERTY = "layout_key_xlit_literal"
     }
 
     init {
@@ -205,21 +214,39 @@ class SidebarInputController(
         }
     }
 
-    fun buildRimeInput(): String {
+    fun buildRimeInput(): String = buildRimeInputState().input
+
+    internal fun buildRimeLiteralMask(): String = buildRimeInputState().literalMask
+
+    private fun buildRimeInputState(): RimeInputState {
         val input = cachedInputString
-        if (selectedQueue.isEmpty()) return input
+        if (selectedQueue.isEmpty()) return RimeInputState(input, "")
         val first = selectedQueue.first()
         val last = selectedQueue.last()
         val start = first.pos
         val end = last.pos + last.raw.length
-        if (start < 0 || end > input.length) return input
-        val result = StringBuilder().append(input.substring(0, start))
+        if (start < 0 || end > input.length) return RimeInputState(input, "")
+        val result = StringBuilder()
+        val mask = StringBuilder()
+
+        fun appendText(
+            text: String,
+            literal: Boolean,
+        ) {
+            if (text.isEmpty()) return
+            result.append(text)
+            val byteCount = text.toByteArray(Charsets.UTF_8).size
+            val marker = if (literal) '1' else '0'
+            repeat(byteCount) { mask.append(marker) }
+        }
+
+        appendText(input.substring(0, start), false)
         var cursor = start
         val rawTail = input.substring(end)
         var trailingSeparator = false
         for ((index, token) in selectedQueue.withIndex()) {
             if (token.pos > cursor) {
-                result.append(input.substring(cursor, token.pos))
+                appendText(input.substring(cursor, token.pos), false)
             }
             val rawEnd = token.pos + token.raw.length
             if (rawEnd <= input.length && input.regionMatches(
@@ -229,38 +256,43 @@ class SidebarInputController(
                     token.raw.length,
                 )
             ) {
-                result.append(
+                val code =
                     layout.codeMatchingPhysical(token.pinYin, token.raw)
                         ?: SidebarPinYin.keyCodeOf(token.pinYin, layout)
-                        ?: token.pinYin,
-                )
+                        ?: token.pinYin
+                appendText(code, true)
                 val separatorNeeded =
                     layout.scheme == PinyinScheme.FULL || token.raw.endsWith(SEGMENT_KEY_CHAR.toString())
                 if (index == selectedQueue.lastIndex && rawTail.isNotEmpty() && rawTail.all { !it.isLowerCase() }) {
                     trailingSeparator = separatorNeeded
                 } else if (separatorNeeded) {
-                    result.append(SEGMENT_KEY_CHAR)
+                    appendText(SEGMENT_KEY_CHAR.toString(), false)
                 }
             } else {
-                result.append(input.substring(token.pos, rawEnd))
+                appendText(input.substring(token.pos, rawEnd), false)
             }
             cursor = rawEnd
         }
-        result.append(input.substring(end))
+        appendText(input.substring(end), false)
         if (trailingSeparator) {
-            result.append(SEGMENT_KEY_CHAR)
+            appendText(SEGMENT_KEY_CHAR.toString(), false)
         }
-        return result.toString()
+        val literalMask = if (mask.contains('1')) mask.toString() else ""
+        return RimeInputState(result.toString(), literalMask)
     }
 
     fun updateRimeInput() {
-        val input = buildRimeInput()
-        expectedRaw = input
+        val state = buildRimeInputState()
+        expectedRaw = state.input
         pendingRawSets++
+        val generation = ++literalMaskGeneration
         val job =
             rime.lifecycleScope.launch {
                 rime.runOnReady {
-                    setRawInput(input)
+                    if (generation == literalMaskGeneration) {
+                        setRawInput(state.input)
+                        setRuntimeProperty(KEY_XLIT_LITERAL_PROPERTY, state.literalMask)
+                    }
                 }
             }
         job.invokeOnCompletion { pendingRawSets-- }
@@ -273,7 +305,19 @@ class SidebarInputController(
         behaviorQueue.clear()
         cachedInputString = ""
         expectedRaw = ""
+        resetLiteralMask()
         fireCandidatesChanged()
+    }
+
+    private fun resetLiteralMask() {
+        val generation = ++literalMaskGeneration
+        rime.lifecycleScope.launch {
+            rime.runOnReady {
+                if (generation == literalMaskGeneration) {
+                    setRuntimeProperty(KEY_XLIT_LITERAL_PROPERTY, "")
+                }
+            }
+        }
     }
 
     private fun syncWithRime(): Boolean {
@@ -296,6 +340,7 @@ class SidebarInputController(
             behaviorQueue.add(Behavior.PASSTHROUGH)
         }
         expectedRaw = raw
+        resetLiteralMask()
     }
 
     private fun removeLastOptimistically() {

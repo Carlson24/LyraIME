@@ -21,6 +21,7 @@ import java.lang.reflect.Proxy
 
 private class FakeRime {
     var raw = ""
+    val properties = mutableMapOf<String, String>()
     val messages = MutableSharedFlow<RimeMessage<*>>()
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
 
@@ -35,6 +36,10 @@ private class FakeRime {
                 "setRawInput" -> {
                     raw = args!![0] as String
                     true
+                }
+
+                "setRuntimeProperty" -> {
+                    properties[args!![0] as String] = args[1] as String
                 }
 
                 "getMessageFlow" -> messages
@@ -195,6 +200,91 @@ class SidebarInputControllerTest :
                 token.raw shouldBe "426"
                 controller.onSelectPinyin(token.pos, token.raw, token.pinYin)
                 rime.raw shouldBe "O重新'han'"
+            } finally {
+                controller.destroy()
+                rime.destroy()
+            }
+        }
+
+        "flypy selection marks canonical code as literal" {
+            val rime = FakeRime()
+            val controller = SidebarInputController(rime.session, SidebarLayout.KEY14_FLYPY)
+            try {
+                type(controller, rime, "uj")
+                val token = controller.computeCandidates().first { it.pinYin == "shan" }
+                controller.onSelectPinyin(token.pos, token.raw, token.pinYin)
+
+                rime.raw shouldBe "uj"
+                controller.buildRimeLiteralMask() shouldBe "11"
+                rime.properties[SidebarInputController.KEY_XLIT_LITERAL_PROPERTY] shouldBe "11"
+            } finally {
+                controller.destroy()
+                rime.destroy()
+            }
+        }
+
+        "physical input after flypy selection remains non-literal" {
+            val rime = FakeRime()
+            val controller = SidebarInputController(rime.session, SidebarLayout.KEY14_FLYPY)
+            try {
+                type(controller, rime, "uj")
+                val token = controller.computeCandidates().first { it.pinYin == "shan" }
+                controller.onSelectPinyin(token.pos, token.raw, token.pinYin)
+
+                controller.onKeyChar("a")
+                rime.raw += "a"
+                controller.updateRimeInput()
+
+                rime.raw shouldBe "uja"
+                controller.buildRimeLiteralMask() shouldBe "110"
+                rime.properties[SidebarInputController.KEY_XLIT_LITERAL_PROPERTY] shouldBe "110"
+            } finally {
+                controller.destroy()
+                rime.destroy()
+            }
+        }
+
+        "undoing selection clears literal mask" {
+            val rime = FakeRime()
+            val controller = SidebarInputController(rime.session, SidebarLayout.KEY14_FLYPY)
+            try {
+                type(controller, rime, "uj")
+                val token = controller.computeCandidates().first { it.pinYin == "shan" }
+                controller.onSelectPinyin(token.pos, token.raw, token.pinYin)
+                rime.properties[SidebarInputController.KEY_XLIT_LITERAL_PROPERTY] shouldBe "11"
+
+                controller.onBackspace() shouldBe true
+                controller.updateRimeInput()
+
+                rime.raw shouldBe "uj"
+                controller.buildRimeLiteralMask() shouldBe ""
+                rime.properties[SidebarInputController.KEY_XLIT_LITERAL_PROPERTY] shouldBe ""
+            } finally {
+                controller.destroy()
+                rime.destroy()
+            }
+        }
+
+        "external raw resync and clear reset literal mask" {
+            val rime = FakeRime()
+            val controller = SidebarInputController(rime.session, SidebarLayout.KEY14_FLYPY)
+            try {
+                type(controller, rime, "uj")
+                val token = controller.computeCandidates().first { it.pinYin == "shan" }
+                controller.onSelectPinyin(token.pos, token.raw, token.pinYin)
+                rime.properties[SidebarInputController.KEY_XLIT_LITERAL_PROPERTY] shouldBe "11"
+
+                rime.raw = "O重新'"
+                controller.onRimeInputChanged(rime.raw)
+                rime.properties[SidebarInputController.KEY_XLIT_LITERAL_PROPERTY] shouldBe ""
+
+                type(controller, rime, "uj")
+                val next = controller.computeCandidates().first { it.pinYin == "shan" }
+                controller.onSelectPinyin(next.pos, next.raw, next.pinYin)
+                rime.properties[SidebarInputController.KEY_XLIT_LITERAL_PROPERTY] shouldBe "0000000011"
+
+                controller.clear()
+                rime.properties[SidebarInputController.KEY_XLIT_LITERAL_PROPERTY] shouldBe ""
             } finally {
                 controller.destroy()
                 rime.destroy()
