@@ -168,7 +168,12 @@ class Keyboard(
         }
     val isLock = selfConfig?.lock ?: false // 切換程序時記憶鍵盤
     val isSidebarMode: Boolean = selfConfig?.sidebarMode ?: false
-    val sidebarLayout: SidebarLayout = SidebarLayout.fromKey(selfConfig?.sidebarLayout)
+    val sidebarLayout: SidebarLayout =
+        SidebarLayout.fromConfig(
+            selfConfig?.sidebarLayout,
+            selfConfig?.sidebarLayoutConfig,
+            selfConfig?.keyXlit,
+        )
     val isDynamicMode: Boolean = selfConfig?.dynamicMode ?: false
     val dynamicOriginal: String = selfConfig?.dynamicOriginal?.takeIf { it.isNotEmpty() } ?: ".default"
     val sidebarWidth: Float = selfConfig?.sidebarWidth ?: 0.15f

@@ -7,6 +7,7 @@ package com.osfans.trime.ime.sidebar
 import com.osfans.trime.core.RimeApi
 import com.osfans.trime.core.RimeMessage
 import com.osfans.trime.daemon.RimeSession
+import com.osfans.trime.data.theme.model.SidebarLayoutConfig
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
@@ -72,6 +73,13 @@ private class FakeRime {
     }
 }
 
+private const val T9_XLIT = "abcdefghijklmnopqrstuvwxyz>22233344455566677778889999"
+private const val KEY14_XLIT = "qwertyuiopasdfghjklzxcvbnm>qqeettuuooaaddggjjlzzccbbm"
+
+private val t9Layout = SidebarLayout.fromConfig("keyboard", null, T9_XLIT)
+private val key14Layout = SidebarLayout.fromConfig("keyboard", null, KEY14_XLIT)
+private val key14FlypyLayout = SidebarLayout.fromConfig("keyboard_flypy", null, KEY14_XLIT)
+
 private fun type(
     controller: SidebarInputController,
     rime: FakeRime,
@@ -87,7 +95,7 @@ class SidebarInputControllerTest :
     StringSpec({
         "t9 prefix is preserved when selecting pinyin" {
             val rime = FakeRime()
-            val controller = SidebarInputController(rime.session, SidebarLayout.T9)
+            val controller = SidebarInputController(rime.session, t9Layout)
             try {
                 type(controller, rime, "O426")
                 controller.buildRimeInput() shouldBe "O426"
@@ -106,7 +114,7 @@ class SidebarInputControllerTest :
 
         "t9 prefix survives backspace" {
             val rime = FakeRime()
-            val controller = SidebarInputController(rime.session, SidebarLayout.T9)
+            val controller = SidebarInputController(rime.session, t9Layout)
             try {
                 type(controller, rime, "I4646")
                 controller.onBackspace() shouldBe true
@@ -120,7 +128,7 @@ class SidebarInputControllerTest :
 
         "t9 prefix survives undoing a selected pinyin" {
             val rime = FakeRime()
-            val controller = SidebarInputController(rime.session, SidebarLayout.T9)
+            val controller = SidebarInputController(rime.session, t9Layout)
             try {
                 type(controller, rime, "O426")
                 val token = controller.computeCandidates().first { it.pinYin == "han" }
@@ -138,7 +146,7 @@ class SidebarInputControllerTest :
 
         "key14 uppercase prefix is skipped when computing candidates" {
             val rime = FakeRime()
-            val controller = SidebarInputController(rime.session, SidebarLayout.KEY14)
+            val controller = SidebarInputController(rime.session, key14Layout)
             try {
                 type(controller, rime, "Igab")
                 val token = controller.computeCandidates().first { it.pinYin == "han" }
@@ -153,7 +161,7 @@ class SidebarInputControllerTest :
 
         "externally changed raw is preserved when selecting pinyin" {
             val rime = FakeRime()
-            val controller = SidebarInputController(rime.session, SidebarLayout.T9)
+            val controller = SidebarInputController(rime.session, t9Layout)
             try {
                 type(controller, rime, "O426")
                 // ids-reverse replaces the pending code with a component.
@@ -171,7 +179,7 @@ class SidebarInputControllerTest :
 
         "stale selection is ignored after external raw change" {
             val rime = FakeRime()
-            val controller = SidebarInputController(rime.session, SidebarLayout.T9)
+            val controller = SidebarInputController(rime.session, t9Layout)
             try {
                 type(controller, rime, "O426")
                 rime.raw = "O重新'"
@@ -187,7 +195,7 @@ class SidebarInputControllerTest :
 
         "post key sync adopts external raw before the next selection" {
             val rime = FakeRime()
-            val controller = SidebarInputController(rime.session, SidebarLayout.T9)
+            val controller = SidebarInputController(rime.session, t9Layout)
             try {
                 type(controller, rime, "O426")
                 rime.raw = "O重新'"
@@ -208,7 +216,7 @@ class SidebarInputControllerTest :
 
         "flypy selection marks canonical code as literal" {
             val rime = FakeRime()
-            val controller = SidebarInputController(rime.session, SidebarLayout.KEY14_FLYPY)
+            val controller = SidebarInputController(rime.session, key14FlypyLayout)
             try {
                 type(controller, rime, "uj")
                 val token = controller.computeCandidates().first { it.pinYin == "shan" }
@@ -225,7 +233,7 @@ class SidebarInputControllerTest :
 
         "physical input after flypy selection remains non-literal" {
             val rime = FakeRime()
-            val controller = SidebarInputController(rime.session, SidebarLayout.KEY14_FLYPY)
+            val controller = SidebarInputController(rime.session, key14FlypyLayout)
             try {
                 type(controller, rime, "uj")
                 val token = controller.computeCandidates().first { it.pinYin == "shan" }
@@ -246,7 +254,7 @@ class SidebarInputControllerTest :
 
         "undoing selection clears literal mask" {
             val rime = FakeRime()
-            val controller = SidebarInputController(rime.session, SidebarLayout.KEY14_FLYPY)
+            val controller = SidebarInputController(rime.session, key14FlypyLayout)
             try {
                 type(controller, rime, "uj")
                 val token = controller.computeCandidates().first { it.pinYin == "shan" }
@@ -267,7 +275,7 @@ class SidebarInputControllerTest :
 
         "external raw resync and clear reset literal mask" {
             val rime = FakeRime()
-            val controller = SidebarInputController(rime.session, SidebarLayout.KEY14_FLYPY)
+            val controller = SidebarInputController(rime.session, key14FlypyLayout)
             try {
                 type(controller, rime, "uj")
                 val token = controller.computeCandidates().first { it.pinYin == "shan" }
@@ -285,6 +293,59 @@ class SidebarInputControllerTest :
 
                 controller.clear()
                 rime.properties[SidebarInputController.KEY_XLIT_LITERAL_PROPERTY] shouldBe ""
+            } finally {
+                controller.destroy()
+                rime.destroy()
+            }
+        }
+
+        "segment alias is only active when explicitly configured" {
+            val rime = FakeRime()
+            val controller = SidebarInputController(rime.session, t9Layout)
+            try {
+                type(controller, rime, "426")
+                controller.onKeyChar("1")
+                controller.buildRimeInput() shouldBe "4261"
+            } finally {
+                controller.destroy()
+                rime.destroy()
+            }
+
+            val aliasLayout =
+                SidebarLayout.fromConfig(
+                    null,
+                    SidebarLayoutConfig(keys = T9_XLIT, segmentAlias = true),
+                    null,
+                )
+            val aliasRime = FakeRime()
+            val aliasController = SidebarInputController(aliasRime.session, aliasLayout)
+            try {
+                type(aliasController, aliasRime, "426")
+                aliasController.onKeyChar("1")
+                aliasController.buildRimeInput() shouldBe "426'"
+            } finally {
+                aliasController.destroy()
+                aliasRime.destroy()
+            }
+        }
+
+        "custom arbitrary key layout selects pinyin" {
+            val rime = FakeRime()
+            val layout =
+                SidebarLayout.fromConfig(
+                    null,
+                    SidebarLayoutConfig(
+                        keys = "abcdefghijklmnopqrstuvwxyz>12345678912345678912345678",
+                    ),
+                    null,
+                )
+            val controller = SidebarInputController(rime.session, layout)
+            try {
+                type(controller, rime, "815")
+                val token = controller.computeCandidates().first { it.pinYin == "han" }
+                token.raw shouldBe "815"
+                controller.onSelectPinyin(token.pos, token.raw, token.pinYin)
+                rime.raw shouldBe "han'"
             } finally {
                 controller.destroy()
                 rime.destroy()

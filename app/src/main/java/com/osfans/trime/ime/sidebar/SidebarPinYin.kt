@@ -1,56 +1,8 @@
 package com.osfans.trime.ime.sidebar
 
-private val t9KeyMap =
-    mapOf(
-        '2' to "abc",
-        '3' to "def",
-        '4' to "ghi",
-        '5' to "jkl",
-        '6' to "mno",
-        '7' to "pqrs",
-        '8' to "tuv",
-        '9' to "wxyz",
-    )
-
-private val key14Map =
-    mapOf(
-        'q' to "qw",
-        'e' to "er",
-        't' to "ty",
-        'u' to "ui",
-        'o' to "op",
-        'a' to "as",
-        'd' to "df",
-        'g' to "gh",
-        'j' to "jk",
-        'l' to "l",
-        'z' to "zx",
-        'c' to "cv",
-        'b' to "bn",
-        'm' to "m",
-    )
-
-private val key18Map =
-    mapOf(
-        'q' to "q",
-        'w' to "we",
-        'r' to "rt",
-        'y' to "y",
-        'u' to "u",
-        'i' to "io",
-        'p' to "p",
-        'a' to "a",
-        's' to "sd",
-        'f' to "fg",
-        'h' to "h",
-        'j' to "jk",
-        'l' to "l",
-        'z' to "z",
-        'x' to "xc",
-        'v' to "v",
-        'b' to "bn",
-        'm' to "m",
-    )
+import com.osfans.trime.data.theme.model.KeyXlitMapping
+import com.osfans.trime.data.theme.model.SidebarLayoutConfig
+import timber.log.Timber
 
 private val singleInitials = "bpmfdtnlgkhjqxrzcsyw"
 
@@ -169,36 +121,106 @@ private val flypyZeroInitialAlt =
         "ou" to "oz",
     )
 
-enum class PinyinScheme {
-    FULL,
-    ZRM,
-    FLYPY,
+private val specialInitialMap: Map<String, String> = specialInitials.mapValues { it.value.toString() }
+private val zrmFinalStringMap: Map<String, String> = zrmFinalMap.mapValues { it.value.toString() }
+private val flypyFinalStringMap: Map<String, String> = flypyFinalMap.mapValues { it.value.toString() }
+private val identityKeyMap: Map<Char, String> = ('a'..'z').associateWith { it.toString() }
+
+class PinyinScheme private constructor(
+    val name: String,
+    val initials: Map<String, String>,
+    val finals: Map<String, String>?,
+    val zeroInitials: Map<String, String>,
+    val zeroInitialAlts: Map<String, String>,
+) {
+    val isFull: Boolean
+        get() = finals == null
+
+    internal fun cacheKey(): String = buildString {
+        append(name)
+        append('|').append(sortedMapKey(initials))
+        append('|').append(finals?.let(::sortedMapKey) ?: "full")
+        append('|').append(sortedMapKey(zeroInitials))
+        append('|').append(sortedMapKey(zeroInitialAlts))
+    }
+
+    companion object {
+        val FULL = PinyinScheme("full", emptyMap(), null, emptyMap(), emptyMap())
+        val ZRM =
+            PinyinScheme(
+                "zrm",
+                specialInitialMap,
+                zrmFinalStringMap,
+                zeroInitialMap,
+                zrmZeroInitialAlt,
+            )
+        val FLYPY =
+            PinyinScheme(
+                "flypy",
+                specialInitialMap,
+                flypyFinalStringMap,
+                zeroInitialMap,
+                flypyZeroInitialAlt,
+            )
+
+        fun fromName(name: String?): PinyinScheme? = when (name?.trim()?.lowercase()) {
+            "full" -> FULL
+            "zrm" -> ZRM
+            "flypy" -> FLYPY
+            else -> null
+        }
+
+        internal fun custom(
+            initials: Map<String, String>,
+            finals: Map<String, String>,
+            zeroInitials: Map<String, String>,
+            zeroInitialAlts: Map<String, String>,
+        ): PinyinScheme? {
+            val normalizedFinals =
+                finals.mapNotNull { (final, key) ->
+                    if (final.isNotEmpty() && key.length == 1) final to key else null
+                }.toMap()
+            if (normalizedFinals.isEmpty()) return null
+            val normalizedInitials =
+                initials.mapNotNull { (initial, key) ->
+                    if (initial.isNotEmpty() && key.length == 1) initial to key else null
+                }.toMap().ifEmpty { specialInitialMap }
+            val normalizedZeroInitials = zeroInitials.filter { (pinyin, code) -> pinyin.isNotEmpty() && code.isNotEmpty() }
+            val normalizedZeroInitialAlts =
+                zeroInitialAlts.filter { (pinyin, code) -> pinyin.isNotEmpty() && code.isNotEmpty() }
+            return PinyinScheme(
+                "custom",
+                normalizedInitials,
+                normalizedFinals,
+                normalizedZeroInitials.ifEmpty { zeroInitialMap },
+                normalizedZeroInitialAlts,
+            )
+        }
+
+        private fun sortedMapKey(map: Map<String, String>): String = map.toSortedMap().entries.joinToString(",") { "${it.key}=${it.value}" }
+    }
 }
 
-enum class SidebarLayout(
+class SidebarLayout(
     val keyName: String,
     val scheme: PinyinScheme,
     private val keyMap: Map<Char, String>,
+    val useSegmentAlias: Boolean = false,
 ) {
-    T9("t9", PinyinScheme.FULL, t9KeyMap),
-    KEY14("14", PinyinScheme.FULL, key14Map),
-    KEY18("18", PinyinScheme.FULL, key18Map),
-    T9_ZRM("t9_zrm", PinyinScheme.ZRM, t9KeyMap),
-    T9_FLYPY("t9_flypy", PinyinScheme.FLYPY, t9KeyMap),
-    KEY14_ZRM("14_zrm", PinyinScheme.ZRM, key14Map),
-    KEY14_FLYPY("14_flypy", PinyinScheme.FLYPY, key14Map),
-    KEY18_ZRM("18_zrm", PinyinScheme.ZRM, key18Map),
-    KEY18_FLYPY("18_flypy", PinyinScheme.FLYPY, key18Map),
-    ;
-
-    val isT9Style: Boolean
-        get() = keyMap === t9KeyMap
+    private val letterToKey: Map<Char, Char> =
+        buildMap {
+            for ((key, letters) in keyMap) {
+                for (c in letters) {
+                    putIfAbsent(c, key)
+                }
+            }
+        }
 
     val keyArray: CharArray by lazy {
         CharArray(128) { idx -> idx.toChar() }.also { arr ->
             for ((key, letters) in keyMap) {
                 for (c in letters) {
-                    arr[c.code] = key
+                    if (c.code < arr.size) arr[c.code] = key
                 }
             }
         }
@@ -208,7 +230,7 @@ enum class SidebarLayout(
         buildMap<String, MutableList<String>> {
             for (pinyin in SidebarPinYin.allPinyin) {
                 for (code in SidebarPinYin.keyCodesOf(pinyin, this@SidebarLayout)) {
-                    val mapped = String(code.map { keyArray[it.code] }.toCharArray())
+                    val mapped = code.map { physicalKeyOf(it) }.joinToString("")
                     getOrPut(mapped) { mutableListOf() }.add(pinyin)
                 }
             }
@@ -217,16 +239,122 @@ enum class SidebarLayout(
 
     fun isPinyinKeyChar(c: Char): Boolean = c in keyMap
 
+    internal fun normalizeInputChar(c: Char): Char = if (c in keyMap) c else letterToKey[c] ?: c
+
+    internal fun physicalKeyOf(c: Char): Char = letterToKey[c] ?: c
+
     fun physicalCodeOf(pinyin: String): String? = SidebarPinYin.keyCodeOf(pinyin, this)?.let { code ->
-        String(code.map { keyArray[it.code] }.toCharArray())
+        code.map { physicalKeyOf(it) }.joinToString("")
     }
 
     fun codeMatchingPhysical(pinyin: String, physical: String): String? = SidebarPinYin.keyCodesOf(pinyin, this).firstOrNull { code ->
-        String(code.map { keyArray[it.code] }.toCharArray()) == physical
+        code.map { physicalKeyOf(it) }.joinToString("") == physical
     }
 
     companion object {
-        fun fromKey(name: String?): SidebarLayout = entries.firstOrNull { it.keyName == name } ?: T9
+        private val customLayouts =
+            object : LinkedHashMap<String, SidebarLayout>(8, 0.75f, true) {
+                override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, SidebarLayout>): Boolean = size > 32
+            }
+
+        fun fromKey(name: String?): SidebarLayout = fromConfig(name, null, null)
+
+        fun fromConfig(
+            layoutKey: String?,
+            config: SidebarLayoutConfig?,
+            keyXlit: String?,
+        ): SidebarLayout {
+            if (config != null) return resolveConfig(config, keyXlit)
+            val name = layoutKey.orEmpty().trim().lowercase()
+            val scheme =
+                when (name) {
+                    "keyboard_zrm" -> PinyinScheme.ZRM
+
+                    "keyboard_flypy" -> PinyinScheme.FLYPY
+
+                    "keyboard" -> PinyinScheme.FULL
+
+                    else -> {
+                        if (name.isNotEmpty()) {
+                            Timber.w("Unknown sidebar layout '$name', falling back to keyboard")
+                        }
+                        PinyinScheme.FULL
+                    }
+                }
+            val keyMap = keyMapFromXlit(keyXlit) ?: identityKeyMap
+            val cacheKey = "keyboard|$keyXlit|${scheme.cacheKey()}"
+            return cachedLayout(cacheKey, "keyboard", scheme, keyMap, useSegmentAlias = false)
+        }
+
+        private fun resolveConfig(
+            config: SidebarLayoutConfig,
+            keyXlit: String?,
+        ): SidebarLayout {
+            val keysSpec = config.keys.trim()
+            val keyMap =
+                when {
+                    keysSpec.isEmpty() || keysSpec.equals("keyboard", ignoreCase = true) -> {
+                        keyMapFromXlit(keyXlit) ?: identityKeyMap
+                    }
+
+                    else -> {
+                        keyMapFromXlit(keysSpec) ?: run {
+                            Timber.w("Invalid sidebar_layout.keys, falling back to 26-key mapping")
+                            identityKeyMap
+                        }
+                    }
+                }
+            val scheme = resolveScheme(config)
+            val cacheKey =
+                "custom|$keysSpec|$keyXlit|${scheme.cacheKey()}|${config.segmentAlias}"
+            return cachedLayout(cacheKey, "custom", scheme, keyMap, config.segmentAlias)
+        }
+
+        private fun resolveScheme(config: SidebarLayoutConfig): PinyinScheme {
+            val presetName = config.scheme.trim()
+            if (config.finals.isNotEmpty()) {
+                PinyinScheme.custom(
+                    initials = config.initials,
+                    finals = config.finals,
+                    zeroInitials = config.zeroInitials,
+                    zeroInitialAlts = config.zeroInitialAlts,
+                )?.let { return it }
+                Timber.w("Invalid custom sidebar pinyin scheme, falling back to full pinyin")
+            }
+            if (presetName.isNotEmpty()) {
+                PinyinScheme.fromName(presetName)?.let { return it }
+                Timber.w("Unknown sidebar pinyin scheme '$presetName', falling back to full pinyin")
+            }
+            return PinyinScheme.FULL
+        }
+
+        private fun cachedLayout(
+            cacheKey: String,
+            keyName: String,
+            scheme: PinyinScheme,
+            keyMap: Map<Char, String>,
+            useSegmentAlias: Boolean,
+        ): SidebarLayout {
+            customLayouts[cacheKey]?.let { return it }
+            val layout = SidebarLayout(keyName, scheme, keyMap, useSegmentAlias)
+            customLayouts[cacheKey] = layout
+            return layout
+        }
+
+        private fun keyMapFromXlit(formula: String?): Map<Char, String>? {
+            if (formula.isNullOrBlank()) return null
+            val mapping = KeyXlitMapping.parse(formula.trim()) ?: return null
+            val grouped = LinkedHashMap<Char, StringBuilder>()
+            for (i in mapping.from.indices) {
+                val logical = mapping.from[i]
+                val physical = mapping.to[i]
+                val letters = grouped.getOrPut(physical) { StringBuilder() }
+                if (letters.indexOf(logical.toString()) < 0) {
+                    letters.append(logical)
+                }
+            }
+            return grouped.mapValues { it.value.toString() }
+        }
     }
 }
 
@@ -293,50 +421,49 @@ object SidebarPinYin {
             "zou", "zu", "zuan", "zui", "zun", "zuo", "zv", "zvan", "zve", "zvn",
         )
 
-    internal fun keyCodeOf(pinyin: String, layout: SidebarLayout): String? = when (layout.scheme) {
-        PinyinScheme.FULL -> pinyin
-        PinyinScheme.ZRM, PinyinScheme.FLYPY -> doublePinyinCode(pinyin, layout.scheme)
+    internal fun keyCodeOf(pinyin: String, layout: SidebarLayout): String? {
+        val scheme = layout.scheme
+        return if (scheme.isFull) pinyin else doublePinyinCode(pinyin, scheme)
     }
 
     internal fun keyCodesOf(pinyin: String, layout: SidebarLayout): List<String> {
-        if (layout.scheme == PinyinScheme.FULL) return listOf(pinyin)
-        val primary = doublePinyinCode(pinyin, layout.scheme) ?: return emptyList()
-        val alt =
-            when (layout.scheme) {
-                PinyinScheme.ZRM -> zrmZeroInitialAlt[pinyin]
-                PinyinScheme.FLYPY -> flypyZeroInitialAlt[pinyin]
-            }
+        val scheme = layout.scheme
+        if (scheme.isFull) return listOf(pinyin)
+        val primary = doublePinyinCode(pinyin, scheme) ?: return emptyList()
+        val alt = scheme.zeroInitialAlts[pinyin]
         return if (alt != null && alt != primary) listOf(primary, alt) else listOf(primary)
     }
 
     private fun doublePinyinCode(pinyin: String, scheme: PinyinScheme): String? {
-        zeroInitialMap[pinyin]?.let { return it }
+        scheme.zeroInitials[pinyin]?.let { return it }
+        if (pinyin.isEmpty()) return null
 
-        for ((initial, key) in specialInitials) {
-            if (pinyin.startsWith(initial)) {
-                val rest = pinyin.removePrefix(initial)
-                val finalKey = finalKey(rest, initial.last(), scheme) ?: return null
-                return "$key$finalKey"
-            }
+        // 单字母缩写（b/c/m/n 等）直接使用单键编码；a/o/e 已由 zeroInitials 处理。
+        if (pinyin.length == 1) return scheme.initials[pinyin] ?: pinyin
+
+        val multiLetterInitial =
+            scheme.initials.keys
+                .filter { it.length > 1 }
+                .sortedByDescending { it.length }
+                .firstOrNull { pinyin.startsWith(it) }
+        if (multiLetterInitial != null) {
+            val initialKey = scheme.initials[multiLetterInitial] ?: multiLetterInitial
+            val rest = pinyin.removePrefix(multiLetterInitial)
+            val finalKey = finalKey(rest, multiLetterInitial.last(), scheme) ?: return null
+            return "$initialKey$finalKey"
         }
 
-        val initial = pinyin.firstOrNull() ?: return null
-        // 单字母缩写（b/c/m/n 等）直接使用单键编码；a/o/e 已由 zeroInitialMap 处理。
-        if (pinyin.length == 1) return pinyin
-        if (initial !in singleInitials) return null
+        val initial = pinyin.first()
+        if (initial !in singleInitials && initial.toString() !in scheme.initials) return null
+        val initialKey = scheme.initials[initial.toString()] ?: initial.toString()
         val rest = pinyin.drop(1)
         val finalKey = finalKey(rest, initial, scheme) ?: return null
-        return "$initial$finalKey"
+        return "$initialKey$finalKey"
     }
 
-    private fun finalKey(rest: String, initial: Char, scheme: PinyinScheme): Char? {
-        val finalMap =
-            when (scheme) {
-                PinyinScheme.ZRM -> zrmFinalMap
-                PinyinScheme.FLYPY -> flypyFinalMap
-                else -> return null
-            }
-        if (rest == "u" && initial in "jqxy") return 'v'
+    private fun finalKey(rest: String, initial: Char, scheme: PinyinScheme): String? {
+        val finalMap = scheme.finals ?: return null
+        if (rest == "u" && initial in "jqxy") return finalMap["v"]
         return finalMap[rest]
     }
 
@@ -356,8 +483,7 @@ object SidebarPinYin {
         val len = minOf(sequence.length, 6)
         val numChars = CharArray(len)
         for (i in 0 until len) {
-            val c = sequence[i]
-            numChars[i] = if (c.code < 128) layout.keyArray[c.code] else c
+            numChars[i] = layout.normalizeInputChar(sequence[i])
         }
         val numString = String(numChars)
 

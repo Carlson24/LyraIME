@@ -78,7 +78,7 @@ class SidebarInputController(
         if (char.length != 1) return
         stateVersion++
         val c = char[0]
-        if (c == SEGMENT_KEY_CHAR_ALIAS && layout.isT9Style) {
+        if (c == SEGMENT_KEY_CHAR_ALIAS && layout.useSegmentAlias) {
             if (!addSegmentToModel()) {
                 // Keep the literal alias in the model so it mirrors Rime's raw input.
                 inputQueue.add(char)
@@ -262,7 +262,7 @@ class SidebarInputController(
                         ?: token.pinYin
                 appendText(code, true)
                 val separatorNeeded =
-                    layout.scheme == PinyinScheme.FULL || token.raw.endsWith(SEGMENT_KEY_CHAR.toString())
+                    layout.scheme.isFull || token.raw.endsWith(SEGMENT_KEY_CHAR.toString())
                 if (index == selectedQueue.lastIndex && rawTail.isNotEmpty() && rawTail.all { !it.isLowerCase() }) {
                     trailingSeparator = separatorNeeded
                 } else if (separatorNeeded) {

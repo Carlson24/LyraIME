@@ -82,6 +82,7 @@ data class TextKeyboard(
     val navbar: Boolean = false,
     val sidebarMode: Boolean = false,
     val sidebarLayout: String = "",
+    val sidebarLayoutConfig: SidebarLayoutConfig? = null,
     val keyboardPaddingTop: Int = 0,
     val sidebarWidth: Float = 0.15f,
     val sidebarPosition: String = "left",
@@ -111,6 +112,8 @@ data class TextKeyboard(
         if (roundCorner != other.roundCorner) return false
         if (keyBorder != other.keyBorder) return false
         if (sidebarMode != other.sidebarMode) return false
+        if (sidebarLayout != other.sidebarLayout) return false
+        if (sidebarLayoutConfig != other.sidebarLayoutConfig) return false
         if (sidebarTextSize != other.sidebarTextSize) return false
         if (dynamicMode != other.dynamicMode) return false
         if (rows.size != other.rows.size) return false
@@ -358,6 +361,73 @@ internal object TextKeyboardSerializer : KSerializer<TextKeyboard> {
 
     private fun strList(obj: JsonObject, key: String): List<String> = obj[key]?.jsonArray?.mapNotNull { it.jsonPrimitive.contentOrNull } ?: emptyList()
 
+    private fun strMap(obj: JsonObject, key: String): Map<String, String> {
+        val map = obj[key] as? JsonObject ?: return emptyMap()
+        return map.mapNotNull { (k, v) ->
+            val primitive = v as? JsonPrimitive ?: return@mapNotNull null
+            val value = primitive.contentOrNull ?: return@mapNotNull null
+            k to value
+        }.toMap()
+    }
+
+    private fun parseSidebarLayoutConfig(obj: JsonObject): SidebarLayoutConfig {
+        val keys =
+            when (val keysEl = obj["keys"]) {
+                is JsonPrimitive -> keysEl.contentOrNull.orEmpty()
+                else -> ""
+            }
+        var schemeName = ""
+        var initials = emptyMap<String, String>()
+        var finals = emptyMap<String, String>()
+        var zeroInitials = emptyMap<String, String>()
+        var zeroInitialAlts = emptyMap<String, String>()
+        when (val schemeEl = obj["scheme"]) {
+            is JsonPrimitive -> schemeName = schemeEl.contentOrNull.orEmpty()
+
+            is JsonObject -> {
+                initials = strMap(schemeEl, "initials")
+                finals = strMap(schemeEl, "finals")
+                zeroInitials = strMap(schemeEl, "zero_initials")
+                zeroInitialAlts = strMap(schemeEl, "zero_initial_alts")
+            }
+
+            else -> {}
+        }
+        return SidebarLayoutConfig(
+            keys = keys,
+            scheme = schemeName,
+            initials = initials,
+            finals = finals,
+            zeroInitials = zeroInitials,
+            zeroInitialAlts = zeroInitialAlts,
+            segmentAlias = bool(obj, "segment_alias", false),
+        )
+    }
+
+    private fun stringMapToJson(map: Map<String, String>): JsonObject = JsonObject(map.mapValues { (_, value) -> JsonPrimitive(value) })
+
+    private fun sidebarLayoutConfigToJson(config: SidebarLayoutConfig): JsonObject {
+        val map = linkedMapOf<String, JsonElement>()
+        if (config.keys.isNotEmpty()) map["keys"] = JsonPrimitive(config.keys)
+        if (config.scheme.isNotEmpty()) {
+            map["scheme"] = JsonPrimitive(config.scheme)
+        } else if (
+            config.initials.isNotEmpty() ||
+            config.finals.isNotEmpty() ||
+            config.zeroInitials.isNotEmpty() ||
+            config.zeroInitialAlts.isNotEmpty()
+        ) {
+            val scheme = linkedMapOf<String, JsonElement>()
+            if (config.initials.isNotEmpty()) scheme["initials"] = stringMapToJson(config.initials)
+            if (config.finals.isNotEmpty()) scheme["finals"] = stringMapToJson(config.finals)
+            if (config.zeroInitials.isNotEmpty()) scheme["zero_initials"] = stringMapToJson(config.zeroInitials)
+            if (config.zeroInitialAlts.isNotEmpty()) scheme["zero_initial_alts"] = stringMapToJson(config.zeroInitialAlts)
+            map["scheme"] = JsonObject(scheme)
+        }
+        if (config.segmentAlias) map["segment_alias"] = JsonPrimitive(true)
+        return JsonObject(map)
+    }
+
     override fun serialize(encoder: Encoder, value: TextKeyboard) {
         val jsonEncoder = encoder as JsonEncoder
         val map = linkedMapOf<String, JsonElement>()
@@ -390,7 +460,9 @@ internal object TextKeyboardSerializer : KSerializer<TextKeyboard> {
         map["import_preset"] = JsonPrimitive(value.importPreset)
         map["navbar"] = JsonPrimitive(value.navbar)
         map["sidebar_mode"] = JsonPrimitive(value.sidebarMode)
-        map["sidebar_layout"] = JsonPrimitive(value.sidebarLayout)
+        map["sidebar_layout"] =
+            value.sidebarLayoutConfig?.let { sidebarLayoutConfigToJson(it) }
+                ?: JsonPrimitive(value.sidebarLayout)
         map["keyboard_padding_top"] = JsonPrimitive(value.keyboardPaddingTop)
         map["sidebar_width"] = JsonPrimitive(value.sidebarWidth)
         map["sidebar_position"] = JsonPrimitive(value.sidebarPosition)
@@ -449,6 +521,12 @@ internal object TextKeyboardSerializer : KSerializer<TextKeyboard> {
             emptyList<KeyboardRow>()
         }
 
+        val sidebarLayoutEl = obj["sidebar_layout"]
+        val sidebarLayout =
+            if (sidebarLayoutEl is JsonPrimitive) sidebarLayoutEl.contentOrNull.orEmpty() else ""
+        val sidebarLayoutConfig =
+            if (sidebarLayoutEl is JsonObject) parseSidebarLayoutConfig(sidebarLayoutEl) else null
+
         return TextKeyboard(
             name = str(obj, "name"),
             author = str(obj, "author"),
@@ -481,7 +559,8 @@ internal object TextKeyboardSerializer : KSerializer<TextKeyboard> {
             importPreset = str(obj, "import_preset"),
             navbar = bool(obj, "navbar"),
             sidebarMode = bool(obj, "sidebar_mode"),
-            sidebarLayout = str(obj, "sidebar_layout"),
+            sidebarLayout = sidebarLayout,
+            sidebarLayoutConfig = sidebarLayoutConfig,
             keyboardPaddingTop = int(obj, "keyboard_padding_top"),
             sidebarWidth = flt(obj, "sidebar_width", 0.15f),
             sidebarPosition = str(obj, "sidebar_position", "left"),
