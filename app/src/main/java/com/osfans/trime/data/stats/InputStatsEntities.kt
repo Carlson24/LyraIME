@@ -32,6 +32,27 @@ data class InputStatsDailyEntity(
     val timedChars: Long = 0,
     @ColumnInfo(name = "duration_ms", defaultValue = "0")
     val durationMs: Long = 0,
+    @ColumnInfo(name = "keystroke_count", defaultValue = "0")
+    val keystrokeCount: Long = 0,
+    @ColumnInfo(name = "coding_key_count", defaultValue = "0")
+    val codingKeyCount: Long = 0,
+    @ColumnInfo(name = "coding_char_count", defaultValue = "0")
+    val codingCharCount: Long = 0,
+    @ColumnInfo(name = "peak_speed", defaultValue = "0")
+    val peakSpeedCharsPerMinute: Long = 0,
+)
+
+@Entity(
+    tableName = "stats_key_daily",
+    primaryKeys = ["day", "key_id"],
+)
+data class InputStatsKeyEntity(
+    @ColumnInfo(name = "day")
+    val day: String,
+    @ColumnInfo(name = "key_id")
+    val keyId: String,
+    @ColumnInfo(name = "count")
+    val count: Long,
 )
 
 @Entity(tableName = "schema_usage")

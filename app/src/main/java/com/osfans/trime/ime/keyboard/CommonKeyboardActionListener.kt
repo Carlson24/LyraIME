@@ -23,6 +23,7 @@ import com.osfans.trime.daemon.RimeDaemon
 import com.osfans.trime.daemon.RimeSession
 import com.osfans.trime.daemon.launchOnReady
 import com.osfans.trime.data.prefs.AppPrefs
+import com.osfans.trime.data.stats.InputStatsRepository
 import com.osfans.trime.data.theme.ColorManager
 import com.osfans.trime.data.theme.KeyActionManager
 import com.osfans.trime.data.theme.ThemeManager
@@ -155,6 +156,8 @@ class CommonKeyboardActionListener {
             }
 
             override fun onAction(action: KeyAction, key: Key?, behavior: KeyBehavior) {
+                recordKeyStatistics(action)
+
                 val shouldHandle = when {
                     action.commit.isNotEmpty() -> {
                         val commitText = action.commit
@@ -238,6 +241,34 @@ class CommonKeyboardActionListener {
                         keyboardWindow.switchKeyboard(sc.originalKeyboard, transient = true)
                     }
                 }
+            }
+
+            private fun recordKeyStatistics(action: KeyAction) {
+                val rimeState = runCatching {
+                    rime.run {
+                        RimeKeyStatsState(
+                            schemaId = statusCached.schemaId,
+                            schemaName = statusCached.schemaName,
+                            asciiMode = statusCached.isAsciiMode,
+                            hasMenu = hasMenu,
+                        )
+                    }
+                }.getOrNull() ?: return
+                val text = if (action.code == KeyEvent.KEYCODE_UNKNOWN) {
+                    runCatching { action.getText(KeyboardWindow.currentKeyboard) }.getOrNull()
+                } else {
+                    null
+                }
+                val keyXlit = runCatching { keyboardWindow.currentKeyXlit() }.getOrNull()
+                InputStatsRepository.recordKey(
+                    code = action.code,
+                    text = text,
+                    keyXlit = keyXlit,
+                    schemaId = rimeState.schemaId,
+                    schemaName = rimeState.schemaName,
+                    asciiMode = rimeState.asciiMode,
+                    hasMenu = rimeState.hasMenu,
+                )
             }
 
             private fun handleSwitchCharset(action: KeyAction) {
@@ -639,3 +670,10 @@ class CommonKeyboardActionListener {
         private val PLACEHOLDER_PATTERN = Regex(".*(%([1-4]\\$)?s).*")
     }
 }
+
+private data class RimeKeyStatsState(
+    val schemaId: String,
+    val schemaName: String,
+    val asciiMode: Boolean,
+    val hasMenu: Boolean,
+)

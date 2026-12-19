@@ -26,6 +26,8 @@ internal object InputStatsSyncStore {
         ignoreUnknownKeys = true
         encodeDefaults = true
         isLenient = true
+        prettyPrint = true
+        prettyPrintIndent = "\t"
     }
 
     fun ownStatsFile(installationId: String): File = File(File(syncRootDir(), installationId), InputStatsSyncFile.FILE_NAME)
@@ -42,6 +44,7 @@ internal object InputStatsSyncStore {
             exportedAt = exportedAt,
             daily = data.daily,
             schemas = data.schemas,
+            keys = data.keys,
         )
         val text = json.encodeToString(payload)
         file.parentFile?.mkdirs()
@@ -102,6 +105,10 @@ internal object InputStatsSyncStore {
                     activeMs = row.activeMs,
                     timedChars = row.timedChars,
                     durationMs = row.durationMs,
+                    keystrokeCount = row.keystrokeCount,
+                    codingKeyCount = row.codingKeyCount,
+                    codingCharCount = row.codingCharCount,
+                    peakSpeedCharsPerMinute = row.peakSpeedCharsPerMinute,
                 )
             },
             schemas = parsed.schemas.map { row ->
@@ -111,6 +118,13 @@ internal object InputStatsSyncStore {
                     entryCount = row.entryCount,
                     charCount = row.charCount,
                     lastUsedAt = row.lastUsedAt,
+                )
+            },
+            keys = parsed.keys.map { row ->
+                InputStatsKeyEntity(
+                    day = row.day,
+                    keyId = row.keyId,
+                    count = row.count,
                 )
             },
         )

@@ -38,6 +38,12 @@ object InputStatsRepository {
     private const val FLUSH_DELAY_MS = 2_000L
     private const val MAX_PENDING_ROWS = 64
     private const val MAX_ACTIVE_GAP_MS = 10_000L
+    private const val MIN_PEAK_SPEED_CHARS = 5L
+
+    data class ActiveSchema(
+        val id: String = "",
+        val name: String = "",
+    )
 
     private data class DailyKey(
         val day: String,
@@ -46,12 +52,26 @@ object InputStatsRepository {
         val bucket: Int,
     )
 
+    private data class KeyUsageKey(
+        val day: String,
+        val keyId: String,
+    )
+
+    private data class SpeedEvent(
+        val at: Long,
+        val chars: Int,
+    )
+
     private class DailyDelta(
         var entries: Long = 0,
         var chars: Long = 0,
         var activeMs: Long = 0,
         var timedChars: Long = 0,
         var durationMs: Long = 0,
+        var keystrokes: Long = 0,
+        var codingKeys: Long = 0,
+        var codingChars: Long = 0,
+        var peakSpeed: Long = 0,
     )
 
     private class SchemaDelta(
@@ -67,13 +87,17 @@ object InputStatsRepository {
     private val lock = Any()
     private val pendingDaily = HashMap<DailyKey, DailyDelta>()
     private val pendingSchemas = HashMap<String, SchemaDelta>()
+    private val pendingKeys = HashMap<KeyUsageKey, Long>()
     private val externalStats = MutableStateFlow<List<InputStatsMerger.DeviceStats>>(emptyList())
+    private val activeSchema = MutableStateFlow(ActiveSchema())
 
     @Volatile
     private var flushJob: Job? = null
 
-    @Volatile
-    private var lastRimeCommitAt: Long = 0L
+    private var lastKeyActivityAt: Long = 0L
+    private var sessionActiveMs: Long = 0L
+    private var sessionCodingKeys: Long = 0L
+    private val recentCommits = ArrayDeque<SpeedEvent>()
 
     private val database: InputStatsDatabase by lazy {
         InputStatsDatabase.get(appContext)
@@ -88,31 +112,50 @@ object InputStatsRepository {
         val commitAt = SystemClock.elapsedRealtime()
         val sample = InputStatsClassifier.classify(text)
         if (sample == null) {
-            lastRimeCommitAt = commitAt
+            lastKeyActivityAt = 0L
             return
         }
-        val previousCommitAt = lastRimeCommitAt
-        lastRimeCommitAt = commitAt
-        val gap = commitAt - previousCommitAt
-        val activeDurationMs = if (previousCommitAt > 0L && gap in 1..MAX_ACTIVE_GAP_MS) {
-            gap
-        } else {
-            0L
-        }
-        val timedHanCount = if (activeDurationMs > 0L) sample.hanCount.toLong() else 0L
-
         val day = LocalDate.now().toString()
         val dimension = schemaId.ifEmpty { InputStats.UNKNOWN_SCHEMA_ID }
         val displayName = schemaName.ifEmpty { dimension }
         val now = System.currentTimeMillis()
 
         val shouldFlush = synchronized(lock) {
+            val gap = commitAt - lastKeyActivityAt
+            if (lastKeyActivityAt > 0L && gap in 1..MAX_ACTIVE_GAP_MS) {
+                sessionActiveMs += gap
+            }
+            lastKeyActivityAt = 0L
+
+            val activeMs = sessionActiveMs
+            val codingKeys = sessionCodingKeys
+            sessionActiveMs = 0L
+            sessionCodingKeys = 0L
+
+            recentCommits.addLast(SpeedEvent(commitAt, sample.hanCount))
+            while (recentCommits.isNotEmpty() && commitAt - recentCommits.first().at > MAX_ACTIVE_GAP_MS) {
+                recentCommits.removeFirst()
+            }
+            val windowChars = recentCommits.sumOf { it.chars.toLong() }
+            val peakSpeed = if (windowChars >= MIN_PEAK_SPEED_CHARS) {
+                windowChars * 60_000L / MAX_ACTIVE_GAP_MS
+            } else {
+                0L
+            }
+
             val key = DailyKey(day, InputStats.ORIGIN_RIME, dimension, sample.bucket)
             pendingDaily.getOrPut(key) { DailyDelta() }.apply {
                 entries += 1
                 chars += sample.hanCount
-                activeMs += activeDurationMs
-                timedChars += timedHanCount
+                this.activeMs += activeMs
+                if (activeMs > 0L) {
+                    timedChars += sample.hanCount
+                }
+                this.codingKeys += codingKeys
+                if (codingKeys > 0L) {
+                    codingChars += sample.hanCount
+                }
+                this.peakSpeed = maxOf(this.peakSpeed, peakSpeed)
             }
             if (dimension != InputStats.UNKNOWN_SCHEMA_ID) {
                 val schema = pendingSchemas.getOrPut(dimension) {
@@ -124,8 +167,48 @@ object InputStatsRepository {
                 schema.entries += 1
                 schema.chars += sample.hanCount
                 schema.lastUsedAt = now
+                activeSchema.value = ActiveSchema(dimension, displayName)
             }
-            pendingDaily.size + pendingSchemas.size >= MAX_PENDING_ROWS
+            pendingDaily.size + pendingSchemas.size + pendingKeys.size >= MAX_PENDING_ROWS
+        }
+        scheduleFlush()
+        if (shouldFlush) flushAsync()
+    }
+
+    fun recordKey(
+        code: Int,
+        text: String?,
+        keyXlit: String?,
+        schemaId: String,
+        schemaName: String,
+        asciiMode: Boolean,
+        hasMenu: Boolean,
+    ) {
+        if (!isEnabled()) return
+        val spec = InputStatsKeys.classify(code, text, keyXlit) ?: return
+        val day = LocalDate.now().toString()
+        val now = SystemClock.elapsedRealtime()
+        val dimension = schemaId.ifEmpty { InputStats.UNKNOWN_SCHEMA_ID }
+        val digit = spec.keyIds.singleOrNull()?.singleOrNull()?.isDigit() == true
+        val isCodingKey = spec.isCodeCandidate && !asciiMode && !(digit && hasMenu)
+
+        val shouldFlush = synchronized(lock) {
+            if (spec.isTypingKey) {
+                val gap = now - lastKeyActivityAt
+                if (lastKeyActivityAt > 0L && gap in 1..MAX_ACTIVE_GAP_MS) {
+                    sessionActiveMs += gap
+                }
+                lastKeyActivityAt = now
+                if (isCodingKey) sessionCodingKeys += 1
+
+                val key = DailyKey(day, InputStats.ORIGIN_RIME, dimension, 0)
+                pendingDaily.getOrPut(key) { DailyDelta() }.keystrokes += 1
+            }
+            spec.keyIds.forEach { keyId ->
+                val key = KeyUsageKey(day, keyId)
+                pendingKeys[key] = (pendingKeys[key] ?: 0L) + 1L
+            }
+            pendingDaily.size + pendingSchemas.size + pendingKeys.size >= MAX_PENDING_ROWS
         }
         scheduleFlush()
         if (shouldFlush) flushAsync()
@@ -160,8 +243,9 @@ object InputStatsRepository {
         schemaId: String,
         schemaName: String,
     ) {
-        if (!isEnabled()) return
         if (schemaId.isEmpty()) return
+        activeSchema.value = ActiveSchema(schemaId, schemaName.ifEmpty { schemaId })
+        if (!isEnabled()) return
         val now = System.currentTimeMillis()
 
         synchronized(lock) {
@@ -184,13 +268,15 @@ object InputStatsRepository {
                 synchronized(lock) {
                     pendingDaily.clear()
                     pendingSchemas.clear()
-                    lastRimeCommitAt = 0L
+                    pendingKeys.clear()
+                    resetSessionLocked()
                 }
                 try {
                     val dao = database.inputStatsDao()
                     database.withTransaction {
                         dao.deleteAllDaily()
                         dao.deleteAllSchemas()
+                        dao.deleteAllKeyUsage()
                     }
                 } catch (t: Throwable) {
                     Timber.e(t, "Failed to clear input statistics")
@@ -204,17 +290,34 @@ object InputStatsRepository {
         return combine(
             dao.observeDailyStats(),
             dao.observeSchemaUsage(),
+            dao.observeKeyUsage(),
             externalStats,
-        ) { daily, schemas, external ->
+            activeSchema,
+        ) { daily, schemas, keys, external, active ->
             val merged = InputStatsMerger.merge(
-                listOf(InputStatsMerger.DeviceStats(daily, schemas)) + external,
+                listOf(InputStatsMerger.DeviceStats(daily, schemas, keys)) + external,
             )
-            InputStatsSnapshot.build(
-                daily = merged.daily,
-                schemas = merged.schemas,
-                today = LocalDate.now().toString(),
+            val snapshot =
+                InputStatsSnapshot.build(
+                    daily = merged.daily,
+                    schemas = merged.schemas,
+                    today = LocalDate.now().toString(),
+                    keys = merged.keys,
+                )
+            snapshot.copy(
+                activeSchemaId = active.id,
+                activeSchemaName = active.name.ifBlank {
+                    snapshot.schemas.maxByOrNull { it.lastUsedAt }?.schemaName.orEmpty()
+                },
             )
         }.distinctUntilChanged()
+    }
+
+    private fun resetSessionLocked() {
+        lastKeyActivityAt = 0L
+        sessionActiveMs = 0L
+        sessionCodingKeys = 0L
+        recentCommits.clear()
     }
 
     /**
@@ -307,6 +410,10 @@ object InputStatsRepository {
                     activeMs = row.activeMs,
                     timedChars = row.timedChars,
                     durationMs = row.durationMs,
+                    keystrokeCount = row.keystrokeCount,
+                    codingKeyCount = row.codingKeyCount,
+                    codingCharCount = row.codingCharCount,
+                    peakSpeedCharsPerMinute = row.peakSpeedCharsPerMinute,
                 )
             },
             schemas = dao.getAllSchemas().map { row ->
@@ -318,6 +425,13 @@ object InputStatsRepository {
                     lastUsedAt = row.lastUsedAt,
                 )
             },
+            keys = dao.getAllKeyUsage().map { row ->
+                InputStatsBackupKey(
+                    day = row.day,
+                    keyId = row.keyId,
+                    count = row.count,
+                )
+            },
         )
     }
 
@@ -326,12 +440,14 @@ object InputStatsRepository {
             synchronized(lock) {
                 pendingDaily.clear()
                 pendingSchemas.clear()
-                lastRimeCommitAt = 0L
+                pendingKeys.clear()
+                resetSessionLocked()
             }
             val dao = database.inputStatsDao()
             database.withTransaction {
                 dao.deleteAllDaily()
                 dao.deleteAllSchemas()
+                dao.deleteAllKeyUsage()
                 data.daily.forEach { row ->
                     dao.insertDaily(
                         InputStatsDailyEntity(
@@ -344,6 +460,10 @@ object InputStatsRepository {
                             activeMs = row.activeMs,
                             timedChars = row.timedChars,
                             durationMs = row.durationMs,
+                            keystrokeCount = row.keystrokeCount,
+                            codingKeyCount = row.codingKeyCount,
+                            codingCharCount = row.codingCharCount,
+                            peakSpeedCharsPerMinute = row.peakSpeedCharsPerMinute,
                         ),
                     )
                 }
@@ -355,6 +475,15 @@ object InputStatsRepository {
                             entryCount = row.entryCount,
                             charCount = row.charCount,
                             lastUsedAt = row.lastUsedAt,
+                        ),
+                    )
+                }
+                data.keys.forEach { row ->
+                    dao.insertKeyUsage(
+                        InputStatsKeyEntity(
+                            day = row.day,
+                            keyId = row.keyId,
+                            count = row.count,
                         ),
                     )
                 }
@@ -382,7 +511,11 @@ object InputStatsRepository {
                     .append(row.charCount).append('\t')
                     .append(row.activeMs).append('\t')
                     .append(row.timedChars).append('\t')
-                    .append(row.durationMs).append('\n')
+                    .append(row.durationMs).append('\t')
+                    .append(row.keystrokeCount).append('\t')
+                    .append(row.codingKeyCount).append('\t')
+                    .append(row.codingCharCount).append('\t')
+                    .append(row.peakSpeedCharsPerMinute).append('\n')
             }
         data.schemas
             .sortedBy { it.schemaId }
@@ -393,6 +526,14 @@ object InputStatsRepository {
                     .append(row.entryCount).append('\t')
                     .append(row.charCount).append('\t')
                     .append(row.lastUsedAt).append('\n')
+            }
+        data.keys
+            .sortedWith(compareBy<InputStatsBackupKey> { it.day }.thenBy { it.keyId })
+            .forEach { row ->
+                content
+                    .append(row.day).append('\t')
+                    .append(row.keyId).append('\t')
+                    .append(row.count).append('\n')
             }
         return MessageDigest
             .getInstance("SHA-256")
@@ -415,13 +556,13 @@ object InputStatsRepository {
     }
 
     private fun hasPending(): Boolean = synchronized(lock) {
-        pendingDaily.isNotEmpty() || pendingSchemas.isNotEmpty()
+        pendingDaily.isNotEmpty() || pendingSchemas.isNotEmpty() || pendingKeys.isNotEmpty()
     }
 
     private suspend fun flush() {
         flushMutex.withLock {
-            val (daily, schemas) = synchronized(lock) {
-                if (pendingDaily.isEmpty() && pendingSchemas.isEmpty()) {
+            val snapshot = synchronized(lock) {
+                if (pendingDaily.isEmpty() && pendingSchemas.isEmpty() && pendingKeys.isEmpty()) {
                     flushJob = null
                     return@withLock
                 }
@@ -432,6 +573,10 @@ object InputStatsRepository {
                         activeMs = delta.activeMs,
                         timedChars = delta.timedChars,
                         durationMs = delta.durationMs,
+                        keystrokes = delta.keystrokes,
+                        codingKeys = delta.codingKeys,
+                        codingChars = delta.codingChars,
+                        peakSpeed = delta.peakSpeed,
                     )
                 }
                 val schemaSnapshot = pendingSchemas.mapValues { (_, delta) ->
@@ -442,10 +587,13 @@ object InputStatsRepository {
                         lastUsedAt = delta.lastUsedAt,
                     )
                 }
+                val keySnapshot = pendingKeys.toMap()
                 pendingDaily.clear()
                 pendingSchemas.clear()
-                dailySnapshot to schemaSnapshot
+                pendingKeys.clear()
+                Triple(dailySnapshot, schemaSnapshot, keySnapshot)
             }
+            val (daily, schemas, keys) = snapshot
 
             try {
                 val dao = database.inputStatsDao()
@@ -461,6 +609,10 @@ object InputStatsRepository {
                             activeMs = delta.activeMs,
                             timedChars = delta.timedChars,
                             durationMs = delta.durationMs,
+                            keystrokeCount = delta.keystrokes,
+                            codingKeyCount = delta.codingKeys,
+                            codingCharCount = delta.codingChars,
+                            peakSpeed = delta.peakSpeed,
                         )
                         if (updated == 0) {
                             dao.insertDaily(
@@ -474,6 +626,10 @@ object InputStatsRepository {
                                     activeMs = delta.activeMs,
                                     timedChars = delta.timedChars,
                                     durationMs = delta.durationMs,
+                                    keystrokeCount = delta.keystrokes,
+                                    codingKeyCount = delta.codingKeys,
+                                    codingCharCount = delta.codingChars,
+                                    peakSpeedCharsPerMinute = delta.peakSpeed,
                                 ),
                             )
                         }
@@ -498,6 +654,18 @@ object InputStatsRepository {
                             )
                         }
                     }
+                    keys.forEach { (key, count) ->
+                        val updated = dao.updateKeyUsage(key.day, key.keyId, count)
+                        if (updated == 0) {
+                            dao.insertKeyUsage(
+                                InputStatsKeyEntity(
+                                    day = key.day,
+                                    keyId = key.keyId,
+                                    count = count,
+                                ),
+                            )
+                        }
+                    }
                 }
             } catch (t: Throwable) {
                 Timber.e(t, "Failed to flush input statistics")
@@ -509,6 +677,10 @@ object InputStatsRepository {
                             activeMs += delta.activeMs
                             timedChars += delta.timedChars
                             durationMs += delta.durationMs
+                            keystrokes += delta.keystrokes
+                            codingKeys += delta.codingKeys
+                            codingChars += delta.codingChars
+                            peakSpeed = maxOf(peakSpeed, delta.peakSpeed)
                         }
                     }
                     schemas.forEach { (schemaId, delta) ->
@@ -520,6 +692,9 @@ object InputStatsRepository {
                             chars += delta.chars
                             lastUsedAt = maxOf(lastUsedAt, delta.lastUsedAt)
                         }
+                    }
+                    keys.forEach { (key, count) ->
+                        pendingKeys[key] = (pendingKeys[key] ?: 0L) + count
                     }
                 }
             } finally {

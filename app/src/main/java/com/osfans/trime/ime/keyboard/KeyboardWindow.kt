@@ -190,6 +190,8 @@ class KeyboardWindow :
         return config
     }
 
+    fun currentKeyXlit(): String = getKeyboardConfig(currentKeyboardId)?.keyXlit.orEmpty()
+
     private fun getKeyboardConfig(name: String): TextKeyboard? {
         val cached = resolvedConfigCache[name]
         if (cached != null) return cached

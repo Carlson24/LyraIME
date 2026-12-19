@@ -130,4 +130,65 @@ class InputStatsSnapshotTest :
             snapshot.voiceBuiltin.entries shouldBe 2
             snapshot.voiceAidl.entries shouldBe 1
         }
+
+        "exposes keyboard efficiency, heatmap and today's voice metrics" {
+            val snapshot =
+                InputStatsSnapshot.build(
+                    daily =
+                    listOf(
+                        InputStatsDailyEntity(
+                            day = "2026-11-01",
+                            origin = InputStats.ORIGIN_RIME,
+                            dimension = "luna_pinyin",
+                            bucket = 2,
+                            entryCount = 1,
+                            charCount = 6,
+                            activeMs = 2_000,
+                            timedChars = 6,
+                            keystrokeCount = 8,
+                            codingKeyCount = 3,
+                            codingCharCount = 6,
+                            peakSpeedCharsPerMinute = 180,
+                        ),
+                        InputStatsDailyEntity(
+                            day = "2026-11-02",
+                            origin = InputStats.ORIGIN_RIME,
+                            dimension = "luna_pinyin",
+                            bucket = 1,
+                            entryCount = 1,
+                            charCount = 1,
+                            keystrokeCount = 4,
+                        ),
+                        InputStatsDailyEntity(
+                            day = "2026-11-02",
+                            origin = InputStats.ORIGIN_VOICE_BUILTIN,
+                            dimension = InputStats.ORIGIN_VOICE_BUILTIN,
+                            bucket = 2,
+                            entryCount = 1,
+                            charCount = 2,
+                            durationMs = 1_500,
+                        ),
+                    ),
+                    schemas = emptyList(),
+                    today = "2026-11-02",
+                    keys =
+                    listOf(
+                        InputStatsKeyEntity("2026-11-01", "q", 2),
+                        InputStatsKeyEntity("2026-11-02", "q", 1),
+                        InputStatsKeyEntity("2026-11-02", "w", 1),
+                    ),
+                )
+
+            snapshot.keyboardKeystrokes shouldBe 12
+            snapshot.keyboardKeystrokesToday shouldBe 4
+            snapshot.codeLength shouldBe 0.5
+            snapshot.fastestSpeedCharsPerMinute shouldBe 180.0
+            snapshot.keyboardSpeedCharsPerMinute shouldBe 180.0
+            snapshot.keystrokesPerSecond shouldBe 6.0
+            snapshot.voiceToday.chars shouldBe 2
+            snapshot.voiceDurationMsToday shouldBe 1_500
+            snapshot.keyUsage["q"] shouldBe 3
+            snapshot.keyUsage["w"] shouldBe 1
+            snapshot.buckets.keys shouldBe setOf(1, 2)
+        }
     })

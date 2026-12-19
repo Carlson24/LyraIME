@@ -13,8 +13,8 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
-    entities = [InputStatsDailyEntity::class, InputStatsSchemaEntity::class],
-    version = 3,
+    entities = [InputStatsDailyEntity::class, InputStatsSchemaEntity::class, InputStatsKeyEntity::class],
+    version = 4,
 )
 abstract class InputStatsDatabase : RoomDatabase() {
     abstract fun inputStatsDao(): InputStatsDao
@@ -35,13 +35,32 @@ abstract class InputStatsDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE stats_daily ADD COLUMN keystroke_count INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE stats_daily ADD COLUMN coding_key_count INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE stats_daily ADD COLUMN coding_char_count INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE stats_daily ADD COLUMN peak_speed INTEGER NOT NULL DEFAULT 0")
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `stats_key_daily` (
+                        `day` TEXT NOT NULL,
+                        `key_id` TEXT NOT NULL,
+                        `count` INTEGER NOT NULL,
+                        PRIMARY KEY(`day`, `key_id`)
+                    )
+                    """.trimIndent(),
+                )
+            }
+        }
+
         @Volatile
         private var instance: InputStatsDatabase? = null
 
         fun get(context: Context): InputStatsDatabase = instance ?: synchronized(this) {
             instance ?: Room
                 .databaseBuilder(context.applicationContext, InputStatsDatabase::class.java, DATABASE_NAME)
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                 .fallbackToDestructiveMigration(true)
                 .build()
                 .also { instance = it }

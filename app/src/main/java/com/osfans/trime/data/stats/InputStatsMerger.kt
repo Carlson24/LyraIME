@@ -16,11 +16,13 @@ object InputStatsMerger {
     data class DeviceStats(
         val daily: List<InputStatsDailyEntity>,
         val schemas: List<InputStatsSchemaEntity>,
+        val keys: List<InputStatsKeyEntity> = emptyList(),
     )
 
     data class MergedStats(
         val daily: List<InputStatsDailyEntity>,
         val schemas: List<InputStatsSchemaEntity>,
+        val keys: List<InputStatsKeyEntity> = emptyList(),
     )
 
     private data class DailyKey(
@@ -30,12 +32,21 @@ object InputStatsMerger {
         val bucket: Int,
     )
 
+    private data class KeyUsageKey(
+        val day: String,
+        val keyId: String,
+    )
+
     private class DailyAccumulator {
         var entries = 0L
         var chars = 0L
         var activeMs = 0L
         var timedChars = 0L
         var durationMs = 0L
+        var keystrokes = 0L
+        var codingKeys = 0L
+        var codingChars = 0L
+        var peakSpeed = 0L
 
         fun toEntity(key: DailyKey) = InputStatsDailyEntity(
             day = key.day,
@@ -47,6 +58,10 @@ object InputStatsMerger {
             activeMs = activeMs,
             timedChars = timedChars,
             durationMs = durationMs,
+            keystrokeCount = keystrokes,
+            codingKeyCount = codingKeys,
+            codingCharCount = codingChars,
+            peakSpeedCharsPerMinute = peakSpeed,
         )
     }
 
@@ -88,6 +103,7 @@ object InputStatsMerger {
     fun merge(devices: List<DeviceStats>): MergedStats {
         val daily = LinkedHashMap<DailyKey, DailyAccumulator>()
         val schemas = LinkedHashMap<String, SchemaAccumulator>()
+        val keys = LinkedHashMap<KeyUsageKey, Long>()
 
         devices.forEach { device ->
             device.daily.forEach { row ->
@@ -98,6 +114,10 @@ object InputStatsMerger {
                     activeMs += row.activeMs
                     timedChars += row.timedChars
                     durationMs += row.durationMs
+                    keystrokes += row.keystrokeCount
+                    codingKeys += row.codingKeyCount
+                    codingChars += row.codingCharCount
+                    peakSpeed = maxOf(peakSpeed, row.peakSpeedCharsPerMinute)
                 }
             }
             device.schemas.forEach { row ->
@@ -107,6 +127,10 @@ object InputStatsMerger {
                     chars = row.charCount,
                     lastUsedAt = row.lastUsedAt,
                 )
+            }
+            device.keys.forEach { row ->
+                val key = KeyUsageKey(row.day, row.keyId)
+                keys[key] = (keys[key] ?: 0L) + row.count
             }
         }
 
@@ -118,6 +142,10 @@ object InputStatsMerger {
                     compareByDescending<InputStatsSchemaEntity> { it.charCount }
                         .thenByDescending { it.lastUsedAt },
                 ),
+            keys =
+            keys.map { (key, count) ->
+                InputStatsKeyEntity(day = key.day, keyId = key.keyId, count = count)
+            },
         )
     }
 }

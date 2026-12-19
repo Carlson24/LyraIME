@@ -64,6 +64,8 @@ class InputStatsSyncFileTest :
                     exportedAt = 123L,
                 ).getOrThrow()
 
+                val text = file.readText()
+                text.contains("\n\t\"installationId\"") shouldBe true
                 val parsed = InputStatsSyncStore.readStatsFile(file).getOrThrow()
                 parsed.installationId shouldBe "device-a"
                 parsed.exportedAt shouldBe 123L

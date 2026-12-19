@@ -140,6 +140,56 @@ class InputStatsMergerTest :
             merged.daily.single().durationMs shouldBe 4_000
         }
 
+        "sums key usage and keeps the highest peak speed" {
+            val first =
+                InputStatsDailyEntity(
+                    day = "2026-11-01",
+                    origin = InputStats.ORIGIN_RIME,
+                    dimension = "luna_pinyin",
+                    bucket = 2,
+                    entryCount = 1,
+                    charCount = 2,
+                    keystrokeCount = 4,
+                    codingKeyCount = 3,
+                    peakSpeedCharsPerMinute = 120,
+                )
+            val second =
+                first.copy(
+                    keystrokeCount = 6,
+                    codingKeyCount = 5,
+                    peakSpeedCharsPerMinute = 180,
+                )
+            val merged =
+                InputStatsMerger.merge(
+                    listOf(
+                        InputStatsMerger.DeviceStats(
+                            daily = listOf(first),
+                            schemas = emptyList(),
+                            keys = listOf(InputStatsKeyEntity("2026-11-01", "q", 2)),
+                        ),
+                        InputStatsMerger.DeviceStats(
+                            daily = listOf(second),
+                            schemas = emptyList(),
+                            keys =
+                            listOf(
+                                InputStatsKeyEntity("2026-11-01", "q", 1),
+                                InputStatsKeyEntity("2026-11-01", "w", 1),
+                            ),
+                        ),
+                    ),
+                )
+
+            val row = merged.daily.single()
+            row.keystrokeCount shouldBe 10
+            row.codingKeyCount shouldBe 8
+            row.peakSpeedCharsPerMinute shouldBe 180
+            merged.keys.toSet() shouldBe
+                setOf(
+                    InputStatsKeyEntity("2026-11-01", "q", 3),
+                    InputStatsKeyEntity("2026-11-01", "w", 1),
+                )
+        }
+
         "is pure and does not accumulate state between merges" {
             val devices =
                 listOf(

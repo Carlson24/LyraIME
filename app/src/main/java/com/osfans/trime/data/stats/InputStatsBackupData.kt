@@ -11,6 +11,7 @@ import kotlinx.serialization.Serializable
 data class InputStatsBackupData(
     val daily: List<InputStatsBackupDaily> = emptyList(),
     val schemas: List<InputStatsBackupSchema> = emptyList(),
+    val keys: List<InputStatsBackupKey> = emptyList(),
 )
 
 @Serializable
@@ -24,6 +25,10 @@ data class InputStatsBackupDaily(
     val activeMs: Long = 0,
     val timedChars: Long = 0,
     val durationMs: Long = 0,
+    val keystrokeCount: Long = 0,
+    val codingKeyCount: Long = 0,
+    val codingCharCount: Long = 0,
+    val peakSpeedCharsPerMinute: Long = 0,
 )
 
 @Serializable
@@ -33,4 +38,11 @@ data class InputStatsBackupSchema(
     val entryCount: Long,
     val charCount: Long,
     val lastUsedAt: Long,
+)
+
+@Serializable
+data class InputStatsBackupKey(
+    val day: String,
+    val keyId: String,
+    val count: Long,
 )

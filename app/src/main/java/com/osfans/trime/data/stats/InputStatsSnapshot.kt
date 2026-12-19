@@ -22,39 +22,87 @@ data class InputStatsSnapshot(
     val voiceBuiltin: InputStatsTotals = InputStatsTotals(),
     val voiceBuiltinToday: InputStatsTotals = InputStatsTotals(),
     val voiceBuiltinDurationMs: Long = 0,
+    val voiceBuiltinDurationMsToday: Long = 0,
     val voiceAidl: InputStatsTotals = InputStatsTotals(),
     val voiceAidlToday: InputStatsTotals = InputStatsTotals(),
     val voiceAidlDurationMs: Long = 0,
+    val voiceAidlDurationMsToday: Long = 0,
     val schemas: List<InputStatsSchemaEntity> = emptyList(),
+    val activeSchemaId: String = "",
+    val activeSchemaName: String = "",
     val activeDays: Int = 0,
     val keyboardActiveMs: Long = 0,
     val keyboardTimedChars: Long = 0,
+    val keyboardKeystrokes: Long = 0,
+    val keyboardKeystrokesToday: Long = 0,
+    val keyboardCodingKeys: Long = 0,
+    val keyboardCodingChars: Long = 0,
+    val keyboardPeakCharsPerMinute: Long = 0,
+    val keyUsage: Map<String, Long> = emptyMap(),
 ) {
     val keyboardSpeedCharsPerMinute: Double?
-        get() = if (keyboardActiveMs > 0L) {
+        get() = if (keyboardActiveMs > 0L && keyboardTimedChars > 0L) {
             keyboardTimedChars * 60_000.0 / keyboardActiveMs
         } else {
             null
         }
+
+    val fastestSpeedCharsPerMinute: Double?
+        get() = keyboardPeakCharsPerMinute.takeIf { it > 0L }?.toDouble()
+
+    val keystrokesPerSecond: Double?
+        get() = if (keyboardActiveMs > 0L && keyboardKeystrokes > 0L) {
+            keyboardKeystrokes * 1_000.0 / keyboardActiveMs
+        } else {
+            null
+        }
+
+    val codeLength: Double?
+        get() = if (keyboardCodingChars > 0L && keyboardCodingKeys > 0L) {
+            keyboardCodingKeys.toDouble() / keyboardCodingChars
+        } else {
+            null
+        }
+
+    val voice: InputStatsTotals
+        get() = voiceBuiltin + voiceAidl
+
+    val voiceToday: InputStatsTotals
+        get() = voiceBuiltinToday + voiceAidlToday
+
+    val voiceDurationMs: Long
+        get() = voiceBuiltinDurationMs + voiceAidlDurationMs
+
+    val voiceDurationMsToday: Long
+        get() = voiceBuiltinDurationMsToday + voiceAidlDurationMsToday
 
     companion object {
         fun build(
             daily: List<InputStatsDailyEntity>,
             schemas: List<InputStatsSchemaEntity>,
             today: String,
+            keys: List<InputStatsKeyEntity> = emptyList(),
         ): InputStatsSnapshot {
             var keyboard = InputStatsTotals()
             var keyboardToday = InputStatsTotals()
             var voiceBuiltin = InputStatsTotals()
             var voiceBuiltinToday = InputStatsTotals()
             var voiceBuiltinDurationMs = 0L
+            var voiceBuiltinDurationMsToday = 0L
             var voiceAidl = InputStatsTotals()
             var voiceAidlToday = InputStatsTotals()
             var voiceAidlDurationMs = 0L
+            var voiceAidlDurationMsToday = 0L
             var keyboardActiveMs = 0L
             var keyboardTimedChars = 0L
+            var keyboardKeystrokes = 0L
+            var keyboardKeystrokesToday = 0L
+            var keyboardCodingKeys = 0L
+            var keyboardCodingChars = 0L
+            var keyboardPeakCharsPerMinute = 0L
             val buckets = mutableMapOf<Int, InputStatsTotals>()
             val activeDays = mutableSetOf<String>()
+            val keyUsage = mutableMapOf<String, Long>()
 
             daily.forEach { row ->
                 val totals = InputStatsTotals(row.entryCount, row.charCount)
@@ -64,10 +112,17 @@ data class InputStatsSnapshot(
                         keyboard += totals
                         keyboardActiveMs += row.activeMs
                         keyboardTimedChars += row.timedChars
+                        keyboardKeystrokes += row.keystrokeCount
+                        keyboardCodingKeys += row.codingKeyCount
+                        keyboardCodingChars += row.codingCharCount
+                        keyboardPeakCharsPerMinute = maxOf(keyboardPeakCharsPerMinute, row.peakSpeedCharsPerMinute)
                         if (row.day == today) {
                             keyboardToday += totals
+                            keyboardKeystrokesToday += row.keystrokeCount
                         }
-                        buckets[row.bucket] = (buckets[row.bucket] ?: InputStatsTotals()) + totals
+                        if (row.bucket in 1..InputStatsClassifier.MAX_BUCKET && row.entryCount > 0L) {
+                            buckets[row.bucket] = (buckets[row.bucket] ?: InputStatsTotals()) + totals
+                        }
                     }
 
                     InputStats.ORIGIN_VOICE_BUILTIN -> {
@@ -75,6 +130,7 @@ data class InputStatsSnapshot(
                         voiceBuiltinDurationMs += row.durationMs
                         if (row.day == today) {
                             voiceBuiltinToday += totals
+                            voiceBuiltinDurationMsToday += row.durationMs
                         }
                     }
 
@@ -83,9 +139,13 @@ data class InputStatsSnapshot(
                         voiceAidlDurationMs += row.durationMs
                         if (row.day == today) {
                             voiceAidlToday += totals
+                            voiceAidlDurationMsToday += row.durationMs
                         }
                     }
                 }
+            }
+            keys.forEach { row ->
+                keyUsage[row.keyId] = (keyUsage[row.keyId] ?: 0L) + row.count
             }
 
             return InputStatsSnapshot(
@@ -95,13 +155,21 @@ data class InputStatsSnapshot(
                 voiceBuiltin = voiceBuiltin,
                 voiceBuiltinToday = voiceBuiltinToday,
                 voiceBuiltinDurationMs = voiceBuiltinDurationMs,
+                voiceBuiltinDurationMsToday = voiceBuiltinDurationMsToday,
                 voiceAidl = voiceAidl,
                 voiceAidlToday = voiceAidlToday,
                 voiceAidlDurationMs = voiceAidlDurationMs,
+                voiceAidlDurationMsToday = voiceAidlDurationMsToday,
                 schemas = schemas,
                 activeDays = activeDays.size,
                 keyboardActiveMs = keyboardActiveMs,
                 keyboardTimedChars = keyboardTimedChars,
+                keyboardKeystrokes = keyboardKeystrokes,
+                keyboardKeystrokesToday = keyboardKeystrokesToday,
+                keyboardCodingKeys = keyboardCodingKeys,
+                keyboardCodingChars = keyboardCodingChars,
+                keyboardPeakCharsPerMinute = keyboardPeakCharsPerMinute,
+                keyUsage = keyUsage,
             )
         }
     }

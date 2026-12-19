@@ -19,6 +19,12 @@ interface InputStatsDao {
     @Query("SELECT * FROM schema_usage ORDER BY char_count DESC, last_used_at DESC")
     fun observeSchemaUsage(): Flow<List<InputStatsSchemaEntity>>
 
+    @Query("SELECT * FROM stats_key_daily")
+    fun observeKeyUsage(): Flow<List<InputStatsKeyEntity>>
+
+    @Query("SELECT * FROM stats_key_daily")
+    suspend fun getAllKeyUsage(): List<InputStatsKeyEntity>
+
     @Query("SELECT * FROM stats_daily")
     suspend fun getAllDaily(): List<InputStatsDailyEntity>
 
@@ -32,7 +38,11 @@ interface InputStatsDao {
             char_count = char_count + :charCount,
             active_ms = active_ms + :activeMs,
             timed_chars = timed_chars + :timedChars,
-            duration_ms = duration_ms + :durationMs
+            duration_ms = duration_ms + :durationMs,
+            keystroke_count = keystroke_count + :keystrokeCount,
+            coding_key_count = coding_key_count + :codingKeyCount,
+            coding_char_count = coding_char_count + :codingCharCount,
+            peak_speed = MAX(peak_speed, :peakSpeed)
         WHERE day = :day
           AND origin = :origin
           AND dimension = :dimension
@@ -49,6 +59,10 @@ interface InputStatsDao {
         activeMs: Long,
         timedChars: Long,
         durationMs: Long,
+        keystrokeCount: Long,
+        codingKeyCount: Long,
+        codingCharCount: Long,
+        peakSpeed: Long,
     ): Int
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
@@ -80,4 +94,23 @@ interface InputStatsDao {
 
     @Query("DELETE FROM schema_usage")
     suspend fun deleteAllSchemas()
+
+    @Query(
+        """
+        UPDATE stats_key_daily
+        SET count = count + :count
+        WHERE day = :day AND key_id = :keyId
+        """,
+    )
+    suspend fun updateKeyUsage(
+        day: String,
+        keyId: String,
+        count: Long,
+    ): Int
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertKeyUsage(entity: InputStatsKeyEntity): Long
+
+    @Query("DELETE FROM stats_key_daily")
+    suspend fun deleteAllKeyUsage()
 }
