@@ -8,6 +8,7 @@ package com.osfans.trime.ime.composition
 import android.content.Context
 import android.text.Spanned
 import android.text.style.ForegroundColorSpan
+import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.widget.LinearLayout
@@ -52,6 +53,14 @@ open class PreeditUi(
 
     var visible = false
         private set
+
+    fun setHorizontalAlignment(centered: Boolean) {
+        root.gravity = if (centered) {
+            Gravity.TOP or Gravity.CENTER_HORIZONTAL
+        } else {
+            Gravity.TOP or Gravity.START
+        }
+    }
 
     private fun updateTextView(
         str: CharSequence,

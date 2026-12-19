@@ -44,6 +44,7 @@ import com.osfans.trime.ime.broadcast.EnterKeyDisplayDelegate
 import com.osfans.trime.ime.broadcast.InputBroadcaster
 import com.osfans.trime.ime.candidates.popup.PopupCandidatesMode
 import com.osfans.trime.ime.composition.PreeditDelegate
+import com.osfans.trime.ime.composition.PreeditPosition
 import com.osfans.trime.ime.composition.SyncInputBox
 import com.osfans.trime.ime.composition.SyncInputTextFormatter
 import com.osfans.trime.ime.composition.TargetTextSnapshot
@@ -143,6 +144,7 @@ class InputView(
     private val inlinePreeditMode by AppPrefs.defaultInstance().general.inlinePreeditMode
     private val appPrefs = AppPrefs.defaultInstance()
     private val floatingSyncInput by appPrefs.keyboard.floatingSyncInput
+    private val preeditPosition by appPrefs.keyboard.preeditPosition
     private val effectiveWindowMode get() = service.inputDeviceManager.effectiveWindowMode
     private val candidatesMode by AppPrefs.defaultInstance().candidates.mode
 
@@ -154,6 +156,14 @@ class InputView(
             } else if (isEffectiveFloating) {
                 service.scheduleFloatingSyncInputUpdate(0L)
             }
+        }
+
+    @Keep
+    private val preeditPositionListener =
+        PreferenceDelegate.OnChangeListener<PreeditPosition> { _, _ ->
+            applyPreeditAlignment()
+            preedit.ui.root.requestLayout()
+            preedit.ui.root.post { preedit.refreshTouchWindow() }
         }
 
     private val keyboardSidePadding = theme.generalStyle.keyboardPadding
@@ -848,6 +858,7 @@ class InputView(
         }
 
         appPrefs.keyboard.floatingSyncInput.registerOnChangeListener(floatingSyncInputListener)
+        appPrefs.keyboard.preeditPosition.registerOnChangeListener(preeditPositionListener)
         applyFloatingLayout()
 
         updateWindowViewHeightJob =
@@ -1139,6 +1150,7 @@ class InputView(
     override fun onDetachedFromWindow() {
         ViewCompat.setOnApplyWindowInsetsListener(this, null)
         appPrefs.keyboard.floatingSyncInput.unregisterOnChangeListener(floatingSyncInputListener)
+        appPrefs.keyboard.preeditPosition.unregisterOnChangeListener(preeditPositionListener)
         // cancel the notification job and clear all broadcast receivers,
         // implies that InputView should not be attached again after detached.
         updateWindowViewHeightJob.cancel()
@@ -1205,6 +1217,7 @@ class InputView(
                 bottomToBottom = ConstraintLayout.LayoutParams.UNSET
             }
             updateFloatingOverlayTranslation()
+            applyPreeditAlignment()
         } else {
             applyDockedLayout()
         }
@@ -1252,12 +1265,32 @@ class InputView(
         }
         preedit.ui.root.translationX = 0f
         preedit.ui.root.translationY = 0f
+        applyPreeditAlignment()
         syncInputBox.visibility = View.GONE
         syncInputBox.translationX = 0f
         syncInputBox.translationY = 0f
 
         applyBottomPaddingMargin()
         applyKeyboardWindowMetrics()
+    }
+
+    private fun applyPreeditAlignment() {
+        val centered = preeditPosition == PreeditPosition.CENTER
+        preedit.setHorizontalAlignment(centered)
+        if (isEffectiveFloating) return
+        preedit.ui.root.updateLayoutParams<ConstraintLayout.LayoutParams> {
+            width = wrapContent
+            startToStart = ConstraintLayout.LayoutParams.PARENT_ID
+            if (centered) {
+                endToEnd = ConstraintLayout.LayoutParams.PARENT_ID
+                horizontalBias = 0.5f
+                constrainedWidth = true
+            } else {
+                endToEnd = ConstraintLayout.LayoutParams.UNSET
+                horizontalBias = 0f
+                constrainedWidth = false
+            }
+        }
     }
 
     private fun applyInputViewHeight() {

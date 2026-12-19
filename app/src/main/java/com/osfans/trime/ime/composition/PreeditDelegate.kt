@@ -32,17 +32,7 @@ class PreeditDelegate : InputBroadcastReceiver {
             context,
             theme,
             setupPreeditView = {
-                val radiusSize = dp(theme.preedit.topEndRadius)
-                val radii = if (layoutDirection == View.LAYOUT_DIRECTION_LTR) {
-                    floatArrayOf(0f, 0f, radiusSize, radiusSize, 0f, 0f, 0f, 0f)
-                } else {
-                    floatArrayOf(radiusSize, radiusSize, 0f, 0f, 0f, 0f, 0f, 0f)
-                }
-                background = GradientDrawable().apply {
-                    setColor(ColorManager.getColor("text_back_color"))
-                    shape = GradientDrawable.RECTANGLE
-                    cornerRadii = radii
-                }
+                background = createPreeditBackground(this, centered = false)
                 clipToOutline = true
                 outlineProvider = ViewOutlineProvider.BACKGROUND
                 horizontalPadding = dp(theme.preedit.horizontalPadding)
@@ -54,6 +44,37 @@ class PreeditDelegate : InputBroadcastReceiver {
         }
 
     private val touchEventReceiverWindow = TouchEventReceiverWindow(ui.root)
+
+    private fun createPreeditBackground(
+        view: View,
+        centered: Boolean,
+    ): GradientDrawable {
+        val radius = view.dp(theme.preedit.topEndRadius)
+        return GradientDrawable().apply {
+            cornerRadii = when {
+                centered ->
+                    floatArrayOf(radius, radius, radius, radius, 0f, 0f, 0f, 0f)
+
+                view.layoutDirection == View.LAYOUT_DIRECTION_RTL ->
+                    floatArrayOf(radius, radius, 0f, 0f, 0f, 0f, 0f, 0f)
+
+                else -> floatArrayOf(0f, 0f, radius, radius, 0f, 0f, 0f, 0f)
+            }
+            setColor(ColorManager.getColor("text_back_color"))
+            shape = GradientDrawable.RECTANGLE
+        }
+    }
+
+    fun setHorizontalAlignment(centered: Boolean) {
+        ui.setHorizontalAlignment(centered)
+        ui.preedit.background = createPreeditBackground(ui.preedit, centered)
+    }
+
+    fun refreshTouchWindow() {
+        if (ui.visible) {
+            touchEventReceiverWindow.show()
+        }
+    }
 
     override fun onCompositionUpdate(data: CompositionProto) {
         ui.update(data)
