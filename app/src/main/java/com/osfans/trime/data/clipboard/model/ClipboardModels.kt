@@ -75,6 +75,10 @@ data class ClipboardContent(
     }
 }
 
+private const val IMAGE_FALLBACK_TEXT = "[Image]"
+private const val FILE_FALLBACK_TEXT = "[File]"
+private const val GROUP_FALLBACK_TEXT = "[Files]"
+
 fun contentToProfileDto(content: ClipboardContent): ProfileDto {
     val hash = content.profileHash
         ?: calculateContentHash(content)
@@ -91,7 +95,7 @@ fun contentToProfileDto(content: ClipboardContent): ProfileDto {
         ClipboardContentType.Image -> ProfileDto(
             type = "Image",
             hash = hash,
-            text = content.text.ifEmpty { "[图片]" },
+            text = content.text.ifEmpty { content.fileName ?: IMAGE_FALLBACK_TEXT },
             hasData = true,
             dataName = content.fileName,
             size = content.fileSize,
@@ -100,7 +104,7 @@ fun contentToProfileDto(content: ClipboardContent): ProfileDto {
         ClipboardContentType.File -> ProfileDto(
             type = "File",
             hash = hash,
-            text = content.text.ifEmpty { content.fileName ?: "[文件]" },
+            text = content.text.ifEmpty { content.fileName ?: FILE_FALLBACK_TEXT },
             hasData = true,
             dataName = content.fileName,
             size = content.fileSize,
@@ -109,7 +113,7 @@ fun contentToProfileDto(content: ClipboardContent): ProfileDto {
         ClipboardContentType.Group -> ProfileDto(
             type = "Group",
             hash = hash,
-            text = content.text.ifEmpty { "[文件组]" },
+            text = content.text.ifEmpty { content.fileName ?: GROUP_FALLBACK_TEXT },
             hasData = true,
             dataName = content.fileName,
             size = content.fileSize,

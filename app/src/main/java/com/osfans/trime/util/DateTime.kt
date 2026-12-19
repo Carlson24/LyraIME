@@ -13,6 +13,7 @@ import java.text.SimpleDateFormat
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
@@ -72,7 +73,8 @@ fun formatUpdatedAt(isoTimestamp: String): String {
     if (isoTimestamp.isEmpty()) return ""
     return try {
         val parsed = ZonedDateTime.parse(isoTimestamp)
-        val formatter = DateTimeFormatter.ofPattern("M月dd日 HH:mm:ss")
+        val formatter = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM)
+            .withLocale(Locale.getDefault())
             .withZone(ZoneId.of("Asia/Shanghai"))
         formatter.format(parsed)
     } catch (_: Exception) {

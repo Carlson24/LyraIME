@@ -298,7 +298,7 @@ object GitManager {
         dir: File,
         commitId: String,
         path: String? = null,
-    ): String {
+    ): GitDiff {
         Git.open(dir).use { git ->
             val repo = git.repository
             RevWalk(repo).use { walk ->
@@ -334,7 +334,7 @@ object GitManager {
         dir: File,
         path: String,
         staged: Boolean,
-    ): String {
+    ): GitDiff {
         Git.open(dir).use { git ->
             val out = ByteArrayOutputStream()
             git.diff()
@@ -482,12 +482,13 @@ object GitManager {
                 result.mergeResult?.checkoutConflicts?.let(conflicts::addAll)
 
                 var message = result.mergeResult?.mergeStatus?.name
+                var stashRestoreFailed = false
                 if (stashed != null) {
                     val applied = runCatching { git.stashApply().call() }
                     if (applied.isSuccess) {
                         ignoreErrors { git.stashDrop().setStashRef(0).call() }
                     } else {
-                        message = listOfNotNull(message, "stash 恢复失败").joinToString(" / ")
+                        stashRestoreFailed = true
                     }
                 }
                 if (mode == GitPullMode.FAST_FORWARD &&
@@ -519,6 +520,7 @@ object GitManager {
                     successful = result.isSuccessful && conflicts.isEmpty(),
                     conflicts = conflicts.distinct(),
                     message = message,
+                    stashRestoreFailed = stashRestoreFailed,
                 )
             } catch (error: CheckoutConflictException) {
                 if (stashed != null) {
@@ -588,7 +590,11 @@ object GitManager {
     ): GitPushOutcome {
         Git.open(dir).use { git ->
             val repo = git.repository
-            val branch = repo.branch ?: return GitPushOutcome(false, "当前处于游离 HEAD 状态")
+            val branch = repo.branch
+                ?: return GitPushOutcome(
+                    successful = false,
+                    failureReason = GitFailureReason.DETACHED_HEAD,
+                )
             val results = git.push()
                 .setRemote(ORIGIN)
                 .setRefSpecs(RefSpec("refs/heads/$branch:refs/heads/$branch"))
@@ -649,7 +655,7 @@ object GitManager {
         depth: Int = 0,
     ): GitStatus {
         if (dir.exists() && dir.listFiles()?.isNotEmpty() == true) {
-            throw IllegalStateException("目标目录不是空目录")
+            throw GitTargetNotEmptyException()
         }
         dir.mkdirs()
         Git.cloneRepository()
@@ -831,9 +837,9 @@ object GitManager {
         )
     }
 
-    private fun limitDiff(text: String): String = if (text.length > MAX_DIFF_BYTES) {
-        text.take(MAX_DIFF_BYTES) + "\n\n…（diff 过大，已截断）"
+    private fun limitDiff(text: String): GitDiff = if (text.length > MAX_DIFF_BYTES) {
+        GitDiff(text.take(MAX_DIFF_BYTES), truncated = true)
     } else {
-        text
+        GitDiff(text)
     }
 }

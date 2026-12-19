@@ -273,7 +273,7 @@ fun InputStatsSettingsScreen(onBack: () -> Unit) {
         snapshot.activeSchemaName.ifBlank {
             snapshot.schemas.maxByOrNull { it.lastUsedAt }?.schemaName.orEmpty()
         }.ifBlank { stringResource(R.string.stats_unknown_schema) }
-    val rank = InputStatsRank.forChars(snapshot.keyboard.chars)
+    val rank = stringResource(InputStatsRank.labelResFor(snapshot.keyboard.chars))
 
     val todayVoiceDuration = formatVoiceDuration(snapshot.voiceDurationMsToday)
     val totalVoiceDuration = formatVoiceDuration(snapshot.voiceDurationMs)

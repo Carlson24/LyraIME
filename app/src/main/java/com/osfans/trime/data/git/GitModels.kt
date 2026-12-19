@@ -77,9 +77,20 @@ data class GitPullOutcome(
     val successful: Boolean,
     val conflicts: List<String> = emptyList(),
     val message: String? = null,
+    val stashRestoreFailed: Boolean = false,
 )
+
+enum class GitFailureReason {
+    DETACHED_HEAD,
+}
 
 data class GitPushOutcome(
     val successful: Boolean,
     val message: String? = null,
+    val failureReason: GitFailureReason? = null,
+)
+
+data class GitDiff(
+    val text: String,
+    val truncated: Boolean = false,
 )

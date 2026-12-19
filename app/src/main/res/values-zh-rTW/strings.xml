@@ -206,6 +206,13 @@
     <string name="stats_cleared">輸入統計已清空</string>
     <string name="stats_career_title">輸入生涯</string>
     <string name="stats_career_subtitle">%1$s·%2$s·%3$s</string>
+    <string name="stats_rank_novice">🌱·初學乍練</string>
+    <string name="stats_rank_rising">🌟·漸入佳境</string>
+    <string name="stats_rank_swift">🚀·運指如飛</string>
+    <string name="stats_rank_flowing">💨·行雲流水</string>
+    <string name="stats_rank_masterful">✨·出神入化</string>
+    <string name="stats_rank_peak">⌨️·登峰造極</string>
+    <string name="stats_rank_unity">⌨️·天人合一</string>
     <string name="stats_unknown_schema">目前方案</string>
     <string name="stats_today_title">今日</string>
     <string name="stats_totals_title">統計</string>
@@ -375,6 +382,7 @@
     <string name="clipboard_category_remote">遠端</string>
     <string name="clipboard_entry_file">檔案</string>
     <string name="clipboard_entry_file_named">%s</string>
+    <string name="clipboard_unknown_size">未知大小</string>
     <string name="clipboard_screenshot_watch">截圖監聽</string>
     <string name="clipboard_screenshot_watch_summary">截圖後自動將截圖複製到剪貼簿</string>
     <string name="clipboard_screenshot_permission_denied">未授權媒體存取權限，無法啟用截圖監聽</string>
@@ -723,6 +731,7 @@
     <string name="git_not_repo">目前目錄不是 Git 倉庫</string>
     <string name="git_branch">分支：%1$s</string>
     <string name="git_detached">游離 HEAD</string>
+    <string name="git_detached_head">目前處於游離 HEAD 狀態</string>
     <string name="git_sync_status">領先 %1$d / 落後 %2$d</string>
     <string name="git_changes_status">已暫存 %1$d · 未暫存 %2$d · 未追蹤 %3$d</string>
     <string name="git_conflicts_status">衝突檔案 %1$d 個</string>
@@ -814,6 +823,7 @@
     <string name="git_pull_force_action">重置到遠端</string>
     <string name="git_pulled">拉取完成</string>
     <string name="git_pull_failed">拉取失敗</string>
+    <string name="git_stash_restore_failed">stash 恢復失敗</string>
     <string name="git_operation_failed">操作失敗</string>
     <string name="git_commit_title">提交變更</string>
     <string name="git_commit_message">提交訊息</string>
@@ -827,6 +837,7 @@
     <string name="git_history_empty">沒有提交記錄</string>
     <string name="git_diff_title">差異</string>
     <string name="git_diff_empty">沒有差異內容</string>
+    <string name="git_diff_truncated">…（diff 過大，已截斷）</string>
     <string name="git_branch_title">分支管理</string>
     <string name="git_branch_new">新增分支</string>
     <string name="git_branch_delete">刪除分支</string>

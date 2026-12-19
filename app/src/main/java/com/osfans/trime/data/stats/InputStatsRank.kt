@@ -5,17 +5,34 @@
 
 package com.osfans.trime.data.stats
 
+import androidx.annotation.StringRes
+import com.osfans.trime.R
+
 object InputStatsRank {
+    enum class Tier(
+        @StringRes val labelRes: Int,
+    ) {
+        NOVICE(R.string.stats_rank_novice),
+        RISING(R.string.stats_rank_rising),
+        SWIFT(R.string.stats_rank_swift),
+        FLOWING(R.string.stats_rank_flowing),
+        MASTERFUL(R.string.stats_rank_masterful),
+        PEAK(R.string.stats_rank_peak),
+        UNITY(R.string.stats_rank_unity),
+    }
+
     private val tiers =
         listOf(
-            5_000_000L to "⌨️·天人合一",
-            1_000_000L to "⌨️·登峰造极",
-            500_000L to "✨·出神入化",
-            100_000L to "💨·行云流水",
-            50_000L to "🚀·运指如飞",
-            10_000L to "🌟·渐入佳境",
-            0L to "🌱·初学乍练",
+            5_000_000L to Tier.UNITY,
+            1_000_000L to Tier.PEAK,
+            500_000L to Tier.MASTERFUL,
+            100_000L to Tier.FLOWING,
+            50_000L to Tier.SWIFT,
+            10_000L to Tier.RISING,
+            0L to Tier.NOVICE,
         )
 
-    fun forChars(chars: Long): String = tiers.first { (minimum, _) -> chars >= minimum }.second
+    fun tierForChars(chars: Long): Tier = tiers.first { (minimum, _) -> chars >= minimum }.second
+
+    fun labelResFor(chars: Long): Int = tierForChars(chars).labelRes
 }

@@ -201,6 +201,13 @@
     <string name="stats_cleared">Input statistics cleared</string>
     <string name="stats_career_title">Typing Career</string>
     <string name="stats_career_subtitle">%1$s · %2$s · %3$s</string>
+    <string name="stats_rank_novice">🌱·Beginner</string>
+    <string name="stats_rank_rising">🌟·Getting Better</string>
+    <string name="stats_rank_swift">🚀·Swift Fingers</string>
+    <string name="stats_rank_flowing">💨·In the Flow</string>
+    <string name="stats_rank_masterful">✨·Masterful</string>
+    <string name="stats_rank_peak">⌨️·Peak Performer</string>
+    <string name="stats_rank_unity">⌨️·One with the Keys</string>
     <string name="stats_unknown_schema">Current schema</string>
     <string name="stats_today_title">Today</string>
     <string name="stats_totals_title">Statistics</string>
@@ -375,6 +382,7 @@
     <string name="clipboard_category_remote">Remote</string>
     <string name="clipboard_entry_file">File</string>
     <string name="clipboard_entry_file_named">%s</string>
+    <string name="clipboard_unknown_size">Unknown size</string>
     <string name="clipboard_screenshot_watch">Screenshot clipboard</string>
     <string name="clipboard_screenshot_watch_summary">Automatically copy screenshots to clipboard</string>
     <string name="clipboard_screenshot_permission_denied">Media access permission not granted</string>
@@ -723,6 +731,7 @@
     <string name="git_not_repo">This directory is not a Git repository</string>
     <string name="git_branch">Branch: %1$s</string>
     <string name="git_detached">detached HEAD</string>
+    <string name="git_detached_head">Repository is in detached HEAD state</string>
     <string name="git_sync_status">Ahead %1$d / behind %2$d</string>
     <string name="git_changes_status">Staged %1$d · Unstaged %2$d · Untracked %3$d</string>
     <string name="git_conflicts_status">Conflicts: %1$d</string>
@@ -814,6 +823,7 @@
     <string name="git_pull_force_action">Reset to remote</string>
     <string name="git_pulled">Pull finished</string>
     <string name="git_pull_failed">Pull failed</string>
+    <string name="git_stash_restore_failed">Failed to restore stash</string>
     <string name="git_operation_failed">Operation failed</string>
     <string name="git_commit_title">Commit changes</string>
     <string name="git_commit_message">Commit message</string>
@@ -827,6 +837,7 @@
     <string name="git_history_empty">No commits</string>
     <string name="git_diff_title">Diff</string>
     <string name="git_diff_empty">No diff</string>
+    <string name="git_diff_truncated">… (diff too large, truncated)</string>
     <string name="git_branch_title">Branches</string>
     <string name="git_branch_new">New branch</string>
     <string name="git_branch_delete">Delete branch</string>

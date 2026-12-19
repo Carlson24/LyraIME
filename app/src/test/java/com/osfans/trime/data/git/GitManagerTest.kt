@@ -38,7 +38,7 @@ class GitManagerTest :
 
                 val files = GitManager.commitFiles(dir, commit.id)
                 files.any { it.path == "default.yaml" } shouldBe true
-                GitManager.commitDiff(dir, commit.id, "default.yaml").isNotBlank() shouldBe true
+                GitManager.commitDiff(dir, commit.id, "default.yaml").text.isNotBlank() shouldBe true
 
                 GitManager.status(dir).clean shouldBe true
             } finally {

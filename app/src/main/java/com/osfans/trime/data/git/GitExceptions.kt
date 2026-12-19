@@ -23,3 +23,8 @@ class GitUnstagedChangesException(
  * The remote branch history was rewritten, so a fast-forward pull is impossible.
  */
 class GitNonFastForwardException : Exception("Remote history diverged from the local branch")
+
+/**
+ * The clone target directory already exists and is not empty.
+ */
+class GitTargetNotEmptyException : Exception("Target directory is not empty")

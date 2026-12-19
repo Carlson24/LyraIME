@@ -5,6 +5,7 @@
 package com.osfans.trime.data.clipboard
 
 import android.content.Context
+import com.osfans.trime.R
 import timber.log.Timber
 import java.io.File
 import java.io.InputStream
@@ -151,7 +152,7 @@ class ClipboardFileManager(private val context: Context) {
     }
 
     fun formatFileSize(bytes: Long?): String {
-        if (bytes == null || bytes < 0) return "未知大小"
+        if (bytes == null || bytes < 0) return context.getString(R.string.clipboard_unknown_size)
 
         return when {
             bytes < 1024 -> "$bytes B"

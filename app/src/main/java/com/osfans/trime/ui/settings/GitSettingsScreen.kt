@@ -56,12 +56,14 @@ import com.osfans.trime.data.git.GitChangeKind
 import com.osfans.trime.data.git.GitCommitInfo
 import com.osfans.trime.data.git.GitCredentialStore
 import com.osfans.trime.data.git.GitCredentials
+import com.osfans.trime.data.git.GitFailureReason
 import com.osfans.trime.data.git.GitManager
 import com.osfans.trime.data.git.GitPrefs
 import com.osfans.trime.data.git.GitPullMode
 import com.osfans.trime.data.git.GitRepoStorage
 import com.osfans.trime.data.git.GitSshSessionFactory
 import com.osfans.trime.data.git.GitStatus
+import com.osfans.trime.data.git.GitTargetNotEmptyException
 import com.osfans.trime.data.git.OpenPgpException
 import com.osfans.trime.data.git.OpenPgpKey
 import com.osfans.trime.data.git.OpenPgpPassphraseException
@@ -362,6 +364,9 @@ fun GitSettingsScreen(onBack: () -> Unit) {
             is com.osfans.trime.data.git.GitUnstagedChangesException ->
                 context.getString(R.string.git_unstaged_message) + "\n" + error.paths.joinToString("\n")
 
+            is GitTargetNotEmptyException ->
+                context.getString(R.string.git_clone_target_not_empty)
+
             else -> error.message ?: error.javaClass.simpleName
         }
         errorText = message
@@ -521,7 +526,15 @@ fun GitSettingsScreen(onBack: () -> Unit) {
             if (result.conflicts.isNotEmpty()) {
                 throw com.osfans.trime.data.git.GitConflictException(result.conflicts)
             }
-            if (!result.successful) error(result.message ?: context.getString(R.string.git_pull_failed))
+            if (!result.successful) {
+                val failure = buildList {
+                    result.message?.takeIf { it.isNotBlank() }?.let { add(it) }
+                    if (result.stashRestoreFailed) {
+                        add(context.getString(R.string.git_stash_restore_failed))
+                    }
+                }.joinToString(" / ")
+                error(failure.ifEmpty { context.getString(R.string.git_pull_failed) })
+            }
         }
     }
 
@@ -625,7 +638,13 @@ fun GitSettingsScreen(onBack: () -> Unit) {
                                 onSuccess = { toast(R.string.git_pushed) },
                             ) { monitor ->
                                 val result = GitManager.push(repoDir, credentialsFor(currentUrl), sshFactory(), monitor)
-                                if (!result.successful) error(result.message ?: context.getString(R.string.git_push_failed))
+                                if (!result.successful) {
+                                    val fallback = when (result.failureReason) {
+                                        GitFailureReason.DETACHED_HEAD -> context.getString(R.string.git_detached_head)
+                                        null -> context.getString(R.string.git_push_failed)
+                                    }
+                                    error(result.message ?: fallback)
+                                }
                             }
                         },
                     )
@@ -952,7 +971,7 @@ fun GitSettingsScreen(onBack: () -> Unit) {
                         runCatching { GitManager.commitFiles(repoDir, commit.id) }.getOrDefault(emptyList())
                     }
                     val diff = withContext(Dispatchers.IO) {
-                        runCatching { GitManager.commitDiff(repoDir, commit.id) }.getOrDefault("")
+                        runCatching { GitManager.commitDiff(repoDir, commit.id) }.getOrNull()
                     }
                     showCommitText = buildString {
                         append(commit.message)
@@ -970,9 +989,13 @@ fun GitSettingsScreen(onBack: () -> Unit) {
                             append(":\n")
                             files.forEach { append("${it.changeType}  ${it.path}\n") }
                         }
-                        if (diff.isNotBlank()) {
+                        if (diff != null && diff.text.isNotBlank()) {
                             append("\n\n")
-                            append(diff)
+                            append(diff.text)
+                            if (diff.truncated) {
+                                append("\n\n")
+                                append(context.getString(R.string.git_diff_truncated))
+                            }
                         }
                     }
                 }
