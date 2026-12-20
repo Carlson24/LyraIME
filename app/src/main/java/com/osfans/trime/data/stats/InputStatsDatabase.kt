@@ -20,7 +20,7 @@ abstract class InputStatsDatabase : RoomDatabase() {
     abstract fun inputStatsDao(): InputStatsDao
 
     companion object {
-        private const val DATABASE_NAME = "input_stats.db"
+        const val DATABASE_NAME = "input_stats.db"
 
         private val MIGRATION_1_2 = object : Migration(1, 2) {
             override fun migrate(db: SupportSQLiteDatabase) {

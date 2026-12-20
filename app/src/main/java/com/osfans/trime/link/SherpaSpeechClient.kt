@@ -603,6 +603,10 @@ object SherpaSpeechClient {
 
     fun isHolding(): Boolean = isHolding.get()
 
+    fun isEngineLoaded(): Boolean = recognizerRef.get() != null
+
+    fun activeBackend(): VoiceBackend? = lastEngineConfig?.backend
+
     private fun readEngineConfig(): EngineConfig {
         val prefs = AppPrefs.defaultInstance().voiceInput
         return EngineConfig(

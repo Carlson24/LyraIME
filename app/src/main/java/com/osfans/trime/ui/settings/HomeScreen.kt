@@ -75,6 +75,7 @@ import top.yukonga.miuix.kmp.icon.symbol.Info
 import top.yukonga.miuix.kmp.icon.symbol.Keyboard
 import top.yukonga.miuix.kmp.icon.symbol.ListView
 import top.yukonga.miuix.kmp.icon.symbol.Log1
+import top.yukonga.miuix.kmp.icon.symbol.MemoryFunction
 import top.yukonga.miuix.kmp.icon.symbol.Mic
 import top.yukonga.miuix.kmp.icon.symbol.Refresh
 import top.yukonga.miuix.kmp.icon.symbol.Settings
@@ -273,6 +274,11 @@ private fun LazyListScope.homeTabContent(
                     title = stringResource(R.string.advanced),
                     icon = { Icon(rememberSymbolPainter(MiuixIcons.Symbol.Tune), null) },
                     onClick = { onNavigate(SettingsRoute.Advanced) },
+                )
+                HomeRow(
+                    title = stringResource(R.string.resource_usage_title),
+                    icon = { Icon(rememberSymbolPainter(MiuixIcons.Symbol.MemoryFunction), null) },
+                    onClick = { onNavigate(SettingsRoute.ResourceUsage) },
                 )
                 HomeRow(
                     title = stringResource(R.string.about),

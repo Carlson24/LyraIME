@@ -33,6 +33,8 @@ object VoiceModelManager {
 
     fun voiceDir(backend: VoiceBackend): File = File(chunkRoot(backend), "${chunkMs()}ms").also { dir -> dir.mkdirs() }
 
+    fun storageRoots(): List<File> = VoiceBackend.entries.map { chunkRoot(it) }
+
     fun getDownloadFileName(): String = getDownloadUrl().substringAfterLast('/')
 
     fun getDownloadUrl(backend: VoiceBackend = VoiceBackendSelector.preferred()): String {

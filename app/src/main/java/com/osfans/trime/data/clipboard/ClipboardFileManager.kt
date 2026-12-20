@@ -14,13 +14,13 @@ class ClipboardFileManager(private val context: Context) {
 
     companion object {
         private const val TAG = "ClipboardFileManager"
-        private const val CLIPBOARD_FOLDER = "clipboard"
+        const val FOLDER_NAME = "clipboard"
         private const val MAX_CACHE_SIZE_MB = 500
         private const val MAX_FILE_AGE_DAYS = 30
     }
 
     private fun getClipboardFolder(): File {
-        val dir = File(context.filesDir, CLIPBOARD_FOLDER)
+        val dir = File(context.filesDir, FOLDER_NAME)
         if (!dir.exists()) {
             dir.mkdirs()
         }

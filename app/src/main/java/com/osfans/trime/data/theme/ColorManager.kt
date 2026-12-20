@@ -29,6 +29,11 @@ import timber.log.Timber
 import java.io.FileInputStream
 
 object ColorManager {
+    data class BitmapCacheStats(
+        val bytes: Long,
+        val entryCount: Int,
+    )
+
     private lateinit var theme: Theme
     private val prefs = ThemeManager.prefs
     private var normalModeColor by prefs.normalModeColor
@@ -118,6 +123,14 @@ object ColorManager {
     private var bitmapCache: LruCache<String, Bitmap>? = null
     private var gradientDrawableCache: LruCache<Int, GradientDrawable>? = null
     private val colorCache = LruCache<String, Int>(128)
+
+    fun bitmapCacheStats(): BitmapCacheStats? {
+        val cache = bitmapCache ?: return null
+        return BitmapCacheStats(
+            bytes = cache.size().toLong().coerceAtLeast(0L) * 1024L,
+            entryCount = cache.snapshot().size,
+        )
+    }
 
     fun interface OnColorChangeListener {
         fun onColorChange(theme: Theme)

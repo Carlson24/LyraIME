@@ -23,6 +23,7 @@ import com.osfans.trime.ui.settings.LicenseSettingsScreen
 import com.osfans.trime.ui.settings.PackageListSettingsScreen
 import com.osfans.trime.ui.settings.PlumSettingsScreen
 import com.osfans.trime.ui.settings.ProfileSettingsScreen
+import com.osfans.trime.ui.settings.ResourceUsageScreen
 import com.osfans.trime.ui.settings.SchemaListSettingsScreen
 import com.osfans.trime.ui.settings.ThemeFontsScreen
 import com.osfans.trime.ui.settings.ThemeSettingsScreen
@@ -153,6 +154,9 @@ fun SettingsNavHost(
         }
         entry<SettingsRoute.Advanced>(swipeDismiss = swipeDismiss) {
             AdvancedSettingsScreen(onBack = { nav.pop() })
+        }
+        entry<SettingsRoute.ResourceUsage>(swipeDismiss = swipeDismiss) {
+            ResourceUsageScreen(onBack = { nav.pop() })
         }
         entry<SettingsRoute.About>(swipeDismiss = swipeDismiss) {
             AboutScreen(

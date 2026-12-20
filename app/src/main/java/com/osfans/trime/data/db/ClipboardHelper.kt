@@ -28,6 +28,8 @@ import timber.log.Timber
 object ClipboardHelper :
     ClipboardManager.OnPrimaryClipChangedListener,
     CoroutineScope by CoroutineScope(SupervisorJob() + Dispatchers.Default) {
+    const val DATABASE_NAME = "clipboard.db"
+
     internal lateinit var clbDb: Database
     private lateinit var clbDao: DatabaseDao
     val clipboardSyncDao: ClipboardSyncDao by lazy { clbDb.clipboardSyncDao() }
@@ -114,7 +116,7 @@ object ClipboardHelper :
         clipboardManager.addPrimaryClipChangedListener(this)
         clbDb =
             Room
-                .databaseBuilder(context, Database::class.java, "clipboard.db")
+                .databaseBuilder(context, Database::class.java, DATABASE_NAME)
                 .fallbackToDestructiveMigration(true)
                 .build()
         clbDao = clbDb.databaseDao()

@@ -75,6 +75,10 @@ sealed interface SettingsRoute : NavKey {
     @Serializable
     data object Advanced : SettingsRoute
 
+    @SerialName("resource_usage")
+    @Serializable
+    data object ResourceUsage : SettingsRoute
+
     @SerialName("git")
     @Serializable
     data object Git : SettingsRoute
