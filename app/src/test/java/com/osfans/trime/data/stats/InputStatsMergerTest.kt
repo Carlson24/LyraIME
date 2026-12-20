@@ -196,6 +196,40 @@ class InputStatsMergerTest :
                 )
         }
 
+        "merges archive rows and unions active dates across devices" {
+            val archive =
+                InputStatsDailyEntity(
+                    day = InputStats.ARCHIVE_DAY,
+                    origin = InputStats.ORIGIN_RIME,
+                    dimension = "luna_pinyin",
+                    bucket = 2,
+                    entryCount = 3,
+                    charCount = 6,
+                )
+            val merged =
+                InputStatsMerger.merge(
+                    listOf(
+                        InputStatsMerger.DeviceStats(
+                            daily = listOf(archive),
+                            schemas = emptyList(),
+                            keys = listOf(InputStatsKeyEntity(InputStats.ARCHIVE_DAY, "q", 2)),
+                            activeDays = listOf("2026-10-01", "2026-10-02"),
+                        ),
+                        InputStatsMerger.DeviceStats(
+                            daily = listOf(archive.copy(entryCount = 2, charCount = 4)),
+                            schemas = emptyList(),
+                            keys = listOf(InputStatsKeyEntity(InputStats.ARCHIVE_DAY, "q", 3)),
+                            activeDays = listOf("2026-10-02", "2026-10-03"),
+                        ),
+                    ),
+                )
+
+            merged.daily.single().entryCount shouldBe 5
+            merged.daily.single().charCount shouldBe 10
+            merged.keys.single().count shouldBe 5
+            merged.activeDays shouldBe listOf("2026-10-01", "2026-10-02", "2026-10-03")
+        }
+
         "is pure and does not accumulate state between merges" {
             val devices =
                 listOf(

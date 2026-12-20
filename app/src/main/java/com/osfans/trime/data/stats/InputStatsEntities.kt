@@ -59,6 +59,13 @@ data class InputStatsKeyEntity(
     val count: Long,
 )
 
+@Entity(tableName = "stats_active_days")
+data class InputStatsActiveDayEntity(
+    @PrimaryKey
+    @ColumnInfo(name = "day")
+    val day: String,
+)
+
 @Entity(tableName = "schema_usage")
 data class InputStatsSchemaEntity(
     @PrimaryKey

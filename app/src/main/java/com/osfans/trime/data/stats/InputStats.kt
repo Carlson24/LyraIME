@@ -11,6 +11,9 @@ object InputStats {
     const val ORIGIN_VOICE_AIDL = "voice_aidl"
 
     const val UNKNOWN_SCHEMA_ID = "unknown"
+
+    /** Reserved day marker for aggregated statistics older than the detailed window. */
+    const val ARCHIVE_DAY = "archive"
 }
 
 enum class InputStatsVoiceSource(

@@ -36,6 +36,8 @@ data class InputStatsSnapshot(
     val keyboardKeystrokes: Long = 0,
     val keyboardKeystrokesToday: Long = 0,
     val keyboardKeyPresses: Long = 0,
+    val keyboardKeyPressesToday: Long = 0,
+    val keyboardBackspaceToday: Long = 0,
     val keyboardKeyActiveMs: Long = 0,
     val keyboardCodingKeys: Long = 0,
     val keyboardCodingChars: Long = 0,
@@ -66,6 +68,13 @@ data class InputStatsSnapshot(
             null
         }
 
+    val misTouchRateToday: Double?
+        get() = if (keyboardKeyPressesToday > 0L) {
+            keyboardBackspaceToday * 100.0 / keyboardKeyPressesToday
+        } else {
+            null
+        }
+
     val voice: InputStatsTotals
         get() = voiceBuiltin + voiceAidl
 
@@ -84,6 +93,7 @@ data class InputStatsSnapshot(
             schemas: List<InputStatsSchemaEntity>,
             today: String,
             keys: List<InputStatsKeyEntity> = emptyList(),
+            activeDays: Collection<String>? = null,
         ): InputStatsSnapshot {
             var keyboard = InputStatsTotals()
             var keyboardToday = InputStatsTotals()
@@ -100,17 +110,26 @@ data class InputStatsSnapshot(
             var keyboardKeystrokes = 0L
             var keyboardKeystrokesToday = 0L
             var keyboardKeyPresses = 0L
+            var keyboardKeyPressesToday = 0L
+            var keyboardBackspaceToday = 0L
             var keyboardKeyActiveMs = 0L
             var keyboardCodingKeys = 0L
             var keyboardCodingChars = 0L
             var keyboardPeakCharsPerMinute = 0L
             val buckets = mutableMapOf<Int, InputStatsTotals>()
-            val activeDays = mutableSetOf<String>()
+            val activeDaySet = mutableSetOf<String>()
+            activeDays?.forEach { day ->
+                if (day.isNotBlank() && day != InputStats.ARCHIVE_DAY) {
+                    activeDaySet += day
+                }
+            }
             val keyUsage = mutableMapOf<String, Long>()
 
             daily.forEach { row ->
                 val totals = InputStatsTotals(row.entryCount, row.charCount)
-                activeDays += row.day
+                if (activeDays == null && row.day != InputStats.ARCHIVE_DAY) {
+                    activeDaySet += row.day
+                }
                 when (row.origin) {
                     InputStats.ORIGIN_RIME -> {
                         keyboard += totals
@@ -125,6 +144,7 @@ data class InputStatsSnapshot(
                         if (row.day == today) {
                             keyboardToday += totals
                             keyboardKeystrokesToday += row.keystrokeCount
+                            keyboardKeyPressesToday += row.keyPressCount
                         }
                         if (row.bucket in 1..InputStatsClassifier.MAX_BUCKET && row.entryCount > 0L) {
                             buckets[row.bucket] = (buckets[row.bucket] ?: InputStatsTotals()) + totals
@@ -152,6 +172,9 @@ data class InputStatsSnapshot(
             }
             keys.forEach { row ->
                 keyUsage[row.keyId] = (keyUsage[row.keyId] ?: 0L) + row.count
+                if (row.day == today && row.keyId == InputStatsKeys.BACKSPACE) {
+                    keyboardBackspaceToday += row.count
+                }
             }
 
             return InputStatsSnapshot(
@@ -167,12 +190,14 @@ data class InputStatsSnapshot(
                 voiceAidlDurationMs = voiceAidlDurationMs,
                 voiceAidlDurationMsToday = voiceAidlDurationMsToday,
                 schemas = schemas,
-                activeDays = activeDays.size,
+                activeDays = activeDaySet.size,
                 keyboardActiveMs = keyboardActiveMs,
                 keyboardTimedChars = keyboardTimedChars,
                 keyboardKeystrokes = keyboardKeystrokes,
                 keyboardKeystrokesToday = keyboardKeystrokesToday,
                 keyboardKeyPresses = keyboardKeyPresses,
+                keyboardKeyPressesToday = keyboardKeyPressesToday,
+                keyboardBackspaceToday = keyboardBackspaceToday,
                 keyboardKeyActiveMs = keyboardKeyActiveMs,
                 keyboardCodingKeys = keyboardCodingKeys,
                 keyboardCodingChars = keyboardCodingChars,

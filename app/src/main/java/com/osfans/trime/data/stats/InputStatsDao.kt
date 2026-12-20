@@ -25,6 +25,15 @@ interface InputStatsDao {
     @Query("SELECT * FROM stats_key_daily")
     suspend fun getAllKeyUsage(): List<InputStatsKeyEntity>
 
+    @Query("SELECT * FROM stats_active_days")
+    fun observeActiveDays(): Flow<List<InputStatsActiveDayEntity>>
+
+    @Query("SELECT * FROM stats_active_days")
+    suspend fun getAllActiveDays(): List<InputStatsActiveDayEntity>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertActiveDay(entity: InputStatsActiveDayEntity): Long
+
     @Query("SELECT * FROM stats_daily")
     suspend fun getAllDaily(): List<InputStatsDailyEntity>
 
@@ -117,4 +126,7 @@ interface InputStatsDao {
 
     @Query("DELETE FROM stats_key_daily")
     suspend fun deleteAllKeyUsage()
+
+    @Query("DELETE FROM stats_active_days")
+    suspend fun deleteAllActiveDays()
 }

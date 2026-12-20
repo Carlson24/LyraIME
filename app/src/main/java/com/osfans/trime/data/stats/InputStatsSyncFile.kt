@@ -22,9 +22,10 @@ data class InputStatsSyncFile(
     val daily: List<InputStatsBackupDaily> = emptyList(),
     val schemas: List<InputStatsBackupSchema> = emptyList(),
     val keys: List<InputStatsBackupKey> = emptyList(),
+    val activeDays: List<String> = emptyList(),
 ) {
     companion object {
-        const val CURRENT_VERSION = 3
+        const val CURRENT_VERSION = 4
         const val FILE_NAME = "input_stats.json"
     }
 }

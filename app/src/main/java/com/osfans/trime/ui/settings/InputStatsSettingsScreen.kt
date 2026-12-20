@@ -65,7 +65,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.osfans.trime.R
@@ -431,12 +430,8 @@ fun InputStatsSettingsScreen(onBack: () -> Unit) {
                                     MetricItem(formatNumber(snapshot.keyboardToday.chars), stringResource(R.string.stats_chars_label)),
                                     MetricItem(formatNumber(snapshot.keyboardKeystrokesToday), stringResource(R.string.stats_keystrokes_label)),
                                     MetricItem(
-                                        value = todayVoiceDuration,
-                                        label = stringResource(R.string.stats_voice_duration_label),
-                                    ),
-                                    MetricItem(
-                                        value = formatNumber(snapshot.voiceToday.chars),
-                                        label = stringResource(R.string.stats_voice_chars_label),
+                                        value = snapshot.misTouchRateToday?.let { "${formatDecimal(it, 1)}%" } ?: "--",
+                                        label = stringResource(R.string.stats_mis_touch_rate_label),
                                     ),
                                 ),
                             )
@@ -450,12 +445,32 @@ fun InputStatsSettingsScreen(onBack: () -> Unit) {
                                     MetricItem(formatNumber(snapshot.keyboard.chars), stringResource(R.string.stats_chars_label)),
                                     MetricItem(formatNumber(snapshot.keyboardKeystrokes), stringResource(R.string.stats_keystrokes_label)),
                                     MetricItem(
-                                        value = totalVoiceDuration,
-                                        label = stringResource(R.string.stats_voice_duration_label),
+                                        value = formatNumber(snapshot.activeDays.toLong()),
+                                        label = stringResource(R.string.stats_active_days),
+                                    ),
+                                ),
+                            )
+                        }
+                    }
+                    StatsSection(title = stringResource(R.string.stats_voice_category)) {
+                        Column(modifier = Modifier.padding(16.dp)) {
+                            MetricGrid(
+                                listOf(
+                                    MetricItem(
+                                        value = formatNumber(snapshot.voiceToday.chars),
+                                        label = stringResource(R.string.stats_voice_today_chars_label),
+                                    ),
+                                    MetricItem(
+                                        value = todayVoiceDuration,
+                                        label = stringResource(R.string.stats_voice_today_duration_label),
                                     ),
                                     MetricItem(
                                         value = formatNumber(snapshot.voice.chars),
-                                        label = stringResource(R.string.stats_voice_chars_label),
+                                        label = stringResource(R.string.stats_voice_total_chars_label),
+                                    ),
+                                    MetricItem(
+                                        value = totalVoiceDuration,
+                                        label = stringResource(R.string.stats_voice_total_duration_label),
                                     ),
                                 ),
                             )
@@ -575,23 +590,15 @@ private fun StatsPopupMenuItem(
 @Composable
 private fun MetricGrid(items: List<MetricItem>) {
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-        if (items.size == 5) {
-            Row(modifier = Modifier.fillMaxWidth()) {
-                items.forEach { item ->
-                    MetricCell(item, Modifier.weight(1f), valueFontSize = 14.sp)
-                }
-            }
-        } else {
-            val columns = if (maxWidth >= 280.dp) 4 else 2
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                items.chunked(columns).forEach { rowItems ->
-                    Row(modifier = Modifier.fillMaxWidth()) {
-                        rowItems.forEach { item ->
-                            MetricCell(item, Modifier.weight(1f))
-                        }
-                        repeat(columns - rowItems.size) {
-                            Spacer(modifier = Modifier.weight(1f))
-                        }
+        val columns = if (maxWidth >= 280.dp) 4 else 2
+        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            items.chunked(columns).forEach { rowItems ->
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    rowItems.forEach { item ->
+                        MetricCell(item, Modifier.weight(1f))
+                    }
+                    repeat(columns - rowItems.size) {
+                        Spacer(modifier = Modifier.weight(1f))
                     }
                 }
             }
@@ -603,7 +610,6 @@ private fun MetricGrid(items: List<MetricItem>) {
 private fun MetricCell(
     item: MetricItem,
     modifier: Modifier = Modifier,
-    valueFontSize: TextUnit = 16.sp,
 ) {
     Column(
         modifier = modifier.padding(horizontal = 2.dp),
@@ -612,7 +618,7 @@ private fun MetricCell(
         Text(
             text = item.value,
             color = MiuixTheme.colorScheme.onSurface,
-            fontSize = valueFontSize,
+            fontSize = 16.sp,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
             softWrap = false,

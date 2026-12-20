@@ -139,7 +139,7 @@
     <string name="stats_input_total">输入总计</string>
     <string name="stats_today_input">今日输入</string>
     <string name="stats_speed">输入速度</string>
-    <string name="stats_active_days">有输入的天数</string>
+    <string name="stats_active_days">活跃天数</string>
     <string name="stats_length_category">词组长度分布</string>
     <string name="stats_bucket_single">单字</string>
     <string name="stats_bucket_two">二字</string>
@@ -194,8 +194,11 @@
     <string name="stats_chars_label">输入字数</string>
     <string name="stats_keystrokes_label">击键次数</string>
     <string name="stats_voice_label">语音识别</string>
-    <string name="stats_voice_duration_label">语音时长</string>
-    <string name="stats_voice_chars_label">语音字数</string>
+    <string name="stats_mis_touch_rate_label">误触率</string>
+    <string name="stats_voice_today_chars_label">今日字数</string>
+    <string name="stats_voice_today_duration_label">今日时长</string>
+    <string name="stats_voice_total_chars_label">总计字数</string>
+    <string name="stats_voice_total_duration_label">总计时长</string>
     <string name="stats_fastest_label">极速</string>
     <string name="stats_average_label">均速</string>
     <string name="stats_keystroke_rate_label">击键</string>

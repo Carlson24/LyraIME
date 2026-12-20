@@ -45,6 +45,7 @@ internal object InputStatsSyncStore {
             daily = data.daily,
             schemas = data.schemas,
             keys = data.keys,
+            activeDays = data.activeDays,
         )
         val text = json.encodeToString(payload)
         file.parentFile?.mkdirs()
@@ -93,6 +94,10 @@ internal object InputStatsSyncStore {
             Timber.w(it, "Skipping input statistics file: %s", file.absolutePath)
             return null
         }
+        val activeDays =
+            (parsed.activeDays + parsed.daily.map { it.day } + parsed.keys.map { it.day })
+                .filter { it.isNotBlank() && it != InputStats.ARCHIVE_DAY }
+                .distinct()
         return InputStatsMerger.DeviceStats(
             daily = parsed.daily.map { row ->
                 InputStatsDailyEntity(
@@ -129,6 +134,7 @@ internal object InputStatsSyncStore {
                     count = row.count,
                 )
             },
+            activeDays = activeDays,
         )
     }
 

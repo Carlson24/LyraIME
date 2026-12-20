@@ -97,6 +97,7 @@ object InputStatsRepository {
     private var flushJob: Job? = null
 
     private var lastKeyActivityAt: Long = 0L
+    private var lastCompactedDay: String? = null
     private var sessionActiveMs: Long = 0L
     private var sessionKeyActiveMs: Long = 0L
     private var sessionCodingKeys: Long = 0L
@@ -285,6 +286,7 @@ object InputStatsRepository {
                     pendingDaily.clear()
                     pendingSchemas.clear()
                     pendingKeys.clear()
+                    lastCompactedDay = null
                     resetSessionLocked()
                 }
                 try {
@@ -293,6 +295,7 @@ object InputStatsRepository {
                         dao.deleteAllDaily()
                         dao.deleteAllSchemas()
                         dao.deleteAllKeyUsage()
+                        dao.deleteAllActiveDays()
                     }
                 } catch (t: Throwable) {
                     Timber.e(t, "Failed to clear input statistics")
@@ -303,22 +306,30 @@ object InputStatsRepository {
 
     fun observeSnapshot(): Flow<InputStatsSnapshot> {
         val dao = database.inputStatsDao()
-        return combine(
-            dao.observeDailyStats(),
-            dao.observeSchemaUsage(),
-            dao.observeKeyUsage(),
-            externalStats,
-            activeSchema,
-        ) { daily, schemas, keys, external, active ->
-            val merged = InputStatsMerger.merge(
-                listOf(InputStatsMerger.DeviceStats(daily, schemas, keys)) + external,
-            )
+        scope.launch { ensureCompacted() }
+        val local =
+            combine(
+                dao.observeDailyStats(),
+                dao.observeSchemaUsage(),
+                dao.observeKeyUsage(),
+                dao.observeActiveDays(),
+            ) { daily, schemas, keys, activeDays ->
+                InputStatsMerger.DeviceStats(
+                    daily = daily,
+                    schemas = schemas,
+                    keys = keys,
+                    activeDays = activeDays.map { it.day },
+                )
+            }
+        return combine(local, externalStats, activeSchema) { localStats, external, active ->
+            val merged = InputStatsMerger.merge(listOf(localStats) + external)
             val snapshot =
                 InputStatsSnapshot.build(
                     daily = merged.daily,
                     schemas = merged.schemas,
                     today = LocalDate.now().toString(),
                     keys = merged.keys,
+                    activeDays = merged.activeDays,
                 )
             snapshot.copy(
                 activeSchemaId = active.id,
@@ -327,6 +338,38 @@ object InputStatsRepository {
                 },
             )
         }.distinctUntilChanged()
+    }
+
+    private suspend fun ensureCompacted() {
+        val today = LocalDate.now()
+        val todayString = today.toString()
+        synchronized(lock) {
+            if (lastCompactedDay == todayString) return
+        }
+        flushMutex.withLock {
+            synchronized(lock) {
+                if (lastCompactedDay == todayString) return
+            }
+            try {
+                val dao = database.inputStatsDao()
+                database.withTransaction {
+                    val daily = dao.getAllDaily()
+                    val keys = dao.getAllKeyUsage()
+                    (daily.map { it.day } + keys.map { it.day })
+                        .filter { it.isNotBlank() && it != InputStats.ARCHIVE_DAY }
+                        .distinct()
+                        .forEach { day -> dao.insertActiveDay(InputStatsActiveDayEntity(day)) }
+                    val compacted = InputStatsCompactor.compact(daily, keys, today)
+                    dao.deleteAllDaily()
+                    dao.deleteAllKeyUsage()
+                    compacted.daily.forEach { dao.insertDaily(it) }
+                    compacted.keys.forEach { dao.insertKeyUsage(it) }
+                }
+                synchronized(lock) { lastCompactedDay = todayString }
+            } catch (t: Throwable) {
+                Timber.e(t, "Failed to compact input statistics")
+            }
+        }
     }
 
     private fun resetSessionLocked() {
@@ -451,6 +494,7 @@ object InputStatsRepository {
                     count = row.count,
                 )
             },
+            activeDays = dao.getAllActiveDays().map { it.day }.sorted(),
         )
     }
 
@@ -462,13 +506,15 @@ object InputStatsRepository {
                 pendingKeys.clear()
                 resetSessionLocked()
             }
-            val dao = database.inputStatsDao()
-            database.withTransaction {
-                dao.deleteAllDaily()
-                dao.deleteAllSchemas()
-                dao.deleteAllKeyUsage()
-                data.daily.forEach { row ->
-                    dao.insertDaily(
+            val today = LocalDate.now()
+            val activeDays =
+                (data.activeDays + data.daily.map { it.day } + data.keys.map { it.day })
+                    .filter { it.isNotBlank() && it != InputStats.ARCHIVE_DAY }
+                    .distinct()
+            val compacted =
+                InputStatsCompactor.compact(
+                    daily =
+                    data.daily.map { row ->
                         InputStatsDailyEntity(
                             day = row.day,
                             origin = row.origin,
@@ -485,9 +531,25 @@ object InputStatsRepository {
                             codingKeyCount = row.codingKeyCount,
                             codingCharCount = row.codingCharCount,
                             peakSpeedCharsPerMinute = row.peakSpeedCharsPerMinute,
-                        ),
-                    )
-                }
+                        )
+                    },
+                    keys =
+                    data.keys.map { row ->
+                        InputStatsKeyEntity(
+                            day = row.day,
+                            keyId = row.keyId,
+                            count = row.count,
+                        )
+                    },
+                    today = today,
+                )
+            val dao = database.inputStatsDao()
+            database.withTransaction {
+                dao.deleteAllDaily()
+                dao.deleteAllSchemas()
+                dao.deleteAllKeyUsage()
+                dao.deleteAllActiveDays()
+                compacted.daily.forEach { dao.insertDaily(it) }
                 data.schemas.forEach { row ->
                     dao.insertSchema(
                         InputStatsSchemaEntity(
@@ -499,16 +561,10 @@ object InputStatsRepository {
                         ),
                     )
                 }
-                data.keys.forEach { row ->
-                    dao.insertKeyUsage(
-                        InputStatsKeyEntity(
-                            day = row.day,
-                            keyId = row.keyId,
-                            count = row.count,
-                        ),
-                    )
-                }
+                compacted.keys.forEach { dao.insertKeyUsage(it) }
+                activeDays.forEach { dao.insertActiveDay(InputStatsActiveDayEntity(it)) }
             }
+            synchronized(lock) { lastCompactedDay = today.toString() }
         }
     }
 
@@ -558,6 +614,9 @@ object InputStatsRepository {
                     .append(row.keyId).append('\t')
                     .append(row.count).append('\n')
             }
+        data.activeDays.sorted().forEach { day ->
+            content.append('\t').append(day).append('\n')
+        }
         return MessageDigest
             .getInstance("SHA-256")
             .digest(content.toString().toByteArray(Charsets.UTF_8))
@@ -623,6 +682,11 @@ object InputStatsRepository {
             try {
                 val dao = database.inputStatsDao()
                 database.withTransaction {
+                    daily.keys
+                        .map { it.day }
+                        .filter { it.isNotBlank() && it != InputStats.ARCHIVE_DAY }
+                        .distinct()
+                        .forEach { day -> dao.insertActiveDay(InputStatsActiveDayEntity(day)) }
                     daily.forEach { (key, delta) ->
                         val updated = dao.updateDaily(
                             day = key.day,
@@ -733,6 +797,7 @@ object InputStatsRepository {
             }
         }
 
+        ensureCompacted()
         if (hasPending()) scheduleFlush()
     }
 }

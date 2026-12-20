@@ -12,6 +12,7 @@ data class InputStatsBackupData(
     val daily: List<InputStatsBackupDaily> = emptyList(),
     val schemas: List<InputStatsBackupSchema> = emptyList(),
     val keys: List<InputStatsBackupKey> = emptyList(),
+    val activeDays: List<String> = emptyList(),
 )
 
 @Serializable

@@ -13,8 +13,13 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
-    entities = [InputStatsDailyEntity::class, InputStatsSchemaEntity::class, InputStatsKeyEntity::class],
-    version = 5,
+    entities = [
+        InputStatsDailyEntity::class,
+        InputStatsSchemaEntity::class,
+        InputStatsKeyEntity::class,
+        InputStatsActiveDayEntity::class,
+    ],
+    version = 6,
 )
 abstract class InputStatsDatabase : RoomDatabase() {
     abstract fun inputStatsDao(): InputStatsDao
@@ -39,6 +44,25 @@ abstract class InputStatsDatabase : RoomDatabase() {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE stats_daily ADD COLUMN key_press_count INTEGER NOT NULL DEFAULT 0")
                 db.execSQL("ALTER TABLE stats_daily ADD COLUMN key_active_ms INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
+        private val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `stats_active_days` (
+                        `day` TEXT NOT NULL,
+                        PRIMARY KEY(`day`)
+                    )
+                    """.trimIndent(),
+                )
+                db.execSQL(
+                    "INSERT OR IGNORE INTO `stats_active_days` (`day`) SELECT DISTINCT `day` FROM `stats_daily` WHERE `day` != '${InputStats.ARCHIVE_DAY}'",
+                )
+                db.execSQL(
+                    "INSERT OR IGNORE INTO `stats_active_days` (`day`) SELECT DISTINCT `day` FROM `stats_key_daily` WHERE `day` != '${InputStats.ARCHIVE_DAY}'",
+                )
             }
         }
 
@@ -67,7 +91,7 @@ abstract class InputStatsDatabase : RoomDatabase() {
         fun get(context: Context): InputStatsDatabase = instance ?: synchronized(this) {
             instance ?: Room
                 .databaseBuilder(context.applicationContext, InputStatsDatabase::class.java, DATABASE_NAME)
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
                 .fallbackToDestructiveMigration(true)
                 .build()
                 .also { instance = it }

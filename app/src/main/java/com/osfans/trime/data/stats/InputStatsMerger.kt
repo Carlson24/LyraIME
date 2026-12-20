@@ -17,12 +17,14 @@ object InputStatsMerger {
         val daily: List<InputStatsDailyEntity>,
         val schemas: List<InputStatsSchemaEntity>,
         val keys: List<InputStatsKeyEntity> = emptyList(),
+        val activeDays: List<String> = emptyList(),
     )
 
     data class MergedStats(
         val daily: List<InputStatsDailyEntity>,
         val schemas: List<InputStatsSchemaEntity>,
         val keys: List<InputStatsKeyEntity> = emptyList(),
+        val activeDays: List<String> = emptyList(),
     )
 
     private data class DailyKey(
@@ -108,9 +110,18 @@ object InputStatsMerger {
         val daily = LinkedHashMap<DailyKey, DailyAccumulator>()
         val schemas = LinkedHashMap<String, SchemaAccumulator>()
         val keys = LinkedHashMap<KeyUsageKey, Long>()
+        val activeDays = sortedSetOf<String>()
 
         devices.forEach { device ->
+            device.activeDays.forEach { day ->
+                if (day.isNotBlank() && day != InputStats.ARCHIVE_DAY) {
+                    activeDays += day
+                }
+            }
             device.daily.forEach { row ->
+                if (row.day.isNotBlank() && row.day != InputStats.ARCHIVE_DAY) {
+                    activeDays += row.day
+                }
                 val key = DailyKey(row.day, row.origin, row.dimension, row.bucket)
                 daily.getOrPut(key) { DailyAccumulator() }.apply {
                     entries += row.entryCount
@@ -135,6 +146,9 @@ object InputStatsMerger {
                 )
             }
             device.keys.forEach { row ->
+                if (row.day.isNotBlank() && row.day != InputStats.ARCHIVE_DAY) {
+                    activeDays += row.day
+                }
                 val key = KeyUsageKey(row.day, row.keyId)
                 keys[key] = (keys[key] ?: 0L) + row.count
             }
@@ -152,6 +166,7 @@ object InputStatsMerger {
             keys.map { (key, count) ->
                 InputStatsKeyEntity(day = key.day, keyId = key.keyId, count = count)
             },
+            activeDays = activeDays.toList(),
         )
     }
 }

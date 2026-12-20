@@ -163,7 +163,7 @@
     <string name="stats_input_total">Total input</string>
     <string name="stats_today_input">Today\'s input</string>
     <string name="stats_speed">Typing speed</string>
-    <string name="stats_active_days">Days with input</string>
+    <string name="stats_active_days">Active days</string>
     <string name="stats_length_category">Phrase length distribution</string>
     <string name="stats_bucket_single">Single character</string>
     <string name="stats_bucket_two">Two characters</string>
@@ -218,8 +218,11 @@
     <string name="stats_chars_label">Characters</string>
     <string name="stats_keystrokes_label">Keystrokes</string>
     <string name="stats_voice_label">Voice</string>
-    <string name="stats_voice_duration_label">Voice duration</string>
-    <string name="stats_voice_chars_label">Voice characters</string>
+    <string name="stats_mis_touch_rate_label">Mis-touch rate</string>
+    <string name="stats_voice_today_chars_label">Today chars</string>
+    <string name="stats_voice_today_duration_label">Today time</string>
+    <string name="stats_voice_total_chars_label">Total chars</string>
+    <string name="stats_voice_total_duration_label">Total time</string>
     <string name="stats_fastest_label">Fastest</string>
     <string name="stats_average_label">Average</string>
     <string name="stats_keystroke_rate_label">Keystrokes</string>

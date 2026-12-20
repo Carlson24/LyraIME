@@ -40,10 +40,21 @@ class InputStatsBackupDataTest :
                             lastUsedAt = 1_760_000_000_000,
                         ),
                     ),
+                    activeDays = listOf("2026-11-01", "2026-11-02"),
                 )
 
             val json = Json { encodeDefaults = true }
             val encoded = json.encodeToString(data)
             json.decodeFromString<InputStatsBackupData>(encoded) shouldBe data
+        }
+
+        "defaults missing active days to empty for old backups" {
+            val decoded =
+                Json { ignoreUnknownKeys = true }
+                    .decodeFromString<InputStatsBackupData>(
+                        """{"daily":[],"schemas":[],"keys":[]}""",
+                    )
+
+            decoded.activeDays shouldBe emptyList()
         }
     })
