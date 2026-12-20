@@ -14,7 +14,11 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.osfans.trime.BuildConfig
 import com.osfans.trime.data.base.DataManager
+import com.osfans.trime.data.bench.BenchSchema
+import com.osfans.trime.data.packaging.SchemaPackageManager
 import com.osfans.trime.ui.compose.theme.TrimeComposeTheme
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 import java.io.File
 
 /**
@@ -28,8 +32,15 @@ class BenchActivity : AppCompatActivity() {
         val fallbackExternal = getExternalFilesDir(null) ?: filesDir
         val sharedDir = intent.getStringExtra(EXTRA_SHARED_DIR)
             ?: File(fallbackExternal, "shared").absolutePath
-        val userDir = intent.getStringExtra(EXTRA_USER_DIR)
+        val userBaseDir = intent.getStringExtra(EXTRA_USER_BASE_DIR)
             ?: File(fallbackExternal, "user").absolutePath
+        val schemas = intent.getStringExtra(EXTRA_SCHEMAS)
+            ?.let { raw ->
+                runCatching {
+                    benchJson.decodeFromString<List<BenchSchema>>(raw)
+                }.getOrDefault(emptyList())
+            }
+            .orEmpty()
         val appContext = applicationContext
         val versionName = BuildConfig.BUILD_VERSION_NAME
         setContent {
@@ -38,7 +49,8 @@ class BenchActivity : AppCompatActivity() {
                     factory = BenchViewModel.factory(
                         context = appContext,
                         sharedDir = sharedDir,
-                        userDir = userDir,
+                        userBaseDir = userBaseDir,
+                        schemas = schemas,
                         versionName = versionName,
                     ),
                 )
@@ -49,12 +61,22 @@ class BenchActivity : AppCompatActivity() {
 
     companion object {
         private const val EXTRA_SHARED_DIR = "shared_dir"
-        private const val EXTRA_USER_DIR = "user_dir"
+        private const val EXTRA_USER_BASE_DIR = "user_base_dir"
+        private const val EXTRA_SCHEMAS = "schemas"
+        private val benchJson = Json { ignoreUnknownKeys = true }
 
         fun launch(context: Context) {
+            val schemas = SchemaPackageManager.getAllSchemas().map { (schema, pkg) ->
+                BenchSchema(
+                    id = schema.id,
+                    name = SchemaPackageManager.getSchemaDisplayName(schema.id, schema.name),
+                    packageId = pkg.id,
+                )
+            }
             val intent = Intent(context, BenchActivity::class.java).apply {
                 putExtra(EXTRA_SHARED_DIR, DataManager.sharedDataDir.absolutePath)
-                putExtra(EXTRA_USER_DIR, DataManager.userDataDir.absolutePath)
+                putExtra(EXTRA_USER_BASE_DIR, DataManager.userDataBaseDir.absolutePath)
+                putExtra(EXTRA_SCHEMAS, benchJson.encodeToString(schemas))
             }
             context.startActivity(intent)
         }

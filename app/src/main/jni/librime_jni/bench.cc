@@ -223,6 +223,94 @@ struct Timings {
   double measured_s = 0.0;
 };
 
+struct ComponentTimingEntry {
+  std::string type;
+  std::string prescription;
+  std::string component_class;
+  std::string name_space;
+  long long cost_us = 0;
+  double cost_ms = 0.0;
+  bool success = false;
+};
+
+struct TimingCollector {
+  std::mutex mutex;
+  std::vector<ComponentTimingEntry> entries;
+};
+
+std::string ExtractLogField(const std::string& message, std::string_view key) {
+  const std::string marker = std::string(key) + "=";
+  size_t pos = message.find(marker);
+  if (pos == std::string::npos) return {};
+  pos += marker.size();
+  if (pos >= message.size()) return {};
+  if (message[pos] == '\'') {
+    ++pos;
+    const size_t end = message.find('\'', pos);
+    if (end == std::string::npos) return message.substr(pos);
+    return message.substr(pos, end - pos);
+  }
+  const size_t end = message.find(' ', pos);
+  return message.substr(pos, end == std::string::npos ? end : end - pos);
+}
+
+bool ParseComponentTiming(const std::string& message,
+                          ComponentTimingEntry* entry) {
+  static constexpr char kPrefix[] = "[ComponentTiming]";
+  if (message.compare(0, sizeof(kPrefix) - 1, kPrefix) != 0) return false;
+  entry->type = ExtractLogField(message, "type");
+  entry->prescription = ExtractLogField(message, "prescription");
+  entry->component_class = ExtractLogField(message, "class");
+  entry->name_space = ExtractLogField(message, "namespace");
+  const std::string cost_us = ExtractLogField(message, "cost_us");
+  entry->cost_us =
+      cost_us.empty() ? 0 : std::strtoll(cost_us.c_str(), nullptr, 10);
+  const std::string cost_ms = ExtractLogField(message, "cost_ms");
+  entry->cost_ms =
+      cost_ms.empty() ? 0.0 : std::strtod(cost_ms.c_str(), nullptr);
+  const std::string success = ExtractLogField(message, "success");
+  entry->success = success == "1" || success == "true";
+  return true;
+}
+
+void ComponentTimingLogHandler(void* user_data, RimeLogLevel /* level */,
+                               const char* /* file */, int /* line */,
+                               const char* message) {
+  if (!user_data || !message) return;
+  ComponentTimingEntry entry;
+  if (!ParseComponentTiming(message, &entry)) return;
+  auto* collector = static_cast<TimingCollector*>(user_data);
+  std::lock_guard<std::mutex> lock(collector->mutex);
+  collector->entries.push_back(std::move(entry));
+}
+
+std::vector<ComponentTimingEntry> SnapshotTimings(TimingCollector* collector) {
+  std::lock_guard<std::mutex> lock(collector->mutex);
+  return collector->entries;
+}
+
+class LogHandlerGuard {
+ public:
+  LogHandlerGuard(RimeApi* rime, RimeLogHandler handler, void* user_data)
+      : rime_(rime) {
+    if (rime_ && rime_->set_log_handler) {
+      rime_->set_log_handler(handler, user_data);
+    }
+  }
+
+  ~LogHandlerGuard() {
+    if (rime_ && rime_->set_log_handler) {
+      rime_->set_log_handler(nullptr, nullptr);
+    }
+  }
+
+  LogHandlerGuard(const LogHandlerGuard&) = delete;
+  LogHandlerGuard& operator=(const LogHandlerGuard&) = delete;
+
+ private:
+  RimeApi* rime_;
+};
+
 void RunCorpus(RimeApi* rime, RimeSessionId session,
                const std::vector<std::string>& corpus, bool with_context,
                LatencyStats* stats) {
@@ -283,10 +371,11 @@ void AppendLatencyFields(std::ostringstream& out,
       << ",\"max\":" << (sorted.empty() ? 0.0 : sorted.back());
 }
 
-std::string BuildReport(const BenchOptions& opts,
-                        const std::vector<std::string>& corpus,
-                        size_t baseline_rss_kb, const Timings& timings,
-                        const LatencyStats& stats, bool cancelled) {
+std::string BuildReport(
+    const BenchOptions& opts, const std::vector<std::string>& corpus,
+    size_t baseline_rss_kb, const Timings& timings, const LatencyStats& stats,
+    const std::vector<ComponentTimingEntry>& component_timings,
+    bool cancelled) {
   std::ostringstream out;
   out << std::fixed << std::setprecision(3);
   out << "{\n";
@@ -329,68 +418,25 @@ std::string BuildReport(const BenchOptions& opts,
     AppendLatencyFields(out, stats.by_length[i]);
     out << "}" << (i + 1 < kNumBuckets ? "," : "") << "\n";
   }
+  out << "  ],\n";
+  out << "  \"component_timing\": [\n";
+  for (size_t i = 0; i < component_timings.size(); ++i) {
+    const auto& entry = component_timings[i];
+    out << "    {\"type\": \"" << EscapeJson(entry.type)
+        << "\", \"prescription\": \"" << EscapeJson(entry.prescription)
+        << "\", \"class\": \"" << EscapeJson(entry.component_class)
+        << "\", \"namespace\": \"" << EscapeJson(entry.name_space)
+        << "\", \"cost_us\": " << entry.cost_us
+        << ", \"cost_ms\": " << entry.cost_ms
+        << ", \"success\": " << (entry.success ? "true" : "false") << "}"
+        << (i + 1 < component_timings.size() ? "," : "") << "\n";
+  }
   out << "  ]\n";
   out << "}\n";
   return out.str();
 }
 
 }  // namespace
-
-extern "C" JNIEXPORT jobjectArray JNICALL
-Java_com_osfans_trime_core_RimeBench_listSchemas(JNIEnv* env,
-                                                 jclass /* clazz */,
-                                                 jstring shared_dir,
-                                                 jstring user_dir,
-                                                 jstring version_name) {
-  const std::string shared = static_cast<std::string>(CString(env, shared_dir));
-  const std::string user = static_cast<std::string>(CString(env, user_dir));
-  const std::string version =
-      static_cast<std::string>(CString(env, version_name));
-  std::vector<std::string> entries;
-
-  std::lock_guard<std::mutex> lock(g_rime_mutex);
-  RimeApi* rime = rime_get_api();
-  if (rime) {
-    setenv("RIME_SHARED_DATA_DIR", shared.c_str(), 1);
-    setenv("RIME_USER_DATA_DIR", user.c_str(), 1);
-    setenv("RIME_DISTRIBUTION_VERSION", version.c_str(), 1);
-
-    BenchOptions opts;
-    opts.shared_dir = shared;
-    opts.user_dir = user;
-    opts.version_name = version;
-
-    RIME_STRUCT(RimeTraits, traits);
-    SetupTraits(&traits, opts);
-    rime->setup(&traits);
-    rime->initialize(&traits);
-
-    RimeSchemaList list{};
-    if (rime->get_schema_list(&list)) {
-      for (size_t i = 0; i < list.size; ++i) {
-        const auto& item = list.list[i];
-        if (!item.schema_id) continue;
-        std::string entry = item.schema_id;
-        entry += "\t";
-        entry += item.name ? item.name : item.schema_id;
-        entries.push_back(std::move(entry));
-      }
-      rime->free_schema_list(&list);
-    }
-    rime->finalize();
-  }
-
-  jclass string_class = env->FindClass("java/lang/String");
-  jobjectArray result = env->NewObjectArray(static_cast<jsize>(entries.size()),
-                                            string_class, nullptr);
-  for (size_t i = 0; i < entries.size(); ++i) {
-    jstring value = env->NewStringUTF(entries[i].c_str());
-    env->SetObjectArrayElement(result, static_cast<jsize>(i), value);
-    env->DeleteLocalRef(value);
-  }
-  env->DeleteLocalRef(string_class);
-  return result;
-}
 
 extern "C" JNIEXPORT jstring JNICALL
 Java_com_osfans_trime_core_RimeBench_runBench(
@@ -446,6 +492,10 @@ Java_com_osfans_trime_core_RimeBench_runBench(
 
   const size_t baseline_rss_kb = CurrentRssKb();
 
+  TimingCollector timing_collector;
+  LogHandlerGuard log_handler(rime, &ComponentTimingLogHandler,
+                              &timing_collector);
+
   RIME_STRUCT(RimeTraits, traits);
   SetupTraits(&traits, opts);
   rime->setup(&traits);
@@ -463,8 +513,10 @@ Java_com_osfans_trime_core_RimeBench_runBench(
 
   if (g_cancel.load()) {
     rime->finalize();
-    const std::string report = BuildReport(opts, opts.corpus, baseline_rss_kb,
-                                           timings, LatencyStats{}, true);
+    auto component_timings = SnapshotTimings(&timing_collector);
+    const std::string report =
+        BuildReport(opts, opts.corpus, baseline_rss_kb, timings, LatencyStats{},
+                    component_timings, true);
     return env->NewStringUTF(report.c_str());
   }
 
@@ -511,10 +563,12 @@ Java_com_osfans_trime_core_RimeBench_runBench(
   const bool cancelled = g_cancel.load();
   rime->destroy_session(session);
   stats.Sort();
-  const std::string report = BuildReport(opts, opts.corpus, baseline_rss_kb,
-                                         timings, stats, cancelled);
-  NotifyProgress(env, 5, 0, 0);
   rime->finalize();
+  auto component_timings = SnapshotTimings(&timing_collector);
+  const std::string report =
+      BuildReport(opts, opts.corpus, baseline_rss_kb, timings, stats,
+                  component_timings, cancelled);
+  NotifyProgress(env, 5, 0, 0);
   return env->NewStringUTF(report.c_str());
 }
 

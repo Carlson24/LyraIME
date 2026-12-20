@@ -1096,7 +1096,7 @@
     <string name="bench_title">方案效能測試</string>
     <string name="bench_section_schema">測試方案</string>
     <string name="bench_schema_loading">正在載入方案…</string>
-    <string name="bench_schema_empty">沒有已啟用的方案</string>
+    <string name="bench_schema_empty">找不到可用方案</string>
     <string name="bench_select_schema">測試方案</string>
     <string name="bench_section_options">測試選項</string>
     <string name="bench_warmup">預熱輪數</string>
@@ -1113,6 +1113,15 @@
     <string name="bench_corpus_open_failed">無法開啟語料檔案</string>
     <string name="bench_corpus_load_failed">語料載入失敗：%1$s</string>
     <string name="bench_corpus_empty">語料中沒有按鍵序列</string>
+    <string name="bench_sync_userdata">同步使用者資料</string>
+    <string name="bench_sync_userdata_summary">將目前方案包的最新使用者資料複製到測試快照</string>
+    <string name="bench_sync_userdata_done">使用者資料已同步到測試快照</string>
+    <string name="bench_sync_userdata_failed">同步使用者資料失敗</string>
+    <string name="bench_clear_deployment">清理部署檔案</string>
+    <string name="bench_clear_deployment_summary">刪除目前測試快照中的 build 目錄，下次測試會重新部署</string>
+    <string name="bench_clear_deployment_done">部署檔案已清理</string>
+    <string name="bench_clear_deployment_failed">清理部署檔案失敗</string>
+    <string name="bench_snapshot_working">正在更新測試快照…</string>
     <string name="bench_snapshot_clear">清除目前方案測試快照</string>
     <string name="bench_snapshot_clear_summary">只刪除目前選中方案的快照，下次測試時會重新同步</string>
     <string name="bench_snapshot_cleared">目前方案測試快照已清除</string>
@@ -1171,6 +1180,8 @@
     <string name="bench_metric_max">最大</string>
     <string name="bench_result_buckets">依輸入長度</string>
     <string name="bench_bucket_format">%1$s · n=%2$d · 平均 %3$s · p50 %4$s · p95 %5$s</string>
+    <string name="bench_result_component_timing">元件建立耗時</string>
+    <string name="bench_component_failed">失敗</string>
     <string name="bench_yes">開啟</string>
     <string name="bench_no">關閉</string>
     <string name="resource_usage_title">資源佔用</string>

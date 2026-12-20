@@ -84,6 +84,7 @@ fun BenchScreen(
     val scope = rememberCoroutineScope()
     val state by viewModel.state.collectAsState()
     val busy = state.busy
+    val controlsEnabled = !busy && !state.snapshotBusy
     val activity = remember(context) { context.findActivity() }
     var pendingAction by remember { mutableStateOf<BenchAction?>(null) }
     var exportItem by remember { mutableStateOf<BenchHistoryItem?>(null) }
@@ -180,7 +181,7 @@ fun BenchScreen(
                                 )
                             },
                             selectedIndex = selectedIndex,
-                            enabled = !busy,
+                            enabled = controlsEnabled,
                             startAction = { DialogRowIcon(MiuixIcons.Symbol.Translate) },
                             onSelectedIndexChange = { index ->
                                 state.schemas.getOrNull(index)?.let { viewModel.selectSchema(it.id) }
@@ -195,7 +196,7 @@ fun BenchScreen(
                     title = stringResource(R.string.bench_warmup),
                     items = BenchViewModel.WARMUP_VALUES.map { DropdownItem(text = it.toString()) },
                     selectedIndex = state.warmupIndex,
-                    enabled = !busy,
+                    enabled = controlsEnabled,
                     startAction = { DialogRowIcon(MiuixIcons.Symbol.Refresh) },
                     onSelectedIndexChange = viewModel::selectWarmupIndex,
                 )
@@ -203,7 +204,7 @@ fun BenchScreen(
                     title = stringResource(R.string.bench_repeat),
                     items = BenchViewModel.REPEAT_VALUES.map { DropdownItem(text = it.toString()) },
                     selectedIndex = state.repeatIndex,
-                    enabled = !busy,
+                    enabled = controlsEnabled,
                     startAction = { DialogRowIcon(MiuixIcons.Symbol.Save) },
                     onSelectedIndexChange = viewModel::selectRepeatIndex,
                 )
@@ -213,7 +214,7 @@ fun BenchScreen(
                     startAction = { DialogRowIcon(MiuixIcons.Symbol.Report) },
                     checked = state.withContext,
                     onCheckedChange = viewModel::setWithContext,
-                    enabled = !busy,
+                    enabled = controlsEnabled,
                 )
                 SwitchPreference(
                     title = stringResource(R.string.bench_maintenance),
@@ -221,7 +222,7 @@ fun BenchScreen(
                     startAction = { DialogRowIcon(MiuixIcons.Symbol.Refresh) },
                     checked = state.maintenance,
                     onCheckedChange = viewModel::setMaintenance,
-                    enabled = !busy,
+                    enabled = controlsEnabled,
                 )
                 SwitchPreference(
                     title = stringResource(R.string.bench_snapshot),
@@ -229,20 +230,20 @@ fun BenchScreen(
                     startAction = { DialogRowIcon(MiuixIcons.Symbol.Save) },
                     checked = state.useSnapshot,
                     onCheckedChange = viewModel::setUseSnapshot,
-                    enabled = !busy,
+                    enabled = controlsEnabled,
                 )
                 ArrowPreference(
                     title = stringResource(R.string.bench_corpus),
                     summary = state.corpusName ?: stringResource(R.string.bench_corpus_default),
                     startAction = { DialogRowIcon(MiuixIcons.Symbol.File) },
-                    enabled = !busy,
+                    enabled = controlsEnabled,
                     onClick = { corpusPicker.launch(arrayOf("text/plain", "*/*")) },
                 )
                 if (state.corpusName != null) {
                     ArrowPreference(
                         title = stringResource(R.string.bench_corpus_clear),
                         startAction = { DialogRowIcon(MiuixIcons.Symbol.Delete) },
-                        enabled = !busy,
+                        enabled = controlsEnabled,
                         onClick = viewModel::clearCorpus,
                     )
                 }
@@ -256,10 +257,48 @@ fun BenchScreen(
                     )
                 }
                 ArrowPreference(
+                    title = stringResource(R.string.bench_sync_userdata),
+                    summary = stringResource(R.string.bench_sync_userdata_summary),
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Refresh) },
+                    enabled = controlsEnabled && state.selectedSchema.isNotBlank(),
+                    onClick = {
+                        viewModel.syncSnapshot(state.selectedSchema) { ok ->
+                            Toast.makeText(
+                                context,
+                                if (ok) R.string.bench_sync_userdata_done else R.string.bench_sync_userdata_failed,
+                                Toast.LENGTH_SHORT,
+                            ).show()
+                        }
+                    },
+                )
+                ArrowPreference(
+                    title = stringResource(R.string.bench_clear_deployment),
+                    summary = stringResource(R.string.bench_clear_deployment_summary),
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Delete) },
+                    enabled = controlsEnabled && state.selectedSchema.isNotBlank(),
+                    onClick = {
+                        viewModel.clearDeploymentFiles(state.selectedSchema) { ok ->
+                            Toast.makeText(
+                                context,
+                                if (ok) R.string.bench_clear_deployment_done else R.string.bench_clear_deployment_failed,
+                                Toast.LENGTH_SHORT,
+                            ).show()
+                        }
+                    },
+                )
+                if (state.snapshotBusy) {
+                    Text(
+                        text = stringResource(R.string.bench_snapshot_working),
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                        fontSize = 12.sp,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    )
+                }
+                ArrowPreference(
                     title = stringResource(R.string.bench_snapshot_clear),
                     summary = stringResource(R.string.bench_snapshot_clear_summary),
                     startAction = { DialogRowIcon(MiuixIcons.Symbol.Delete) },
-                    enabled = !busy && state.selectedSchema.isNotBlank(),
+                    enabled = controlsEnabled && state.selectedSchema.isNotBlank(),
                     onClick = {
                         viewModel.clearSnapshot(state.selectedSchema) { ok ->
                             Toast.makeText(
@@ -335,7 +374,7 @@ fun BenchScreen(
                         TextButton(
                             text = stringResource(R.string.bench_start),
                             onClick = viewModel::startRun,
-                            enabled = state.selectedSchema.isNotBlank() && !state.schemasLoading,
+                            enabled = controlsEnabled && state.selectedSchema.isNotBlank() && !state.schemasLoading,
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
@@ -370,7 +409,7 @@ fun BenchScreen(
                                 formatUs(item.result.latency.p95),
                             ),
                             startAction = { DialogRowIcon(MiuixIcons.Symbol.Report) },
-                            enabled = !busy,
+                            enabled = controlsEnabled,
                             onClick = { viewModel.viewHistory(item) },
                         )
                     }
@@ -542,6 +581,50 @@ private fun BenchResultCard(
                         fontSize = 12.sp,
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     )
+                }
+            }
+
+            if (result.componentTiming.isNotEmpty()) {
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    text = stringResource(R.string.bench_result_component_timing),
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Medium,
+                )
+                result.componentTiming.sortedByDescending { it.costUs }.forEach { timing ->
+                    val label = buildString {
+                        append(timing.type)
+                        val component = timing.componentClass.ifBlank { timing.prescription }
+                        if (component.isNotBlank()) {
+                            append(" · ")
+                            append(component)
+                        }
+                    }
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 3.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text(text = label, fontSize = 13.sp)
+                            Text(text = formatMs(timing.costMs), fontSize = 13.sp)
+                        }
+                        val details = listOfNotNull(
+                            timing.prescription.takeIf { it.isNotBlank() },
+                            timing.nameSpace.takeIf { it.isNotBlank() }?.let { "ns=$it" },
+                            if (!timing.success) stringResource(R.string.bench_component_failed) else null,
+                        ).joinToString(" · ")
+                        if (details.isNotBlank()) {
+                            Text(
+                                text = details,
+                                fontSize = 11.sp,
+                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            )
+                        }
+                    }
                 }
             }
 

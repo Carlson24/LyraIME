@@ -65,6 +65,7 @@ data class BenchUiState(
     val corpusName: String? = null,
     val corpusLines: List<String> = emptyList(),
     val corpusError: String? = null,
+    val snapshotBusy: Boolean = false,
     val run: BenchRunState = BenchRunState.Idle,
     val history: List<BenchHistoryItem> = emptyList(),
     val viewing: BenchHistoryItem? = null,
@@ -76,7 +77,8 @@ data class BenchUiState(
 class BenchViewModel(
     private val appContext: Context,
     private val sharedDir: File,
-    private val sourceUserDir: File,
+    private val userBaseDir: File,
+    schemas: List<BenchSchema>,
     private val versionName: String,
 ) : ViewModel() {
     private val json = Json {
@@ -84,7 +86,13 @@ class BenchViewModel(
         encodeDefaults = true
     }
     private val store = BenchStore()
-    private val _state = MutableStateFlow(BenchUiState())
+    private val _state = MutableStateFlow(
+        BenchUiState(
+            schemasLoading = false,
+            schemas = schemas,
+            selectedSchema = schemas.firstOrNull()?.id.orEmpty(),
+        ),
+    )
     val state: StateFlow<BenchUiState> = _state.asStateFlow()
 
     private var job: Job? = null
@@ -94,33 +102,12 @@ class BenchViewModel(
             val history = withContext(Dispatchers.IO) { runCatching { store.list() }.getOrDefault(emptyList()) }
             _state.value = _state.value.copy(history = history)
         }
-        viewModelScope.launch {
-            val entries = withContext(Dispatchers.IO) {
-                runCatching {
-                    RimeBench.listSchemas(
-                        sharedDir = sharedDir.absolutePath,
-                        userDir = sourceUserDir.absolutePath,
-                        versionName = versionName,
-                    )
-                }.getOrDefault(emptyArray())
-            }
-            val schemas = entries.mapNotNull { entry ->
-                val parts = entry.split('\t', limit = 2)
-                val id = parts.getOrNull(0)?.trim().orEmpty()
-                if (id.isEmpty()) {
-                    null
-                } else {
-                    val name = parts.getOrNull(1)?.trim().orEmpty().ifEmpty { id }
-                    BenchSchema(id = id, name = name)
-                }
-            }
-            val current = _state.value
-            _state.value = current.copy(
-                schemasLoading = false,
-                schemas = schemas,
-                selectedSchema = current.selectedSchema.ifBlank { schemas.firstOrNull()?.id.orEmpty() },
-            )
-        }
+    }
+
+    private fun sourceUserDirFor(schema: BenchSchema): File = if (schema.packageId.isBlank()) {
+        userBaseDir
+    } else {
+        File(userBaseDir, schema.packageId)
     }
 
     fun selectSchema(id: String) {
@@ -200,8 +187,9 @@ class BenchViewModel(
     fun startRun() {
         if (job?.isActive == true) return
         val snapshot = _state.value
-        if (snapshot.busy) return
-        if (snapshot.selectedSchema.isBlank()) {
+        if (snapshot.busy || snapshot.snapshotBusy) return
+        val selectedSchema = snapshot.schemas.firstOrNull { it.id == snapshot.selectedSchema }
+        if (snapshot.selectedSchema.isBlank() || selectedSchema == null) {
             _state.value = snapshot.copy(run = BenchRunState.Failed(appContext.getString(R.string.bench_error_no_schema)))
             return
         }
@@ -218,6 +206,7 @@ class BenchViewModel(
         job = viewModelScope.launch {
             try {
                 val schemaId = snapshot.selectedSchema
+                val sourceUserDir = sourceUserDirFor(selectedSchema)
                 val benchUserDir = withContext(Dispatchers.IO) {
                     if (snapshot.useSnapshot) {
                         if (!BenchUserData.hasSnapshot(appContext, schemaId)) {
@@ -367,14 +356,44 @@ class BenchViewModel(
     }
 
     fun clearSnapshot(schemaId: String, onResult: (Boolean) -> Unit = {}) {
-        if (schemaId.isBlank()) {
+        runSnapshotOperation(schemaId, onResult) { id ->
+            BenchUserData.clear(appContext, id)
+        }
+    }
+
+    fun syncSnapshot(schemaId: String, onResult: (Boolean) -> Unit = {}) {
+        val target = _state.value.schemas.firstOrNull { it.id == schemaId }
+        if (target == null) {
             onResult(false)
             return
         }
+        runSnapshotOperation(schemaId, onResult) { id ->
+            BenchUserData.sync(appContext, id, sourceUserDirFor(target)).getOrThrow()
+        }
+    }
+
+    fun clearDeploymentFiles(schemaId: String, onResult: (Boolean) -> Unit = {}) {
+        runSnapshotOperation(schemaId, onResult) { id ->
+            BenchUserData.clearDeploymentFiles(appContext, id).getOrThrow()
+        }
+    }
+
+    private fun runSnapshotOperation(
+        schemaId: String,
+        onResult: (Boolean) -> Unit,
+        block: (String) -> Unit,
+    ) {
+        val current = _state.value
+        if (schemaId.isBlank() || current.busy || current.snapshotBusy) {
+            onResult(false)
+            return
+        }
+        _state.value = current.copy(snapshotBusy = true)
         viewModelScope.launch {
             val ok = withContext(Dispatchers.IO) {
-                runCatching { BenchUserData.clear(appContext, schemaId) }.isSuccess
+                runCatching { block(schemaId) }.isSuccess
             }
+            _state.value = _state.value.copy(snapshotBusy = false)
             onResult(ok)
         }
     }
@@ -396,14 +415,16 @@ class BenchViewModel(
         fun factory(
             context: Context,
             sharedDir: String,
-            userDir: String,
+            userBaseDir: String,
+            schemas: List<BenchSchema>,
             versionName: String,
         ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T = BenchViewModel(
                 appContext = context.applicationContext,
                 sharedDir = File(sharedDir),
-                sourceUserDir = File(userDir),
+                userBaseDir = File(userBaseDir),
+                schemas = schemas,
                 versionName = versionName,
             ) as T
         }

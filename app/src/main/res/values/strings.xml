@@ -1096,7 +1096,7 @@
     <string name="bench_title">Scheme benchmark</string>
     <string name="bench_section_schema">Scheme</string>
     <string name="bench_schema_loading">Loading schemes…</string>
-    <string name="bench_schema_empty">No enabled schemes found</string>
+    <string name="bench_schema_empty">No schemes found</string>
     <string name="bench_select_schema">Test scheme</string>
     <string name="bench_section_options">Test options</string>
     <string name="bench_warmup">Warmup runs</string>
@@ -1113,6 +1113,15 @@
     <string name="bench_corpus_open_failed">Unable to open the corpus file</string>
     <string name="bench_corpus_load_failed">Failed to load corpus: %1$s</string>
     <string name="bench_corpus_empty">The corpus contains no key sequences</string>
+    <string name="bench_sync_userdata">Sync user data</string>
+    <string name="bench_sync_userdata_summary">Copy the latest user data from the real scheme package into the current test snapshot</string>
+    <string name="bench_sync_userdata_done">User data synced to the test snapshot</string>
+    <string name="bench_sync_userdata_failed">Failed to sync user data</string>
+    <string name="bench_clear_deployment">Clear deployed files</string>
+    <string name="bench_clear_deployment_summary">Delete the build directory in the current test snapshot so the next test deploys from scratch</string>
+    <string name="bench_clear_deployment_done">Deployed files cleared</string>
+    <string name="bench_clear_deployment_failed">Failed to clear deployed files</string>
+    <string name="bench_snapshot_working">Updating test snapshot…</string>
     <string name="bench_snapshot_clear">Clear current scheme snapshot</string>
     <string name="bench_snapshot_clear_summary">Only the snapshot for the selected scheme is removed; it will be re-synced on the next run</string>
     <string name="bench_snapshot_cleared">Current scheme test snapshot cleared</string>
@@ -1171,6 +1180,8 @@
     <string name="bench_metric_max">Max</string>
     <string name="bench_result_buckets">By input length</string>
     <string name="bench_bucket_format">%1$s · n=%2$d · mean %3$s · p50 %4$s · p95 %5$s</string>
+    <string name="bench_result_component_timing">Component creation timing</string>
+    <string name="bench_component_failed">failed</string>
     <string name="bench_yes">on</string>
     <string name="bench_no">off</string>
     <string name="resource_usage_title">Resource usage</string>

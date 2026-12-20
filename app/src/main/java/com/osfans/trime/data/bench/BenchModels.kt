@@ -32,6 +32,17 @@ data class BenchBucket(
 )
 
 @Serializable
+data class ComponentTiming(
+    val type: String = "",
+    val prescription: String = "",
+    @SerialName("class") val componentClass: String = "",
+    @SerialName("namespace") val nameSpace: String = "",
+    @SerialName("cost_us") val costUs: Long = 0,
+    @SerialName("cost_ms") val costMs: Double = 0.0,
+    val success: Boolean = true,
+)
+
+@Serializable
 data class BenchResult(
     val schema: String = "",
     val sequences: Int = 0,
@@ -53,11 +64,14 @@ data class BenchResult(
     @SerialName("peak_rss_mb") val peakRssMb: Double = 0.0,
     @SerialName("latency_us") val latency: BenchLatency = BenchLatency(),
     @SerialName("latency_buckets") val buckets: List<BenchBucket> = emptyList(),
+    @SerialName("component_timing") val componentTiming: List<ComponentTiming> = emptyList(),
 )
 
+@Serializable
 data class BenchSchema(
     val id: String,
-    val name: String,
+    val name: String = "",
+    val packageId: String = "",
 )
 
 data class BenchHistoryItem(

@@ -30,16 +30,6 @@ class RimeBench private constructor() {
         }
 
         /**
-         * Returns enabled schema entries formatted as `schema_id\tname`.
-         */
-        @JvmStatic
-        external fun listSchemas(
-            sharedDir: String,
-            userDir: String,
-            versionName: String,
-        ): Array<String>
-
-        /**
          * Runs the benchmark and returns the JSON report. An empty [corpus] uses
          * the built-in key sequences.
          */

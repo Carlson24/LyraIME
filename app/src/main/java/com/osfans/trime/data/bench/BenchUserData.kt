@@ -50,6 +50,13 @@ object BenchUserData {
         FileUtils.delete(snapshotDir(context, schemaId))
     }
 
+    fun clearDeploymentFiles(context: Context, schemaId: String): Result<Unit> = runCatching {
+        val buildDir = File(snapshotDir(context, schemaId), "build")
+        if (buildDir.exists()) {
+            FileUtils.delete(buildDir).getOrThrow()
+        }
+    }
+
     private fun copyDirectory(source: File, dest: File) {
         source.listFiles()?.forEach { child ->
             val name = child.name
