@@ -49,6 +49,7 @@ import com.osfans.trime.data.packaging.SchemaPackageManager
 import com.osfans.trime.data.prefs.AppPrefs
 import com.osfans.trime.link.VoiceBackend
 import com.osfans.trime.link.VoiceModelManager
+import com.osfans.trime.ui.bench.BenchActivity
 import com.osfans.trime.ui.compose.components.HomePage
 import com.osfans.trime.ui.compose.components.SettingsList
 import com.osfans.trime.ui.compose.components.settingsSection
@@ -247,6 +248,11 @@ private fun LazyListScope.homeTabContent(
                     title = stringResource(R.string.dict_tool_title),
                     icon = { Icon(rememberSymbolPainter(MiuixIcons.Symbol.Translate), null) },
                     onClick = { onNavigate(SettingsRoute.DictTool) },
+                )
+                HomeRow(
+                    title = stringResource(R.string.bench_title),
+                    icon = { Icon(rememberSymbolPainter(MiuixIcons.Symbol.DigitalStatistics), null) },
+                    onClick = { BenchActivity.launch(context) },
                 )
             }
         }

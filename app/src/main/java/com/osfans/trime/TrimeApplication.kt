@@ -106,6 +106,10 @@ class TrimeApplication : Application() {
             }
         }
         instance = this
+        // The benchmark runs in its own process; keep it free of WorkManager,
+        // clipboard sync and other background work so RSS/latency measurements
+        // stay clean.
+        if (Application.getProcessName() == "$packageName:bench") return
         try {
             if (BuildConfig.DEBUG) {
                 Timber.plant(

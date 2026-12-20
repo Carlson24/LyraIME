@@ -18,7 +18,10 @@ target_link_options(lyraime-reproducible-build INTERFACE
                     "LINKER:--build-id=none")
 
 # general options
-option(BUILD_SHARED_LIBS "Build shared libraries" OFF)
+# Must reset the cached value on every configure: sherpa-onnx below forces
+# BUILD_SHARED_LIBS=ON in the same cache, and librime (configured earlier)
+# expects a static rime-static target.
+set(BUILD_SHARED_LIBS OFF CACHE BOOL "Build shared libraries" FORCE)
 option(BUILD_TESTING "Build tests" OFF)
 
 # ---- shared: yaml-cpp (used by both rime and lua theme) ----
