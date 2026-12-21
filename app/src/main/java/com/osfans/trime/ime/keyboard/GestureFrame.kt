@@ -42,6 +42,10 @@ open class GestureFrame(context: Context) : FrameLayout(context) {
 
     private var lastTapTime = 0L
     private var lastSwipeBehavior: KeyBehavior = KeyBehavior.CLICK
+    private val repeatTriggerState = RepeatTriggerState()
+
+    var isRepeatContinuation: Boolean = false
+        private set
 
     private val lifecycleScope by lazy {
         findViewTreeLifecycleOwner()?.lifecycleScope
@@ -63,7 +67,7 @@ open class GestureFrame(context: Context) : FrameLayout(context) {
     var onSlide: ((delta: Int, x: Float, y: Float) -> Unit)? = null
 
     var onPress: (() -> Unit)? = null
-    var onRelease: ((behavior: KeyBehavior, longPress: Boolean) -> Unit)? = null
+    var onRelease: ((behavior: KeyBehavior, longPress: Boolean, repeatContinuation: Boolean) -> Unit)? = null
     var onCancel: (() -> Unit)? = null
     var onMove: ((x: Float, y: Float, longPress: Boolean) -> Unit)? = null
     var onSwipe: ((behavior: KeyBehavior) -> Unit)? = null
@@ -104,6 +108,7 @@ open class GestureFrame(context: Context) : FrameLayout(context) {
                 slideActivated = false
                 swipeTriggered = false
                 lastSwipeBehavior = KeyBehavior.CLICK
+                repeatTriggerState.reset()
 
                 drawableHotspotChanged(x, y)
                 isPressed = true
@@ -167,6 +172,8 @@ open class GestureFrame(context: Context) : FrameLayout(context) {
                 isPressed = false
                 if (vibrateOnKeyRelease) InputFeedbackManager.keyPressVibrate(this)
                 cancelJobs()
+                val hadRepeatTrigger = repeatTriggerState.hasTriggered
+                repeatTriggerState.reset()
 
                 if (slideActivated) {
                     onSlide?.invoke(0, x, y)
@@ -175,7 +182,11 @@ open class GestureFrame(context: Context) : FrameLayout(context) {
                 }
 
                 if (isLongPressed) {
-                    dispatchBehavior(KeyBehavior.LONG_CLICK, true)
+                    dispatchBehavior(
+                        KeyBehavior.LONG_CLICK,
+                        true,
+                        repeatContinuation = isRepeatable && hadRepeatTrigger,
+                    )
                     return true
                 }
 
@@ -230,6 +241,7 @@ open class GestureFrame(context: Context) : FrameLayout(context) {
                 isLongPressed = false
                 slideActivated = false
                 swipeTriggered = false
+                repeatTriggerState.reset()
 
                 onCancel?.invoke()
                 return true
@@ -261,7 +273,11 @@ open class GestureFrame(context: Context) : FrameLayout(context) {
             try {
                 while (true) {
                     if (vibrateOnKeyRepeat) InputFeedbackManager.keyPressVibrate(this@GestureFrame)
-                    dispatchBehavior(KeyBehavior.CLICK, true)
+                    dispatchBehavior(
+                        KeyBehavior.CLICK,
+                        true,
+                        repeatContinuation = repeatTriggerState.nextTrigger(),
+                    )
                     delay(repeatInterval.toLong())
                 }
             } finally {
@@ -304,17 +320,23 @@ open class GestureFrame(context: Context) : FrameLayout(context) {
     private fun dispatchBehavior(
         behavior: KeyBehavior,
         longPress: Boolean,
+        repeatContinuation: Boolean = false,
     ) {
-        onRelease?.invoke(behavior, longPress)
-        when (behavior) {
-            KeyBehavior.CLICK -> performClick()
-            KeyBehavior.DOUBLE_CLICK -> onDoubleClick?.invoke()
-            KeyBehavior.LAZY_DOUBLE_CLICK -> onLazyDoubleClick?.invoke()
-            KeyBehavior.SWIPE_LEFT -> onSwipeLeft?.invoke()
-            KeyBehavior.SWIPE_RIGHT -> onSwipeRight?.invoke()
-            KeyBehavior.SWIPE_UP -> onSwipeUp?.invoke()
-            KeyBehavior.SWIPE_DOWN -> onSwipeDown?.invoke()
-            else -> {}
+        isRepeatContinuation = repeatContinuation
+        try {
+            onRelease?.invoke(behavior, longPress, repeatContinuation)
+            when (behavior) {
+                KeyBehavior.CLICK -> performClick()
+                KeyBehavior.DOUBLE_CLICK -> onDoubleClick?.invoke()
+                KeyBehavior.LAZY_DOUBLE_CLICK -> onLazyDoubleClick?.invoke()
+                KeyBehavior.SWIPE_LEFT -> onSwipeLeft?.invoke()
+                KeyBehavior.SWIPE_RIGHT -> onSwipeRight?.invoke()
+                KeyBehavior.SWIPE_UP -> onSwipeUp?.invoke()
+                KeyBehavior.SWIPE_DOWN -> onSwipeDown?.invoke()
+                else -> {}
+            }
+        } finally {
+            isRepeatContinuation = false
         }
     }
 

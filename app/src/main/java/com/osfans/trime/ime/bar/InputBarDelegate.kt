@@ -161,9 +161,12 @@ class InputBarDelegate : InputBroadcastReceiver {
     }
 
     private val alwaysUi: AlwaysUi by lazy {
-        AlwaysUi(context, theme) { action ->
+        AlwaysUi(context, theme) { action, repeatContinuation ->
             if (action.isNotEmpty()) {
-                commonKeyboardActionListener.listener.onAction(KeyActionManager.getAction(action))
+                commonKeyboardActionListener.listener.onAction(
+                    KeyActionManager.getAction(action),
+                    repeatContinuation = repeatContinuation,
+                )
             } else {
                 windowManager.attachWindow(SwitchOptionWindow())
             }

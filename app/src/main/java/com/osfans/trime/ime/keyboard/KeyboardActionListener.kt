@@ -23,7 +23,12 @@ interface KeyboardActionListener {
      */
     fun onRelease(keyEventCode: Int)
 
-    fun onAction(action: KeyAction, key: Key? = null, behavior: KeyBehavior = KeyBehavior.CLICK)
+    fun onAction(
+        action: KeyAction,
+        key: Key? = null,
+        behavior: KeyBehavior = KeyBehavior.CLICK,
+        repeatContinuation: Boolean = false,
+    )
 
     /**
      * Send a key press to the listener.

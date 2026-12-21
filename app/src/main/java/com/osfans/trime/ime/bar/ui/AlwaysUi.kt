@@ -30,7 +30,7 @@ import timber.log.Timber
 class AlwaysUi(
     override val ctx: Context,
     private val theme: Theme,
-    private val onButtonClick: ((String) -> Unit)? = null,
+    private val onButtonClick: ((String, Boolean) -> Unit)? = null,
 ) : Ui {
     enum class State {
         Toolbar,
@@ -46,18 +46,18 @@ class AlwaysUi(
         @DrawableRes icon: Int = 0,
     ): ToolButton = if (buttonConfig != null) {
         ToolButton(ctx, buttonConfig).apply {
-            setOnClickListener { onButtonClick?.invoke(buttonConfig.action) }
+            setOnClickListener { onButtonClick?.invoke(buttonConfig.action, isRepeatContinuation) }
             val longPressAction = buttonConfig.longPressAction
             if (longPressAction.isNotEmpty()) {
                 setOnLongClickListener {
-                    onButtonClick?.invoke(longPressAction)
+                    onButtonClick?.invoke(longPressAction, false)
                     true
                 }
             }
         }
     } else {
         ToolButton(ctx, icon).apply {
-            setOnClickListener { onButtonClick?.invoke("") }
+            setOnClickListener { onButtonClick?.invoke("", false) }
         }
     }
 

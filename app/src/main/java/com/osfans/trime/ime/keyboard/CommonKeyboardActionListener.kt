@@ -155,8 +155,13 @@ class CommonKeyboardActionListener {
                 }
             }
 
-            override fun onAction(action: KeyAction, key: Key?, behavior: KeyBehavior) {
-                recordKeyStatistics(action)
+            override fun onAction(
+                action: KeyAction,
+                key: Key?,
+                behavior: KeyBehavior,
+                repeatContinuation: Boolean,
+            ) {
+                if (!repeatContinuation) recordKeyStatistics(action)
 
                 val shouldHandle = when {
                     action.commit.isNotEmpty() -> {

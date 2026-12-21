@@ -126,8 +126,11 @@ class KeyView(
             showPopupPreview()
         }
 
-        onRelease = { behavior, isFromLongPress ->
-            Timber.d("KeyView release: label=${key.getLabel()}, behavior=$behavior, fromLongPress=$isFromLongPress")
+        onRelease = { behavior, isFromLongPress, repeatContinuation ->
+            Timber.d(
+                "KeyView release: label=${key.getLabel()}, behavior=$behavior, " +
+                    "fromLongPress=$isFromLongPress, repeatContinuation=$repeatContinuation",
+            )
             if (isFromLongPress && isVoiceLongPressAction(key.getAction(KeyBehavior.LONG_CLICK))) {
                 asrkbVoiceHoldController.stopIfStarted()
                 setPressedState(false)
@@ -146,7 +149,7 @@ class KeyView(
                     if (!keyboardActionListener.shouldContinueRepeat()) {
                         cancelRepeat()
                     } else {
-                        key.getAction(KeyBehavior.CLICK)?.let { processKeyAction(it, KeyBehavior.CLICK) }
+                        key.getAction(KeyBehavior.CLICK)?.let { processKeyAction(it, KeyBehavior.CLICK, repeatContinuation) }
                     }
                 }
             } else {
@@ -154,13 +157,13 @@ class KeyView(
                     KeyBehavior.CLICK -> {
                         val pressedIdx = keyboard.firstPressedKeyIndex
                         val actionBehavior = if (pressedIdx != -1 && pressedIdx != id) KeyBehavior.COMBO else behavior
-                        key.getAction(actionBehavior)?.let { processKeyAction(it, actionBehavior) }
+                        key.getAction(actionBehavior)?.let { processKeyAction(it, actionBehavior, repeatContinuation) }
                     }
 
                     KeyBehavior.DOUBLE_CLICK, KeyBehavior.LAZY_DOUBLE_CLICK,
                     KeyBehavior.SWIPE_UP, KeyBehavior.SWIPE_DOWN, KeyBehavior.SWIPE_LEFT, KeyBehavior.SWIPE_RIGHT,
                     ->
-                        key.getAction(behavior)?.let { processKeyAction(it, behavior) }
+                        key.getAction(behavior)?.let { processKeyAction(it, behavior, repeatContinuation) }
 
                     else -> {}
                 }
@@ -247,8 +250,15 @@ class KeyView(
 
     private fun isVoiceLongPressAction(action: KeyAction?): Boolean = action?.code == KeyEvent.KEYCODE_VOICE_ASSIST
 
-    private fun processKeyAction(action: KeyAction, behavior: KeyBehavior) {
-        Timber.d("processKeyAction: label=${key.getLabel()}, code=${action.code}, type=$behavior")
+    private fun processKeyAction(
+        action: KeyAction,
+        behavior: KeyBehavior,
+        repeatContinuation: Boolean = false,
+    ) {
+        Timber.d(
+            "processKeyAction: label=${key.getLabel()}, code=${action.code}, " +
+                "type=$behavior, repeatContinuation=$repeatContinuation",
+        )
 
         if (action.isModifierKey) {
             keyboard.clickModifierKey(
@@ -259,7 +269,7 @@ class KeyView(
             return
         }
 
-        keyboardActionListener.onAction(action, key, behavior)
+        keyboardActionListener.onAction(action, key, behavior, repeatContinuation)
 
         val isArrowKey = when (action.code) {
             in KeyEvent.KEYCODE_DPAD_UP..KeyEvent.KEYCODE_DPAD_RIGHT -> true
