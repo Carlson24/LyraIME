@@ -3,7 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include <rime_api.h>
+#include <rime_disambiguation_api.h>
 
+#include <cstdint>
 #include <memory>
 #include <string>
 #include <vector>
@@ -21,6 +23,7 @@ extern void rime_require_module_user_predict();
 extern void rime_require_module_calculator();
 extern void rime_require_module_ids_reverse();
 extern void rime_require_module_rewrite();
+extern void rime_require_module_disambiguation();
 // librime is compiled as a static library, we have to link modules explicitly
 static void declare_librime_module_dependencies() {
   rime_require_module_lua();
@@ -29,6 +32,7 @@ static void declare_librime_module_dependencies() {
   rime_require_module_calculator();
   rime_require_module_ids_reverse();
   rime_require_module_rewrite();
+  rime_require_module_disambiguation();
 }
 
 class Rime {
@@ -217,6 +221,64 @@ class Rime {
     auto size = list.size() < limit ? list.size() : -1;
     auto highlighted = rime_get_highlighted_candidate_index(session());
     return std::make_tuple(size, highlighted, std::move(list));
+  }
+
+  RimeDisambiguationApi* disambiguationApi() const {
+    if (!rime) return nullptr;
+    RimeModule* module = rime->find_module("disambiguation");
+    if (!module || !module->get_api) return nullptr;
+    auto* api = reinterpret_cast<RimeDisambiguationApi*>(module->get_api());
+    if (!api->get_syllable_graph_choices) return nullptr;
+    return api;
+  }
+
+  std::unique_ptr<SyllableGraphChoicesProto> getDisambiguationChoices() {
+    auto* api = disambiguationApi();
+    if (!api) return nullptr;
+    auto s = session();
+    RIME_STRUCT(RimeSyllableGraphChoiceList, data)
+    if (!api->get_syllable_graph_choices(s, &data)) {
+      if (api->free_syllable_graph_choices) {
+        api->free_syllable_graph_choices(&data);
+      }
+      return nullptr;
+    }
+    auto result = std::make_unique<SyllableGraphChoicesProto>();
+    result->revision = data.revision;
+    const char* raw = rime->get_input(s);
+    result->input = raw ? raw : "";
+    result->choices.reserve(data.count);
+    for (size_t i = 0; i < data.count; ++i) {
+      const auto& choice = data.choices[i];
+      SyllableGraphChoiceProto proto;
+      proto.label = choice.label ? choice.label : "";
+      proto.position = choice.position;
+      proto.span = choice.span;
+      proto.kind = choice.kind;
+      result->choices.push_back(std::move(proto));
+    }
+    if (api->free_syllable_graph_choices) {
+      api->free_syllable_graph_choices(&data);
+    }
+    return result;
+  }
+
+  bool selectDisambiguationChoice(uint64_t revision, size_t index) {
+    auto* api = disambiguationApi();
+    return api && api->select_syllable_graph_choice &&
+           api->select_syllable_graph_choice(session(), revision, index);
+  }
+
+  bool undoDisambiguationChoice() {
+    auto* api = disambiguationApi();
+    return api && api->undo_syllable_graph_choice &&
+           api->undo_syllable_graph_choice(session());
+  }
+
+  bool clearDisambiguationChoices() {
+    auto* api = disambiguationApi();
+    return api && api->clear_syllable_graph_choices &&
+           api->clear_syllable_graph_choices(session());
   }
 
   void exit() {
@@ -510,4 +572,36 @@ Java_com_osfans_trime_core_Rime_getRimeResponse(JNIEnv* env, jclass clazz) {
   env->SetObjectArrayElement(result, 4, jList);
   env->SetObjectArrayElement(result, 5, jStatus);
   return result;
+}
+
+extern "C" JNIEXPORT jobject JNICALL
+Java_com_osfans_trime_core_Rime_getRimeSyllableGraphChoices(JNIEnv* env,
+                                                            jclass clazz) {
+  auto choices = Rime::Instance().getDisambiguationChoices();
+  if (!choices) return nullptr;
+  return rimeSyllableGraphChoicesToJObject(env, *choices);
+}
+
+extern "C" JNIEXPORT jboolean JNICALL
+Java_com_osfans_trime_core_Rime_selectRimeSyllableGraphChoice(JNIEnv* env,
+                                                              jclass clazz,
+                                                              jlong revision,
+                                                              jint index) {
+  if (index < 0) return JNI_FALSE;
+  return Rime::Instance().selectDisambiguationChoice(
+             static_cast<uint64_t>(revision), static_cast<size_t>(index))
+             ? JNI_TRUE
+             : JNI_FALSE;
+}
+
+extern "C" JNIEXPORT jboolean JNICALL
+Java_com_osfans_trime_core_Rime_undoRimeSyllableGraphChoice(JNIEnv* env,
+                                                            jclass clazz) {
+  return Rime::Instance().undoDisambiguationChoice() ? JNI_TRUE : JNI_FALSE;
+}
+
+extern "C" JNIEXPORT jboolean JNICALL
+Java_com_osfans_trime_core_Rime_clearRimeSyllableGraphChoices(JNIEnv* env,
+                                                              jclass clazz) {
+  return Rime::Instance().clearDisambiguationChoices() ? JNI_TRUE : JNI_FALSE;
 }

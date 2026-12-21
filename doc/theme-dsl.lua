@@ -397,6 +397,14 @@
 
 --- 侧栏布局：键位从当前键盘的 key_xlit 派生
 --- 全拼按键位将字母分组；双拼按 声母键 + 韵母键 拆为两键
+---
+--- 原生侧栏候选：
+--- 当当前 schema 的 engine/processors 启用 disambiguation_processor（位于
+--- express_editor 之前）且 librime-disambiguation 插件可用时，侧栏直接使用
+--- 原生音节图候选，并通过 select/undo/clear API 选择、撤销和清空候选。
+--- 原生路径不需要侧栏自己的拼音方案表；侧栏布局仍用于物理键位识别和回退。
+--- 未启用 disambiguation_processor 或模块不可用时，自动回退到上述布局逻辑。
+--- 可选配置 disambiguation.syllable_code_strip_pattern 用于清理词典音节码。
 ---@alias SidebarLayout
 ---| '"keyboard"'          # 从当前键盘 key_xlit 派生键位，全拼
 ---| '"keyboard_zrm"'      # 从当前键盘 key_xlit 派生键位，自然码双拼

@@ -2,9 +2,13 @@ package com.osfans.trime.ime.sidebar
 
 import android.view.KeyEvent
 import com.osfans.trime.core.RimeMessage
+import com.osfans.trime.core.SyllableGraphChoice
+import com.osfans.trime.core.SyllableGraphChoices
 import com.osfans.trime.daemon.RimeSession
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
 
 class SidebarInputController(
     private val rime: RimeSession,
@@ -15,7 +19,12 @@ class SidebarInputController(
         val raw: String,
         val pinYin: String,
         val display: String = pinYin,
-    )
+        val nativeRevision: Long? = null,
+        val nativeIndex: Int = -1,
+    ) {
+        internal val isNative: Boolean
+            get() = nativeRevision != null && nativeIndex >= 0
+    }
 
     enum class Behavior {
         NONE,
@@ -44,6 +53,15 @@ class SidebarInputController(
     @Volatile
     private var literalMaskGeneration = 0L
     private var messageJob: Job? = null
+    private var nativeRefreshJob: Job? = null
+    private val nativeRefreshGeneration = AtomicLong(0)
+    private val nativeSelectionCount = AtomicInteger(0)
+
+    @Volatile
+    private var nativeActive = false
+
+    @Volatile
+    private var nativeTokens: List<PinYinToken> = emptyList()
 
     private data class RimeInputState(
         val input: String,
@@ -54,16 +72,41 @@ class SidebarInputController(
         const val SEGMENT_KEY_CHAR = '\''
         const val SEGMENT_KEY_CHAR_ALIAS = '1'
         const val KEY_XLIT_LITERAL_PROPERTY = "layout_key_xlit_literal"
+
+        private fun utf8Length(codePoint: Int): Int = when {
+            codePoint < 0x80 -> 1
+            codePoint < 0x800 -> 2
+            codePoint < 0x10000 -> 3
+            else -> 4
+        }
+
+        private fun charIndexForByteOffset(text: String, byteOffset: Int): Int {
+            if (byteOffset <= 0) return 0
+            var bytes = 0
+            var index = 0
+            while (index < text.length && bytes < byteOffset) {
+                val codePoint = text.codePointAt(index)
+                bytes += utf8Length(codePoint)
+                index += Character.charCount(codePoint)
+            }
+            return index
+        }
     }
 
     init {
         messageJob = rime.lifecycleScope.launch {
             rime.run { messageFlow }.collect { message ->
-                if (message is RimeMessage.CommitTextMessage) {
-                    val text = message.data.text
-                    if (!text.isNullOrEmpty()) {
-                        clear()
+                when (message) {
+                    is RimeMessage.CommitTextMessage -> {
+                        val text = message.data.text
+                        if (!text.isNullOrEmpty()) {
+                            clear()
+                        }
                     }
+
+                    is RimeMessage.SchemaMessage -> resetNativeState()
+
+                    else -> {}
                 }
             }
         }
@@ -72,6 +115,8 @@ class SidebarInputController(
     fun destroy() {
         messageJob?.cancel()
         messageJob = null
+        nativeRefreshJob?.cancel()
+        nativeRefreshJob = null
     }
 
     fun onKeyChar(char: String) {
@@ -86,7 +131,7 @@ class SidebarInputController(
                 behaviorQueue.add(Behavior.PASSTHROUGH)
             }
             expectedRaw += c
-            fireCandidatesChanged()
+            fireCandidatesIfFallback()
             return
         }
         inputQueue.add(char)
@@ -95,7 +140,7 @@ class SidebarInputController(
             if (layout.isPinyinKeyChar(c)) Behavior.NORMAL else Behavior.PASSTHROUGH,
         )
         expectedRaw += char
-        fireCandidatesChanged()
+        fireCandidatesIfFallback()
     }
 
     /**
@@ -108,12 +153,19 @@ class SidebarInputController(
     ) {
         if (version != stateVersion) return
         if (pendingRawSets > 0) return
-        if (raw == expectedRaw) return
-        resyncFromRaw(raw)
-        fireCandidatesChanged()
+        if (raw != expectedRaw) {
+            resyncFromRaw(raw)
+            fireCandidatesChanged()
+        }
+        requestNativeChoices()
     }
 
     fun onBackspace(): Boolean {
+        if (nativeActive) {
+            if (nativeSelectionCount.get() <= 0) return false
+            undoNativeSelection()
+            return true
+        }
         if (behaviorQueue.isEmpty()) {
             return false
         }
@@ -170,17 +222,35 @@ class SidebarInputController(
             return true
         }
         expectedRaw += SEGMENT_KEY_CHAR
-        fireCandidatesChanged()
+        fireCandidatesIfFallback()
         return false
     }
 
     fun isSegmentKeyCode(keyEventCode: Int): Boolean = keyEventCode == KeyEvent.KEYCODE_APOSTROPHE
+
+    fun onSelectToken(token: PinYinToken) {
+        if (token.isNative) {
+            selectNativeToken(token)
+            return
+        }
+        onSelectPinyin(token.pos, token.raw, token.pinYin)
+    }
 
     fun onSelectPinyin(
         pos: Int,
         raw: String,
         pinYin: String,
     ) {
+        if (nativeActive) {
+            nativeTokens
+                .firstOrNull {
+                    it.isNative &&
+                        it.pos == pos &&
+                        it.raw == raw &&
+                        it.pinYin == pinYin
+                }?.let { selectNativeToken(it) }
+            return
+        }
         val resynced = syncWithRime()
         val token =
             if (resynced) {
@@ -199,7 +269,9 @@ class SidebarInputController(
         fireCandidatesChanged()
     }
 
-    fun computeCandidates(): List<PinYinToken> {
+    fun computeCandidates(): List<PinYinToken> = if (nativeActive) nativeTokens else computeFallbackCandidates()
+
+    private fun computeFallbackCandidates(): List<PinYinToken> {
         if (inputQueue.isEmpty()) return emptyList()
         val position = nextSequencePosition()
         if (position >= cachedInputString.length) return emptyList()
@@ -282,6 +354,7 @@ class SidebarInputController(
     }
 
     fun updateRimeInput() {
+        if (nativeActive) return
         val state = buildRimeInputState()
         expectedRaw = state.input
         pendingRawSets++
@@ -299,6 +372,8 @@ class SidebarInputController(
     }
 
     fun clear() {
+        val hadNative = nativeActive
+        resetNativeState(deactivate = false)
         stateVersion++
         inputQueue.clear()
         selectedQueue.clear()
@@ -306,7 +381,112 @@ class SidebarInputController(
         cachedInputString = ""
         expectedRaw = ""
         resetLiteralMask()
+        if (hadNative) {
+            rime.lifecycleScope.launch {
+                try {
+                    rime.runOnReady { clearSyllableGraphChoices() }
+                } catch (_: Throwable) {
+                    // Ignore cleanup failures when the native module is unavailable.
+                }
+            }
+        }
         fireCandidatesChanged()
+    }
+
+    private fun requestNativeChoices() {
+        val generation = nativeRefreshGeneration.incrementAndGet()
+        nativeRefreshJob?.cancel()
+        nativeRefreshJob =
+            rime.lifecycleScope.launch {
+                val result =
+                    runCatching {
+                        rime.runOnReady { getSyllableGraphChoices() }
+                    }.getOrNull()
+                if (generation != nativeRefreshGeneration.get()) return@launch
+                if (result != null) {
+                    if (!nativeActive) {
+                        nativeActive = true
+                        resetLiteralMask()
+                    }
+                    nativeTokens = buildNativeTokens(result)
+                    fireCandidatesChanged()
+                } else if (nativeActive) {
+                    nativeTokens = emptyList()
+                    fireCandidatesChanged()
+                }
+            }
+    }
+
+    private fun buildNativeTokens(choices: SyllableGraphChoices): List<PinYinToken> {
+        val rawInput = choices.input
+        val rawBytes = rawInput.toByteArray(Charsets.UTF_8)
+        val seen = HashSet<String>()
+        val result = ArrayList<PinYinToken>()
+        choices.choices.forEachIndexed { index, choice ->
+            if (choice.kind != SyllableGraphChoice.KIND_SYLLABLE &&
+                choice.kind != SyllableGraphChoice.KIND_INITIAL
+            ) {
+                return@forEachIndexed
+            }
+            val start = choice.position
+            val end = start + choice.span
+            if (start < 0 || choice.span <= 0 || end > rawBytes.size) {
+                return@forEachIndexed
+            }
+            val label = choice.label
+            if (label.isEmpty() || !seen.add(label)) return@forEachIndexed
+            val raw = String(rawBytes, start, choice.span, Charsets.UTF_8)
+            result.add(
+                PinYinToken(
+                    pos = charIndexForByteOffset(rawInput, start),
+                    raw = raw,
+                    pinYin = label,
+                    display = SidebarPinYin.displayPinyin(label),
+                    nativeRevision = choices.revision,
+                    nativeIndex = index,
+                ),
+            )
+        }
+        return result
+    }
+
+    private fun selectNativeToken(token: PinYinToken) {
+        val revision = token.nativeRevision ?: return
+        val index = token.nativeIndex
+        rime.lifecycleScope.launch {
+            val selected =
+                runCatching {
+                    rime.runOnReady { selectSyllableGraphChoice(revision, index) }
+                }.getOrDefault(false)
+            if (selected) {
+                nativeSelectionCount.incrementAndGet()
+            }
+            requestNativeChoices()
+        }
+    }
+
+    private fun undoNativeSelection() {
+        rime.lifecycleScope.launch {
+            val undone =
+                runCatching {
+                    rime.runOnReady { undoSyllableGraphChoice() }
+                }.getOrDefault(false)
+            if (undone) {
+                nativeSelectionCount.updateAndGet { count -> (count - 1).coerceAtLeast(0) }
+            } else {
+                nativeSelectionCount.set(0)
+            }
+            requestNativeChoices()
+        }
+    }
+
+    private fun resetNativeState(deactivate: Boolean = true) {
+        if (deactivate) nativeActive = false
+        nativeTokens = emptyList()
+        nativeSelectionCount.set(0)
+        nativeRefreshGeneration.incrementAndGet()
+        nativeRefreshJob?.cancel()
+        nativeRefreshJob = null
     }
 
     private fun resetLiteralMask() {
@@ -340,6 +520,7 @@ class SidebarInputController(
             behaviorQueue.add(Behavior.PASSTHROUGH)
         }
         expectedRaw = raw
+        nativeSelectionCount.set(0)
         resetLiteralMask()
     }
 
@@ -367,6 +548,10 @@ class SidebarInputController(
 
     private fun hasUnselectedCode(): Boolean = cachedInputString.indices.any { idx ->
         layout.isPinyinKeyChar(cachedInputString[idx]) && !isSelected(idx)
+    }
+
+    private fun fireCandidatesIfFallback() {
+        if (!nativeActive) fireCandidatesChanged()
     }
 
     private fun fireCandidatesChanged() {

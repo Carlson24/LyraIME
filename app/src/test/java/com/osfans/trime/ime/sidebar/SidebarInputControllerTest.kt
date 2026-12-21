@@ -6,6 +6,8 @@ package com.osfans.trime.ime.sidebar
 
 import com.osfans.trime.core.RimeApi
 import com.osfans.trime.core.RimeMessage
+import com.osfans.trime.core.SyllableGraphChoice
+import com.osfans.trime.core.SyllableGraphChoices
 import com.osfans.trime.daemon.RimeSession
 import com.osfans.trime.data.theme.model.SidebarLayoutConfig
 import io.kotest.core.spec.style.StringSpec
@@ -25,6 +27,10 @@ private class FakeRime {
     val properties = mutableMapOf<String, String>()
     val messages = MutableSharedFlow<RimeMessage<*>>()
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+    var graphChoices: SyllableGraphChoices? = null
+    val selectedChoices = mutableListOf<Pair<Long, Int>>()
+    var undoCount = 0
+    var clearCount = 0
 
     private val api: RimeApi =
         Proxy.newProxyInstance(
@@ -44,6 +50,23 @@ private class FakeRime {
                 }
 
                 "getMessageFlow" -> messages
+
+                "getSyllableGraphChoices" -> graphChoices
+
+                "selectSyllableGraphChoice" -> {
+                    selectedChoices.add(args!![0] as Long to args[1] as Int)
+                    true
+                }
+
+                "undoSyllableGraphChoice" -> {
+                    undoCount++
+                    true
+                }
+
+                "clearSyllableGraphChoices" -> {
+                    clearCount++
+                    true
+                }
 
                 "toString" -> "FakeRimeApi"
 
@@ -346,6 +369,83 @@ class SidebarInputControllerTest :
                 token.raw shouldBe "815"
                 controller.onSelectPinyin(token.pos, token.raw, token.pinYin)
                 rime.raw shouldBe "han'"
+            } finally {
+                controller.destroy()
+                rime.destroy()
+            }
+        }
+
+        "native choices are used when available and select/undo through native api" {
+            val rime = FakeRime()
+            val controller = SidebarInputController(rime.session, t9Layout)
+            try {
+                type(controller, rime, "426")
+                rime.graphChoices =
+                    SyllableGraphChoices(
+                        revision = 7L,
+                        input = rime.raw,
+                        choices =
+                        arrayOf(
+                            SyllableGraphChoice("han", position = 0, span = 3, kind = SyllableGraphChoice.KIND_SYLLABLE),
+                            SyllableGraphChoice("ha", position = 0, span = 2, kind = SyllableGraphChoice.KIND_SYLLABLE),
+                            SyllableGraphChoice("h", position = 0, span = 1, kind = SyllableGraphChoice.KIND_INITIAL),
+                            SyllableGraphChoice("4", position = 0, span = 1, kind = SyllableGraphChoice.KIND_RAW_KEY),
+                        ),
+                    )
+                controller.onRimeInputChanged(rime.raw)
+
+                val tokens = controller.computeCandidates()
+                tokens.map { it.pinYin } shouldBe listOf("han", "ha", "h")
+                val token = tokens.first { it.pinYin == "han" }
+                token.pos shouldBe 0
+                token.raw shouldBe "426"
+                token.nativeRevision shouldBe 7L
+                token.nativeIndex shouldBe 0
+                token.display shouldBe "han"
+
+                controller.onSelectToken(token)
+                rime.selectedChoices shouldBe listOf(7L to 0)
+                rime.raw shouldBe "426"
+                controller.updateRimeInput()
+                rime.raw shouldBe "426"
+
+                controller.onBackspace() shouldBe true
+                rime.undoCount shouldBe 1
+                rime.raw shouldBe "426"
+
+                controller.clear()
+                rime.clearCount shouldBe 1
+            } finally {
+                controller.destroy()
+                rime.destroy()
+            }
+        }
+
+        "native choice positions are converted from utf8 byte offsets" {
+            val rime = FakeRime()
+            val controller = SidebarInputController(rime.session, t9Layout)
+            try {
+                type(controller, rime, "重426")
+                rime.graphChoices =
+                    SyllableGraphChoices(
+                        revision = 3L,
+                        input = rime.raw,
+                        choices =
+                        arrayOf(
+                            SyllableGraphChoice(
+                                label = "han",
+                                position = "重".toByteArray(Charsets.UTF_8).size,
+                                span = 3,
+                                kind = SyllableGraphChoice.KIND_SYLLABLE,
+                            ),
+                        ),
+                    )
+                controller.onRimeInputChanged(rime.raw)
+
+                val token = controller.computeCandidates().single()
+                token.pos shouldBe 1
+                token.raw shouldBe "426"
+                token.pinYin shouldBe "han"
             } finally {
                 controller.destroy()
                 rime.destroy()

@@ -316,6 +316,25 @@ class Rime :
         pagingMode = enabled
     }
 
+    override suspend fun getSyllableGraphChoices(): SyllableGraphChoices? = withRimeContext {
+        getRimeSyllableGraphChoices()
+    }
+
+    override suspend fun selectSyllableGraphChoice(
+        revision: Long,
+        index: Int,
+    ): Boolean = withRimeContext {
+        selectRimeSyllableGraphChoice(revision, index).also { if (it) emitResponse() }
+    }
+
+    override suspend fun undoSyllableGraphChoice(): Boolean = withRimeContext {
+        undoRimeSyllableGraphChoice().also { if (it) emitResponse() }
+    }
+
+    override suspend fun clearSyllableGraphChoices(): Boolean = withRimeContext {
+        clearRimeSyllableGraphChoices().also { if (it) emitResponse() }
+    }
+
     private fun startRime(fullCheck: Boolean? = null) {
         val needsDeploy = fullCheck ?: run {
             val staging: File = DataManager.stagingDir
@@ -699,6 +718,21 @@ class Rime :
 
         @JvmStatic
         external fun getRimeResponse(): Array<Any>
+
+        @JvmStatic
+        external fun getRimeSyllableGraphChoices(): SyllableGraphChoices?
+
+        @JvmStatic
+        external fun selectRimeSyllableGraphChoice(
+            revision: Long,
+            index: Int,
+        ): Boolean
+
+        @JvmStatic
+        external fun undoRimeSyllableGraphChoice(): Boolean
+
+        @JvmStatic
+        external fun clearRimeSyllableGraphChoices(): Boolean
 
         @JvmStatic
         fun handleRimeMessage(

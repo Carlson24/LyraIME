@@ -115,7 +115,7 @@ class KeyboardView(
             translationY = 0f
 
             onItemSelected = { token ->
-                controller.onSelectPinyin(token.pos, token.raw, token.pinYin)
+                controller.onSelectToken(token)
             }
             onSymbolSelected = { symbol ->
                 service.postKeyJob {

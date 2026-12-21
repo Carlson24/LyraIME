@@ -172,3 +172,18 @@ class StatusProto {
         isTraditional(status->is_traditional),
         isAsciiPunct(status->is_ascii_punct) {}
 };
+
+class SyllableGraphChoiceProto {
+ public:
+  std::string label;
+  size_t position = 0;
+  size_t span = 0;
+  int kind = 0;
+};
+
+class SyllableGraphChoicesProto {
+ public:
+  uint64_t revision = 0;
+  std::string input;
+  std::vector<SyllableGraphChoiceProto> choices;
+};

@@ -14,5 +14,6 @@ target_include_directories(
   rime_jni PRIVATE
   "${CMAKE_BINARY_DIR}/librime/src"
   "${CMAKE_SOURCE_DIR}/librime/src"
+  "${CMAKE_SOURCE_DIR}/librime-plugins/librime-disambiguation"
   "${X11Keysym}"
   "${Opencc_INCLUDE_PATH}")

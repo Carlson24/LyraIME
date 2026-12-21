@@ -121,3 +121,27 @@ inline jobject rimeStatusToJObject(JNIEnv* env, const StatusProto& status) {
                         status.isFullShape, status.isSimplified,
                         status.isTraditional, status.isAsciiPunct);
 }
+
+inline jobject rimeSyllableGraphChoiceToJObject(
+    JNIEnv* env, const SyllableGraphChoiceProto& choice) {
+  return env->NewObject(
+      GlobalRef->SyllableGraphChoice, GlobalRef->SyllableGraphChoiceInit,
+      *JString(env, choice.label), static_cast<jint>(choice.position),
+      static_cast<jint>(choice.span), static_cast<jint>(choice.kind));
+}
+
+inline jobject rimeSyllableGraphChoicesToJObject(
+    JNIEnv* env, const SyllableGraphChoicesProto& choices) {
+  auto jChoices = JRef<jobjectArray>(
+      env, env->NewObjectArray(static_cast<jsize>(choices.choices.size()),
+                               GlobalRef->SyllableGraphChoice, nullptr));
+  for (jsize i = 0; i < static_cast<jsize>(choices.choices.size()); ++i) {
+    auto jChoice =
+        JRef(env, rimeSyllableGraphChoiceToJObject(env, choices.choices[i]));
+    env->SetObjectArrayElement(jChoices, i, jChoice);
+  }
+  return env->NewObject(GlobalRef->SyllableGraphChoices,
+                        GlobalRef->SyllableGraphChoicesInit,
+                        static_cast<jlong>(choices.revision),
+                        *JString(env, choices.input), *jChoices);
+}

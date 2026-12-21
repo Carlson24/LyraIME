@@ -94,3 +94,22 @@ data class StatusProto(
     val isTraditional: Boolean = false,
     val isAsciiPunct: Boolean = true,
 )
+
+data class SyllableGraphChoice(
+    val label: String,
+    val position: Int,
+    val span: Int,
+    val kind: Int,
+) {
+    companion object {
+        const val KIND_SYLLABLE = 0
+        const val KIND_INITIAL = 1
+        const val KIND_RAW_KEY = 2
+    }
+}
+
+class SyllableGraphChoices(
+    val revision: Long,
+    val input: String,
+    val choices: Array<SyllableGraphChoice>,
+)

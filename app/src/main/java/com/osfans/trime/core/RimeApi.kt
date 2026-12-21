@@ -108,4 +108,21 @@ interface RimeApi {
     ): Array<CandidateProto>
 
     suspend fun setCandidatePagingMode(enabled: Boolean)
+
+    /**
+     * Returns the native syllable-graph choices for the current composition.
+     * Returns null when the `disambiguation` module is unavailable, the current
+     * schema does not enable `disambiguation_processor`, or there are no
+     * choices for the current position.
+     */
+    suspend fun getSyllableGraphChoices(): SyllableGraphChoices?
+
+    suspend fun selectSyllableGraphChoice(
+        revision: Long,
+        index: Int,
+    ): Boolean
+
+    suspend fun undoSyllableGraphChoice(): Boolean
+
+    suspend fun clearSyllableGraphChoices(): Boolean
 }

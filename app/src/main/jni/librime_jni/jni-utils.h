@@ -127,6 +127,12 @@ class GlobalRefSingleton {
   jclass KeyEvent;
   jmethodID KeyEventInit;
 
+  jclass SyllableGraphChoice;
+  jmethodID SyllableGraphChoiceInit;
+
+  jclass SyllableGraphChoices;
+  jmethodID SyllableGraphChoicesInit;
+
   explicit GlobalRefSingleton(JavaVM* jvm_) : jvm(jvm_) {
     JNIEnv* env;
     jvm->AttachCurrentThread(&env, nullptr);
@@ -198,6 +204,17 @@ class GlobalRefSingleton {
         env->FindClass("com/osfans/trime/core/RimeKeyEvent")));
     KeyEventInit =
         env->GetMethodID(KeyEvent, "<init>", "(IILjava/lang/String;)V");
+
+    SyllableGraphChoice = reinterpret_cast<jclass>(env->NewGlobalRef(
+        env->FindClass("com/osfans/trime/core/SyllableGraphChoice")));
+    SyllableGraphChoiceInit = env->GetMethodID(SyllableGraphChoice, "<init>",
+                                               "(Ljava/lang/String;III)V");
+
+    SyllableGraphChoices = reinterpret_cast<jclass>(env->NewGlobalRef(
+        env->FindClass("com/osfans/trime/core/SyllableGraphChoices")));
+    SyllableGraphChoicesInit = env->GetMethodID(
+        SyllableGraphChoices, "<init>",
+        "(JLjava/lang/String;[Lcom/osfans/trime/core/SyllableGraphChoice;)V");
   }
 
   [[nodiscard]] JEnv AttachEnv() const { return JEnv(jvm); }

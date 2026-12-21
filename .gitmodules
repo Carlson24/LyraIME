@@ -42,6 +42,9 @@
 [submodule "librime-rewrite"]
 	path = app/src/main/jni/librime-plugins/librime-rewrite
 	url = https://github.com/Carlson24/librime-rewrite.git
+[submodule "librime-disambiguation"]
+	path = app/src/main/jni/librime-plugins/librime-disambiguation
+	url = https://github.com/fxliang/librime-disambiguation.git
 [submodule "sherpa-onnx"]
 	path = app/src/main/jni/sherpa-onnx
 	url = https://github.com/k2-fsa/sherpa-onnx.git
