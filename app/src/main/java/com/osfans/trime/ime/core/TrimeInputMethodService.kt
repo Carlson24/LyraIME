@@ -147,6 +147,14 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
         }
 
     @Keep
+    private val preeditChangeListener =
+        PreferenceDelegateProvider.OnChangeListener { key ->
+            if (key == AppPrefs.Preedit.USE_SOFT_CURSOR) {
+                postRimeJob { updateRimeOption(this) }
+            }
+        }
+
+    @Keep
     private val onThemeChangeListener =
         ThemeManager.OnThemeChangeListener {
             replaceInputViews(it)
@@ -195,7 +203,7 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
 
     private suspend fun updateRimeOption(api: RimeApi) {
         try {
-            api.setRuntimeOption("soft_cursor", prefs.keyboard.useSoftCursor.getValue()) // 軟光標
+            api.setRuntimeOption("soft_cursor", prefs.preedit.useSoftCursor.getValue()) // 軟光標
         } catch (e: Exception) {
             Timber.e(e)
         }
@@ -229,6 +237,7 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
             it.registerOnChangeListener(recreateInputViewListener)
         }
         prefs.candidates.registerOnChangeListener(recreateCandidatesViewListener)
+        prefs.preedit.registerOnChangeListener(preeditChangeListener)
         ThemeManager.init(resources.configuration)
         ThemeManager.addOnChangedListener(onThemeChangeListener)
         ColorManager.addOnChangedListener(onColorChangeListener)
@@ -358,6 +367,7 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
             it.unregisterOnChangeListener(recreateInputViewListener)
         }
         prefs.candidates.unregisterOnChangeListener(recreateCandidatesViewListener)
+        prefs.preedit.unregisterOnChangeListener(preeditChangeListener)
         ThemeManager.removeOnChangedListener(onThemeChangeListener)
         ColorManager.removeOnChangedListener(onColorChangeListener)
         super.onDestroy()

@@ -144,7 +144,7 @@ class InputView(
     private val inlinePreeditMode by AppPrefs.defaultInstance().general.inlinePreeditMode
     private val appPrefs = AppPrefs.defaultInstance()
     private val floatingSyncInput by appPrefs.keyboard.floatingSyncInput
-    private val preeditPosition by appPrefs.keyboard.preeditPosition
+    private val preeditPosition by appPrefs.preedit.preeditPosition
     private val effectiveWindowMode get() = service.inputDeviceManager.effectiveWindowMode
     private val candidatesMode by AppPrefs.defaultInstance().candidates.mode
 
@@ -164,6 +164,16 @@ class InputView(
             applyPreeditAlignment()
             preedit.ui.root.requestLayout()
             preedit.ui.root.post { preedit.refreshTouchWindow() }
+        }
+
+    @Keep
+    private val preeditStyleListener =
+        PreferenceDelegate.OnChangeListener<Int> { _, _ ->
+            preedit.applyStyle()
+            preedit.ui.root.requestLayout()
+            preedit.ui.root.post { preedit.refreshTouchWindow() }
+            syncInputBox.applyPreeditStyle()
+            syncInputBox.requestLayout()
         }
 
     private val keyboardSidePadding = theme.generalStyle.keyboardPadding
@@ -858,7 +868,11 @@ class InputView(
         }
 
         appPrefs.keyboard.floatingSyncInput.registerOnChangeListener(floatingSyncInputListener)
-        appPrefs.keyboard.preeditPosition.registerOnChangeListener(preeditPositionListener)
+        appPrefs.preedit.preeditPosition.registerOnChangeListener(preeditPositionListener)
+        appPrefs.preedit.horizontalPadding.registerOnChangeListener(preeditStyleListener)
+        appPrefs.preedit.topEndRadius.registerOnChangeListener(preeditStyleListener)
+        appPrefs.preedit.alpha.registerOnChangeListener(preeditStyleListener)
+        appPrefs.preedit.fontSize.registerOnChangeListener(preeditStyleListener)
         applyFloatingLayout()
 
         updateWindowViewHeightJob =
@@ -1150,7 +1164,11 @@ class InputView(
     override fun onDetachedFromWindow() {
         ViewCompat.setOnApplyWindowInsetsListener(this, null)
         appPrefs.keyboard.floatingSyncInput.unregisterOnChangeListener(floatingSyncInputListener)
-        appPrefs.keyboard.preeditPosition.unregisterOnChangeListener(preeditPositionListener)
+        appPrefs.preedit.preeditPosition.unregisterOnChangeListener(preeditPositionListener)
+        appPrefs.preedit.horizontalPadding.unregisterOnChangeListener(preeditStyleListener)
+        appPrefs.preedit.topEndRadius.unregisterOnChangeListener(preeditStyleListener)
+        appPrefs.preedit.alpha.unregisterOnChangeListener(preeditStyleListener)
+        appPrefs.preedit.fontSize.unregisterOnChangeListener(preeditStyleListener)
         // cancel the notification job and clear all broadcast receivers,
         // implies that InputView should not be attached again after detached.
         updateWindowViewHeightJob.cancel()

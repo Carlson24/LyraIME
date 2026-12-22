@@ -12,8 +12,8 @@ import android.view.ViewOutlineProvider
 import com.osfans.trime.core.CompositionProto
 import com.osfans.trime.daemon.RimeSession
 import com.osfans.trime.daemon.launchOnReady
+import com.osfans.trime.data.prefs.AppPrefs
 import com.osfans.trime.data.theme.ColorManager
-import com.osfans.trime.data.theme.Theme
 import com.osfans.trime.ime.broadcast.InputBroadcastReceiver
 import com.osfans.trime.ime.core.TouchEventReceiverWindow
 import com.osfans.trime.ime.dependency.InputDependencyManager
@@ -24,32 +24,35 @@ import splitties.views.horizontalPadding
 class PreeditDelegate : InputBroadcastReceiver {
 
     private val context: Context by InputDependencyManager.getInstance().di.instance()
-    private val theme: Theme by InputDependencyManager.getInstance().di.instance()
     private val rime: RimeSession by InputDependencyManager.getInstance().di.instance()
+    private val preeditPrefs = AppPrefs.defaultInstance().preedit
+    private var centered = false
 
     val ui =
         PreeditUi(
             context,
-            theme,
+            preeditPrefs.fontSize.getValue().toFloat(),
             setupPreeditView = {
                 background = createPreeditBackground(this, centered = false)
                 clipToOutline = true
                 outlineProvider = ViewOutlineProvider.BACKGROUND
-                horizontalPadding = dp(theme.preedit.horizontalPadding)
+                horizontalPadding = dp(preeditPrefs.horizontalPadding.getValue().coerceAtLeast(0))
             },
             onMoveCursor = { pos -> rime.launchOnReady { it.moveCursorPos(pos) } },
         ).apply {
-            root.alpha = theme.preedit.alpha
+            root.alpha = alphaFraction()
             root.visibility = View.INVISIBLE
         }
 
     private val touchEventReceiverWindow = TouchEventReceiverWindow(ui.root)
 
+    private fun alphaFraction(): Float = (preeditPrefs.alpha.getValue().coerceIn(0, 100) / 100f)
+
     private fun createPreeditBackground(
         view: View,
         centered: Boolean,
     ): GradientDrawable {
-        val radius = view.dp(theme.preedit.topEndRadius)
+        val radius = view.dp(preeditPrefs.topEndRadius.getValue().coerceAtLeast(0).toFloat())
         return GradientDrawable().apply {
             cornerRadii = when {
                 centered ->
@@ -66,7 +69,15 @@ class PreeditDelegate : InputBroadcastReceiver {
     }
 
     fun setHorizontalAlignment(centered: Boolean) {
+        this.centered = centered
         ui.setHorizontalAlignment(centered)
+        ui.preedit.background = createPreeditBackground(ui.preedit, centered)
+    }
+
+    fun applyStyle() {
+        ui.preedit.horizontalPadding = context.dp(preeditPrefs.horizontalPadding.getValue().coerceAtLeast(0))
+        ui.setFontSize(preeditPrefs.fontSize.getValue().toFloat())
+        ui.root.alpha = alphaFraction()
         ui.preedit.background = createPreeditBackground(ui.preedit, centered)
     }
 

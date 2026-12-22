@@ -13,6 +13,7 @@ import android.view.ViewOutlineProvider
 import android.view.ViewTreeObserver.OnGlobalLayoutListener
 import android.view.ViewTreeObserver.OnPreDrawListener
 import android.view.WindowInsets
+import androidx.annotation.Keep
 import androidx.annotation.Size
 import androidx.core.graphics.component1
 import androidx.core.graphics.component2
@@ -24,6 +25,7 @@ import com.osfans.trime.core.RimeMessage
 import com.osfans.trime.daemon.RimeSession
 import com.osfans.trime.daemon.launchOnReady
 import com.osfans.trime.data.prefs.AppPrefs
+import com.osfans.trime.data.prefs.PreferenceDelegate
 import com.osfans.trime.data.theme.ColorManager
 import com.osfans.trime.data.theme.Theme
 import com.osfans.trime.ime.candidates.popup.PagedCandidatesUi
@@ -57,6 +59,7 @@ class CandidatesView(
 ) : BaseInputView(service, rime, theme) {
     private val ctx = context.withTheme(android.R.style.Theme_DeviceDefault_Settings)
 
+    private val preeditPrefs = AppPrefs.defaultInstance().preedit
     private val layout by AppPrefs.defaultInstance().candidates.layout
     private val position by AppPrefs.defaultInstance().candidates.position
     private val reverseVertical by AppPrefs.defaultInstance().candidates.reverseVertical
@@ -96,10 +99,17 @@ class CandidatesView(
     private val preeditUi =
         PreeditUi(
             ctx,
-            theme,
+            preeditPrefs.fontSize.getValue().toFloat(),
             setupPreeditView = { setPaddingDp(3, 1, 3, 1) },
             onMoveCursor = { pos -> rime.launchOnReady { it.moveCursorPos(pos) } },
         )
+
+    @Keep
+    private val preeditFontSizeListener =
+        PreferenceDelegate.OnChangeListener<Int> { _, _ ->
+            preeditUi.setFontSize(preeditPrefs.fontSize.getValue().toFloat())
+            preeditUi.root.requestLayout()
+        }
 
     private val candidatesUi =
         PagedCandidatesUi(
@@ -320,11 +330,13 @@ class CandidatesView(
         super.onAttachedToWindow()
         viewTreeObserver.addOnGlobalLayoutListener(layoutListener)
         viewTreeObserver.addOnPreDrawListener(preDrawListener)
+        preeditPrefs.fontSize.registerOnChangeListener(preeditFontSizeListener)
     }
 
     override fun onDetachedFromWindow() {
         viewTreeObserver.removeOnPreDrawListener(preDrawListener)
         viewTreeObserver.removeOnGlobalLayoutListener(layoutListener)
+        preeditPrefs.fontSize.unregisterOnChangeListener(preeditFontSizeListener)
         touchEventReceiverWindow.dismiss()
         super.onDetachedFromWindow()
     }

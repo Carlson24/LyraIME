@@ -10,6 +10,8 @@
     <string name="app_name_release">灵韵输入法</string>
     <string name="app_name_debug">灵韵输入法（调试）</string>
     <string name="qq_group_lyraime">灵韵 QQ 群</string>
+    <string name="qq_group_lyraime_summary">群号：%1$s</string>
+    <string name="qq_group_open_failed">无法打开 QQ，请确认已安装 QQ</string>
     <string name="qq_group_1">同文 QQ 群 1</string>
     <string name="qq_group_2">同文 QQ 群 2</string>
     <string name="rime_qq_group">中州韵 QQ 群</string>
@@ -340,7 +342,12 @@
     <string name="deploy_failure">部署失败</string>
     <string name="view_deploy_failure_log">部署失败。点此查看错误日志。</string>
     <string name="hide_input_bar">隐藏输入工具栏</string>
+    <string name="preedit_area">预编辑区</string>
     <string name="preedit_position">预编辑位置</string>
+    <string name="preedit_horizontal_padding">横向内边距</string>
+    <string name="preedit_top_end_radius">顶部圆角</string>
+    <string name="preedit_alpha">不透明度</string>
+    <string name="preedit_font_size">字号</string>
     <string name="preedit_position_start">左对齐</string>
     <string name="preedit_position_center">居中</string>
     <string name="navbar_bkg_none">无背景</string>

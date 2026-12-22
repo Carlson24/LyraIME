@@ -22,6 +22,7 @@ import com.osfans.trime.ui.settings.KeyboardSettingsScreen
 import com.osfans.trime.ui.settings.LicenseSettingsScreen
 import com.osfans.trime.ui.settings.PackageListSettingsScreen
 import com.osfans.trime.ui.settings.PlumSettingsScreen
+import com.osfans.trime.ui.settings.PreeditSettingsScreen
 import com.osfans.trime.ui.settings.ProfileSettingsScreen
 import com.osfans.trime.ui.settings.ResourceUsageScreen
 import com.osfans.trime.ui.settings.SchemaListSettingsScreen
@@ -144,10 +145,14 @@ fun SettingsNavHost(
             ThemeSettingsScreen(
                 onBack = { nav.pop() },
                 onOpenThemeFonts = { nav.push(SettingsRoute.ThemeFonts) },
+                onOpenPreedit = { nav.push(SettingsRoute.Preedit) },
             )
         }
         entry<SettingsRoute.ThemeFonts>(swipeDismiss = swipeDismiss) {
             ThemeFontsScreen(onBack = { nav.pop() })
+        }
+        entry<SettingsRoute.Preedit>(swipeDismiss = swipeDismiss) {
+            PreeditSettingsScreen(onBack = { nav.pop() })
         }
         entry<SettingsRoute.Clipboard>(swipeDismiss = swipeDismiss) {
             ClipboardSettingsScreen(onBack = { nav.pop() })

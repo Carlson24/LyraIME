@@ -21,6 +21,7 @@ import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
 import android.widget.TextView
 import androidx.core.graphics.ColorUtils
+import com.osfans.trime.data.prefs.AppPrefs
 import com.osfans.trime.data.theme.ColorManager
 import com.osfans.trime.data.theme.FontManager
 import com.osfans.trime.data.theme.Theme
@@ -51,6 +52,7 @@ class SyncInputBox(
     private val textScroll = HorizontalScrollView(context)
     private val textColor = ColorManager.getColor("text_color")
     private val syncInput = theme.syncInput
+    private val preeditPrefs = AppPrefs.defaultInstance().preedit
     private val verticalPaddingPx: Int
 
     private val buttonConfig: ToolBar.Button = syncInput.button ?: DEFAULT_BUTTON
@@ -88,24 +90,11 @@ class SyncInputBox(
         clipToOutline = true
         outlineProvider = ViewOutlineProvider.BACKGROUND
 
-        val backgroundColor = ColorManager.getColor("text_back_color")
-        val alpha = ((syncInput.alpha ?: theme.preedit.alpha).coerceIn(0f, 1f) * 255).toInt()
-        background =
-            GradientDrawable().apply {
-                shape = GradientDrawable.RECTANGLE
-                cornerRadius = dp((syncInput.cornerRadius ?: 8f).coerceAtLeast(0f))
-                setColor(ColorUtils.setAlphaComponent(backgroundColor, alpha))
-            }
-
-        val horizontalPadding = dp((syncInput.horizontalPadding ?: theme.preedit.horizontalPadding).coerceAtLeast(0))
         verticalPaddingPx = dp((syncInput.verticalPadding ?: 6).coerceAtLeast(0))
-        val verticalPadding = verticalPaddingPx
         mirrorTextView.apply {
             setTextColor(textColor)
-            textSize = (syncInput.fontSize ?: theme.preedit.foreground.fontSize).coerceAtLeast(1f)
             typeface = FontManager.getTypeface()
             gravity = Gravity.TOP or Gravity.START
-            setPadding(horizontalPadding, verticalPadding, horizontalPadding, verticalPadding)
             maxLines = 1
             setTextIsSelectable(false)
             isFocusable = false
@@ -131,6 +120,7 @@ class SyncInputBox(
                 }
             }
         }
+        applyPreeditStyle()
 
         textScroll.apply {
             isFillViewport = false
@@ -197,6 +187,24 @@ class SyncInputBox(
 
     fun updateButtonStyle() {
         toolButton.updateStyle()
+    }
+
+    fun applyPreeditStyle() {
+        val backgroundColor = ColorManager.getColor("text_back_color")
+        val alpha = ((syncInput.alpha ?: (preeditPrefs.alpha.getValue().coerceIn(0, 100) / 100f)).coerceIn(0f, 1f) * 255).toInt()
+        background =
+            GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = dp((syncInput.cornerRadius ?: 8f).coerceAtLeast(0f))
+                setColor(ColorUtils.setAlphaComponent(backgroundColor, alpha))
+            }
+
+        val horizontalPadding =
+            dp((syncInput.horizontalPadding ?: preeditPrefs.horizontalPadding.getValue()).coerceAtLeast(0))
+        mirrorTextView.apply {
+            textSize = (syncInput.fontSize ?: preeditPrefs.fontSize.getValue().toFloat()).coerceAtLeast(1f)
+            setPadding(horizontalPadding, verticalPaddingPx, horizontalPadding, verticalPaddingPx)
+        }
     }
 
     fun clear() {

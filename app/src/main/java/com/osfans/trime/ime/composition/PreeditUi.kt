@@ -17,7 +17,6 @@ import androidx.core.text.buildSpannedString
 import com.osfans.trime.core.CompositionProto
 import com.osfans.trime.data.theme.ColorManager
 import com.osfans.trime.data.theme.FontManager
-import com.osfans.trime.data.theme.Theme
 import splitties.views.dsl.core.Ui
 import splitties.views.dsl.core.add
 import splitties.views.dsl.core.lParams
@@ -25,7 +24,7 @@ import splitties.views.dsl.core.view
 
 open class PreeditUi(
     final override val ctx: Context,
-    private val theme: Theme,
+    fontSize: Float,
     private val setupPreeditView: (TextView.() -> Unit)? = null,
     private val onMoveCursor: ((Int) -> Unit)? = null,
 ) : Ui {
@@ -35,7 +34,7 @@ open class PreeditUi(
     val preedit =
         view(::PreeditTextView) {
             setTextColor(textColor)
-            textSize = theme.preedit.foreground.fontSize
+            textSize = fontSize.coerceAtLeast(1f)
             typeface = FontManager.getTypeface()
             setupPreeditView?.invoke(this)
             onMoveCursor = this@PreeditUi.onMoveCursor
@@ -60,6 +59,10 @@ open class PreeditUi(
         } else {
             Gravity.TOP or Gravity.START
         }
+    }
+
+    fun setFontSize(fontSize: Float) {
+        preedit.textSize = fontSize.coerceAtLeast(1f)
     }
 
     private fun updateTextView(

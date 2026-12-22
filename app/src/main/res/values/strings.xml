@@ -11,6 +11,8 @@
     <string name="app_name_debug">LyraIME (Debug)</string>
     <!-- Preference settings -->
     <string name="qq_group_lyraime">LyraIME QQ group</string>
+    <string name="qq_group_lyraime_summary">Group number: %1$s</string>
+    <string name="qq_group_open_failed">Unable to open QQ. Please make sure QQ is installed.</string>
     <string name="qq_group_1">Trime QQ group 1</string>
     <string name="qq_group_2">Trime QQ group 2</string>
     <string name="rime_qq_group">RIME QQ group</string>
@@ -341,7 +343,12 @@
     <string name="deploy_failure">Deploy failure</string>
     <string name="view_deploy_failure_log">Deploy failure. Click here to view error log.</string>
     <string name="hide_input_bar">Hide input bar</string>
+    <string name="preedit_area">Preedit area</string>
     <string name="preedit_position">Preedit position</string>
+    <string name="preedit_horizontal_padding">Horizontal padding</string>
+    <string name="preedit_top_end_radius">Top corner radius</string>
+    <string name="preedit_alpha">Opacity</string>
+    <string name="preedit_font_size">Font size</string>
     <string name="preedit_position_start">Start</string>
     <string name="preedit_position_center">Center</string>
     <string name="navbar_bkg_none">No background</string>

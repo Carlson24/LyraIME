@@ -4,11 +4,17 @@
  */
 package com.osfans.trime.ui.settings
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import com.osfans.trime.BuildConfig
 import com.osfans.trime.R
 import com.osfans.trime.ui.compose.components.DialogRowIcon
@@ -17,6 +23,8 @@ import com.osfans.trime.ui.compose.components.SettingsPage
 import com.osfans.trime.ui.compose.components.settingsSection
 import com.osfans.trime.util.Const
 import com.osfans.trime.util.formatDateTime
+import com.osfans.trime.util.toast
+import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.AuthenticityCheck
 import top.yukonga.miuix.kmp.icon.symbol.ConvertFile
@@ -28,6 +36,7 @@ import top.yukonga.miuix.kmp.icon.symbol.Mic
 import top.yukonga.miuix.kmp.icon.symbol.Privacy
 import top.yukonga.miuix.kmp.icon.symbol.Processor
 import top.yukonga.miuix.kmp.preference.ArrowPreference
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 fun AboutScreen(
@@ -91,6 +100,29 @@ fun AboutScreen(
                     startAction = { DialogRowIcon(MiuixIcons.Symbol.HtmlViewer) },
                     onClick = {
                         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(BuildConfig.BUILD_GIT_REPO)))
+                    },
+                )
+                ArrowPreference(
+                    title = stringResource(R.string.qq_group_lyraime),
+                    summary = stringResource(R.string.qq_group_lyraime_summary, Const.QQ_GROUP_LYRAIME_NUM),
+                    startAction = {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_qq),
+                            contentDescription = null,
+                            tint = MiuixTheme.colorScheme.onSurface,
+                            modifier = Modifier.padding(end = 16.dp).size(24.dp),
+                        )
+                    },
+                    onClick = {
+                        try {
+                            context.startActivity(
+                                Intent().apply {
+                                    data = Uri.parse(Const.QQ_GROUP_LYRAIME_URL)
+                                },
+                            )
+                        } catch (_: ActivityNotFoundException) {
+                            context.toast(R.string.qq_group_open_failed)
+                        }
                     },
                 )
                 ArrowPreference(

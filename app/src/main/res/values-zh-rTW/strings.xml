@@ -11,6 +11,8 @@
     <string name="app_name_debug">靈韻輸入法（除錯模式）</string>
     <!-- Preference settings -->
     <string name="qq_group_lyraime">靈韻 QQ 羣</string>
+    <string name="qq_group_lyraime_summary">羣號：%1$s</string>
+    <string name="qq_group_open_failed">無法開啟 QQ，請確認已安裝 QQ</string>
     <string name="qq_group_1">同文 QQ 羣 1</string>
     <string name="qq_group_2">同文 QQ 羣 2</string>
     <string name="rime_qq_group">中州韻 QQ 羣</string>
@@ -341,7 +343,12 @@
     <string name="deploy_failure">部署失敗</string>
     <string name="view_deploy_failure_log">部署失敗。點此檢視錯誤日誌。</string>
     <string name="hide_input_bar">隱藏輸入工具欄</string>
+    <string name="preedit_area">預編輯區</string>
     <string name="preedit_position">預編輯位置</string>
+    <string name="preedit_horizontal_padding">橫向內邊距</string>
+    <string name="preedit_top_end_radius">頂部圓角</string>
+    <string name="preedit_alpha">不透明度</string>
+    <string name="preedit_font_size">字號</string>
     <string name="preedit_position_start">靠左對齊</string>
     <string name="preedit_position_center">置中</string>
     <string name="navbar_bkg_none">無背景</string>

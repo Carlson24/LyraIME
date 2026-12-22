@@ -90,6 +90,7 @@ fun KeyboardSettingsScreen(onBack: () -> Unit) {
 fun ThemeSettingsScreen(
     onBack: () -> Unit,
     onOpenThemeFonts: () -> Unit,
+    onOpenPreedit: () -> Unit,
 ) {
     val prefs = ThemeManager.prefs
     val selectedTheme by prefs.selectedTheme.rememberPreferenceValue()
@@ -178,6 +179,11 @@ fun ThemeSettingsScreen(
                     startAction = { DialogRowIcon(MiuixIcons.Symbol.ThemeCategories) },
                     onClick = { showColorPicker = true },
                     holdDownState = showColorPicker,
+                )
+                ArrowPreference(
+                    title = stringResource(R.string.preedit_area),
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Notes) },
+                    onClick = onOpenPreedit,
                 )
             }
             settingsSection(key = "theme-prefs") {

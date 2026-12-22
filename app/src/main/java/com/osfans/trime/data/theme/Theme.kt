@@ -10,7 +10,6 @@ import com.osfans.trime.data.theme.model.CandidatesTool
 import com.osfans.trime.data.theme.model.ColorScheme
 import com.osfans.trime.data.theme.model.GeneralStyle
 import com.osfans.trime.data.theme.model.LiquidKeyboard
-import com.osfans.trime.data.theme.model.Preedit
 import com.osfans.trime.data.theme.model.PresetKey
 import com.osfans.trime.data.theme.model.SyncInput
 import com.osfans.trime.data.theme.model.TextKeyboard
@@ -32,7 +31,6 @@ data class Theme(
     val author: String = "",
     @SerialName("style")
     val generalStyle: GeneralStyle,
-    val preedit: Preedit = Preedit(),
     val syncInput: SyncInput = SyncInput(),
     val window: Window = Window(),
     val liquidKeyboard: LiquidKeyboard = LiquidKeyboard(),

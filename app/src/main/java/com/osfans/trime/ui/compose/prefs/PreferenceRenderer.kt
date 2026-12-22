@@ -230,13 +230,15 @@ private fun SeekBarRow(
     val delegate = provider.getPreferenceDelegate(ui.key) as? PreferenceDelegate<Int> ?: return
     val value by delegate.rememberPreferenceValue()
     var slider by remember(value) { mutableFloatStateOf(value.toFloat()) }
+    val step = ui.step.coerceAtLeast(1)
+    val displayValue = (ui.min + ((slider - ui.min) / step).roundToInt() * step).coerceIn(ui.min, ui.max)
     val base = if (ui.useMinAsDefault) ui.min else ui.defaultValue
-    val label = if (ui.defaultLabel != null && value == base) {
+    val label = if (ui.defaultLabel != null && displayValue == base) {
         context.getString(ui.defaultLabel)
     } else {
-        "${value}${if (ui.unit.isBlank()) "" else " ${ui.unit}"}"
+        "${displayValue}${if (ui.unit.isBlank()) "" else " ${ui.unit}"}"
     }
-    val intervals = ((ui.max - ui.min).toFloat() / ui.step.coerceAtLeast(1)).roundToInt()
+    val intervals = ((ui.max - ui.min).toFloat() / step).roundToInt()
     SliderPreference(
         title = context.getString(ui.title),
         summary = label,
@@ -244,8 +246,7 @@ private fun SeekBarRow(
         value = slider,
         onValueChange = { slider = it },
         onValueChangeFinished = {
-            val rounded = (ui.min + ((slider - ui.min) / ui.step.coerceAtLeast(1)).roundToInt() * ui.step)
-                .coerceIn(ui.min, ui.max)
+            val rounded = (ui.min + ((slider - ui.min) / step).roundToInt() * step).coerceIn(ui.min, ui.max)
             slider = rounded.toFloat()
             delegate.setValue(rounded)
         },

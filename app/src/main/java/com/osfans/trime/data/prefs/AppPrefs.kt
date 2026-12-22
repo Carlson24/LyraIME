@@ -144,6 +144,7 @@ class AppPrefs(
     val grammar = Grammar(shared).register()
     val profile = Profile(shared).register()
     val keyboard = Keyboard(shared).register()
+    val preedit = Preedit(shared).register()
     val candidates = Candidates(shared).register()
     val clipboard = Clipboard(shared).register()
     val advanced = Advanced(shared).register()
@@ -329,6 +330,73 @@ class AppPrefs(
         val selectedModel = string(SELECTED_MODEL, "")
     }
 
+    class Preedit(
+        shared: SharedPreferences,
+    ) : PreferenceDelegateOwner(shared, R.string.preedit_area) {
+        companion object {
+            const val USE_SOFT_CURSOR = "use_soft_cursor"
+            const val PREEDIT_POSITION = "preedit_position"
+            const val HORIZONTAL_PADDING = "preedit_horizontal_padding"
+            const val TOP_END_RADIUS = "preedit_top_end_radius"
+            const val ALPHA = "preedit_alpha"
+            const val FONT_SIZE = "preedit_font_size"
+        }
+
+        val useSoftCursor = switch(
+            R.string.use_soft_cursor,
+            USE_SOFT_CURSOR,
+            true,
+            icon = MiuixIcons.Symbol.ControlCenter,
+        )
+
+        val preeditPosition = enum(
+            R.string.preedit_position,
+            PREEDIT_POSITION,
+            PreeditPosition.START,
+            icon = MiuixIcons.Symbol.ControlCenter,
+        )
+
+        val horizontalPadding = int(
+            R.string.preedit_horizontal_padding,
+            HORIZONTAL_PADDING,
+            8,
+            0,
+            32,
+            "dp",
+            icon = MiuixIcons.Symbol.Tune,
+        )
+
+        val topEndRadius = int(
+            R.string.preedit_top_end_radius,
+            TOP_END_RADIUS,
+            0,
+            0,
+            32,
+            "dp",
+            icon = MiuixIcons.Symbol.Tune,
+        )
+
+        val alpha = int(
+            R.string.preedit_alpha,
+            ALPHA,
+            80,
+            0,
+            100,
+            "%",
+            icon = MiuixIcons.Symbol.Layers,
+        )
+
+        val fontSize = int(
+            R.string.preedit_font_size,
+            FONT_SIZE,
+            16,
+            8,
+            48,
+            "sp",
+            icon = MiuixIcons.Symbol.Notes,
+        )
+    }
+
     /**
      *  Wrapper class of keyboard settings.
      */
@@ -339,9 +407,7 @@ class AppPrefs(
             const val LANDSCAPE_MODE = "keyboard_landscape_mode"
             const val SPLIT_SPACE_PERCENT = "keyboard_split_space"
 
-            const val USE_SOFT_CURSOR = "use_soft_cursor"
             const val HIDE_INPUT_BAR = "hide_input_bar"
-            const val PREEDIT_POSITION = "preedit_position"
 
             const val SOUND_ON_KEYPRESS = "sound_on_keypress"
             const val KEY_SOUND_VOLUME = "sound_volume"
@@ -410,21 +476,7 @@ class AppPrefs(
             icon = MiuixIcons.Symbol.Keyboard,
         )
 
-        val useSoftCursor = switch(
-            R.string.use_soft_cursor,
-            USE_SOFT_CURSOR,
-            true,
-            icon = MiuixIcons.Symbol.ControlCenter,
-        )
-
         val hideInputBar = switch(R.string.hide_input_bar, HIDE_INPUT_BAR, false, icon = MiuixIcons.Symbol.Hide)
-
-        val preeditPosition = enum(
-            R.string.preedit_position,
-            PREEDIT_POSITION,
-            PreeditPosition.START,
-            icon = MiuixIcons.Symbol.ControlCenter,
-        )
 
         val soundOnKeyPress = switch(
             R.string.sound_on_keypress,
