@@ -16,20 +16,21 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -58,6 +59,7 @@ import com.osfans.trime.ui.navigation.SettingsRoute
 import com.osfans.trime.ui.texteditor.FileBrowserActivity
 import com.osfans.trime.util.AppUtils
 import com.osfans.trime.util.InputMethodUtils
+import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.FloatingNavigationBar
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
@@ -106,13 +108,21 @@ fun HomeScreen(
     onTestInput: () -> Unit,
 ) {
     val context = LocalContext.current
-    var tab by rememberSaveable { mutableStateOf(HomeTab.Config) }
+    val pagerState = rememberPagerState(pageCount = { HomeTab.entries.size })
+    val coroutineScope = rememberCoroutineScope()
     val stateHolder = rememberSaveableStateHolder()
     val iconVectors = remember {
         HomeTab.entries.associateWith { it.symbol.toImageVector() }
     }
+    val selectedTab = HomeTab.entries[pagerState.targetPage]
+    val isAtConfig = pagerState.currentPage == HomeTab.Config.ordinal &&
+        pagerState.targetPage == HomeTab.Config.ordinal
 
-    BackHandler(enabled = tab != HomeTab.Config) { tab = HomeTab.Config }
+    BackHandler(enabled = !isAtConfig) {
+        coroutineScope.launch {
+            pagerState.animateScrollToPage(HomeTab.Config.ordinal)
+        }
+    }
 
     HomePage(
         title = stringResource(R.string.trime_app_name),
@@ -133,15 +143,25 @@ fun HomeScreen(
         },
         bottomBar = {
             SettingsTabBar(
-                selected = tab,
+                selected = selectedTab,
                 icons = iconVectors,
-                onSelect = { tab = it },
+                onSelect = { target ->
+                    coroutineScope.launch {
+                        pagerState.animateScrollToPage(target.ordinal)
+                    }
+                },
             )
         },
     ) { padding, scrollBehavior ->
-        stateHolder.SaveableStateProvider(tab.name) {
-            SettingsList(padding, scrollBehavior = scrollBehavior) {
-                homeTabContent(tab, context, onNavigate)
+        HorizontalPager(
+            state = pagerState,
+            modifier = Modifier.fillMaxSize(),
+        ) { page ->
+            val tab = HomeTab.entries[page]
+            stateHolder.SaveableStateProvider(tab.name) {
+                SettingsList(padding, scrollBehavior = scrollBehavior) {
+                    homeTabContent(tab, context, onNavigate)
+                }
             }
         }
     }
