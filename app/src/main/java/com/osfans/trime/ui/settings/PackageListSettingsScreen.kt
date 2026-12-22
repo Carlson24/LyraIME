@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -60,6 +61,7 @@ fun PackageListSettingsScreen(
     var renameTarget by remember { mutableStateOf<SchemaPackage?>(null) }
     var deleteTarget by remember { mutableStateOf<SchemaPackage?>(null) }
     var selectTarget by remember { mutableStateOf<SchemaPackage?>(null) }
+    var currentSchemaId by remember { mutableStateOf("") }
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { version++ }
 
@@ -67,6 +69,12 @@ fun PackageListSettingsScreen(
     val enabledIds = remember(version) { SchemaPackageManager.getAllEnabledSchemaIds() }
     val activePackageId by AppPrefs.defaultInstance().profile.activePackageId.rememberPreferenceValue()
     val effectiveActiveId = SchemaPackageManager.resolvePackageId(activePackageId)
+
+    LaunchedEffect(version) {
+        currentSchemaId = runCatching {
+            viewModel.rime.runOnReady { selectedSchemaId() }
+        }.getOrDefault("")
+    }
 
     SettingsPage(
         title = stringResource(R.string.packages_title),
@@ -87,15 +95,24 @@ fun PackageListSettingsScreen(
                     val enabled = enabledIds[pkg.id].orEmpty()
                     val selected = pkg.schemas.count { it.id in enabled }
                     val isActive = pkg.id == effectiveActiveId
+                    val activeSchemaName = if (isActive && pkg.schemas.size > 1) {
+                        pkg.schemas.find { it.id == currentSchemaId }?.name?.ifBlank { currentSchemaId }
+                    } else {
+                        null
+                    }
+                    val summary = when {
+                        isActive && activeSchemaName != null ->
+                            "$selected/${pkg.schemas.size} · ${stringResource(R.string.package_in_use_summary, activeSchemaName)}"
+
+                        isActive -> "$selected/${pkg.schemas.size} · ${stringResource(R.string.package_in_use)}"
+
+                        else -> "$selected/${pkg.schemas.size}"
+                    }
                     val highlightColor = MiuixTheme.colorScheme.primary
                     val normalIconColor = MiuixTheme.colorScheme.onSurfaceVariantSummary
                     ArrowPreference(
                         title = pkg.name,
-                        summary = if (isActive) {
-                            "$selected/${pkg.schemas.size} · ${stringResource(R.string.package_in_use)}"
-                        } else {
-                            "$selected/${pkg.schemas.size}"
-                        },
+                        summary = summary,
                         titleColor = BasicComponentDefaults.titleColor(
                             color = if (isActive) highlightColor else MiuixTheme.colorScheme.onBackground,
                         ),
@@ -171,6 +188,11 @@ fun PackageListSettingsScreen(
     selectTarget?.let { pkg ->
         val ids = pkg.schemas.map { it.id }
         val checked = pkg.schemas.map { it.id in enabledIds[pkg.id].orEmpty() }.toBooleanArray()
+        val highlightIndex = if (pkg.id == effectiveActiveId && pkg.schemas.size > 1) {
+            pkg.schemas.indexOfFirst { it.id == currentSchemaId }
+        } else {
+            -1
+        }
         MultiChoiceDialog(
             title = "${pkg.name} — ${stringResource(R.string.select_schemata)}",
             items = pkg.schemas.map { it.name.ifEmpty { it.id } },
@@ -181,15 +203,37 @@ fun PackageListSettingsScreen(
                 if (selectedIds.isNotEmpty()) {
                     scope.launch {
                         viewModel.rime.runOnReady {
-                            selectSchemaCrossPackage(selectedIds.first())
-                            setEnabledSchemata(selectedIds.toTypedArray())
-                            selectSchema(selectedIds.first())
+                            val activePackage = SchemaPackageManager.activePackageId
+                            val preferredSchemaId = if (pkg.id == activePackage) {
+                                selectedSchemaId()
+                            } else {
+                                PackageStateManager.getState(pkg.id).lastSchemaId
+                            }
+                            val targetSchemaId = SchemaPackageManager.resolveSchemaId(
+                                packageSchemaIds = ids,
+                                enabledIds = selectedIds,
+                                preferredSchemaId = preferredSchemaId,
+                            ) ?: selectedIds.first()
+                            if (pkg.id != activePackage) {
+                                selectSchemaCrossPackage(targetSchemaId)
+                                setEnabledSchemata(selectedIds.toTypedArray())
+                            } else {
+                                setEnabledSchemata(selectedIds.toTypedArray())
+                                if (targetSchemaId != preferredSchemaId) {
+                                    selectSchema(targetSchemaId)
+                                }
+                            }
                         }
+                        currentSchemaId = runCatching {
+                            viewModel.rime.runOnReady { selectedSchemaId() }
+                        }.getOrDefault("")
+                        version++
                     }
                 }
                 selectTarget = null
-                version++
             },
+            highlightedIndices = if (highlightIndex >= 0) setOf(highlightIndex) else emptySet(),
+            highlightLabel = if (highlightIndex >= 0) stringResource(R.string.package_in_use) else null,
         )
     }
 }

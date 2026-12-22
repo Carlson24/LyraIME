@@ -4,6 +4,7 @@
  */
 package com.osfans.trime.ui.settings
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -29,6 +30,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.osfans.trime.R
 import com.osfans.trime.ui.compose.theme.TrimeUiFontFamily
+import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
 import top.yukonga.miuix.kmp.basic.Text
@@ -180,6 +182,8 @@ fun MultiChoiceDialog(
     checked: BooleanArray,
     onDismiss: () -> Unit,
     onConfirm: (BooleanArray) -> Unit,
+    highlightedIndices: Set<Int> = emptySet(),
+    highlightLabel: String? = null,
 ) {
     val checkedState = remember {
         mutableStateListOf(*Array(items.size) { checked.getOrElse(it) { false } })
@@ -199,10 +203,24 @@ fun MultiChoiceDialog(
                         .heightIn(max = dialogListMaxHeight()),
                 ) {
                     itemsIndexed(items) { index, item ->
+                        val highlighted = index in highlightedIndices
+                        val highlightColor = MiuixTheme.colorScheme.primary
                         top.yukonga.miuix.kmp.preference.CheckboxPreference(
                             title = item,
                             checked = checkedState.getOrElse(index) { false },
                             onCheckedChange = { checkedState[index] = it },
+                            modifier = if (highlighted) {
+                                Modifier
+                                    .fillMaxWidth()
+                                    .background(MiuixTheme.colorScheme.primaryContainer.copy(alpha = 0.15f))
+                            } else {
+                                Modifier
+                            },
+                            titleColor = BasicComponentDefaults.titleColor(
+                                color = if (highlighted) highlightColor else MiuixTheme.colorScheme.onBackground,
+                            ),
+                            summary = if (highlighted) highlightLabel else null,
+                            summaryColor = BasicComponentDefaults.summaryColor(color = highlightColor),
                         )
                     }
                 }

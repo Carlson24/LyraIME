@@ -102,26 +102,53 @@ class Rime :
         }
     }
 
+    private fun rememberCurrentSchema(
+        schemaId: String,
+        packageId: String = SchemaPackageManager.activePackageId,
+    ) {
+        if (packageId.isEmpty() || schemaId.isEmpty() || schemaId.startsWith(".")) return
+        PackageStateManager.updateLastSchema(packageId, schemaId)
+    }
+
+    private fun savePackageState(packageId: String) {
+        if (packageId.isEmpty()) return
+        val currentSchemaId = getCurrentRimeSchema()
+        val state = PackageStateManager.getState(packageId)
+        PackageStateManager.updateSchemaAndTheme(
+            packageId,
+            lastSchemaId = currentSchemaId.takeUnless { it.isEmpty() || it.startsWith(".") } ?: state.lastSchemaId,
+            lastThemeId = ThemeManager.prefs.selectedTheme.getValue(),
+        )
+    }
+
     override suspend fun switchPackage(packageId: String): Boolean = withRimeContext {
         try {
             val oldId = SchemaPackageManager.activePackageId
             if (oldId == packageId) return@withRimeContext false
 
-            if (oldId.isNotEmpty()) {
-                PackageStateManager.updateSchemaAndTheme(
-                    oldId,
-                    lastSchemaId = getCurrentRimeSchema(),
-                    lastThemeId = ThemeManager.prefs.selectedTheme.getValue(),
-                )
-            }
+            savePackageState(oldId)
+
+            val packageSchemaIds = SchemaPackageManager.discoverPackages()
+                .firstOrNull { it.id == packageId }
+                ?.schemas
+                ?.map { it.id }
+                .orEmpty()
+            val enabledIds = SchemaPackageManager.getEnabledSchemaIds(packageId)
+                .ifEmpty { packageSchemaIds.toSet() }
+            val targetSchemaId = SchemaPackageManager.resolveSchemaId(
+                packageSchemaIds = packageSchemaIds,
+                enabledIds = enabledIds,
+                preferredSchemaId = PackageStateManager.getState(packageId).lastSchemaId,
+            )
 
             SchemaPackageManager.setActivePackageId(packageId)
             exitRime()
             startRime()
 
-            val state = PackageStateManager.getState(packageId)
-            if (state.lastSchemaId.isNotEmpty()) {
-                selectRimeSchema(state.lastSchemaId)
+            if (targetSchemaId != null && selectRimeSchema(targetSchemaId)) {
+                PackageStateManager.updateLastSchema(packageId, targetSchemaId)
+            } else if (targetSchemaId != null) {
+                Timber.w("switchPackage: failed to select schema '$targetSchemaId' for package '$packageId'")
             }
             true
         } catch (e: Exception) {
@@ -214,37 +241,35 @@ class Rime :
 
     override suspend fun selectedSchemaId(): String = withRimeContext { getCurrentRimeSchema() }
 
-    override suspend fun selectSchema(schemaId: String) = withRimeContext { selectRimeSchema(schemaId) }
+    override suspend fun selectSchema(schemaId: String): Boolean = withRimeContext {
+        selectRimeSchema(schemaId).also { selected ->
+            if (selected) rememberCurrentSchema(schemaId)
+        }
+    }
 
     override suspend fun selectSchemaCrossPackage(schemaId: String): Boolean = withRimeContext {
         try {
             val pkgId = SchemaPackageManager.findPackageForSchema(schemaId) ?: return@withRimeContext false
             val currentPkg = SchemaPackageManager.activePackageId
 
-            if (pkgId == currentPkg) {
+            val selected = if (pkgId == currentPkg) {
                 selectRimeSchema(schemaId)
             } else {
-                if (currentPkg.isNotEmpty()) {
-                    PackageStateManager.updateSchemaAndTheme(
-                        currentPkg,
-                        lastSchemaId = getCurrentRimeSchema(),
-                        lastThemeId = ThemeManager.prefs.selectedTheme.getValue(),
-                    )
-                }
-
+                savePackageState(currentPkg)
                 SchemaPackageManager.setActivePackageId(pkgId)
                 exitRime()
                 startRime()
-
                 selectRimeSchema(schemaId)
             }
 
-            PackageStateManager.updateSchemaAndTheme(
-                pkgId,
-                lastSchemaId = schemaId,
-                lastThemeId = ThemeManager.prefs.selectedTheme.getValue(),
-            )
-            true
+            if (selected) {
+                PackageStateManager.updateSchemaAndTheme(
+                    pkgId,
+                    lastSchemaId = schemaId,
+                    lastThemeId = ThemeManager.prefs.selectedTheme.getValue(),
+                )
+            }
+            selected
         } catch (e: Exception) {
             Timber.w(e, "selectSchemaCrossPackage failed")
             false
@@ -456,6 +481,7 @@ class Rime :
             is RimeMessage.SchemaMessage -> {
                 statusCached = getRimeStatus()
                 schemaCached = RimeSchema(it.data.id)
+                rememberCurrentSchema(it.data.id)
             }
 
             is RimeMessage.OptionMessage -> {
@@ -512,14 +538,27 @@ class Rime :
     private fun restoreDefaultSchemaAfterDeploy() {
         if (getCurrentRimeSchema() != ".default") return
         val packageId = SchemaPackageManager.activePackageId
-        val schemaId = SchemaPackageManager.getEnabledSchemaIds(packageId).firstOrNull()
-            ?: BUILTIN_SCHEMA_ID.takeIf { packageId == BUILTIN_PACKAGE_ID }
-            ?: return
-        Timber.i("Deploy finished; selecting default schema '$schemaId'")
-        if (selectRimeSchema(schemaId)) {
+        val enabledIds = SchemaPackageManager.getEnabledSchemaIds(packageId)
+        val preferred = PackageStateManager.getState(packageId).lastSchemaId
+        val candidates = buildList {
+            if (preferred in enabledIds) add(preferred)
+            enabledIds.filterTo(this) { it != preferred }
+            if (packageId == BUILTIN_PACKAGE_ID && BUILTIN_SCHEMA_ID !in this) {
+                add(BUILTIN_SCHEMA_ID)
+            }
+        }
+        val selectedSchemaId = candidates.firstOrNull { candidate ->
+            selectRimeSchema(candidate).also { selected ->
+                if (selected) {
+                    Timber.i("Deploy finished; selecting schema '$candidate'")
+                }
+            }
+        }
+        if (selectedSchemaId != null) {
+            PackageStateManager.updateLastSchema(packageId, selectedSchemaId)
             emitResponse()
         } else {
-            Timber.w("Failed to select default schema '$schemaId' after deploy")
+            Timber.w("Failed to select a schema after deploy for package '$packageId'")
         }
     }
 
@@ -528,6 +567,7 @@ class Rime :
         // Engine response update won't send SchemaMessage, but usually update RimeStatus
         if (schemaId != schemaCached.schemaId) {
             schemaCached = RimeSchema(schemaId)
+            rememberCurrentSchema(schemaId)
             // notify downstream consumers that schema has changed
             messageFlow_.tryEmit(
                 RimeMessage.SchemaMessage(

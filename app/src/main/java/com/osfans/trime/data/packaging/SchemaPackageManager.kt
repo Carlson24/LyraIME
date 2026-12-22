@@ -134,6 +134,21 @@ object SchemaPackageManager {
 
     fun getActivePackage(): SchemaPackage? = discoverPackages().find { it.id == activePackageId }
 
+    /**
+     * Chooses the schema to activate for a package: keep [preferredSchemaId] when it is still
+     * available and enabled, otherwise fall back to the first enabled schema in package order.
+     */
+    fun resolveSchemaId(
+        packageSchemaIds: Collection<String>,
+        enabledIds: Collection<String>,
+        preferredSchemaId: String? = null,
+    ): String? {
+        val packageSchemas = packageSchemaIds.toSet()
+        val candidates = enabledIds.filter { it in packageSchemas }
+        if (!preferredSchemaId.isNullOrEmpty() && preferredSchemaId in candidates) return preferredSchemaId
+        return candidates.firstOrNull()
+    }
+
     fun getEnabledSchemaIds(packageId: String): Set<String> {
         val customFile = File(DataManager.userDataBaseDir, "$packageId/default.custom.yaml")
         if (!customFile.exists()) {

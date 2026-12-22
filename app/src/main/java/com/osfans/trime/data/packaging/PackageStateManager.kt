@@ -39,6 +39,13 @@ object PackageStateManager {
         saveState(packageId, current.copy(lastSchemaId = lastSchemaId, lastThemeId = lastThemeId))
     }
 
+    fun updateLastSchema(packageId: String, lastSchemaId: String) {
+        if (packageId.isEmpty() || lastSchemaId.isEmpty()) return
+        val current = getState(packageId)
+        if (current.lastSchemaId == lastSchemaId) return
+        saveState(packageId, current.copy(lastSchemaId = lastSchemaId))
+    }
+
     fun getCustomName(packageId: String): String? {
         val name = getState(packageId).customName
         return name.ifEmpty { null }
