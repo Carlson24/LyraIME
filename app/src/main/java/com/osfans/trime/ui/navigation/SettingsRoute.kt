@@ -71,6 +71,10 @@ sealed interface SettingsRoute : NavKey {
     @Serializable
     data object Preedit : SettingsRoute
 
+    @SerialName("sync_input")
+    @Serializable
+    data object SyncInput : SettingsRoute
+
     @SerialName("clipboard")
     @Serializable
     data object Clipboard : SettingsRoute

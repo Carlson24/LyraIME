@@ -91,6 +91,7 @@ fun ThemeSettingsScreen(
     onBack: () -> Unit,
     onOpenThemeFonts: () -> Unit,
     onOpenPreedit: () -> Unit,
+    onOpenSyncInput: () -> Unit,
 ) {
     val prefs = ThemeManager.prefs
     val selectedTheme by prefs.selectedTheme.rememberPreferenceValue()
@@ -184,6 +185,11 @@ fun ThemeSettingsScreen(
                     title = stringResource(R.string.preedit_area),
                     startAction = { DialogRowIcon(MiuixIcons.Symbol.Notes) },
                     onClick = onOpenPreedit,
+                )
+                ArrowPreference(
+                    title = stringResource(R.string.sync_input),
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Notes) },
+                    onClick = onOpenSyncInput,
                 )
             }
             settingsSection(key = "theme-prefs") {

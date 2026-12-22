@@ -96,6 +96,12 @@ class ToolButton : GestureFrame {
         image.scaleY = scale
     }
 
+    fun setContentStyle(style: String) {
+        config = config.copy(foreground = config.foreground.copy(style = style))
+        removeAllViews()
+        setupFromConfig()
+    }
+
     fun updateStyle() {
         if (needsStyleUpdate()) {
             removeAllViews()

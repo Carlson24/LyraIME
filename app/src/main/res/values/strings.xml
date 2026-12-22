@@ -365,6 +365,12 @@
     <string name="preedit_font_size">Font size</string>
     <string name="preedit_position_start">Start</string>
     <string name="preedit_position_center">Center</string>
+    <string name="sync_input">Sync input box</string>
+    <string name="sync_input_font_size">Font size</string>
+    <string name="sync_input_alpha">Opacity</string>
+    <string name="sync_input_corner_radius">Corner radius</string>
+    <string name="sync_input_horizontal_padding">Horizontal padding</string>
+    <string name="sync_input_vertical_padding">Vertical padding</string>
     <string name="navbar_bkg_none">No background</string>
     <string name="navbar_bkg_color_only">Follow keyboard color</string>
     <string name="navbar_bkg_full">Keyboard background image</string>

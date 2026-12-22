@@ -1086,7 +1086,7 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
 
     fun scheduleFloatingSyncInputUpdate(delayMs: Long = 50L) {
         syncInputHandler.removeCallbacks(syncInputUpdateRunnable)
-        if (inputView?.isFloating != true || !prefs.keyboard.floatingSyncInput.getValue()) {
+        if (inputView?.isFloating != true || !prefs.syncInput.floatingSyncInput.getValue()) {
             inputView?.hideSyncInputBox()
             return
         }
@@ -1100,7 +1100,7 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
 
     private fun refreshFloatingSyncInputNow() {
         val view = inputView ?: return
-        if (!view.isFloating || !prefs.keyboard.floatingSyncInput.getValue()) {
+        if (!view.isFloating || !prefs.syncInput.floatingSyncInput.getValue()) {
             view.hideSyncInputBox()
             return
         }

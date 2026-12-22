@@ -33,6 +33,31 @@ class EnterKeyDisplayDelegate {
 
     private var actionLabel: String = DEFAULT_LABEL
 
+    private fun enterLabelFromEditorInfo(info: EditorInfo): String {
+        val labels = theme.generalStyle.enterLabel
+        if (info.imeOptions.hasFlag(EditorInfo.IME_FLAG_NO_ENTER_ACTION)) {
+            return labels.default
+        }
+        return when (info.imeOptions and EditorInfo.IME_MASK_ACTION) {
+            EditorInfo.IME_ACTION_DONE -> labels.done
+            EditorInfo.IME_ACTION_GO -> labels.go
+            EditorInfo.IME_ACTION_NEXT -> labels.next
+            EditorInfo.IME_ACTION_PREVIOUS -> labels.pre
+            EditorInfo.IME_ACTION_SEARCH -> labels.search
+            EditorInfo.IME_ACTION_SEND -> labels.send
+            else -> labels.default
+        }
+    }
+
+    /**
+     * Label for the sync input box enter button, or null when the theme did not
+     * configure `enter_labels` and the default enter icon should be shown.
+     */
+    fun syncInputButtonLabel(info: EditorInfo): String? {
+        if (!theme.generalStyle.hasConfiguredEnterLabels) return null
+        return enterLabelFromEditorInfo(info).takeIf { it.isNotEmpty() }
+    }
+
     private fun labelFromEditorInfo(info: EditorInfo): String {
         if (info.imeOptions.hasFlag(EditorInfo.IME_FLAG_NO_ENTER_ACTION)) {
             return theme.generalStyle.enterLabel.default

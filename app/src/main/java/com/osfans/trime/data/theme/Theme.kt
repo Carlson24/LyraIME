@@ -11,7 +11,6 @@ import com.osfans.trime.data.theme.model.ColorScheme
 import com.osfans.trime.data.theme.model.GeneralStyle
 import com.osfans.trime.data.theme.model.LiquidKeyboard
 import com.osfans.trime.data.theme.model.PresetKey
-import com.osfans.trime.data.theme.model.SyncInput
 import com.osfans.trime.data.theme.model.TextKeyboard
 import com.osfans.trime.data.theme.model.ToolBar
 import com.osfans.trime.data.theme.model.Window
@@ -31,7 +30,6 @@ data class Theme(
     val author: String = "",
     @SerialName("style")
     val generalStyle: GeneralStyle,
-    val syncInput: SyncInput = SyncInput(),
     val window: Window = Window(),
     val liquidKeyboard: LiquidKeyboard = LiquidKeyboard(),
     val presetKeys: Map<String, PresetKey> = emptyMap(),

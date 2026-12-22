@@ -145,6 +145,7 @@ class AppPrefs(
     val profile = Profile(shared).register()
     val keyboard = Keyboard(shared).register()
     val preedit = Preedit(shared).register()
+    val syncInput = SyncInput(shared).register()
     val candidates = Candidates(shared).register()
     val clipboard = Clipboard(shared).register()
     val advanced = Advanced(shared).register()
@@ -397,6 +398,77 @@ class AppPrefs(
         )
     }
 
+    class SyncInput(
+        shared: SharedPreferences,
+    ) : PreferenceDelegateOwner(shared, R.string.sync_input) {
+        companion object {
+            const val FLOATING_SYNC_INPUT = "floating_sync_input"
+            const val FONT_SIZE = "sync_input_font_size"
+            const val ALPHA = "sync_input_alpha"
+            const val CORNER_RADIUS = "sync_input_corner_radius"
+            const val HORIZONTAL_PADDING = "sync_input_horizontal_padding"
+            const val VERTICAL_PADDING = "sync_input_vertical_padding"
+        }
+
+        val floatingSyncInput = switch(
+            R.string.floating_sync_input,
+            FLOATING_SYNC_INPUT,
+            true,
+            R.string.floating_sync_input_summary,
+            icon = MiuixIcons.Symbol.Update,
+        )
+
+        val fontSize = int(
+            R.string.sync_input_font_size,
+            FONT_SIZE,
+            16,
+            8,
+            48,
+            "sp",
+            icon = MiuixIcons.Symbol.Notes,
+        )
+
+        val alpha = int(
+            R.string.sync_input_alpha,
+            ALPHA,
+            80,
+            0,
+            100,
+            "%",
+            icon = MiuixIcons.Symbol.Layers,
+        )
+
+        val cornerRadius = int(
+            R.string.sync_input_corner_radius,
+            CORNER_RADIUS,
+            8,
+            0,
+            32,
+            "dp",
+            icon = MiuixIcons.Symbol.Tune,
+        )
+
+        val horizontalPadding = int(
+            R.string.sync_input_horizontal_padding,
+            HORIZONTAL_PADDING,
+            8,
+            0,
+            32,
+            "dp",
+            icon = MiuixIcons.Symbol.FitToScreen,
+        )
+
+        val verticalPadding = int(
+            R.string.sync_input_vertical_padding,
+            VERTICAL_PADDING,
+            6,
+            0,
+            32,
+            "dp",
+            icon = MiuixIcons.Symbol.FitToScreen,
+        )
+    }
+
     /**
      *  Wrapper class of keyboard settings.
      */
@@ -437,7 +509,6 @@ class AppPrefs(
             const val MAX_SPAN_COUNT = "max_span_count"
             const val HORIZONTAL_CANDIDATE_MODE = "horizontal_candidate_mode"
             const val AUTO_FLOAT_LANDSCAPE = "auto_float_landscape"
-            const val FLOATING_SYNC_INPUT = "floating_sync_input"
         }
 
         enum class LandscapeMode(override val stringRes: Int) : PreferenceDelegateEnum {
@@ -458,13 +529,6 @@ class AppPrefs(
             AUTO_FLOAT_LANDSCAPE,
             false,
             icon = MiuixIcons.Symbol.SmallWindow,
-        )
-        val floatingSyncInput = switch(
-            R.string.floating_sync_input,
-            FLOATING_SYNC_INPUT,
-            true,
-            R.string.floating_sync_input_summary,
-            icon = MiuixIcons.Symbol.Update,
         )
         val splitSpacePercent = int(
             R.string.split_space_percent,

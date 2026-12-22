@@ -24,7 +24,6 @@ import androidx.core.graphics.ColorUtils
 import com.osfans.trime.data.prefs.AppPrefs
 import com.osfans.trime.data.theme.ColorManager
 import com.osfans.trime.data.theme.FontManager
-import com.osfans.trime.data.theme.Theme
 import com.osfans.trime.data.theme.model.ToolBar
 import com.osfans.trime.ime.bar.ui.ToolButton
 import splitties.dimensions.dp
@@ -40,27 +39,24 @@ import kotlin.math.min
  * working as usual.
  *
  * The box is always one line tall. Overflowing text scrolls horizontally, and
- * the trailing [ToolButton] is configured by `sync_input.button` in the theme.
+ * the trailing [ToolButton] is fixed to enter, with long-press hiding the keyboard.
  */
 class SyncInputBox(
     context: Context,
-    theme: Theme,
 ) : FrameLayout(context) {
     private var displayData: SyncInputDisplay? = null
 
     private val mirrorTextView = MirrorTextView(context)
     private val textScroll = HorizontalScrollView(context)
     private val textColor = ColorManager.getColor("text_color")
-    private val syncInput = theme.syncInput
-    private val preeditPrefs = AppPrefs.defaultInstance().preedit
-    private val verticalPaddingPx: Int
+    private val syncInputPrefs = AppPrefs.defaultInstance().syncInput
+    private var verticalPaddingPx: Int = 0
 
-    private val buttonConfig: ToolBar.Button = syncInput.button ?: DEFAULT_BUTTON
-    private val toolButton = ToolButton(context, buttonConfig)
-    private val buttonAction: String
-        get() = buttonConfig.action.ifEmpty { DEFAULT_ACTION }
+    private val toolButton = ToolButton(context, FIXED_BUTTON)
+    private var enterLabel: String? = null
 
     var onAction: ((String) -> Unit)? = null
+    var onHideKeyboard: (() -> Unit)? = null
 
     private val lineHeightPx: Int
         get() {
@@ -73,12 +69,8 @@ class SyncInputBox(
 
     private val buttonWidthPx: Int
         get() {
-            val configured = buttonConfig.size.takeIf { it.size == 2 }?.get(0)
-            return if (configured != null && configured >= 0) {
-                dp(configured)
-            } else {
-                oneLineHeightPx.coerceAtLeast(dp(36))
-            }
+            val base = oneLineHeightPx.coerceAtLeast(dp(36))
+            return if (enterLabel != null) max(base, dp(56)) else base
         }
 
     var onMoveCursor: ((Int) -> Unit)? = null
@@ -90,7 +82,7 @@ class SyncInputBox(
         clipToOutline = true
         outlineProvider = ViewOutlineProvider.BACKGROUND
 
-        verticalPaddingPx = dp((syncInput.verticalPadding ?: 6).coerceAtLeast(0))
+        verticalPaddingPx = dp(syncInputPrefs.verticalPadding.getValue().coerceAtLeast(0))
         mirrorTextView.apply {
             setTextColor(textColor)
             typeface = FontManager.getTypeface()
@@ -120,7 +112,7 @@ class SyncInputBox(
                 }
             }
         }
-        applyPreeditStyle()
+        applyStyle()
 
         textScroll.apply {
             isFillViewport = false
@@ -138,13 +130,11 @@ class SyncInputBox(
         }
 
         toolButton.apply {
-            contentDescription = buttonAction
-            setOnClickListener { onAction?.invoke(buttonAction) }
-            if (buttonConfig.longPressAction.isNotEmpty()) {
-                setOnLongClickListener {
-                    onAction?.invoke(buttonConfig.longPressAction)
-                    true
-                }
+            contentDescription = FIXED_ACTION
+            setOnClickListener { onAction?.invoke(FIXED_ACTION) }
+            setOnLongClickListener {
+                onHideKeyboard?.invoke()
+                true
             }
         }
 
@@ -185,26 +175,42 @@ class SyncInputBox(
         post { scrollToCaret() }
     }
 
+    fun updateEnterLabel(label: String?) {
+        if (enterLabel == label) return
+        enterLabel = label
+        toolButton.setContentStyle(label ?: DEFAULT_ICON_STYLE)
+        toolButton.contentDescription = label ?: FIXED_ACTION
+        updateButtonLayout()
+    }
+
     fun updateButtonStyle() {
         toolButton.updateStyle()
     }
 
-    fun applyPreeditStyle() {
+    fun applyStyle() {
         val backgroundColor = ColorManager.getColor("text_back_color")
-        val alpha = ((syncInput.alpha ?: (preeditPrefs.alpha.getValue().coerceIn(0, 100) / 100f)).coerceIn(0f, 1f) * 255).toInt()
+        val alpha = ((syncInputPrefs.alpha.getValue().coerceIn(0, 100) / 100f) * 255).toInt()
         background =
             GradientDrawable().apply {
                 shape = GradientDrawable.RECTANGLE
-                cornerRadius = dp((syncInput.cornerRadius ?: 8f).coerceAtLeast(0f))
+                cornerRadius = dp(syncInputPrefs.cornerRadius.getValue().coerceAtLeast(0)).toFloat()
                 setColor(ColorUtils.setAlphaComponent(backgroundColor, alpha))
             }
 
-        val horizontalPadding =
-            dp((syncInput.horizontalPadding ?: preeditPrefs.horizontalPadding.getValue()).coerceAtLeast(0))
+        verticalPaddingPx = dp(syncInputPrefs.verticalPadding.getValue().coerceAtLeast(0))
+        val horizontalPadding = dp(syncInputPrefs.horizontalPadding.getValue().coerceAtLeast(0))
         mirrorTextView.apply {
-            textSize = (syncInput.fontSize ?: preeditPrefs.fontSize.getValue().toFloat()).coerceAtLeast(1f)
+            textSize = syncInputPrefs.fontSize.getValue().toFloat().coerceAtLeast(1f)
             setPadding(horizontalPadding, verticalPaddingPx, horizontalPadding, verticalPaddingPx)
         }
+        updateButtonLayout()
+    }
+
+    private fun updateButtonLayout() {
+        val width = buttonWidthPx
+        (textScroll.layoutParams as? FrameLayout.LayoutParams)?.let { it.marginEnd = width }
+        (toolButton.layoutParams as? FrameLayout.LayoutParams)?.let { it.width = width }
+        requestLayout()
     }
 
     fun clear() {
@@ -272,12 +278,13 @@ class SyncInputBox(
     }
 
     private companion object {
-        const val DEFAULT_ACTION = "Return"
+        const val FIXED_ACTION = "Return"
+        const val DEFAULT_ICON_STYLE = "ic@keyboard_return"
 
-        val DEFAULT_BUTTON = ToolBar.Button(
-            action = DEFAULT_ACTION,
+        val FIXED_BUTTON = ToolBar.Button(
+            action = FIXED_ACTION,
             foreground = ToolBar.Button.Foreground(
-                style = "ic@keyboard_return",
+                style = DEFAULT_ICON_STYLE,
                 normal = "text_color",
                 highlight = "hilited_text_color",
             ),

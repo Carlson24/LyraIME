@@ -26,6 +26,7 @@ import com.osfans.trime.ui.settings.PreeditSettingsScreen
 import com.osfans.trime.ui.settings.ProfileSettingsScreen
 import com.osfans.trime.ui.settings.ResourceUsageScreen
 import com.osfans.trime.ui.settings.SchemaListSettingsScreen
+import com.osfans.trime.ui.settings.SyncInputSettingsScreen
 import com.osfans.trime.ui.settings.ThemeFontsScreen
 import com.osfans.trime.ui.settings.ThemeSettingsScreen
 import com.osfans.trime.ui.settings.UserDictSettingsScreen
@@ -146,6 +147,7 @@ fun SettingsNavHost(
                 onBack = { nav.pop() },
                 onOpenThemeFonts = { nav.push(SettingsRoute.ThemeFonts) },
                 onOpenPreedit = { nav.push(SettingsRoute.Preedit) },
+                onOpenSyncInput = { nav.push(SettingsRoute.SyncInput) },
             )
         }
         entry<SettingsRoute.ThemeFonts>(swipeDismiss = swipeDismiss) {
@@ -153,6 +155,9 @@ fun SettingsNavHost(
         }
         entry<SettingsRoute.Preedit>(swipeDismiss = swipeDismiss) {
             PreeditSettingsScreen(onBack = { nav.pop() })
+        }
+        entry<SettingsRoute.SyncInput>(swipeDismiss = swipeDismiss) {
+            SyncInputSettingsScreen(onBack = { nav.pop() })
         }
         entry<SettingsRoute.Clipboard>(swipeDismiss = swipeDismiss) {
             ClipboardSettingsScreen(onBack = { nav.pop() })

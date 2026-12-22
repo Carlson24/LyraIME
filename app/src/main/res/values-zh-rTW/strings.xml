@@ -365,6 +365,12 @@
     <string name="preedit_font_size">字號</string>
     <string name="preedit_position_start">靠左對齊</string>
     <string name="preedit_position_center">置中</string>
+    <string name="sync_input">同步輸入框</string>
+    <string name="sync_input_font_size">字號</string>
+    <string name="sync_input_alpha">不透明度</string>
+    <string name="sync_input_corner_radius">圓角</string>
+    <string name="sync_input_horizontal_padding">左右內邊距</string>
+    <string name="sync_input_vertical_padding">上下內邊距</string>
     <string name="navbar_bkg_none">無背景</string>
     <string name="navbar_bkg_color_only">跟隨鍵盤背景色</string>
     <string name="navbar_bkg_full">鍵盤背景圖片</string>

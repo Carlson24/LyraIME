@@ -55,10 +55,16 @@ data class GeneralStyle(
     val backgroundFolder: String = "backgrounds",
     val enterLabelMode: Int = 0,
     @SerialName("enter_labels")
-    val enterLabel: EnterLabel = EnterLabel(),
+    val customEnterLabel: EnterLabel? = null,
     val keyboardPaddingTop: Int = 0,
     val sidebarRoundCorner: Float = -1f,
 ) : Parcelable {
+    val enterLabel: EnterLabel
+        get() = customEnterLabel ?: EnterLabel()
+
+    val hasConfiguredEnterLabels: Boolean
+        get() = customEnterLabel != null
+
     @Serializable
     enum class CommentPosition {
         RIGHT,
