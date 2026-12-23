@@ -65,7 +65,6 @@ import com.osfans.trime.ime.keyboard.KeyboardWindow
 import com.osfans.trime.link.SherpaSpeechClient
 import com.osfans.trime.receiver.RimeIntentReceiver
 import com.osfans.trime.util.any
-import com.osfans.trime.util.findSectionFrom
 import com.osfans.trime.util.forceShowSelf
 import com.osfans.trime.util.ignoreErrors
 import com.osfans.trime.util.monitorCursorAnchor
@@ -125,6 +124,9 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
 
     private val recreateInputViewPrefs: Array<PreferenceDelegate<*>> = arrayOf(
         prefs.keyboard.hideInputBar,
+        prefs.keyboard.keyboardSidePadding,
+        prefs.keyboard.keyboardSidePaddingLandscape,
+        prefs.keyboard.keyboardBottomPadding,
         prefs.advanced.ignoreSystemGestureInsets,
         prefs.advanced.customGestureInsetHeight,
     )
@@ -943,117 +945,6 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
         val cs = ic.getSelectedText(0)
         if (cs == null) ic.performContextMenuAction(android.R.id.selectAll)
         return ic.performContextMenuAction(android.R.id.shareText)
-    }
-
-    /** 編輯操作 */
-    fun hookKeyboard(
-        code: Int,
-        mask: Int,
-    ): Boolean {
-        val ic = currentInputConnection ?: return false
-        // 没按下 Ctrl 键
-        if (!mask.hasFlag(KeyEvent.META_CTRL_ON)) {
-            return false
-        }
-
-        if (prefs.keyboard.hookCtrlZY.getValue()) {
-            when (code) {
-                KeyEvent.KEYCODE_Y -> return ic.performContextMenuAction(android.R.id.redo)
-                KeyEvent.KEYCODE_Z -> return ic.performContextMenuAction(android.R.id.undo)
-            }
-        }
-
-        when (code) {
-            KeyEvent.KEYCODE_A -> {
-                // 全选
-                return if (prefs.keyboard.hookCtrlA.getValue()) {
-                    ic.performContextMenuAction(android.R.id.selectAll)
-                } else {
-                    false
-                }
-            }
-
-            KeyEvent.KEYCODE_X -> {
-                // 剪切
-                if (prefs.keyboard.hookCtrlCV.getValue()) {
-                    val etr = ExtractedTextRequest()
-                    etr.token = 0
-                    val et = ic.getExtractedText(etr, 0)
-                    if (et != null) {
-                        if (et.selectionStart != et.selectionEnd) return ic.performContextMenuAction(android.R.id.cut)
-                    }
-                }
-                Timber.w("hookKeyboard cut fail")
-                return false
-            }
-
-            KeyEvent.KEYCODE_C -> {
-                // 复制
-                if (prefs.keyboard.hookCtrlCV.getValue()) {
-                    val etr = ExtractedTextRequest()
-                    etr.token = 0
-                    val et = ic.getExtractedText(etr, 0)
-                    if (et != null) {
-                        if (et.selectionStart != et.selectionEnd) {
-                            ic.performContextMenuAction(android.R.id.copy).also { result ->
-                                if (result) {
-                                    clearTextSelection()
-                                }
-                                return result
-                            }
-                        }
-                    }
-                }
-                Timber.w("hookKeyboard copy fail")
-                return false
-            }
-
-            KeyEvent.KEYCODE_V -> {
-                // 粘贴
-                if (prefs.keyboard.hookCtrlCV.getValue()) {
-                    val etr = ExtractedTextRequest()
-                    etr.token = 0
-                    val et = ic.getExtractedText(etr, 0)
-                    if (et == null) {
-                        Timber.d("hookKeyboard paste, et == null, try commitText")
-                        val clipboardText = clipboardManager.primaryClip?.getItemAt(0)?.coerceToText(this)
-                        if (ic.commitText(clipboardText, 1)) {
-                            return true
-                        }
-                    } else if (ic.performContextMenuAction(android.R.id.paste)) {
-                        return true
-                    }
-                    Timber.w("hookKeyboard paste fail")
-                }
-                return false
-            }
-
-            KeyEvent.KEYCODE_DPAD_RIGHT -> {
-                if (prefs.keyboard.hookCtrlLR.getValue()) {
-                    val etr = ExtractedTextRequest()
-                    etr.token = 0
-                    val et = ic.getExtractedText(etr, 0)
-                    if (et != null) {
-                        val moveTo = et.text.findSectionFrom(et.startOffset + et.selectionEnd)
-                        ic.setSelection(moveTo, moveTo)
-                        return true
-                    }
-                }
-            }
-
-            KeyEvent.KEYCODE_DPAD_LEFT ->
-                if (prefs.keyboard.hookCtrlLR.getValue()) {
-                    val etr = ExtractedTextRequest()
-                    etr.token = 0
-                    val et = ic.getExtractedText(etr, 0)
-                    if (et != null) {
-                        val moveTo = et.text.findSectionFrom(et.startOffset + et.selectionStart, true)
-                        ic.setSelection(moveTo, moveTo)
-                        return true
-                    }
-                }
-        }
-        return false
     }
 
     fun clearTextSelection() {

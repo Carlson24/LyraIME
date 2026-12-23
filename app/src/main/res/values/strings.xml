@@ -116,10 +116,6 @@
     <string name="setup__skip_hint_yes">OK, thanks</string>
     <string name="setup__skip_hint_no">No, please leave me here</string>
     <string name="follow_system_day_night_color">Follow system day/night color</string>
-    <string name="hook_ctrl_a">Hook Ctrl+A</string>
-    <string name="hook_ctrl_cv">Hook Ctrl+C/V/X</string>
-    <string name="hook_ctrl_lr">Hook Ctrl+Left/Right</string>
-    <string name="hook_ctrl_zy">Hook Ctrl+Z/Y</string>
     <string name="key_swipe_velocity">The speed of triggering the button swipe gesture (the distance/velocity is sufficient)</string>
     <string name="build_info">Build Info</string>
     <string name="telegram">Telegram</string>
@@ -295,6 +291,10 @@
     <string name="enable_landscape_mode">Enable Landscape Mode</string>
     <string name="auto_float_landscape">Auto-float in landscape</string>
     <string name="split_space_percent">Auto Split Keyboard Space Ratio</string>
+    <string name="keyboard_side_padding">Keyboard side padding</string>
+    <string name="keyboard_side_padding_landscape">Landscape keyboard side padding</string>
+    <string name="keyboard_bottom_padding">Keyboard bottom padding</string>
+    <string name="key_feedback">Key feedback</string>
     <string name="grant_permission">Grant permission</string>
     <string name="notification_permission_title">No Notification Permission</string>
     <string name="notification_permission_message">Without the permission to post notifications, we are not able to notify you when some time-consuming operations are done.</string>
@@ -727,9 +727,7 @@
     <string name="text_editor_plain_mode">plain mode</string>
     <string name="text_editor_editor_options">Options</string>
     <string name="text_editor_tab_width">Tab width</string>
-    <string name="text_editor_tab_width_hint">Number of columns a tab character occupies (1–16).</string>
     <string name="text_editor_font_size">Font size</string>
-    <string name="text_editor_font_size_hint">Editor font size in sp (10–24).</string>
     <string name="text_editor_font_fallback">Font fallback</string>
     <string name="text_editor_font_fallback_hint">Drag to reorder. The first enabled font is primary; missing glyphs fall through to the next.</string>
     <string name="text_editor_font_fallback_empty">No fonts found in files/fonts. Put font files (.ttf/.otf/.ttc/.otc) there to use them.</string>

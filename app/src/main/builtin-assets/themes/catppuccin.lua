@@ -119,6 +119,7 @@ local qwerty_rows = {
       key { click = ",", long_click = "<" },
       key {
         click = "space",
+        label = { { text = "schema_name" } },
         width = 0.32,
         long_click = "liquid_keyboard_switch",
         swipe_left = "Left",
@@ -179,15 +180,6 @@ return theme {
     round_corner = 8,                        -- [float] 按键圆角半径
     shadow_radius = 0.0,                     -- [float] 按键阴影半径
     key_border = 0,                          -- [int] 按键边框宽度
-
-    -- 键盘边距（竖屏）
-    keyboard_padding = 0,                    -- [int] 左右与屏幕的距离
-    keyboard_padding_bottom = 0,             -- [int] 底部距离（避免触发全面屏手势）
-    keyboard_padding_top = 0,                -- [int] 顶部距离
-
-    -- 键盘边距（横屏）
-    keyboard_padding_land = 40,              -- [int] 横屏左右距离
-    keyboard_padding_land_bottom = 0,        -- [int] 横屏底部距离
 
     -- 按键文本偏移（微调定位）
     key_text_offset_x = 0,                   -- [float] X 偏移

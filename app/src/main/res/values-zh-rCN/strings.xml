@@ -93,10 +93,6 @@
     <string name="setup__skip_hint_yes">好的，谢谢</string>
     <string name="setup__skip_hint_no">不，我想留在这儿</string>
     <string name="follow_system_day_night_color">跟随系统夜间模式</string>
-    <string name="hook_ctrl_a">拦截 Ctrl+A</string>
-    <string name="hook_ctrl_cv">拦截 Ctrl+C/V/X</string>
-    <string name="hook_ctrl_lr">拦截 Ctrl+Left/Right</string>
-    <string name="hook_ctrl_zy">拦截 Ctrl+Z/Y</string>
     <string name="key_swipe_velocity">触发按键滑动手势的速度（距离/速度满足其一即可）</string>
     <string name="build_info">构建信息</string>
     <string name="telegram">Telegram</string>
@@ -294,6 +290,10 @@
     <string name="enable_landscape_mode">启用横屏模式</string>
     <string name="auto_float_landscape">横屏时自动使用悬浮模式</string>
     <string name="split_space_percent">自动分割键盘比例</string>
+    <string name="keyboard_side_padding">键盘左右边距</string>
+    <string name="keyboard_side_padding_landscape">横屏键盘左右边距</string>
+    <string name="keyboard_bottom_padding">键盘底部边距</string>
+    <string name="key_feedback">按键反馈</string>
     <string name="grant_permission">授予权限</string>
     <string name="notification_permission_title">没有通知权限</string>
     <string name="notification_permission_message">没有发送通知的权限，我们无法在一些耗时操作完成时通知您。</string>
@@ -726,9 +726,7 @@
     <string name="text_editor_plain_mode">纯文本模式</string>
     <string name="text_editor_editor_options">选项</string>
     <string name="text_editor_tab_width">Tab 宽度</string>
-    <string name="text_editor_tab_width_hint">Tab 字符占用的列数（1–16）。</string>
     <string name="text_editor_font_size">字号</string>
-    <string name="text_editor_font_size_hint">编辑器字号，单位 sp（10–24）。</string>
     <string name="text_editor_font_fallback">字体回退</string>
     <string name="text_editor_font_fallback_hint">拖动排序。第一项为主字体，缺失的字形会依次向下回退。</string>
     <string name="text_editor_font_fallback_empty">未在 files/fonts 中找到字体。将字体文件（.ttf/.otf/.ttc/.otc）放入该目录即可使用。</string>

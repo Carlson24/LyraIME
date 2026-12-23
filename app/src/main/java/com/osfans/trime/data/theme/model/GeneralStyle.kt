@@ -27,10 +27,6 @@ data class GeneralStyle(
     val candidateLabel: Boolean = false,
     val commentVerticalBias: Float = 0f,
     val horizontalGap: Int = 0,
-    val keyboardPadding: Int = 0,
-    val keyboardPaddingBottom: Int = 0,
-    val keyboardPaddingLand: Int = 0,
-    val keyboardPaddingLandBottom: Int = 0,
     val keyBorder: Int = 0,
     val keyTextOffsetX: Float = 0f,
     val keyTextOffsetY: Float = 0f,
@@ -56,7 +52,6 @@ data class GeneralStyle(
     val enterLabelMode: Int = 0,
     @SerialName("enter_labels")
     val customEnterLabel: EnterLabel? = null,
-    val keyboardPaddingTop: Int = 0,
     val sidebarRoundCorner: Float = -1f,
 ) : Parcelable {
     val enterLabel: EnterLabel

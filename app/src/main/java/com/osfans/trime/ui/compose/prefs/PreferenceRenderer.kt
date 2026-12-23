@@ -241,7 +241,7 @@ private fun SeekBarRow(
     val intervals = ((ui.max - ui.min).toFloat() / step).roundToInt()
     SliderPreference(
         title = context.getString(ui.title),
-        summary = label,
+        valueText = label,
         startAction = { ui.icon?.let { DialogRowIcon(it) } },
         value = slider,
         onValueChange = { slider = it },

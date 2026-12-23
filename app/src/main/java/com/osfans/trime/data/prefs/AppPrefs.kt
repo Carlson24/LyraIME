@@ -144,6 +144,7 @@ class AppPrefs(
     val grammar = Grammar(shared).register()
     val profile = Profile(shared).register()
     val keyboard = Keyboard(shared).register()
+    val keyFeedback = KeyFeedback(shared).register()
     val preedit = Preedit(shared).register()
     val syncInput = SyncInput(shared).register()
     val candidates = Candidates(shared).register()
@@ -469,18 +470,10 @@ class AppPrefs(
         )
     }
 
-    /**
-     *  Wrapper class of keyboard settings.
-     */
-    class Keyboard(
+    class KeyFeedback(
         shared: SharedPreferences,
-    ) : PreferenceDelegateOwner(shared, R.string.virtual_keyboard) {
+    ) : PreferenceDelegateOwner(shared, R.string.key_feedback) {
         companion object {
-            const val LANDSCAPE_MODE = "keyboard_landscape_mode"
-            const val SPLIT_SPACE_PERCENT = "keyboard_split_space"
-
-            const val HIDE_INPUT_BAR = "hide_input_bar"
-
             const val SOUND_ON_KEYPRESS = "sound_on_keypress"
             const val KEY_SOUND_VOLUME = "sound_volume"
             const val USE_CUSTOM_SOUND_EFFECT = "custom_sound_effect_enabled"
@@ -490,57 +483,7 @@ class AppPrefs(
             const val VIBRATE_ON_KEY_REPEAT = "vibrate_on_key_repeat"
             const val VIBRATION_DURATION = "vibration_duration"
             const val VIBRATION_AMPLITUDE = "vibration_amplitude"
-            const val SPEAK_ON_KEYPRESS = "speak_on_keypress"
-            const val SPEAK_ON_COMMIT = "speak_on_commit"
-            const val POPUP_ON_KEY_PRESS = "show_key_popup"
-            const val EXPAND_KEYPRESS_AREA = "expand_keypress_area"
-            const val SWIPE_TRAVEL = "key_swipe_travel"
-            const val SWIPE_VELOCITY = "key_swipe_velocity"
-            const val LONG_PRESS_TIMEOUT = "key_long_press_timeout"
-            const val REPEAT_INTERVAL = "key_repeat_interval"
-            const val DOUBLE_TAP_TIMEOUT = "key_double_tap_timeout"
-            const val SLIDE_STEP_SIZE = "key_slide_step_size"
-
-            const val HOOK_CTRL_A = "hook_ctrl_a"
-            const val HOOK_CTRL_CV = "hook_ctrl_cv"
-            const val HOOK_CTRL_LR = "hook_ctrl_lr"
-            const val HOOK_CTRL_ZY = "hook_ctrl_zy"
-
-            const val MAX_SPAN_COUNT = "max_span_count"
-            const val HORIZONTAL_CANDIDATE_MODE = "horizontal_candidate_mode"
-            const val AUTO_FLOAT_LANDSCAPE = "auto_float_landscape"
         }
-
-        enum class LandscapeMode(override val stringRes: Int) : PreferenceDelegateEnum {
-            NEVER(R.string.never),
-            LANDSCAPE(R.string.landscape_only),
-            WIDE(R.string.wide_or_landscape),
-            ALWAYS(R.string.always),
-        }
-
-        val landscapeMode = enum(
-            R.string.enable_landscape_mode,
-            LANDSCAPE_MODE,
-            LandscapeMode.NEVER,
-            icon = MiuixIcons.Symbol.RotateLeft,
-        )
-        val autoFloatLandscape = switch(
-            R.string.auto_float_landscape,
-            AUTO_FLOAT_LANDSCAPE,
-            false,
-            icon = MiuixIcons.Symbol.SmallWindow,
-        )
-        val splitSpacePercent = int(
-            R.string.split_space_percent,
-            SPLIT_SPACE_PERCENT,
-            100,
-            0,
-            200,
-            "%",
-            icon = MiuixIcons.Symbol.Keyboard,
-        )
-
-        val hideInputBar = switch(R.string.hide_input_bar, HIDE_INPUT_BAR, false, icon = MiuixIcons.Symbol.Hide)
 
         val soundOnKeyPress = switch(
             R.string.sound_on_keypress,
@@ -612,6 +555,70 @@ class AppPrefs(
             defaultLabel = R.string.system_default,
             icon = MiuixIcons.Symbol.Tune,
         ) { vibrateOnKeyPress.getValue() }
+    }
+
+    /**
+     *  Wrapper class of keyboard settings.
+     */
+    class Keyboard(
+        shared: SharedPreferences,
+    ) : PreferenceDelegateOwner(shared, R.string.virtual_keyboard) {
+        companion object {
+            const val LANDSCAPE_MODE = "keyboard_landscape_mode"
+            const val SPLIT_SPACE_PERCENT = "keyboard_split_space"
+
+            const val HIDE_INPUT_BAR = "hide_input_bar"
+
+            const val SPEAK_ON_KEYPRESS = "speak_on_keypress"
+            const val SPEAK_ON_COMMIT = "speak_on_commit"
+            const val POPUP_ON_KEY_PRESS = "show_key_popup"
+            const val EXPAND_KEYPRESS_AREA = "expand_keypress_area"
+            const val SWIPE_TRAVEL = "key_swipe_travel"
+            const val SWIPE_VELOCITY = "key_swipe_velocity"
+            const val LONG_PRESS_TIMEOUT = "key_long_press_timeout"
+            const val REPEAT_INTERVAL = "key_repeat_interval"
+            const val DOUBLE_TAP_TIMEOUT = "key_double_tap_timeout"
+            const val SLIDE_STEP_SIZE = "key_slide_step_size"
+
+            const val KEYBOARD_SIDE_PADDING = "keyboard_side_padding"
+            const val KEYBOARD_SIDE_PADDING_LANDSCAPE = "keyboard_side_padding_landscape"
+            const val KEYBOARD_BOTTOM_PADDING = "keyboard_bottom_padding"
+
+            const val MAX_SPAN_COUNT = "max_span_count"
+            const val HORIZONTAL_CANDIDATE_MODE = "horizontal_candidate_mode"
+            const val AUTO_FLOAT_LANDSCAPE = "auto_float_landscape"
+        }
+
+        enum class LandscapeMode(override val stringRes: Int) : PreferenceDelegateEnum {
+            NEVER(R.string.never),
+            LANDSCAPE(R.string.landscape_only),
+            WIDE(R.string.wide_or_landscape),
+            ALWAYS(R.string.always),
+        }
+
+        val landscapeMode = enum(
+            R.string.enable_landscape_mode,
+            LANDSCAPE_MODE,
+            LandscapeMode.NEVER,
+            icon = MiuixIcons.Symbol.RotateLeft,
+        )
+        val autoFloatLandscape = switch(
+            R.string.auto_float_landscape,
+            AUTO_FLOAT_LANDSCAPE,
+            false,
+            icon = MiuixIcons.Symbol.SmallWindow,
+        )
+        val splitSpacePercent = int(
+            R.string.split_space_percent,
+            SPLIT_SPACE_PERCENT,
+            100,
+            0,
+            200,
+            "%",
+            icon = MiuixIcons.Symbol.Keyboard,
+        )
+
+        val hideInputBar = switch(R.string.hide_input_bar, HIDE_INPUT_BAR, false, icon = MiuixIcons.Symbol.Hide)
 
         val speakOnKeyPress = switch(
             R.string.speak_on_keypress,
@@ -716,10 +723,35 @@ class AppPrefs(
             icon = MiuixIcons.Symbol.GridView,
         )
 
-        val hookCtrlA = switch(R.string.hook_ctrl_a, HOOK_CTRL_A, false, icon = MiuixIcons.Symbol.Link)
-        val hookCtrlCV = switch(R.string.hook_ctrl_cv, HOOK_CTRL_CV, false, icon = MiuixIcons.Symbol.Link)
-        val hookCtrlLR = switch(R.string.hook_ctrl_lr, HOOK_CTRL_LR, false, icon = MiuixIcons.Symbol.Link)
-        val hookCtrlZY = switch(R.string.hook_ctrl_zy, HOOK_CTRL_ZY, false, icon = MiuixIcons.Symbol.Link)
+        val keyboardSidePadding = int(
+            R.string.keyboard_side_padding,
+            KEYBOARD_SIDE_PADDING,
+            0,
+            0,
+            100,
+            "dp",
+            icon = MiuixIcons.Symbol.FitToScreen,
+        )
+
+        val keyboardSidePaddingLandscape = int(
+            R.string.keyboard_side_padding_landscape,
+            KEYBOARD_SIDE_PADDING_LANDSCAPE,
+            40,
+            0,
+            100,
+            "dp",
+            icon = MiuixIcons.Symbol.FitToScreen,
+        )
+
+        val keyboardBottomPadding = int(
+            R.string.keyboard_bottom_padding,
+            KEYBOARD_BOTTOM_PADDING,
+            0,
+            0,
+            100,
+            "dp",
+            icon = MiuixIcons.Symbol.FitToScreen,
+        )
     }
 
     class Candidates(

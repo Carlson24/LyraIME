@@ -566,11 +566,6 @@
 ---@field key_shadow_radius?                  number          # 按键阴影模糊半径（0=无阴影）
 ---@field key_shadow_direction?               string[]        # 按键阴影方向（"left"/"up"/"right"/"down" 组合，如 {"down","right"}）
 ---@field key_border?                         integer         # 按键边框宽度
----@field keyboard_padding?                   integer         # 键盘左右边距 (px)
----@field keyboard_padding_bottom?            integer         # 键盘底部边距（避免触发全面屏手势）
----@field keyboard_padding_top?               integer         # 键盘顶部边距
----@field keyboard_padding_land?              integer         # 横屏键盘左右边距
----@field keyboard_padding_land_bottom?       integer         # 横屏键盘底部边距
 ---@field content_padding?                    integer         # 面板内容上下内缩（适配图片背景的透明边框区，默认 0）
 ---@field key_text_offset_x?                  number          # 按键文字 X 偏移
 ---@field key_text_offset_y?                  number          # 按键文字 Y 偏移
@@ -705,7 +700,7 @@
 ---@class LiquidKeyboard
 ---@field columns?        integer               # 每行符号数（默认 6）
 ---@field rows?           integer               # 可见行数（默认 5）
----@field bottom_padding?              integer   # 底部抬高（未设置则回退 keyboard_padding_bottom / keyboard_padding_land_bottom）
+---@field bottom_padding?              integer   # 底部抬高（未设置时为 0）
 ---@field keyboards?      LiquidKeyboardPanel[] # 面板列表
 
 -- ============================================================================

@@ -182,10 +182,9 @@ class InputView(
             syncInputBox.requestLayout()
         }
 
-    private val keyboardSidePadding = theme.generalStyle.keyboardPadding
-    private val keyboardSidePaddingLandscape = theme.generalStyle.keyboardPaddingLand
-    private val keyboardBottomPadding = theme.generalStyle.keyboardPaddingBottom
-    private val keyboardBottomPaddingLandscape = theme.generalStyle.keyboardPaddingLandBottom
+    private val keyboardSidePadding = appPrefs.keyboard.keyboardSidePadding.getValue()
+    private val keyboardSidePaddingLandscape = appPrefs.keyboard.keyboardSidePaddingLandscape.getValue()
+    private val keyboardBottomPadding = appPrefs.keyboard.keyboardBottomPadding.getValue()
 
     private val keyboardSidePaddingPx: Int
         get() {
@@ -193,6 +192,9 @@ class InputView(
                 if (context.isLandscapeMode()) keyboardSidePaddingLandscape else keyboardSidePadding
             return dp(value)
         }
+
+    private val keyboardBottomPaddingPx: Int
+        get() = dp(keyboardBottomPadding)
 
     private var lastAppearanceState = Triple(false, false, false)
 
@@ -208,13 +210,6 @@ class InputView(
             broadcaster.onKeyAppearanceUpdate(current.first, current.second, current.third)
         }
     }
-
-    private val keyboardBottomPaddingPx: Int
-        get() {
-            val value =
-                if (context.isLandscapeMode()) keyboardBottomPaddingLandscape else keyboardBottomPadding
-            return dp(value)
-        }
 
     var isFloating = false
         private set
@@ -1504,7 +1499,7 @@ class InputView(
         val keyboardHeight = if (keyboardView.height > 0) {
             keyboardView.height
         } else {
-            resolveFloatingHeight() + dp(inputBar.themedHeight) + dp(2) + keyboardBottomPaddingPx
+            resolveFloatingHeight() + dp(inputBar.themedHeight) + dp(2)
         }
 
         val maxX = (containerWidth - keyboardWidth).coerceAtLeast(0)

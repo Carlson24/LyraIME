@@ -569,11 +569,6 @@ class CommonKeyboardActionListener {
                 }
                 val modifiers = KeyModifiers.fromMetaState(m).modifiers
                 service.postKeyJob {
-                    if (service.hookKeyboard(keyEventCode, m)) {
-                        if (BuildConfig.DEBUG) Timber.d("handleKey: hook")
-                        return@postKeyJob
-                    }
-
                     val isDel = keyEventCode == KeyEvent.KEYCODE_DEL
                     val lenBefore = getRawInput().length
 

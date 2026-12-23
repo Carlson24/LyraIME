@@ -15,7 +15,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import com.osfans.trime.R
 import com.osfans.trime.data.prefs.AppPrefs
-import com.osfans.trime.data.soundeffect.SoundEffectManager
 import com.osfans.trime.data.theme.ColorManager
 import com.osfans.trime.data.theme.ThemeCheckResult
 import com.osfans.trime.data.theme.ThemeChecker
@@ -36,53 +35,32 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.ErrorCorrection
-import top.yukonga.miuix.kmp.icon.symbol.Music2
+import top.yukonga.miuix.kmp.icon.symbol.HapticIntensity
 import top.yukonga.miuix.kmp.icon.symbol.Notes
 import top.yukonga.miuix.kmp.icon.symbol.Theme
 import top.yukonga.miuix.kmp.icon.symbol.ThemeCategories
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 
 @Composable
-fun KeyboardSettingsScreen(onBack: () -> Unit) {
-    var showSoundEffectPicker by remember { mutableStateOf(false) }
-    val activeSoundEffect = SoundEffectManager.activeSoundEffect?.name.orEmpty()
+fun KeyboardSettingsScreen(
+    onBack: () -> Unit,
+    onOpenKeyFeedback: () -> Unit,
+) {
     val keyboardPrefs = AppPrefs.defaultInstance().keyboard
-    val soundOnKeyPress by keyboardPrefs.soundOnKeyPress.rememberPreferenceValue()
-    val useCustomSoundEffect by keyboardPrefs.useCustomSoundEffect.rememberPreferenceValue()
 
     SettingsPage(title = stringResource(R.string.virtual_keyboard), onBack = onBack) { padding ->
         SettingsList(padding) {
-            settingsSection(key = "keyboard-prefs") {
-                PreferenceRows(
-                    keyboardPrefs,
-                    rowOverrides = mapOf(
-                        AppPrefs.Keyboard.CUSTOM_SOUND_EFFECT to {
-                            ArrowPreference(
-                                title = stringResource(R.string.custom_sound_effect_name),
-                                summary = activeSoundEffect.ifEmpty { stringResource(R.string.disable) },
-                                startAction = { DialogRowIcon(MiuixIcons.Symbol.Music2) },
-                                onClick = { showSoundEffectPicker = true },
-                                holdDownState = showSoundEffectPicker,
-                                enabled = soundOnKeyPress && useCustomSoundEffect,
-                            )
-                        },
-                    ),
+            settingsSection(key = "keyboard-actions") {
+                ArrowPreference(
+                    title = stringResource(R.string.key_feedback),
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.HapticIntensity) },
+                    onClick = onOpenKeyFeedback,
                 )
             }
+            settingsSection(key = "keyboard-prefs") {
+                PreferenceRows(keyboardPrefs)
+            }
         }
-    }
-
-    if (showSoundEffectPicker) {
-        val effects = SoundEffectManager.getAllSoundEffects().map { it.name }
-        SingleChoiceDialog(
-            title = stringResource(R.string.custom_sound_effect_name),
-            items = effects,
-            selectedIndex = effects.indexOf(activeSoundEffect),
-            onDismiss = { showSoundEffectPicker = false },
-            onSelect = { index ->
-                effects.getOrNull(index)?.let(SoundEffectManager::switchEffect)
-            },
-        )
     }
 }
 

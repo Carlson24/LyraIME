@@ -18,6 +18,7 @@ import com.osfans.trime.ui.settings.GitSettingsScreen
 import com.osfans.trime.ui.settings.GrammarModelSettingsScreen
 import com.osfans.trime.ui.settings.HomeScreen
 import com.osfans.trime.ui.settings.InputStatsSettingsScreen
+import com.osfans.trime.ui.settings.KeyFeedbackSettingsScreen
 import com.osfans.trime.ui.settings.KeyboardSettingsScreen
 import com.osfans.trime.ui.settings.LicenseSettingsScreen
 import com.osfans.trime.ui.settings.PackageListSettingsScreen
@@ -140,7 +141,13 @@ fun SettingsNavHost(
             CandidatesSettingsScreen(onBack = { nav.pop() })
         }
         entry<SettingsRoute.Keyboard>(swipeDismiss = swipeDismiss) {
-            KeyboardSettingsScreen(onBack = { nav.pop() })
+            KeyboardSettingsScreen(
+                onBack = { nav.pop() },
+                onOpenKeyFeedback = { nav.push(SettingsRoute.KeyFeedback) },
+            )
+        }
+        entry<SettingsRoute.KeyFeedback>(swipeDismiss = swipeDismiss) {
+            KeyFeedbackSettingsScreen(onBack = { nav.pop() })
         }
         entry<SettingsRoute.Theme>(swipeDismiss = swipeDismiss) {
             ThemeSettingsScreen(

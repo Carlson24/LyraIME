@@ -116,7 +116,7 @@ private fun EditorOptionsScreen(
             settingsSection(key = "editor-options") {
                 SliderPreference(
                     title = stringResource(R.string.text_editor_tab_width),
-                    summary = stringResource(R.string.text_editor_tab_width_hint),
+                    valueText = tabWidth.toString(),
                     startAction = { DialogRowIcon(MiuixIcons.Symbol.Keyboard) },
                     value = tabWidth.toFloat(),
                     onValueChange = { tabWidth = it.toInt() },
@@ -128,7 +128,7 @@ private fun EditorOptionsScreen(
                 )
                 SliderPreference(
                     title = stringResource(R.string.text_editor_font_size),
-                    summary = stringResource(R.string.text_editor_font_size_hint),
+                    valueText = "$fontSize sp",
                     startAction = { DialogRowIcon(MiuixIcons.Symbol.ZoomOut) },
                     value = fontSize.toFloat(),
                     onValueChange = { fontSize = it.toInt() },

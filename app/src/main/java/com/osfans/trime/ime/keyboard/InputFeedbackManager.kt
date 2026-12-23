@@ -29,6 +29,7 @@ import java.util.concurrent.ConcurrentHashMap
  */
 object InputFeedbackManager {
     private val keyboardPrefs = AppPrefs.defaultInstance().keyboard
+    private val keyFeedbackPrefs = AppPrefs.defaultInstance().keyFeedback
 
     private var tts: TextToSpeech? = null
     private var soundPool: SoundPool? = null
@@ -93,9 +94,9 @@ object InputFeedbackManager {
         (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) &&
             vibrator.hasAmplitudeControl()
 
-    private val vibrateOnKeyPress by keyboardPrefs.vibrateOnKeyPress
-    private val vibrationDuration by keyboardPrefs.vibrationDuration
-    private val vibrationAmplitude by keyboardPrefs.vibrationAmplitude
+    private val vibrateOnKeyPress by keyFeedbackPrefs.vibrateOnKeyPress
+    private val vibrationDuration by keyFeedbackPrefs.vibrationDuration
+    private val vibrationAmplitude by keyFeedbackPrefs.vibrationAmplitude
 
     /**
      * Makes a key press vibration if the user has this feature enabled in the preferences.
@@ -153,13 +154,13 @@ object InputFeedbackManager {
         }
     }
 
-    private val soundOnKeyPress by keyboardPrefs.soundOnKeyPress
-    private val soundEffectEnabled by keyboardPrefs.useCustomSoundEffect
+    private val soundOnKeyPress by keyFeedbackPrefs.soundOnKeyPress
+    private val soundEffectEnabled by keyFeedbackPrefs.useCustomSoundEffect
 
     private val customSoundEffectActive: Boolean
         get() = soundEffectEnabled || SoundEffectManager.hasLayoutSoundTheme
 
-    private val soundVolume by keyboardPrefs.soundVolume
+    private val soundVolume by keyFeedbackPrefs.soundVolume
 
     /**
      * Makes a key press sound if the user has this feature enabled in the preferences.

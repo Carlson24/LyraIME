@@ -43,6 +43,10 @@ sealed interface SettingsRoute : NavKey {
     @Serializable
     data object Keyboard : SettingsRoute
 
+    @SerialName("key_feedback")
+    @Serializable
+    data object KeyFeedback : SettingsRoute
+
     @SerialName("voice_input")
     @Serializable
     data object VoiceInput : SettingsRoute

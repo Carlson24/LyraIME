@@ -57,10 +57,7 @@ class Keyboard(
 
     /** 鍵盤第一行上方留白  */
     internal val keyboardPaddingTop: Int =
-        intArrayOf(
-            selfConfig?.keyboardPaddingTop ?: 0,
-            theme.generalStyle.keyboardPaddingTop,
-        ).firstOrNull { it > 0 }?.let { context.dp(it) } ?: 0
+        selfConfig?.keyboardPaddingTop?.takeIf { it > 0 }?.let { context.dp(it) } ?: 0
 
     /** 默認按鍵圓角半徑  */
     val roundCorner: Float =
@@ -114,8 +111,12 @@ class Keyboard(
                 return KeyboardPending.containerWidth
             }
 
-            val padding = theme.generalStyle.run {
-                if (context.isLandscapeMode()) keyboardPaddingLand else keyboardPadding
+            val padding = AppPrefs.defaultInstance().keyboard.run {
+                if (context.isLandscapeMode()) {
+                    keyboardSidePaddingLandscape.getValue()
+                } else {
+                    keyboardSidePadding.getValue()
+                }
             }
 
             val totalPadding = 2 * padding

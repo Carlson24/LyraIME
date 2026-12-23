@@ -14,6 +14,7 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import com.osfans.trime.R
+import com.osfans.trime.data.prefs.AppPrefs
 import com.osfans.trime.data.theme.ColorManager
 import com.osfans.trime.data.theme.Theme
 import com.osfans.trime.ime.keyboard.GestureFrame
@@ -36,20 +37,16 @@ class LiquidLayout(
     private val theme: Theme,
 ) : LinearLayout(context) {
     private val sideMarginPx = context.dp(
-        if (context.isLandscapeMode()) {
-            theme.generalStyle.keyboardPaddingLand
-        } else {
-            theme.generalStyle.keyboardPadding
+        AppPrefs.defaultInstance().keyboard.run {
+            if (context.isLandscapeMode()) {
+                keyboardSidePaddingLandscape.getValue()
+            } else {
+                keyboardSidePadding.getValue()
+            }
         },
     )
 
-    private val bottomPadding =
-        theme.liquidKeyboard.bottomPadding
-            ?: if (context.isLandscapeMode()) {
-                theme.generalStyle.keyboardPaddingLandBottom
-            } else {
-                theme.generalStyle.keyboardPaddingBottom
-            }
+    private val bottomPadding = theme.liquidKeyboard.bottomPadding ?: 0
 
     private val verticalGapPx = context.dp(theme.generalStyle.verticalGap.coerceAtLeast(0))
 
