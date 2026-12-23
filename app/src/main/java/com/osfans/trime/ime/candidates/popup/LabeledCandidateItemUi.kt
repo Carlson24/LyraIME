@@ -14,6 +14,7 @@ import androidx.annotation.ColorInt
 import androidx.core.text.buildSpannedString
 import androidx.core.text.inSpans
 import com.osfans.trime.core.CandidateProto
+import com.osfans.trime.data.prefs.AppPrefs
 import com.osfans.trime.data.theme.ColorManager
 import com.osfans.trime.data.theme.FontManager
 import com.osfans.trime.data.theme.Theme
@@ -26,9 +27,12 @@ class LabeledCandidateItemUi(
     override val ctx: Context,
     val theme: Theme,
 ) : Ui {
-    private val labelSize = theme.window.foreground.labelFontSize
-    private val textSize = theme.window.foreground.textFontSize
-    private val commentSize = theme.window.foreground.commentFontSize
+    private val candidatesPrefs = AppPrefs.defaultInstance().candidates
+    private val labelSize = candidatesPrefs.windowLabelFontSize.getValue()
+    private val textSize = candidatesPrefs.windowTextFontSize.getValue()
+    private val commentSize = candidatesPrefs.windowCommentFontSize.getValue()
+    private val itemPaddingVertical = candidatesPrefs.windowItemPaddingVertical.getValue()
+    private val itemPaddingHorizontal = candidatesPrefs.windowItemPaddingHorizontal.getValue()
     private val font = FontManager.getTypeface()
     private val labelColor = ColorManager.getColor("label_color")
     private val textColor = ColorManager.getColor("candidate_text_color")
@@ -40,8 +44,8 @@ class LabeledCandidateItemUi(
 
     override val root =
         textView {
-            val v = dp(theme.window.itemPadding.vertical)
-            val h = dp(theme.window.itemPadding.horizontal)
+            val v = dp(itemPaddingVertical)
+            val h = dp(itemPaddingHorizontal)
             setPadding(h, v, h, v)
         }
 
@@ -61,12 +65,12 @@ class LabeledCandidateItemUi(
         val commentFg = if (highlighted) highlightCommentTextColor else commentColor
         root.text =
             buildSpannedString {
-                inSpanWith(labelFg, ctx.sp(labelSize), font) { append(candidate.label) }
+                inSpanWith(labelFg, ctx.sp(labelSize.toFloat()), font) { append(candidate.label) }
                 append(" ")
-                inSpanWith(textFg, ctx.sp(textSize), font) { append(candidate.text) }
+                inSpanWith(textFg, ctx.sp(textSize.toFloat()), font) { append(candidate.text) }
                 if (candidate.comment.isNotBlank()) {
                     append(" ")
-                    inSpanWith(commentFg, ctx.sp(commentSize), font) { append(candidate.comment) }
+                    inSpanWith(commentFg, ctx.sp(commentSize.toFloat()), font) { append(candidate.comment) }
                 }
             }
         val bg =

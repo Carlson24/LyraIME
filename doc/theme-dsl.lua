@@ -27,8 +27,6 @@
    keyboard(t)         —— 声明键盘布局
    row(t)              —— 声明键盘行
    key(t)              —— 声明按键
-   preedit(t)          —— 声明预编辑区样式
-   window(t)           —— 声明候选窗口样式
    toolbar(t)          —— 声明工具栏
    btn(t)              —— 声明工具栏按钮
    bg(t)               —— 声明按钮背景
@@ -605,44 +603,6 @@
 ---@field reset_ascii_mode_on_focus_change?   boolean         # 焦点变更时重置英文模式
 
 -- ============================================================================
--- 预编辑区 (Preedit)
--- ============================================================================
-
----@class PreeditForeground
----@field font_size? number # 预编辑区字号（默认 16）
-
---- 预编辑区样式（编码栏）
----@class Preedit
----@field horizontal_padding? integer           # 横向内边距（默认 8）
----@field top_end_radius?     number            # 上端圆角半径
----@field alpha?              number            # 透明度 0.0~1.0（默认 0.8）
----@field foreground?         PreeditForeground # 前景样式
-
--- ============================================================================
--- 候选窗口/悬浮窗 (Window)
--- ============================================================================
-
----@class WindowPadding
----@field vertical?          integer           # 垂直内边距
----@field horizontal?        integer           # 水平内边距
-
----@class WindowForeground
----@field label_font_size?   number            # 序号字号（默认 20）
----@field text_font_size?    number            # 候选文字字号（默认 20）
----@field comment_font_size? number            # 注释字号（默认 20）
-
---- 候选窗口 / 悬浮窗样式
----@class Window
----@field insets?            WindowPadding     # 窗口内边距（默认 vertical=4, horizontal=4）
----@field item_padding?      WindowPadding     # 候选项内边距（默认 vertical=2, horizontal=4）
----@field min_width?         integer           # 最小宽度
----@field corner_radius?     number            # 窗口圆角
----@field border?            integer           # 边框宽度
----@field shadow?            number            # 阴影半径
----@field alpha?             number            # 透明度 0.0~1.0（默认 1.0）
----@field foreground?        WindowForeground  # 前景样式
-
--- ============================================================================
 -- 工具栏 (ToolBar)
 -- ============================================================================
 
@@ -947,8 +907,6 @@
 ---@field version               string                     # 版本号（默认 ""）
 ---@field author?               string                     # 作者（默认 ""）
 ---@field style                 GeneralStyle               # 全局样式
----@field preedit?              Preedit                    # 预编辑区样式（默认值见 Preedit）
----@field window?               Window                     # 候选窗口样式（默认值见 Window）
 ---@field tool_bar?             ToolBar                    # 工具栏样式（默认值见 ToolBar）
 ---@field candidates_tool?      CandidatesTool             # 候选工具栏（nil = 隐藏）
 ---@field liquid_keyboard?      LiquidKeyboard             # 液态键盘（默认值见 LiquidKeyboard）
@@ -1007,20 +965,6 @@ end
 ---@param t TextKey
 ---@return TextKey
 function key(t)
-  return t
-end
-
---- 声明预编辑区样式。
----@param t Preedit
----@return Preedit
-function preedit(t)
-  return t
-end
-
---- 声明候选窗口样式。
----@param t Window
----@return Window
-function window(t)
   return t
 end
 

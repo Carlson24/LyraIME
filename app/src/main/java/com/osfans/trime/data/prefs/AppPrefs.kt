@@ -731,6 +731,18 @@ class AppPrefs(
             const val POSITION = "candidates_window_position"
             const val DISABLE_WINDOW_ON_LANDSCAPE = "disable_window_on_landscape"
             const val REVERSE_VERTICAL = "reverse_vertical_candidates"
+            const val WINDOW_PADDING_VERTICAL = "candidate_window_padding_vertical"
+            const val WINDOW_PADDING_HORIZONTAL = "candidate_window_padding_horizontal"
+            const val WINDOW_ITEM_PADDING_VERTICAL = "candidate_window_item_padding_vertical"
+            const val WINDOW_ITEM_PADDING_HORIZONTAL = "candidate_window_item_padding_horizontal"
+            const val WINDOW_MIN_WIDTH = "candidate_window_min_width"
+            const val WINDOW_CORNER_RADIUS = "candidate_window_corner_radius"
+            const val WINDOW_BORDER = "candidate_window_border"
+            const val WINDOW_SHADOW = "candidate_window_shadow"
+            const val WINDOW_ALPHA = "candidate_window_alpha"
+            const val WINDOW_LABEL_FONT_SIZE = "candidate_window_label_font_size"
+            const val WINDOW_TEXT_FONT_SIZE = "candidate_window_text_font_size"
+            const val WINDOW_COMMENT_FONT_SIZE = "candidate_window_comment_font_size"
         }
 
         val mode = enum(
@@ -762,6 +774,114 @@ class AppPrefs(
             REVERSE_VERTICAL,
             false,
             icon = MiuixIcons.Symbol.SwapSmallWindows,
+        )
+        val windowPaddingVertical = int(
+            R.string.candidate_window_padding_vertical,
+            WINDOW_PADDING_VERTICAL,
+            4,
+            0,
+            32,
+            "dp",
+            icon = MiuixIcons.Symbol.FitToScreen,
+        )
+        val windowPaddingHorizontal = int(
+            R.string.candidate_window_padding_horizontal,
+            WINDOW_PADDING_HORIZONTAL,
+            4,
+            0,
+            32,
+            "dp",
+            icon = MiuixIcons.Symbol.FitToScreen,
+        )
+        val windowItemPaddingVertical = int(
+            R.string.candidate_window_item_padding_vertical,
+            WINDOW_ITEM_PADDING_VERTICAL,
+            2,
+            0,
+            32,
+            "dp",
+            icon = MiuixIcons.Symbol.Tune,
+        )
+        val windowItemPaddingHorizontal = int(
+            R.string.candidate_window_item_padding_horizontal,
+            WINDOW_ITEM_PADDING_HORIZONTAL,
+            4,
+            0,
+            32,
+            "dp",
+            icon = MiuixIcons.Symbol.Tune,
+        )
+        val windowMinWidth = int(
+            R.string.candidate_window_min_width,
+            WINDOW_MIN_WIDTH,
+            0,
+            0,
+            240,
+            "dp",
+            icon = MiuixIcons.Symbol.SmallWindow,
+        )
+        val windowCornerRadius = int(
+            R.string.candidate_window_corner_radius,
+            WINDOW_CORNER_RADIUS,
+            0,
+            0,
+            32,
+            "dp",
+            icon = MiuixIcons.Symbol.Tune,
+        )
+        val windowBorder = int(
+            R.string.candidate_window_border,
+            WINDOW_BORDER,
+            0,
+            0,
+            16,
+            "dp",
+            icon = MiuixIcons.Symbol.Tune,
+        )
+        val windowShadow = int(
+            R.string.candidate_window_shadow,
+            WINDOW_SHADOW,
+            0,
+            0,
+            32,
+            "dp",
+            icon = MiuixIcons.Symbol.Layers,
+        )
+        val windowAlpha = int(
+            R.string.candidate_window_alpha,
+            WINDOW_ALPHA,
+            100,
+            0,
+            100,
+            "%",
+            icon = MiuixIcons.Symbol.Layers,
+        )
+        val windowLabelFontSize = int(
+            R.string.candidate_window_label_font_size,
+            WINDOW_LABEL_FONT_SIZE,
+            20,
+            8,
+            48,
+            "sp",
+            icon = MiuixIcons.Symbol.Notes,
+        )
+        val windowTextFontSize = int(
+            R.string.candidate_window_text_font_size,
+            WINDOW_TEXT_FONT_SIZE,
+            20,
+            8,
+            48,
+            "sp",
+            icon = MiuixIcons.Symbol.Notes,
+        )
+        val windowCommentFontSize = int(
+            R.string.candidate_window_comment_font_size,
+            WINDOW_COMMENT_FONT_SIZE,
+            20,
+            8,
+            48,
+            "sp",
+            icon = MiuixIcons.Symbol.Notes,
         )
     }
 

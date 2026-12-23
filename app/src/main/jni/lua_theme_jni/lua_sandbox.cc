@@ -225,10 +225,6 @@ void LuaThemeEngine::injectApi() {
   lua_pushcfunction(L, l_identity);
   lua_setglobal(L, "fallback");
   lua_pushcfunction(L, l_identity);
-  lua_setglobal(L, "preedit");
-  lua_pushcfunction(L, l_identity);
-  lua_setglobal(L, "window");
-  lua_pushcfunction(L, l_identity);
   lua_setglobal(L, "toolbar");
   lua_pushcfunction(L, l_identity);
   lua_setglobal(L, "btn");

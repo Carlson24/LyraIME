@@ -13,7 +13,6 @@ import com.osfans.trime.data.theme.model.LiquidKeyboard
 import com.osfans.trime.data.theme.model.PresetKey
 import com.osfans.trime.data.theme.model.TextKeyboard
 import com.osfans.trime.data.theme.model.ToolBar
-import com.osfans.trime.data.theme.model.Window
 import kotlinx.parcelize.Parcelize
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
@@ -30,7 +29,6 @@ data class Theme(
     val author: String = "",
     @SerialName("style")
     val generalStyle: GeneralStyle,
-    val window: Window = Window(),
     val liquidKeyboard: LiquidKeyboard = LiquidKeyboard(),
     val presetKeys: Map<String, PresetKey> = emptyMap(),
     val presetKeyboards: Map<String, TextKeyboard> = emptyMap(),

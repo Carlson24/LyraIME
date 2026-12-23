@@ -17,6 +17,7 @@ import com.google.android.flexbox.FlexWrap
 import com.google.android.flexbox.FlexboxLayoutManager
 import com.osfans.trime.core.CandidateProto
 import com.osfans.trime.core.MenuProto
+import com.osfans.trime.data.prefs.AppPrefs
 import com.osfans.trime.data.theme.Theme
 import com.osfans.trime.ime.composition.CandidatesView
 import splitties.dimensions.dp
@@ -157,7 +158,8 @@ class PagedCandidatesUi(
             Int.MAX_VALUE
         } else {
             // window's horizontal margins: spacing to the screen edges + window insets
-            val margins = 2 * (ctx.dp(CandidatesView.SPACING) + ctx.dp(theme.window.insets.horizontal))
+            val windowInsetHorizontal = AppPrefs.defaultInstance().candidates.windowPaddingHorizontal.getValue()
+            val margins = 2 * (ctx.dp(CandidatesView.SPACING) + ctx.dp(windowInsetHorizontal))
             (ctx.resources.displayMetrics.widthPixels - margins).roundToInt().coerceAtLeast(0)
         }
         candidatesLayoutManager.apply {

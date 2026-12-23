@@ -247,36 +247,6 @@ return theme {
   },
 
   -- ========================================================================
-  -- 预编辑区 (Preedit)
-  -- ========================================================================
-  preedit = preedit {
-    horizontal_padding = 8, -- [int] 横向内边距
-    top_end_radius = 4,     -- [float] 上端圆角
-    alpha = 0.8,            -- [float] 透明度 (0.0～1.0)
-    foreground = { -- [Foreground] 前景样式
-      font_size = 16 -- [float] 字号
-    }
-  },
-
-  -- ========================================================================
-  -- 候选窗口 / 悬浮窗 (Window)
-  -- ========================================================================
-  window = window {
-    insets = { vertical = 4, horizontal = 4 }, -- [Padding] 窗口内边距
-    item_padding = { horizontal = 4 },         -- [Padding] 候选项内边距
-    min_width = 0,                             -- [int] 最小宽度
-    corner_radius = 8,                         -- [float] 窗口圆角
-    border = 0,                                -- [int] 边框宽度
-    shadow = 0.0,                              -- [float] 阴影半径
-    alpha = 1.0,                               -- [float] 透明度 (0.0～1.0)
-    foreground = { -- [Foreground] 前景样式
-      label_font_size = 20,  -- [float] 序号字号
-      text_font_size = 20,   -- [float] 文本字号
-      comment_font_size = 16 -- [float] 注释字号
-    }
-  },
-
-  -- ========================================================================
   -- 工具栏 (ToolBar)
   -- ========================================================================
   tool_bar = toolbar {

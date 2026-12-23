@@ -41,7 +41,11 @@
 # Git support (JGit, JSch)
 # JGit: only reflection / ServiceLoader entry points need to be kept.
 -keep class org.eclipse.jgit.transport.ssh.jsch.JschSessionFactory { <init>(); }
--keep class org.eclipse.jgit.nls.** { <init>(); }
+# JGit translation bundles are created reflectively and populated via reflection.
+-keep class * extends org.eclipse.jgit.nls.TranslationBundle {
+    public <init>();
+    public java.lang.String *;
+}
 -keep class * implements org.eclipse.jgit.lib.SignerFactory { <init>(); }
 -keep class * implements org.eclipse.jgit.lib.SignatureVerifierFactory { <init>(); }
 -keep class * extends org.eclipse.jgit.transport.SshSessionFactory { <init>(); }

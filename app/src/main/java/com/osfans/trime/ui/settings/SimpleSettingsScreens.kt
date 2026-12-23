@@ -24,12 +24,43 @@ fun GeneralSettingsScreen(onBack: () -> Unit) {
     }
 }
 
+private val candidateWindowBehaviorKeys = setOf(
+    AppPrefs.Candidates.MODE,
+    AppPrefs.Candidates.LAYOUT,
+    AppPrefs.Candidates.POSITION,
+    AppPrefs.Candidates.DISABLE_WINDOW_ON_LANDSCAPE,
+    AppPrefs.Candidates.REVERSE_VERTICAL,
+)
+
+private val candidateWindowStyleKeys = setOf(
+    AppPrefs.Candidates.WINDOW_PADDING_VERTICAL,
+    AppPrefs.Candidates.WINDOW_PADDING_HORIZONTAL,
+    AppPrefs.Candidates.WINDOW_ITEM_PADDING_VERTICAL,
+    AppPrefs.Candidates.WINDOW_ITEM_PADDING_HORIZONTAL,
+    AppPrefs.Candidates.WINDOW_MIN_WIDTH,
+    AppPrefs.Candidates.WINDOW_CORNER_RADIUS,
+    AppPrefs.Candidates.WINDOW_BORDER,
+    AppPrefs.Candidates.WINDOW_SHADOW,
+    AppPrefs.Candidates.WINDOW_ALPHA,
+    AppPrefs.Candidates.WINDOW_LABEL_FONT_SIZE,
+    AppPrefs.Candidates.WINDOW_TEXT_FONT_SIZE,
+    AppPrefs.Candidates.WINDOW_COMMENT_FONT_SIZE,
+)
+
 @Composable
 fun CandidatesSettingsScreen(onBack: () -> Unit) {
+    val candidates = AppPrefs.defaultInstance().candidates
+    val styleTitle = stringResource(R.string.candidate_window_style)
     SettingsPage(title = stringResource(R.string.candidates_window), onBack = onBack) { padding ->
         SettingsList(padding) {
             settingsSection(key = "candidates") {
-                PreferenceRows(AppPrefs.defaultInstance().candidates)
+                PreferenceRows(candidates, excludedKeys = candidateWindowStyleKeys)
+            }
+            settingsSection(
+                title = styleTitle,
+                key = "candidate-window-style",
+            ) {
+                PreferenceRows(candidates, excludedKeys = candidateWindowBehaviorKeys)
             }
         }
     }

@@ -60,9 +60,10 @@ class CandidatesView(
     private val ctx = context.withTheme(android.R.style.Theme_DeviceDefault_Settings)
 
     private val preeditPrefs = AppPrefs.defaultInstance().preedit
-    private val layout by AppPrefs.defaultInstance().candidates.layout
-    private val position by AppPrefs.defaultInstance().candidates.position
-    private val reverseVertical by AppPrefs.defaultInstance().candidates.reverseVertical
+    private val candidatesPrefs = AppPrefs.defaultInstance().candidates
+    private val layout by candidatesPrefs.layout
+    private val position by candidatesPrefs.position
+    private val reverseVertical by candidatesPrefs.reverseVertical
 
     private val isVerticalReversed = reverseVertical && layout == PopupCandidatesLayout.VERTICAL
 
@@ -255,20 +256,20 @@ class CandidatesView(
     init {
         visibility = INVISIBLE
 
-        minWidth = dp(theme.window.minWidth)
-        verticalPadding = dp(theme.window.insets.vertical)
-        horizontalPadding = dp(theme.window.insets.horizontal)
-        alpha = theme.window.alpha
+        minWidth = dp(candidatesPrefs.windowMinWidth.getValue())
+        verticalPadding = dp(candidatesPrefs.windowPaddingVertical.getValue())
+        horizontalPadding = dp(candidatesPrefs.windowPaddingHorizontal.getValue())
+        alpha = candidatesPrefs.windowAlpha.getValue().coerceIn(0, 100) / 100f
         background =
             ColorManager.getDecorDrawable(
                 colorKey = "text_back_color",
                 borderColorKey = "candidate_border_color",
-                borderPx = dp(theme.window.border),
-                cornerRadius = dp(theme.window.cornerRadius),
+                borderPx = dp(candidatesPrefs.windowBorder.getValue()),
+                cornerRadius = dp(candidatesPrefs.windowCornerRadius.getValue().toFloat()),
             )
         clipToOutline = true
         outlineProvider = ViewOutlineProvider.BACKGROUND
-        elevation = dp(theme.window.shadow)
+        elevation = dp(candidatesPrefs.windowShadow.getValue().toFloat())
         if (isVerticalReversed) {
             add(
                 preeditUi.root,
