@@ -33,22 +33,25 @@
 
 # Suppress R8 warnings for joni (Oniguruma regex engine used by TextMate)
 -dontwarn org.joni.**
--keep class org.joni.** { *; }
 
 # Suppress type-check warnings for eclpse TM4E
 -dontwarn org.eclipse.tm4e.**
--keep class org.eclipse.tm4e.** { *; }
-
 -dontwarn io.github.rosemoe.sora.langs.textmate.**
--keep class io.github.rosemoe.sora.langs.textmate.** { *; }
 
-# Git support (JGit, JSch, BouncyCastle)
--keep class org.eclipse.jgit.** { *; }
--keep class com.jcraft.jsch.** { *; }
--keep class org.bouncycastle.crypto.** { *; }
--keep class org.bouncycastle.math.** { *; }
--keep class org.bouncycastle.bcpg.** { *; }
--keep class org.bouncycastle.openpgp.** { *; }
+# Git support (JGit, JSch)
+# JGit: only reflection / ServiceLoader entry points need to be kept.
+-keep class org.eclipse.jgit.transport.ssh.jsch.JschSessionFactory { <init>(); }
+-keep class org.eclipse.jgit.nls.** { <init>(); }
+-keep class * implements org.eclipse.jgit.lib.SignerFactory { <init>(); }
+-keep class * implements org.eclipse.jgit.lib.SignatureVerifierFactory { <init>(); }
+-keep class * extends org.eclipse.jgit.transport.SshSessionFactory { <init>(); }
+
+# JSch loads algorithm classes by name via Class.forName.
+-keep class com.jcraft.jsch.** {
+    <init>();
+    public *;
+}
+
 -dontwarn org.eclipse.jgit.**
 -dontwarn com.jcraft.jsch.**
 -dontwarn org.slf4j.**

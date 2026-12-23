@@ -25,6 +25,7 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 
+import com.osfans.trime.BuildConfig;
 import org.eclipse.jdt.annotation.Nullable;
 import org.eclipse.tm4e.core.internal.grammar.dependencies.IncludeReference;
 import org.eclipse.tm4e.core.internal.grammar.raw.IRawCaptures;
@@ -172,8 +173,10 @@ public final class RuleFactory {
                         if (localIncludedRule != null) {
                             ruleId = getCompiledRuleId(localIncludedRule, helper, repository);
                         } else {
-                            LOGGER.w("CANNOT find rule for scopeName [{0}]. I am [{1}]",
-                                    patternInclude, repository.getBase().getName());
+                            if (BuildConfig.DEBUG) {
+                                LOGGER.w("CANNOT find rule for scopeName [{0}]. I am [{1}]",
+                                        patternInclude, repository.getBase().getName());
+                            }
                         }
                         break;
                     case TopLevelReference, TopLevelRepositoryReference:
@@ -193,15 +196,19 @@ public final class RuleFactory {
                                 if (externalIncludedRule != null) {
                                     ruleId = getCompiledRuleId(externalIncludedRule, helper, externalGrammarRepo);
                                 } else {
-                                    LOGGER.w("CANNOT find rule for scopeName [{0}]. I am [{1}]",
-                                            patternInclude, repository.getBase().getName());
+                                    if (BuildConfig.DEBUG) {
+                                        LOGGER.w("CANNOT find rule for scopeName [{0}]. I am [{1}]",
+                                                patternInclude, repository.getBase().getName());
+                                    }
                                 }
                             } else {
                                 ruleId = getCompiledRuleId(externalGrammarRepo.getSelf(), helper, externalGrammarRepo);
                             }
                         } else {
-                            LOGGER.w("CANNOT find grammar for scopeName [{0}]. I am [{1}]",
-                                    patternInclude, repository.getBase().getName());
+                            if (BuildConfig.DEBUG) {
+                                LOGGER.w("CANNOT find grammar for scopeName [{0}]. I am [{1}]",
+                                        patternInclude, repository.getBase().getName());
+                            }
                         }
                         break;
                 }
@@ -239,7 +246,9 @@ public final class RuleFactory {
                 }
 
                 if (skipRule) {
-                    LOGGER.w("REMOVING " + rule + " ENTIRELY DUE TO EMPTY PATTERNS THAT ARE MISSING");
+                    if (BuildConfig.DEBUG) {
+                        LOGGER.w("REMOVING " + rule + " ENTIRELY DUE TO EMPTY PATTERNS THAT ARE MISSING");
+                    }
                     continue;
                 }
 
