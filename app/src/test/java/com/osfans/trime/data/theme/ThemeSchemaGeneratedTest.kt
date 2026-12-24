@@ -1,0 +1,35 @@
+/*
+ * SPDX-FileCopyrightText: 2015 - 2026 Rime community
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+package com.osfans.trime.data.theme
+
+import io.kotest.core.spec.style.StringSpec
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
+import java.io.File
+
+class ThemeSchemaGeneratedTest :
+    StringSpec({
+        "generated schema assets exist and document the new DSL" {
+            val repoRoot = File("..").canonicalFile
+            val dsl = File(repoRoot, "doc/theme-dsl.lua").readText()
+            dsl shouldContain "---@class ActionSpec"
+            dsl shouldContain "---@class KeyActions"
+            dsl shouldContain "function action(t) end"
+            File(repoRoot, "app/src/main/builtin-assets/theme/theme_schema.lua").exists() shouldBe true
+            File(repoRoot, "app/src/main/builtin-assets/theme/theme_stdlib.lua").exists() shouldBe true
+        }
+
+        "built-in catppuccin theme uses the new structure" {
+            val repoRoot = File("..").canonicalFile
+            val theme = File(repoRoot, "app/src/main/builtin-assets/themes/catppuccin.lua").readText()
+            theme shouldContain "palette"
+            theme shouldContain "key_styles"
+            theme shouldContain "action {"
+            (theme.contains("preset_keys")) shouldBe false
+            (theme.contains("fallback_colors")) shouldBe false
+            (theme.contains("lazy_double_click")) shouldBe false
+        }
+    })

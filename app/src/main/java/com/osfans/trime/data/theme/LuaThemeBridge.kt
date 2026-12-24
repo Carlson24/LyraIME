@@ -11,7 +11,7 @@ object LuaThemeBridge {
     }
 
     @JvmStatic
-    external fun nativeInit(themesDir: String, userThemesDir: String)
+    external fun nativeInit(themesDir: String, userThemesDir: String, stdlibSource: String, schemaSource: String)
 
     @JvmStatic
     external fun nativeLoadTheme(path: String): String

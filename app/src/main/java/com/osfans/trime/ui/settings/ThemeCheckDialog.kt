@@ -118,6 +118,8 @@ private fun ThemeCheckResult.toPlainText(context: Context): String = buildString
 private fun ThemeCheckIssue.stageTitle(context: Context): String = when (stage) {
     ThemeCheckStage.FILE -> context.getString(R.string.theme_check_stage_file)
     ThemeCheckStage.LUA -> context.getString(R.string.theme_check_stage_lua)
+    ThemeCheckStage.SCHEMA -> context.getString(R.string.theme_check_stage_schema)
+    ThemeCheckStage.REFERENCE -> context.getString(R.string.theme_check_stage_reference)
     ThemeCheckStage.THEME -> context.getString(R.string.theme_check_stage_theme)
     ThemeCheckStage.KEYBOARD -> context.getString(R.string.theme_check_stage_keyboard, detail.orEmpty())
 }

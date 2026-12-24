@@ -327,6 +327,8 @@
     <string name="theme_check_failed">主題「%1$s」發現 %2$d 個問題：</string>
     <string name="theme_check_stage_file">主題檔案</string>
     <string name="theme_check_stage_lua">Lua 執行</string>
+    <string name="theme_check_stage_schema">Schema 驗證</string>
+    <string name="theme_check_stage_reference">參照檢查</string>
     <string name="theme_check_stage_theme">主題結構</string>
     <string name="theme_check_stage_keyboard">鍵盤「%1$s」</string>
     <string name="theme_check_file_not_found">找不到主題檔案：%1$s</string>

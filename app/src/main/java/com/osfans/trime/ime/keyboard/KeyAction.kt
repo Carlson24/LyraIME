@@ -6,15 +6,15 @@ package com.osfans.trime.ime.keyboard
 
 import android.view.KeyEvent
 import com.osfans.trime.daemon.RimeDaemon
-import com.osfans.trime.data.theme.ThemeManager
-import com.osfans.trime.data.theme.model.KeyActionToken
+import com.osfans.trime.data.theme.model.ActionSpec
+import com.osfans.trime.data.theme.model.ActionValue
 import com.osfans.trime.data.theme.model.TextKeyboard
 
 /** [按鍵][Key]的各種事件（單擊、長按、滑動等）  */
 class KeyAction(
-    token: KeyActionToken,
+    val actionValue: ActionValue,
 ) {
-    constructor(token: String) : this(KeyActionToken.Plain(token))
+    constructor(token: String) : this(ActionValue.Direct(token))
 
     var code = 0
         private set
@@ -41,6 +41,8 @@ class KeyAction(
     var isSlideCursor = false
         private set
     var isSlideDelete = false
+        private set
+    var sequence: List<ActionValue> = emptyList()
         private set
 
     val isModifierKey: Boolean
@@ -136,73 +138,61 @@ class KeyAction(
 
     fun getPreview(keyboard: Keyboard): String = preview ?: getLabel(keyboard)
 
-    init {
-        when (token) {
-            is KeyActionToken.Plain -> {
-                // match like: { x: BackSpace } -> preset_keys/BackSpace: {..., send: BackSpace }
-                val preset = ThemeManager.activeTheme.presetKeys[token.token]
-                if (preset != null) {
-                    command = preset.command
-                    option = preset.option
-                    select = preset.select
-                    toggle = preset.toggle
-                    label = preset.label
-                    asciiLabel = preset.asciiLabel
-                    popupLabel = preset.popupLabel
-                    preview = preset.preview
-                    shiftLock = preset.shiftLock
-                    commit = preset.commit
-                    text = preset.text
-                    if (preset.actions.isNotEmpty()) {
-                        text = preset.actions.joinToString("") { "{$it}" }
-                    }
-                    isSticky = preset.sticky
-                    isRepeatable = preset.repeatable
-                    isFunctional = preset.functional
-                    isSlideCursor = preset.slideCursor
-                    isSlideDelete = preset.slideDelete
-                    states = preset.states
+    private fun applySpec(spec: ActionSpec) {
+        command = spec.command
+        option = spec.option
+        select = spec.select
+        toggle = spec.toggle
+        label = spec.label
+        asciiLabel = spec.asciiLabel
+        popupLabel = spec.popupLabel
+        preview = spec.preview
+        shiftLock = spec.shiftLock
+        commit = spec.commit
+        text = spec.text
+        sequence = spec.sequence
+        isSticky = spec.sticky
+        isRepeatable = spec.repeatable
+        isFunctional = spec.functional
+        isSlideCursor = spec.slideCursor
+        isSlideDelete = spec.slideDelete
+        states = spec.states
 
-                    val (keycode, modifiers) = KeyCode.parse(preset.send)
-                    if (keycode != 0 || modifiers != 0) {
-                        code = keycode
-                        modifier = modifiers
-                    } else if (preset.command.isNotEmpty()) {
-                        code = KeyEvent.KEYCODE_FUNCTION
-                    }
-                } else {
-                    // match like: { x: "{Control+a}" }
-                    val (keycode, modifiers) = KeyCode.parse(token.token)
-                    if (keycode != 0 || modifiers != 0) {
-                        code = keycode
-                        modifier = modifiers
-                        label = emptyList()
-                    } else {
-                        // match like: { x: 1 } or { x: q } ...
-                        code = KeyCode.nameToKeyCode(token.token)
-                        // match like: { x: "(){Left}" } (key sequence to simulate)
-                        if (token.token.isNotEmpty() && !KeyCode.isStandardKey(code)) {
-                            text = token.token
-                            label = listOf(TextKeyboard.LabelSegment(text = token.token.replace(BRACED_PATTERN, "")))
-                        } else {
-                            label = emptyList()
-                        }
-                    }
-                }
-                if (label.isEmpty()) {
-                    label = when (code) {
-                        KeyEvent.KEYCODE_UNKNOWN, KeyEvent.KEYCODE_SPACE -> emptyList()
-                        else -> listOf(TextKeyboard.LabelSegment(text = KeyCode.getDisplayLabel(code, modifier)))
-                    }
-                }
+        val (keycode, modifiers) = KeyCode.parse(spec.send)
+        if (keycode != 0 || modifiers != 0) {
+            code = keycode
+            modifier = modifiers
+        } else if (spec.command.isNotEmpty()) {
+            code = KeyEvent.KEYCODE_FUNCTION
+        }
+    }
+
+    private fun applyDirect(token: String) {
+        val (keycode, modifiers) = KeyCode.parse(token)
+        if (keycode != 0 || modifiers != 0) {
+            code = keycode
+            modifier = modifiers
+            label = emptyList()
+        } else {
+            code = KeyCode.nameToKeyCode(token)
+            if (token.isNotEmpty() && !KeyCode.isStandardKey(code)) {
+                text = token
+                label = listOf(TextKeyboard.LabelSegment(text = token.replace(BRACED_PATTERN, "")))
+            } else {
+                label = emptyList()
             }
+        }
+    }
 
-            // match: { x: { commit: a, text: b, label: c } }
-            is KeyActionToken.Inline -> {
-                commit = token.token.commit ?: ""
-                text = token.token.text ?: ""
-                label = token.token.label?.takeIf { it.isNotEmpty() }?.let { listOf(TextKeyboard.LabelSegment(text = it)) }
-                    ?: emptyList()
+    init {
+        when (val value = actionValue) {
+            is ActionValue.Direct -> applyDirect(value.token)
+            is ActionValue.Spec -> applySpec(value.spec)
+        }
+        if (label.isEmpty()) {
+            label = when (code) {
+                KeyEvent.KEYCODE_UNKNOWN, KeyEvent.KEYCODE_SPACE -> emptyList()
+                else -> listOf(TextKeyboard.LabelSegment(text = KeyCode.getDisplayLabel(code, modifier)))
             }
         }
     }

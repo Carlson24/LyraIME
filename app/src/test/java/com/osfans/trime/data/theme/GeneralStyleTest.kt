@@ -1,10 +1,11 @@
-// SPDX-FileCopyrightText: 2015 - 2024 Rime community
+// SPDX-FileCopyrightText: 2015 - 2026 Rime community
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 package com.osfans.trime.data.theme
 
 import com.osfans.trime.data.theme.model.GeneralStyle
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
@@ -24,13 +25,19 @@ class GeneralStyleTest :
                     generalStyle.candidateViewHeight shouldBe 28
                     generalStyle.commentPosition shouldBe GeneralStyle.CommentPosition.RIGHT
                     generalStyle.enterLabel.go shouldBe "前往"
-                    generalStyle.keyShadowRadius shouldBe 4f
-                    generalStyle.keyShadowDirection shouldBe listOf("down", "right")
+                    generalStyle.shadow.radius shouldBe 4f
+                    generalStyle.shadow.direction shouldBe listOf("down", "right")
+                    generalStyle.roundCorner.all shouldBe 8f
+                    generalStyle.border.width shouldBe 1
+                    generalStyle.offset.text.x shouldBe 1f
+                    generalStyle.offset.symbol.y shouldBe 4f
+                    generalStyle.fonts.candidate shouldBe 22f
+                    generalStyle.fonts.key shouldBe 22f
                 }
             }
         }
 
-        Given("Empty trime.json") {
+        Given("Empty style json") {
             val dir = File("src/test/assets")
             When("loaded") {
                 val json = File(dir, "incorrect.json").readText()
@@ -42,6 +49,21 @@ class GeneralStyleTest :
                     generalStyle.commentPosition shouldBe GeneralStyle.CommentPosition.RIGHT
                     generalStyle.enterLabel shouldNotBe null
                     generalStyle.enterLabel.go shouldBe "go"
+                    generalStyle.roundCorner.all shouldBe 0f
+                    generalStyle.shadow.radius shouldBe 0f
+                    generalStyle.border.width shouldBe 0
+                }
+            }
+        }
+
+        Given("legacy flat style fields") {
+            When("decoded") {
+                Then("they are rejected") {
+                    shouldThrow<Exception> {
+                        Theme.json.decodeFromString<Theme>(
+                            """{"name":"t","style":{"key_border":1}}""",
+                        )
+                    }
                 }
             }
         }

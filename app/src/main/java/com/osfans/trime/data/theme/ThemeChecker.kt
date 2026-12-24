@@ -5,18 +5,18 @@
 
 package com.osfans.trime.data.theme
 
-import com.osfans.trime.data.base.DataManager
 import com.osfans.trime.data.theme.model.TextKeyboard
 import com.osfans.trime.util.appContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.decodeFromJsonElement
-import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 enum class ThemeCheckStage {
     FILE,
     LUA,
+    SCHEMA,
+    REFERENCE,
     THEME,
     KEYBOARD,
 }
@@ -39,51 +39,59 @@ data class ThemeCheckResult(
  * reported even when a previously built `build/<id>.json` cache exists.
  */
 object ThemeChecker {
-    fun isUserTheme(configId: String): Boolean = DataManager.themesDir.resolve("$configId.lua").exists()
+    fun isUserTheme(configId: String): Boolean = ThemeLoader.hasUserTheme(configId)
 
     fun check(
         configId: String,
         isCancelled: () -> Boolean = { false },
     ): ThemeCheckResult {
-        val userFile = DataManager.themesDir.resolve("$configId.lua")
         val issues = mutableListOf<ThemeCheckIssue>()
         checkCancelled(isCancelled)
 
-        val jsonStr = if (userFile.exists()) {
-            try {
-                LuaThemeBridge.nativeLoadTheme(userFile.absolutePath)
-            } catch (e: Exception) {
-                issues += ThemeCheckIssue(ThemeCheckStage.LUA, message = e.readableMessage())
-                return ThemeCheckResult(configId, issues)
-            }
-        } else {
-            val assetPath = "$BUILTIN_THEMES_ASSET_DIR/$configId.lua"
-            val source = runCatching {
-                appContext.assets.open(assetPath).use { it.readBytes() }
-            }.getOrElse {
-                issues += ThemeCheckIssue(ThemeCheckStage.FILE, detail = assetPath)
-                return ThemeCheckResult(configId, issues)
-            }
-            checkCancelled(isCancelled)
-            try {
-                LuaThemeBridge.nativeLoadThemeFromBytes(source, "@$assetPath")
-            } catch (e: Exception) {
-                issues += ThemeCheckIssue(ThemeCheckStage.LUA, message = e.readableMessage())
-                return ThemeCheckResult(configId, issues)
-            }
-        }
-        checkCancelled(isCancelled)
-
-        val root = try {
-            Theme.json.parseToJsonElement(jsonStr).jsonObject
-        } catch (e: Exception) {
-            issues += ThemeCheckIssue(ThemeCheckStage.THEME, message = e.readableMessage())
+        val assetPath = "$BUILTIN_THEMES_ASSET_DIR/$configId.lua"
+        val hasAsset = runCatching {
+            appContext.assets.open(assetPath).close()
+            true
+        }.getOrDefault(false)
+        if (!ThemeLoader.hasUserTheme(configId) && !hasAsset) {
+            issues += ThemeCheckIssue(ThemeCheckStage.FILE, detail = assetPath)
             return ThemeCheckResult(configId, issues)
         }
 
-        val themeName = root.themeNameOrNull() ?: configId
+        val raw = try {
+            ThemeLoader.loadRawThemeJson(configId, useCache = false, checkCancelled = { isCancelled() })
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            issues += e.toIssue()
+            return ThemeCheckResult(configId, issues)
+        }
+        checkCancelled(isCancelled)
 
-        val keyboardsElement = root["preset_keyboards"]
+        val resolved = try {
+            ThemeActionResolver.resolve(raw)
+        } catch (e: Exception) {
+            issues += ThemeCheckIssue(
+                stage = ThemeCheckStage.REFERENCE,
+                message = e.toThemeError().format(),
+            )
+            return ThemeCheckResult(configId, issues)
+        }
+        checkCancelled(isCancelled)
+
+        val themeName = resolved.themeNameOrNull() ?: configId
+
+        try {
+            ThemeSchemaValidator.validate(resolved)
+        } catch (e: Exception) {
+            issues += ThemeCheckIssue(
+                stage = ThemeCheckStage.SCHEMA,
+                message = e.message ?: "invalid theme structure",
+            )
+            return ThemeCheckResult(themeName, issues)
+        }
+
+        val keyboardsElement = resolved["preset_keyboards"]
         if (keyboardsElement != null && keyboardsElement !is JsonObject) {
             issues += ThemeCheckIssue(
                 ThemeCheckStage.THEME,
@@ -93,28 +101,45 @@ object ThemeChecker {
         val keyboards = (keyboardsElement as? JsonObject)?.toSortedMap().orEmpty()
         for ((keyboardName, keyboardElement) in keyboards) {
             checkCancelled(isCancelled)
-            runCatching { Theme.json.decodeFromJsonElement<TextKeyboard>(keyboardElement) }
+            runCatching { themeJsonFormat.decodeFromJsonElement<TextKeyboard>(keyboardElement) }
                 .onFailure { e ->
                     issues += ThemeCheckIssue(
                         stage = ThemeCheckStage.KEYBOARD,
                         detail = keyboardName,
-                        message = e.readableMessage(),
+                        message = e.toThemeError().format(),
                     )
                 }
         }
 
         checkCancelled(isCancelled)
         val stripped = JsonObject(
-            root.toMutableMap().apply {
+            resolved.toMutableMap().apply {
                 this["preset_keyboards"] = JsonObject(emptyMap())
             },
         )
-        runCatching { Theme.json.decodeFromJsonElement<Theme>(stripped) }
+        runCatching { themeJsonFormat.decodeFromJsonElement<Theme>(stripped) }
             .onFailure { e ->
-                issues += ThemeCheckIssue(ThemeCheckStage.THEME, message = e.readableMessage())
+                issues += ThemeCheckIssue(ThemeCheckStage.THEME, message = e.toThemeError().format())
             }
 
         return ThemeCheckResult(themeName, issues)
+    }
+
+    private fun Throwable.toIssue(): ThemeCheckIssue {
+        val raw = message?.trim().orEmpty()
+        val parsed = parseThemeError(raw)
+        if (parsed == null) {
+            return ThemeCheckIssue(
+                stage = ThemeCheckStage.THEME,
+                message = raw.ifEmpty { javaClass.simpleName },
+            )
+        }
+        val stage = when (parsed.stage) {
+            "validate", "encode" -> ThemeCheckStage.SCHEMA
+            "load", "exec" -> ThemeCheckStage.LUA
+            else -> ThemeCheckStage.THEME
+        }
+        return ThemeCheckIssue(stage = stage, message = parsed.format())
     }
 
     private fun checkCancelled(isCancelled: () -> Boolean) {
@@ -124,15 +149,4 @@ object ThemeChecker {
     private fun JsonObject.themeNameOrNull(): String? = runCatching {
         this["name"]?.jsonPrimitive?.content
     }.getOrNull()?.takeIf { it.isNotBlank() }
-
-    private fun Throwable.readableMessage(): String {
-        val raw = message?.trim().orEmpty()
-        if (raw.startsWith(ERROR_PREFIX) && raw.endsWith(ERROR_SUFFIX)) {
-            return raw.substring(ERROR_PREFIX.length, raw.length - ERROR_SUFFIX.length)
-        }
-        return raw.ifEmpty { javaClass.simpleName }
-    }
-
-    private const val ERROR_PREFIX = "{\"error\":\""
-    private const val ERROR_SUFFIX = "\"}"
 }

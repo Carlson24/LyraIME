@@ -31,11 +31,16 @@ option(YAML_CPP_INSTALL "Install yaml-cpp" OFF)
 add_subdirectory(yaml-cpp)
 
 # ---- lua55 (lua theme) ----
-file(GLOB LUA55_SOURCES "${CMAKE_SOURCE_DIR}/lua55/*.c")
+set(LUA55_DIR
+    "${CMAKE_SOURCE_DIR}/librime-plugins/librime-lua-deps/lua5.5")
+file(GLOB LUA55_SOURCES "${LUA55_DIR}/*.c")
 list(FILTER LUA55_SOURCES EXCLUDE REGEX "/(lua|luac)\\.c$")
 add_library(lua55 STATIC ${LUA55_SOURCES})
-target_include_directories(lua55 PUBLIC "${CMAKE_SOURCE_DIR}/lua55")
+target_include_directories(lua55 PUBLIC "${LUA55_DIR}")
 target_link_libraries(lua55 PRIVATE lyraime-reproducible-build)
+
+set(RAPIDJSON_INCLUDE_DIR
+    "${CMAKE_SOURCE_DIR}/OpenCC/deps/rapidjson-1.1.0")
 
 # ---- rime (snappy, leveldb, marisa, opencc, boost, rime, librime_jni) ----
 include(Boost)

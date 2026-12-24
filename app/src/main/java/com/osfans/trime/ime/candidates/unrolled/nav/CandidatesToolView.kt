@@ -10,6 +10,7 @@ import android.view.View
 import android.widget.LinearLayout
 import com.osfans.trime.data.theme.ColorManager
 import com.osfans.trime.data.theme.Theme
+import com.osfans.trime.data.theme.model.ActionValue
 import splitties.dimensions.dp
 import kotlin.math.max
 
@@ -19,7 +20,7 @@ class CandidatesToolView(
 ) : LinearLayout(context) {
     private data class ButtonEntry(
         val button: NavBarButton,
-        val action: String,
+        val action: ActionValue,
     )
 
     private val buttonEntries = mutableListOf<ButtonEntry>()
@@ -54,7 +55,7 @@ class CandidatesToolView(
         }
     }
 
-    fun setOnActionClick(listener: (String, View) -> Unit) {
+    fun setOnActionClick(listener: (ActionValue, View) -> Unit) {
         buttonEntries.forEach { (button, action) ->
             button.setOnClickListener { listener(action, it) }
         }

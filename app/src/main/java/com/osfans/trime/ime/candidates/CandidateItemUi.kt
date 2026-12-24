@@ -52,8 +52,8 @@ class CandidateItemUi(
     private val showLabel: Boolean = true,
 ) : Ui {
 
-    private val textSize = theme.generalStyle.fonts.candidate_size
-    private val commentSize = theme.generalStyle.fonts.comment_size
+    private val textSize = theme.generalStyle.fonts.candidate
+    private val commentSize = theme.generalStyle.fonts.comment
 
     private val font = FontManager.getTypeface()
 
@@ -100,7 +100,7 @@ class CandidateItemUi(
     private val label =
         view(::AutoScaleTextView) {
             id = View.generateViewId()
-            this.textSize = this@CandidateItemUi.theme.generalStyle.fonts.candidate_label_size
+            this.textSize = this@CandidateItemUi.theme.generalStyle.fonts.candidateLabel
             typeface = font
             isSingleLine = true
             gravity = gravityCenter

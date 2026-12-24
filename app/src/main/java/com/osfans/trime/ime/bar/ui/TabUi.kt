@@ -51,7 +51,7 @@ class TabUi(
     private val titleText = textView {
         typeface = Typeface.create(FontManager.getDefaultTypeface(), Typeface.BOLD)
         gravity = gravityVerticalCenter
-        textSize = theme.generalStyle.fonts.candidate_size
+        textSize = theme.generalStyle.fonts.candidate
         setTextColor(ColorManager.getColor("key_text_color"))
     }
 

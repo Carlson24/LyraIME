@@ -38,6 +38,7 @@ import com.osfans.trime.data.theme.KeyActionManager
 import com.osfans.trime.data.theme.Theme
 import com.osfans.trime.data.theme.ThemeManager
 import com.osfans.trime.data.theme.ThemePrefs
+import com.osfans.trime.data.theme.model.ActionValue
 import com.osfans.trime.ime.keyboard.InputFeedbackManager
 import com.osfans.trime.ime.keyboard.KeyCode
 import com.osfans.trime.ime.keyboard.KeyboardWindow
@@ -184,11 +185,7 @@ abstract class BaseInputView(
         return TextUtils.ellipsize(text, paint, availWidthPx, TextUtils.TruncateAt.END)
     }
 
-    private fun handlePopupAction(action: String, idx: Int, global: Boolean) {
-        if (action == "DeleteCandidate") {
-            rime.runIfReady { deleteCandidate(idx, global) }
-            return
-        }
+    private fun handlePopupAction(action: ActionValue, idx: Int, global: Boolean) {
         val keyAction = KeyActionManager.getAction(action)
         val rimeKeyVal = RimeKeyMapping
             .keyCodeToVal(keyAction.code)

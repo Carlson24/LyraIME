@@ -34,7 +34,7 @@ data class CandidatesTool(
     @Parcelize
     @Serializable
     data class PopupAction(
-        val action: String = "",
+        val action: ActionValue = ActionValue.Direct(""),
         val label: String = "",
     ) : Parcelable
 }

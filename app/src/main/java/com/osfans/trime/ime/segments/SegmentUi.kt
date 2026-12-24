@@ -53,14 +53,14 @@ class SegmentUi(override val ctx: Context, theme: Theme) : Ui {
                 intArrayOf(-android.R.attr.state_selected),
                 ColorManager.getDecorDrawable(
                     "key_back_color",
-                    cornerRadius = ctx.dp(theme.generalStyle.roundCorner),
+                    cornerRadius = ctx.dp(theme.generalStyle.cornerRadius),
                 ),
             )
             addState(
                 intArrayOf(android.R.attr.state_selected),
                 ColorManager.getDecorDrawable(
                     "hilited_key_back_color",
-                    cornerRadius = dp(theme.generalStyle.roundCorner),
+                    cornerRadius = dp(theme.generalStyle.cornerRadius),
                 ),
             )
         }

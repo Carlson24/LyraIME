@@ -18,6 +18,7 @@ import com.osfans.trime.data.theme.ColorManager
 import com.osfans.trime.data.theme.FontManager
 import com.osfans.trime.data.theme.KeyActionManager
 import com.osfans.trime.data.theme.Theme
+import com.osfans.trime.data.theme.model.ActionValue
 import com.osfans.trime.ime.core.AutoScaleTextView
 import com.osfans.trime.ime.keyboard.KeyboardWindow
 import com.osfans.trime.ime.keyboard.LabelSegment
@@ -51,8 +52,7 @@ import kotlin.math.roundToInt
  * @param keyHeight key height in popup keyboard
  * @param popupHeight popup preview view height. Used to transform gesture coordinate from
  * trigger view to popup keyboard view. See [offsetX] and [offsetY].
- * @param keys character to commit when triggered
- * @param labels symbols to show on keys
+ * @param keys action values to trigger and display
  */
 class PopupKeyboardUi(
     override val ctx: Context,
@@ -64,8 +64,7 @@ class PopupKeyboardUi(
     private val keyWidth: Int,
     private val keyHeight: Int,
     private val popupHeight: Int,
-    private val keys: List<String>,
-    private val labels: List<String>,
+    private val keys: List<ActionValue>,
     private val spacing: Int,
 ) : PopupContainerUi(ctx, theme, outerBounds, triggerBounds, onDismissSelf) {
 
@@ -77,7 +76,7 @@ class PopupKeyboardUi(
 
         val textView = view(::AutoScaleTextView) {
             scaleMode = AutoScaleTextView.Mode.Proportional
-            textSize = theme.generalStyle.fonts.popup_size
+            textSize = theme.generalStyle.fonts.popup
             setTextColor(ColorManager.getColor("popup_text_color"))
             typeface = FontManager.getTypeface()
         }
@@ -108,7 +107,7 @@ class PopupKeyboardUi(
                             val iv = view(::AppCompatImageView)
                             iv.setImageDrawable(
                                 IconicsDrawable(ctx, seg.cmdName).apply {
-                                    sizeDp = theme.generalStyle.fonts.popup_size.toInt()
+                                    sizeDp = theme.generalStyle.fonts.popup.toInt()
                                     colorFilter = PorterDuffColorFilter(ColorManager.getColor("popup_text_color"), PorterDuff.Mode.SRC_IN)
                                 },
                             )
@@ -119,7 +118,7 @@ class PopupKeyboardUi(
                         is LabelSegment.Text -> {
                             val tv = view(::AutoScaleTextView) {
                                 scaleMode = AutoScaleTextView.Mode.Proportional
-                                textSize = theme.generalStyle.fonts.popup_size
+                                textSize = theme.generalStyle.fonts.popup
                                 setTextColor(ColorManager.getColor("popup_text_color"))
                                 typeface = FontManager.getTypeface()
                                 text = seg.content
@@ -138,7 +137,7 @@ class PopupKeyboardUi(
                     is LabelSegment.Icon -> {
                         imageView.setImageDrawable(
                             IconicsDrawable(ctx, seg.cmdName).apply {
-                                sizeDp = theme.generalStyle.fonts.popup_size.toInt()
+                                sizeDp = theme.generalStyle.fonts.popup.toInt()
                                 colorFilter = PorterDuffColorFilter(ColorManager.getColor("popup_text_color"), PorterDuff.Mode.SRC_IN)
                             },
                         )
@@ -251,12 +250,13 @@ class PopupKeyboardUi(
 
     private var focusedIndex = keyOrders[focusRow][focusColumn]
 
-    private val keyUis = labels.map { label ->
+    private val keyUis = keys.map { actionValue ->
+        val action = KeyActionManager.getAction(actionValue)
+        val direct = (actionValue as? ActionValue.Direct)?.token
         val displayLabel =
-            if (label.length == 1 && label[0].code < 128) {
-                label
+            if (direct != null && direct.length == 1 && direct[0].code < 128) {
+                direct
             } else {
-                val action = KeyActionManager.getAction(label)
                 action.popupLabel.ifEmpty {
                     action.getLabel(KeyboardWindow.currentKeyboard).let {
                         when {
@@ -346,5 +346,5 @@ class PopupKeyboardUi(
         return false
     }
 
-    override fun onTrigger(): String? = keys.getOrNull(focusedIndex)
+    override fun onTrigger(): ActionValue? = keys.getOrNull(focusedIndex)
 }

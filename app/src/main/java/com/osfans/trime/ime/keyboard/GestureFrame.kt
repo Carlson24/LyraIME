@@ -38,7 +38,6 @@ open class GestureFrame(context: Context) : FrameLayout(context) {
 
     private var longPressJob: Job? = null
     private var repeatJob: Job? = null
-    private var doubleTapJob: Job? = null
 
     private var lastTapTime = 0L
     private var lastSwipeBehavior: KeyBehavior = KeyBehavior.CLICK
@@ -56,7 +55,6 @@ open class GestureFrame(context: Context) : FrameLayout(context) {
 
     var onClick: (() -> Unit)? = null
     var onDoubleClick: (() -> Unit)? = null
-    var onLazyDoubleClick: (() -> Unit)? = null
     var onLongClick: (() -> Unit)? = null
 
     var onSwipeLeft: (() -> Unit)? = null
@@ -78,7 +76,6 @@ open class GestureFrame(context: Context) : FrameLayout(context) {
 
     var hasLongPress = false
     var hasDouble = false
-    var hasLazyDouble = false
     var hasPopup = false
 
     init {
@@ -202,7 +199,7 @@ open class GestureFrame(context: Context) : FrameLayout(context) {
                     return true
                 }
 
-                if (!hasDouble && !hasLazyDouble) {
+                if (!hasDouble) {
                     dispatchBehavior(KeyBehavior.CLICK, false)
                     return true
                 }
@@ -211,25 +208,10 @@ open class GestureFrame(context: Context) : FrameLayout(context) {
                 val delta = now - lastTapTime
                 if (delta <= doubleTapTimeout) {
                     lastTapTime = 0
-                    doubleTapJob?.cancel()
-                    if (hasDouble) {
-                        dispatchBehavior(KeyBehavior.DOUBLE_CLICK, false)
-                    } else {
-                        dispatchBehavior(KeyBehavior.LAZY_DOUBLE_CLICK, false)
-                    }
+                    dispatchBehavior(KeyBehavior.DOUBLE_CLICK, false)
                 } else {
                     lastTapTime = now
-                    if (hasLazyDouble && !hasDouble) {
-                        doubleTapJob = lifecycleScope.launch {
-                            delay(doubleTapTimeout.toLong())
-                            if (lastTapTime == now) {
-                                lastTapTime = 0
-                                dispatchBehavior(KeyBehavior.CLICK, false)
-                            }
-                        }
-                    } else {
-                        dispatchBehavior(KeyBehavior.CLICK, false)
-                    }
+                    dispatchBehavior(KeyBehavior.CLICK, false)
                 }
                 return true
             }
@@ -328,7 +310,6 @@ open class GestureFrame(context: Context) : FrameLayout(context) {
             when (behavior) {
                 KeyBehavior.CLICK -> performClick()
                 KeyBehavior.DOUBLE_CLICK -> onDoubleClick?.invoke()
-                KeyBehavior.LAZY_DOUBLE_CLICK -> onLazyDoubleClick?.invoke()
                 KeyBehavior.SWIPE_LEFT -> onSwipeLeft?.invoke()
                 KeyBehavior.SWIPE_RIGHT -> onSwipeRight?.invoke()
                 KeyBehavior.SWIPE_UP -> onSwipeUp?.invoke()
@@ -348,7 +329,6 @@ open class GestureFrame(context: Context) : FrameLayout(context) {
     private fun cancelJobs() {
         longPressJob?.cancel()
         repeatJob?.cancel()
-        doubleTapJob?.cancel()
     }
 
     fun getNStep(start: Float, end: Float, step: Float): Int = (if (start < end) 1 else -1) *

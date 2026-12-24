@@ -318,7 +318,11 @@ class ToolButton : GestureFrame {
     private fun setupFallbackContent(config: ToolBar.Button) {
         val action = KeyActionManager.getAction(config.action)
         val keyboard = runCatching { KeyboardWindow.currentKeyboard }.getOrNull()
-        val label = if (keyboard != null) action.getLabel(keyboard) else config.action
+        val label = if (keyboard != null) {
+            action.getLabel(keyboard)
+        } else {
+            (config.action as? com.osfans.trime.data.theme.model.ActionValue.Direct)?.token.orEmpty()
+        }
         setupContent(ContentType.TEXT, text = label)
     }
 

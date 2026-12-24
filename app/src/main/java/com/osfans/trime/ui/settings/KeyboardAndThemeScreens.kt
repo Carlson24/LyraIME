@@ -209,7 +209,7 @@ fun ThemeSettingsScreen(
     if (showColorPicker) {
         SingleChoiceDialog(
             title = stringResource(R.string.normal_mode_color),
-            items = colorSchemes.map { it.colors["name"] ?: it.id },
+            items = colorSchemes.map { it.name.ifEmpty { it.id } },
             selectedIndex = colorSchemes.indexOfFirst { it.id == activeColor.id },
             onDismiss = { showColorPicker = false },
             onSelect = { index ->

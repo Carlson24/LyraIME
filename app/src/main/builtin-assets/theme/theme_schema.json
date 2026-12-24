@@ -1,0 +1,1643 @@
+{
+  "version": 1,
+  "title": "LyraIME Theme Schema",
+  "root": "Theme",
+  "exports": {
+    "theme_globals": [
+      "theme",
+      "style",
+      "keyboard",
+      "row",
+      "key",
+      "action",
+      "scheme",
+      "palette",
+      "key_styles",
+      "toolbar",
+      "btn",
+      "bg",
+      "fg",
+      "liquid",
+      "merge",
+      "insert"
+    ]
+  },
+  "migrations": {
+    "preset_keys": "preset_keys has been removed; define actions with action { ... } and Lua variables",
+    "fallback_colors": "fallback_colors has been removed; use palettes, scheme colors and key_styles instead",
+    "lazy_double_click": "lazy_double_click has been removed; use double_click",
+    "action_defs": "action_defs is generated internally and cannot be authored"
+  },
+  "shapes": {
+    "Theme": {
+      "type": "object",
+      "description": "主题根表",
+      "migrations": {
+        "preset_keys": "preset_keys has been removed; define actions with action { ... } and Lua variables",
+        "fallback_colors": "fallback_colors has been removed; use palettes, scheme colors and key_styles instead",
+        "action_defs": "action_defs is generated internally and cannot be authored"
+      },
+      "fields": {
+        "name": {
+          "type": "string",
+          "default": "",
+          "description": "主题名称"
+        },
+        "version": {
+          "type": "string",
+          "default": "",
+          "description": "主题版本"
+        },
+        "author": {
+          "type": "string",
+          "default": "",
+          "description": "主题作者"
+        },
+        "extends": {
+          "type": "stringOrList",
+          "description": "继承的父主题 id，可为字符串或字符串列表"
+        },
+        "style": {
+          "$shape": "GeneralStyle",
+          "description": "全局样式"
+        },
+        "liquid_keyboard": {
+          "$shape": "LiquidKeyboard",
+          "description": "液态键盘配置"
+        },
+        "preset_color_schemes": {
+          "type": "array",
+          "item": {
+            "$shape": "ColorScheme"
+          },
+          "description": "配色方案列表"
+        },
+        "palettes": {
+          "type": "map",
+          "values": {
+            "type": "map",
+            "values": {
+              "type": "string"
+            }
+          },
+          "description": "调色板表：palette 名 → 颜色 token → 颜色值"
+        },
+        "appearance": {
+          "$shape": "Appearance",
+          "description": "默认亮/暗配色方案"
+        },
+        "key_styles": {
+          "type": "map",
+          "values": {
+            "$shape": "KeyStyle"
+          },
+          "description": "按键颜色样式角色"
+        },
+        "tool_bar": {
+          "$shape": "ToolBar",
+          "description": "工具栏"
+        },
+        "candidates_tool": {
+          "$shape": "CandidatesTool",
+          "description": "候选工具栏"
+        },
+        "preset_keyboards": {
+          "type": "map",
+          "values": {
+            "$shape": "TextKeyboard"
+          },
+          "description": "预设键盘布局表"
+        }
+      }
+    },
+    "Appearance": {
+      "type": "object",
+      "description": "主题默认亮/暗配色方案 id",
+      "fields": {
+        "light": {
+          "type": "string",
+          "default": "",
+          "description": "亮色模式配色方案 id"
+        },
+        "dark": {
+          "type": "string",
+          "default": "",
+          "description": "暗色模式配色方案 id"
+        }
+      }
+    },
+    "ColorScheme": {
+      "type": "object",
+      "description": "配色方案",
+      "required": [
+        "id"
+      ],
+      "fields": {
+        "id": {
+          "type": "string",
+          "description": "配色方案唯一 id"
+        },
+        "name": {
+          "type": "string",
+          "default": "",
+          "description": "显示名称"
+        },
+        "appearance": {
+          "type": "string",
+          "enum": [
+            "",
+            "light",
+            "dark"
+          ],
+          "default": "",
+          "description": "外观类型：light 或 dark"
+        },
+        "pair": {
+          "type": "string",
+          "default": "",
+          "description": "配对的亮/暗配色方案 id"
+        },
+        "palette": {
+          "type": "string",
+          "default": "",
+          "description": "引用的调色板名"
+        },
+        "colors": {
+          "type": "map",
+          "values": {
+            "type": "string"
+          },
+          "default": {},
+          "description": "语义颜色角色映射"
+        }
+      }
+    },
+    "KeyStyle": {
+      "type": "object",
+      "description": "按键颜色样式角色",
+      "fields": {
+        "extends": {
+          "type": "string",
+          "default": "",
+          "description": "继承的按键样式名"
+        },
+        "back": {
+          "type": "string",
+          "description": "普通背景色角色"
+        },
+        "text": {
+          "type": "string",
+          "description": "普通文字颜色角色"
+        },
+        "symbol": {
+          "type": "string",
+          "description": "普通符号颜色角色"
+        },
+        "border": {
+          "type": "string",
+          "description": "边框颜色角色"
+        },
+        "pressed_back": {
+          "type": "string",
+          "description": "按下背景色角色"
+        },
+        "pressed_text": {
+          "type": "string",
+          "description": "按下文字颜色角色"
+        },
+        "pressed_symbol": {
+          "type": "string",
+          "description": "按下符号颜色角色"
+        },
+        "off_back": {
+          "type": "string",
+          "description": "关闭状态背景色角色"
+        },
+        "off_text": {
+          "type": "string",
+          "description": "关闭状态文字颜色角色"
+        },
+        "off_symbol": {
+          "type": "string",
+          "description": "关闭状态符号颜色角色"
+        },
+        "on_back": {
+          "type": "string",
+          "description": "开启状态背景色角色"
+        },
+        "on_text": {
+          "type": "string",
+          "description": "开启状态文字颜色角色"
+        },
+        "on_symbol": {
+          "type": "string",
+          "description": "开启状态符号颜色角色"
+        }
+      }
+    },
+    "OffsetPoint": {
+      "type": "object",
+      "description": "二维偏移",
+      "fields": {
+        "x": {
+          "type": "number",
+          "default": 0,
+          "description": "水平偏移"
+        },
+        "y": {
+          "type": "number",
+          "default": 0,
+          "description": "垂直偏移"
+        }
+      }
+    },
+    "KeyOffsets": {
+      "type": "object",
+      "description": "按键各元素偏移",
+      "fields": {
+        "text": {
+          "$shape": "OffsetPoint",
+          "description": "按键文字偏移"
+        },
+        "symbol": {
+          "$shape": "OffsetPoint",
+          "description": "按键符号偏移"
+        },
+        "hint": {
+          "$shape": "OffsetPoint",
+          "description": "按键助记偏移"
+        },
+        "press": {
+          "$shape": "OffsetPoint",
+          "description": "按下状态偏移"
+        }
+      }
+    },
+    "StyleRoundCorner": {
+      "type": "object",
+      "description": "全局圆角（只允许 all）",
+      "migrations": {
+        "round_corner_top_left": "round_corner corners are only allowed on keys",
+        "round_corner_top_right": "round_corner corners are only allowed on keys",
+        "round_corner_bottom_left": "round_corner corners are only allowed on keys",
+        "round_corner_bottom_right": "round_corner corners are only allowed on keys"
+      },
+      "fields": {
+        "all": {
+          "type": "number",
+          "default": 0,
+          "description": "四角统一圆角半径"
+        }
+      }
+    },
+    "KeyboardRoundCorner": {
+      "type": "object",
+      "description": "键盘级圆角（只允许 all）",
+      "migrations": {
+        "round_corner_top_left": "round_corner corners are only allowed on keys",
+        "round_corner_top_right": "round_corner corners are only allowed on keys",
+        "round_corner_bottom_left": "round_corner corners are only allowed on keys",
+        "round_corner_bottom_right": "round_corner corners are only allowed on keys"
+      },
+      "fields": {
+        "all": {
+          "type": "number",
+          "default": -1,
+          "description": "四角统一圆角半径（-1 继承全局）"
+        }
+      }
+    },
+    "KeyRoundCorner": {
+      "type": "object",
+      "description": "按键圆角",
+      "fields": {
+        "all": {
+          "type": "number",
+          "default": -1,
+          "description": "四角统一圆角半径（-1 继承）"
+        },
+        "top_left": {
+          "type": "number",
+          "description": "左上角圆角"
+        },
+        "top_right": {
+          "type": "number",
+          "description": "右上角圆角"
+        },
+        "bottom_left": {
+          "type": "number",
+          "description": "左下角圆角"
+        },
+        "bottom_right": {
+          "type": "number",
+          "description": "右下角圆角"
+        }
+      }
+    },
+    "StyleShadow": {
+      "type": "object",
+      "description": "全局阴影",
+      "migrations": {
+        "key_shadow_radius": "use shadow.radius",
+        "key_shadow_direction": "use shadow.direction",
+        "shadow_radius": "use shadow.radius"
+      },
+      "fields": {
+        "radius": {
+          "type": "number",
+          "default": 0,
+          "description": "阴影模糊半径"
+        },
+        "direction": {
+          "type": "stringOrList",
+          "default": [],
+          "description": "阴影方向列表：left/right/up/down"
+        }
+      }
+    },
+    "KeyboardShadow": {
+      "type": "object",
+      "description": "键盘级阴影",
+      "migrations": {
+        "key_shadow_radius": "use shadow.radius",
+        "key_shadow_direction": "use shadow.direction"
+      },
+      "fields": {
+        "radius": {
+          "type": "number",
+          "default": -1,
+          "description": "阴影模糊半径（-1 继承）"
+        },
+        "direction": {
+          "type": "stringOrList",
+          "description": "阴影方向列表（缺省继承）"
+        }
+      }
+    },
+    "KeyShadow": {
+      "type": "object",
+      "description": "按键阴影",
+      "migrations": {
+        "key_shadow_radius": "use shadow.radius",
+        "key_shadow_direction": "use shadow.direction"
+      },
+      "fields": {
+        "radius": {
+          "type": "number",
+          "default": -1,
+          "description": "阴影模糊半径（-1 继承）"
+        },
+        "direction": {
+          "type": "stringOrList",
+          "description": "阴影方向列表（缺省继承）"
+        }
+      }
+    },
+    "StyleFonts": {
+      "type": "object",
+      "description": "全局字号",
+      "migrations": {
+        "key_size": "renamed to key",
+        "key_long_size": "renamed to key_long",
+        "label_size": "renamed to label",
+        "symbol_size": "renamed to symbol",
+        "hint_size": "renamed to hint",
+        "candidate_size": "renamed to candidate",
+        "candidate_label_size": "renamed to candidate_label",
+        "comment_size": "renamed to comment",
+        "popup_size": "renamed to popup",
+        "clipboard_category_size": "renamed to clipboard_category",
+        "clipboard_size": "renamed to clipboard",
+        "sidebar_size": "renamed to sidebar",
+        "liquid_tabs_size": "renamed to liquid_tabs"
+      },
+      "fields": {
+        "key": {
+          "type": "number",
+          "default": 15,
+          "description": "按键文字字号"
+        },
+        "key_long": {
+          "type": "number",
+          "default": 15,
+          "description": "长文字按键字号"
+        },
+        "label": {
+          "type": "number",
+          "default": 0,
+          "description": "标签字号"
+        },
+        "symbol": {
+          "type": "number",
+          "default": 0,
+          "description": "符号字号"
+        },
+        "hint": {
+          "type": "number",
+          "default": 0,
+          "description": "助记字号"
+        },
+        "candidate": {
+          "type": "number",
+          "default": 15,
+          "description": "候选词字号"
+        },
+        "candidate_label": {
+          "type": "number",
+          "default": 14,
+          "description": "候选序号字号"
+        },
+        "comment": {
+          "type": "number",
+          "default": 10,
+          "description": "编码注释字号"
+        },
+        "popup": {
+          "type": "number",
+          "default": 0,
+          "description": "弹出气泡字号"
+        },
+        "clipboard_category": {
+          "type": "number",
+          "default": 13,
+          "description": "剪贴板分类字号"
+        },
+        "clipboard": {
+          "type": "number",
+          "default": 14,
+          "description": "剪贴板条目字号"
+        },
+        "sidebar": {
+          "type": "number",
+          "default": -1,
+          "description": "侧栏字号"
+        },
+        "liquid_tabs": {
+          "type": "number",
+          "default": -1,
+          "description": "液态键盘标签字号"
+        }
+      }
+    },
+    "KeyFonts": {
+      "type": "object",
+      "description": "按键字号覆盖",
+      "migrations": {
+        "key_text_size": "use fonts.key",
+        "symbol_text_size": "use fonts.symbol",
+        "hint_text_size": "use fonts.hint"
+      },
+      "fields": {
+        "key": {
+          "type": "number",
+          "default": 0,
+          "description": "按键文字字号（0 继承）"
+        },
+        "symbol": {
+          "type": "number",
+          "default": 0,
+          "description": "按键符号字号（0 继承）"
+        },
+        "hint": {
+          "type": "number",
+          "default": 0,
+          "description": "按键助记字号（0 继承）"
+        }
+      }
+    },
+    "StyleBorder": {
+      "type": "object",
+      "description": "全局按键边框",
+      "migrations": {
+        "key_border": "use border.width",
+        "key_border_color": "use border.color"
+      },
+      "fields": {
+        "width": {
+          "type": "integer",
+          "default": 0,
+          "description": "边框宽度"
+        },
+        "color": {
+          "type": "string",
+          "default": "",
+          "description": "边框颜色角色"
+        }
+      }
+    },
+    "KeyboardBorder": {
+      "type": "object",
+      "description": "键盘级按键边框",
+      "migrations": {
+        "key_border": "use border.width",
+        "key_border_color": "use border.color"
+      },
+      "fields": {
+        "width": {
+          "type": "integer",
+          "default": -1,
+          "description": "边框宽度（-1 继承）"
+        },
+        "color": {
+          "type": "string",
+          "default": "",
+          "description": "边框颜色角色"
+        }
+      }
+    },
+    "KeyBorder": {
+      "type": "object",
+      "description": "按键边框",
+      "migrations": {
+        "key_border": "use border.width",
+        "key_border_color": "use border.color"
+      },
+      "fields": {
+        "width": {
+          "type": "integer",
+          "default": -1,
+          "description": "边框宽度（-1 继承）"
+        },
+        "color": {
+          "type": "string",
+          "default": "",
+          "description": "边框颜色角色"
+        }
+      }
+    },
+    "EnterLabel": {
+      "type": "object",
+      "description": "回车键文本映射",
+      "fields": {
+        "go": {
+          "type": "string",
+          "default": "go",
+          "description": "前往"
+        },
+        "done": {
+          "type": "string",
+          "default": "done",
+          "description": "完成"
+        },
+        "next": {
+          "type": "string",
+          "default": "next",
+          "description": "下一个"
+        },
+        "pre": {
+          "type": "string",
+          "default": "pre",
+          "description": "上一个"
+        },
+        "search": {
+          "type": "string",
+          "default": "search",
+          "description": "搜索"
+        },
+        "send": {
+          "type": "string",
+          "default": "send",
+          "description": "发送"
+        },
+        "default": {
+          "type": "string",
+          "default": "default",
+          "description": "默认"
+        }
+      }
+    },
+    "GeneralStyle": {
+      "type": "object",
+      "description": "全局样式",
+      "migrations": {
+        "key_border": "use border.width",
+        "key_border_color": "use border.color",
+        "key_shadow_radius": "use shadow.radius",
+        "key_shadow_direction": "use shadow.direction",
+        "shadow_radius": "use shadow.radius",
+        "key_text_offset_x": "use offset.text.x",
+        "key_text_offset_y": "use offset.text.y",
+        "key_symbol_offset_x": "use offset.symbol.x",
+        "key_symbol_offset_y": "use offset.symbol.y",
+        "key_hint_offset_x": "use offset.hint.x",
+        "key_hint_offset_y": "use offset.hint.y",
+        "key_press_offset_x": "use offset.press.x",
+        "key_press_offset_y": "use offset.press.y",
+        "round_corner_top_left": "cannot be set in style",
+        "round_corner_top_right": "cannot be set in style",
+        "round_corner_bottom_left": "cannot be set in style",
+        "round_corner_bottom_right": "cannot be set in style"
+      },
+      "fields": {
+        "fonts": {
+          "$shape": "StyleFonts",
+          "description": "全局字号"
+        },
+        "offset": {
+          "$shape": "KeyOffsets",
+          "description": "按键偏移"
+        },
+        "round_corner": {
+          "$shape": "StyleRoundCorner",
+          "description": "按键圆角"
+        },
+        "shadow": {
+          "$shape": "StyleShadow",
+          "description": "按键阴影"
+        },
+        "border": {
+          "$shape": "StyleBorder",
+          "description": "按键边框"
+        },
+        "auto_caps": {
+          "type": "boolean",
+          "default": false,
+          "description": "自动句首大写"
+        },
+        "candidate_border": {
+          "type": "integer",
+          "default": 0,
+          "description": "候选边框宽度"
+        },
+        "candidate_border_round": {
+          "type": "number",
+          "default": 0,
+          "description": "候选边框圆角"
+        },
+        "candidate_padding": {
+          "type": "integer",
+          "default": 0,
+          "description": "候选项内边距"
+        },
+        "candidate_spacing": {
+          "type": "number",
+          "default": 0,
+          "description": "候选间距"
+        },
+        "candidate_text_vertical_bias": {
+          "type": "number",
+          "default": 1,
+          "description": "候选文字垂直偏移"
+        },
+        "candidate_view_height": {
+          "type": "integer",
+          "default": 28,
+          "description": "候选区高度"
+        },
+        "candidate_corner_radius": {
+          "type": "number",
+          "default": 5,
+          "description": "候选项圆角半径"
+        },
+        "comment_height": {
+          "type": "integer",
+          "default": 12,
+          "description": "编码注释区高度"
+        },
+        "comment_position": {
+          "type": "string",
+          "enum": [
+            "RIGHT",
+            "TOP",
+            "OVERLAY"
+          ],
+          "default": "RIGHT",
+          "description": "编码注释位置"
+        },
+        "candidate_label": {
+          "type": "boolean",
+          "default": false,
+          "description": "显示候选序号"
+        },
+        "comment_vertical_bias": {
+          "type": "number",
+          "default": 0,
+          "description": "注释垂直偏移"
+        },
+        "horizontal_gap": {
+          "type": "integer",
+          "default": 0,
+          "description": "键水平间距"
+        },
+        "keyboard_height": {
+          "type": "integer",
+          "default": 0,
+          "description": "竖屏键盘高度"
+        },
+        "keyboard_height_land": {
+          "type": "integer",
+          "default": 0,
+          "description": "横屏键盘高度"
+        },
+        "popup_bottom_margin": {
+          "type": "integer",
+          "default": 0,
+          "description": "弹出气泡底部边距"
+        },
+        "popup_width": {
+          "type": "integer",
+          "default": 0,
+          "description": "弹出气泡宽度"
+        },
+        "popup_height": {
+          "type": "integer",
+          "default": 0,
+          "description": "弹出气泡高度"
+        },
+        "popup_key_height": {
+          "type": "integer",
+          "default": 0,
+          "description": "弹出按键高度"
+        },
+        "reset_ascii_mode_on_focus_change": {
+          "type": "boolean",
+          "default": false,
+          "description": "焦点变更时重置 ascii 模式"
+        },
+        "content_padding": {
+          "type": "integer",
+          "default": 0,
+          "description": "裁切边距"
+        },
+        "vertical_gap": {
+          "type": "integer",
+          "default": 0,
+          "description": "键盘行距"
+        },
+        "background_folder": {
+          "type": "string",
+          "default": "backgrounds",
+          "description": "背景图子目录"
+        },
+        "enter_label_mode": {
+          "type": "integer",
+          "default": 0,
+          "description": "回车键文本模式"
+        },
+        "enter_labels": {
+          "$shape": "EnterLabel",
+          "description": "回车键文本映射"
+        },
+        "sidebar_round_corner": {
+          "type": "number",
+          "default": -1,
+          "description": "侧栏圆角（-1 跟随 round_corner）"
+        }
+      }
+    },
+    "KeyboardRow": {
+      "type": "object",
+      "description": "键盘行",
+      "fields": {
+        "height": {
+          "type": "number",
+          "default": 0,
+          "description": "行高度权重"
+        },
+        "split": {
+          "type": "boolean",
+          "default": false,
+          "description": "是否参与分体键盘拆分"
+        },
+        "keys": {
+          "type": "array",
+          "item": {
+            "$shape": "TextKey"
+          },
+          "default": [],
+          "description": "按键列表"
+        }
+      }
+    },
+    "SwipeActions": {
+      "type": "object",
+      "description": "滑动手势动作",
+      "fields": {
+        "up": {
+          "type": "ActionValue",
+          "description": "上滑动作"
+        },
+        "down": {
+          "type": "ActionValue",
+          "description": "下滑动作"
+        },
+        "left": {
+          "type": "ActionValue",
+          "description": "左滑动作"
+        },
+        "right": {
+          "type": "ActionValue",
+          "description": "右滑动作"
+        }
+      }
+    },
+    "StateActions": {
+      "type": "object",
+      "description": "状态相关动作",
+      "fields": {
+        "composing": {
+          "type": "ActionValue",
+          "description": "输入中动作"
+        },
+        "has_menu": {
+          "type": "ActionValue",
+          "description": "有候选时动作"
+        },
+        "paging": {
+          "type": "ActionValue",
+          "description": "翻页时动作"
+        },
+        "ascii": {
+          "type": "ActionValue",
+          "description": "ASCII 模式动作"
+        }
+      }
+    },
+    "KeyActions": {
+      "type": "object",
+      "description": "按键行为动作分组",
+      "fields": {
+        "click": {
+          "type": "ActionValue",
+          "description": "普通点击"
+        },
+        "long_click": {
+          "type": "ActionValue",
+          "description": "长按"
+        },
+        "double_click": {
+          "type": "ActionValue",
+          "description": "双击"
+        },
+        "combo": {
+          "type": "ActionValue",
+          "description": "多键组合"
+        },
+        "extra": {
+          "type": "ActionValue",
+          "description": "扩展弹窗按键"
+        },
+        "swipe": {
+          "$shape": "SwipeActions",
+          "description": "滑动动作"
+        },
+        "state": {
+          "$shape": "StateActions",
+          "description": "状态相关动作"
+        }
+      }
+    },
+    "TextKey": {
+      "type": "object",
+      "description": "按键定义",
+      "migrations": {
+        "click": "use actions.click",
+        "long_click": "use actions.long_click",
+        "double_click": "use actions.double_click",
+        "swipe_up": "use actions.swipe.up",
+        "swipe_down": "use actions.swipe.down",
+        "swipe_left": "use actions.swipe.left",
+        "swipe_right": "use actions.swipe.right",
+        "composing": "use actions.state.composing",
+        "has_menu": "use actions.state.has_menu",
+        "paging": "use actions.state.paging",
+        "ascii": "use actions.state.ascii",
+        "combo": "use actions.combo",
+        "extra": "use actions.extra",
+        "lazy_double_click": "lazy_double_click has been removed; use double_click",
+        "key_text_offset_x": "use offset.text.x",
+        "key_text_offset_y": "use offset.text.y",
+        "key_symbol_offset_x": "use offset.symbol.x",
+        "key_symbol_offset_y": "use offset.symbol.y",
+        "key_hint_offset_x": "use offset.hint.x",
+        "key_hint_offset_y": "use offset.hint.y",
+        "key_press_offset_x": "use offset.press.x",
+        "key_press_offset_y": "use offset.press.y",
+        "round_corner_top_left": "use round_corner.top_left",
+        "round_corner_top_right": "use round_corner.top_right",
+        "round_corner_bottom_left": "use round_corner.bottom_left",
+        "round_corner_bottom_right": "use round_corner.bottom_right",
+        "key_text_size": "use fonts.key",
+        "symbol_text_size": "use fonts.symbol",
+        "hint_text_size": "use fonts.hint",
+        "key_border": "use border.width",
+        "key_border_color": "use border.color",
+        "key_shadow_radius": "use shadow.radius",
+        "key_shadow_direction": "use shadow.direction"
+      },
+      "fields": {
+        "width": {
+          "type": "number",
+          "default": 0,
+          "description": "按键宽度权重"
+        },
+        "spacer": {
+          "type": "boolean",
+          "default": false,
+          "description": "是否为空占位键"
+        },
+        "style": {
+          "type": "string",
+          "default": "default",
+          "description": "引用的 key_styles 名称"
+        },
+        "label": {
+          "type": "LabelSpec",
+          "description": "按键主标签"
+        },
+        "ascii_label": {
+          "type": "LabelSpec",
+          "description": "ASCII 模式标签"
+        },
+        "label_symbol": {
+          "type": "LabelSpec",
+          "description": "按键符号标签"
+        },
+        "hint": {
+          "type": "LabelSpec",
+          "description": "按键助记标签"
+        },
+        "actions": {
+          "$shape": "KeyActions",
+          "description": "按键动作分组"
+        },
+        "offset": {
+          "$shape": "KeyOffsets",
+          "description": "按键偏移覆盖"
+        },
+        "round_corner": {
+          "$shape": "KeyRoundCorner",
+          "description": "按键圆角覆盖"
+        },
+        "shadow": {
+          "$shape": "KeyShadow",
+          "description": "按键阴影覆盖"
+        },
+        "fonts": {
+          "$shape": "KeyFonts",
+          "description": "按键字号覆盖"
+        },
+        "border": {
+          "$shape": "KeyBorder",
+          "description": "按键边框覆盖"
+        },
+        "send_bindings": {
+          "type": "boolean",
+          "default": true,
+          "description": "是否发送组合键绑定"
+        },
+        "key_text_color": {
+          "type": "string",
+          "default": "",
+          "description": "按键文字颜色覆盖"
+        },
+        "key_back_color": {
+          "type": "string",
+          "default": "",
+          "description": "按键背景颜色覆盖"
+        },
+        "key_symbol_color": {
+          "type": "string",
+          "default": "",
+          "description": "按键符号颜色覆盖"
+        },
+        "hilited_key_text_color": {
+          "type": "string",
+          "default": "",
+          "description": "按下文字颜色覆盖"
+        },
+        "hilited_key_back_color": {
+          "type": "string",
+          "default": "",
+          "description": "按下背景颜色覆盖"
+        },
+        "hilited_key_symbol_color": {
+          "type": "string",
+          "default": "",
+          "description": "按下符号颜色覆盖"
+        },
+        "popup": {
+          "type": "array",
+          "item": {
+            "type": "ActionValue"
+          },
+          "default": [],
+          "description": "长按弹出按键列表"
+        },
+        "dynamic": {
+          "type": "string",
+          "default": "",
+          "description": "动态键盘输入目标"
+        }
+      }
+    },
+    "TextKeyboard": {
+      "type": "object",
+      "description": "键盘布局",
+      "migrations": {
+        "key_border": "use border.width",
+        "key_border_color": "use border.color",
+        "key_shadow_radius": "use shadow.radius",
+        "key_shadow_direction": "use shadow.direction",
+        "key_text_offset_x": "use offset.text.x",
+        "key_text_offset_y": "use offset.text.y",
+        "key_symbol_offset_x": "use offset.symbol.x",
+        "key_symbol_offset_y": "use offset.symbol.y",
+        "key_hint_offset_x": "use offset.hint.x",
+        "key_hint_offset_y": "use offset.hint.y",
+        "key_press_offset_x": "use offset.press.x",
+        "key_press_offset_y": "use offset.press.y",
+        "round_corner_top_left": "cannot be set in keyboard",
+        "round_corner_top_right": "cannot be set in keyboard",
+        "round_corner_bottom_left": "cannot be set in keyboard",
+        "round_corner_bottom_right": "cannot be set in keyboard"
+      },
+      "fields": {
+        "name": {
+          "type": "string",
+          "default": "",
+          "description": "键盘名称"
+        },
+        "author": {
+          "type": "string",
+          "default": "",
+          "description": "键盘作者"
+        },
+        "keyboard_height": {
+          "type": "integer",
+          "default": 0,
+          "description": "键盘高度"
+        },
+        "keyboard_height_land": {
+          "type": "integer",
+          "default": 0,
+          "description": "横屏键盘高度"
+        },
+        "auto_height_index": {
+          "type": "integer",
+          "default": -1,
+          "description": "自动高度索引"
+        },
+        "horizontal_gap": {
+          "type": "integer",
+          "default": 0,
+          "description": "键水平间距"
+        },
+        "vertical_gap": {
+          "type": "integer",
+          "default": 0,
+          "description": "键盘行距"
+        },
+        "offset": {
+          "$shape": "KeyOffsets",
+          "description": "键盘级偏移"
+        },
+        "round_corner": {
+          "$shape": "KeyboardRoundCorner",
+          "description": "键盘级圆角"
+        },
+        "shadow": {
+          "$shape": "KeyboardShadow",
+          "description": "键盘级阴影"
+        },
+        "border": {
+          "$shape": "KeyboardBorder",
+          "description": "键盘级边框"
+        },
+        "ascii_mode": {
+          "type": "boolean",
+          "default": true,
+          "description": "默认 ASCII 模式"
+        },
+        "reset_ascii_mode": {
+          "type": "boolean",
+          "default": false,
+          "description": "重置 ASCII 模式"
+        },
+        "label_transform": {
+          "type": "string",
+          "description": "标签大小写转换：none/uppercase"
+        },
+        "lock": {
+          "type": "boolean",
+          "default": false,
+          "description": "切换应用时锁定键盘"
+        },
+        "ascii_keyboard": {
+          "type": "string",
+          "default": "",
+          "description": "ASCII 模式切换的键盘 id"
+        },
+        "landscape_keyboard": {
+          "type": "string",
+          "default": "",
+          "description": "横屏键盘 id"
+        },
+        "key_xlit": {
+          "type": "string",
+          "default": "",
+          "description": "按键映射表"
+        },
+        "sound_theme": {
+          "type": "string",
+          "default": "",
+          "description": "音效主题"
+        },
+        "landscape_split_percent": {
+          "type": "integer",
+          "default": 0,
+          "description": "横屏分体比例"
+        },
+        "import_preset": {
+          "type": "string",
+          "default": "",
+          "description": "导入预设键盘"
+        },
+        "navbar": {
+          "type": "boolean",
+          "default": false,
+          "description": "显示系统导航栏"
+        },
+        "sidebar_mode": {
+          "type": "boolean",
+          "default": false,
+          "description": "侧栏模式"
+        },
+        "sidebar_layout": {
+          "type": "any",
+          "description": "侧栏布局配置"
+        },
+        "keyboard_padding_top": {
+          "type": "integer",
+          "default": 0,
+          "description": "键盘顶部留白"
+        },
+        "sidebar_width": {
+          "type": "number",
+          "default": 0.15,
+          "description": "侧栏宽度比例"
+        },
+        "sidebar_position": {
+          "type": "string",
+          "default": "left",
+          "description": "侧栏位置：left/right"
+        },
+        "sidebar_span_rows": {
+          "type": "integer",
+          "default": 3,
+          "description": "侧栏跨行数"
+        },
+        "sidebar_show_items": {
+          "type": "integer",
+          "default": 4,
+          "description": "侧栏显示项数"
+        },
+        "sidebar_text_size": {
+          "type": "number",
+          "default": 0,
+          "description": "侧栏字号"
+        },
+        "sidebar_symbols": {
+          "type": "array",
+          "item": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "侧栏符号表"
+        },
+        "dynamic_mode": {
+          "type": "boolean",
+          "default": false,
+          "description": "动态键盘模式"
+        },
+        "dynamic_original": {
+          "type": "string",
+          "default": "",
+          "description": "动态键盘原始键盘 id"
+        },
+        "rows": {
+          "type": "array",
+          "item": {
+            "$shape": "KeyboardRow"
+          },
+          "default": [],
+          "description": "键盘行列表"
+        }
+      }
+    },
+    "ActionSpec": {
+      "type": "object",
+      "description": "动作定义",
+      "migrations": {
+        "actions": "use sequence",
+        "$ref": "$ref is internal and cannot be authored"
+      },
+      "fields": {
+        "send": {
+          "type": "string",
+          "default": "",
+          "description": "发送键码（支持 Control+a 形式）"
+        },
+        "command": {
+          "type": "string",
+          "default": "",
+          "description": "功能命令"
+        },
+        "option": {
+          "type": "string",
+          "default": "",
+          "description": "命令参数"
+        },
+        "select": {
+          "type": "string",
+          "default": "",
+          "description": "键盘切换目标"
+        },
+        "toggle": {
+          "type": "string",
+          "default": "",
+          "description": "切换的 Rime 开关"
+        },
+        "commit": {
+          "type": "string",
+          "default": "",
+          "description": "直接上屏文本"
+        },
+        "text": {
+          "type": "string",
+          "default": "",
+          "description": "模拟输入文本"
+        },
+        "sequence": {
+          "type": "array",
+          "item": {
+            "type": "ActionValue"
+          },
+          "default": [],
+          "description": "多步动作序列"
+        },
+        "label": {
+          "type": "LabelSpec",
+          "description": "动作标签"
+        },
+        "ascii_label": {
+          "type": "LabelSpec",
+          "description": "ASCII 模式标签"
+        },
+        "popup_label": {
+          "type": "string",
+          "default": "",
+          "description": "弹出标签"
+        },
+        "preview": {
+          "type": "string",
+          "description": "预览文本"
+        },
+        "shift_lock": {
+          "type": "string",
+          "default": "",
+          "description": "Shift 锁定模式"
+        },
+        "states": {
+          "type": "array",
+          "item": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "开关状态文本"
+        },
+        "sticky": {
+          "type": "boolean",
+          "default": false,
+          "description": "是否为粘滞键"
+        },
+        "repeatable": {
+          "type": "boolean",
+          "default": false,
+          "description": "是否可长按重复"
+        },
+        "slide_cursor": {
+          "type": "boolean",
+          "default": false,
+          "description": "是否启用滑动光标"
+        },
+        "slide_delete": {
+          "type": "boolean",
+          "default": false,
+          "description": "是否启用滑动删除"
+        },
+        "functional": {
+          "type": "boolean",
+          "default": false,
+          "description": "是否为功能键"
+        }
+      }
+    },
+    "ButtonBackground": {
+      "type": "object",
+      "description": "工具栏按钮背景",
+      "fields": {
+        "type": {
+          "type": "string",
+          "default": "rectangle",
+          "description": "背景类型：rectangle/circle"
+        },
+        "corner_radius": {
+          "type": "number",
+          "default": 10,
+          "description": "圆角半径"
+        },
+        "normal": {
+          "type": "string",
+          "default": "",
+          "description": "普通状态颜色"
+        },
+        "highlight": {
+          "type": "string",
+          "default": "",
+          "description": "高亮状态颜色"
+        },
+        "vertical_inset": {
+          "type": "integer",
+          "default": 4,
+          "description": "垂直内缩"
+        },
+        "horizontal_inset": {
+          "type": "integer",
+          "default": 4,
+          "description": "水平内缩"
+        }
+      }
+    },
+    "ButtonForeground": {
+      "type": "object",
+      "description": "工具栏按钮前景",
+      "fields": {
+        "style": {
+          "type": "string",
+          "default": "",
+          "description": "样式或图标文本"
+        },
+        "option_styles": {
+          "type": "array",
+          "item": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "开关状态样式"
+        },
+        "normal": {
+          "type": "string",
+          "default": "",
+          "description": "普通状态颜色"
+        },
+        "highlight": {
+          "type": "string",
+          "default": "",
+          "description": "高亮状态颜色"
+        },
+        "font_size": {
+          "type": "number",
+          "default": 18,
+          "description": "字号"
+        },
+        "padding": {
+          "type": "integer",
+          "default": 4,
+          "description": "内边距"
+        }
+      }
+    },
+    "ToolBarButton": {
+      "type": "object",
+      "description": "工具栏按钮",
+      "fields": {
+        "background": {
+          "$shape": "ButtonBackground",
+          "description": "按钮背景"
+        },
+        "foreground": {
+          "$shape": "ButtonForeground",
+          "description": "按钮前景"
+        },
+        "action": {
+          "type": "ActionValue",
+          "description": "按钮动作"
+        },
+        "long_press_action": {
+          "type": "ActionValue",
+          "description": "长按动作"
+        },
+        "size": {
+          "type": "array",
+          "item": {
+            "type": "integer"
+          },
+          "default": [],
+          "description": "按钮尺寸"
+        }
+      }
+    },
+    "ToolBar": {
+      "type": "object",
+      "description": "工具栏",
+      "fields": {
+        "primary_button": {
+          "$shape": "ToolBarButton",
+          "description": "主按钮"
+        },
+        "buttons": {
+          "type": "array",
+          "item": {
+            "$shape": "ToolBarButton"
+          },
+          "default": [],
+          "description": "按钮列表"
+        },
+        "back_style": {
+          "type": "string",
+          "default": "ic@arrow-left",
+          "description": "返回按钮样式"
+        }
+      }
+    },
+    "PopupAction": {
+      "type": "object",
+      "description": "候选长按菜单项",
+      "fields": {
+        "action": {
+          "type": "ActionValue",
+          "description": "菜单动作"
+        },
+        "label": {
+          "type": "string",
+          "default": "",
+          "description": "菜单文本"
+        }
+      }
+    },
+    "TypePopupConfig": {
+      "type": "object",
+      "description": "按候选类型区分的弹出菜单",
+      "fields": {
+        "popup_width": {
+          "type": "integer",
+          "default": 0,
+          "description": "菜单宽度"
+        },
+        "popup": {
+          "type": "array",
+          "item": {
+            "$shape": "PopupAction"
+          },
+          "default": [],
+          "description": "菜单项列表"
+        }
+      }
+    },
+    "CandidatesTool": {
+      "type": "object",
+      "description": "候选工具栏",
+      "fields": {
+        "nav_width": {
+          "type": "integer",
+          "default": 44,
+          "description": "侧边栏宽度"
+        },
+        "popup_width": {
+          "type": "integer",
+          "default": 0,
+          "description": "菜单宽度"
+        },
+        "popup_text_size": {
+          "type": "number",
+          "default": 0,
+          "description": "菜单字号"
+        },
+        "popup_text_color": {
+          "type": "string",
+          "default": "",
+          "description": "菜单文字颜色"
+        },
+        "popup_background_color": {
+          "type": "string",
+          "default": "",
+          "description": "菜单背景颜色"
+        },
+        "background": {
+          "type": "string",
+          "default": "",
+          "description": "背景颜色"
+        },
+        "separator_color": {
+          "type": "string",
+          "default": "",
+          "description": "分割线颜色"
+        },
+        "buttons": {
+          "type": "array",
+          "item": {
+            "$shape": "ToolBarButton"
+          },
+          "default": [],
+          "description": "按钮列表"
+        },
+        "popup": {
+          "type": "array",
+          "item": {
+            "$shape": "PopupAction"
+          },
+          "default": [],
+          "description": "菜单项列表"
+        },
+        "popup_by_type": {
+          "type": "map",
+          "values": {
+            "$shape": "TypePopupConfig"
+          },
+          "default": {},
+          "description": "按类型区分的菜单"
+        }
+      }
+    },
+    "LiquidKeyItem": {
+      "type": "object",
+      "description": "液态键盘条目",
+      "fields": {
+        "text": {
+          "type": "string",
+          "default": "",
+          "description": "文本"
+        },
+        "alt_text": {
+          "type": "string",
+          "default": "",
+          "description": "替代文本"
+        }
+      }
+    },
+    "LiquidKeyboardEntry": {
+      "type": "object",
+      "description": "液态键盘分类",
+      "fields": {
+        "id": {
+          "type": "string",
+          "default": "",
+          "description": "分类 id"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "SINGLE",
+            "SYMBOL",
+            "TABS",
+            "HISTORY",
+            "VAR_LENGTH"
+          ],
+          "description": "分类类型"
+        },
+        "name": {
+          "type": "string",
+          "default": "",
+          "description": "分类名称"
+        },
+        "keys": {
+          "type": "array",
+          "item": {
+            "type": "LiquidKeyItem"
+          },
+          "default": [],
+          "description": "按键列表（字符串或对象）"
+        }
+      }
+    },
+    "LiquidKeyboard": {
+      "type": "object",
+      "description": "液态键盘",
+      "fields": {
+        "columns": {
+          "type": "integer",
+          "default": 6,
+          "description": "列数"
+        },
+        "rows": {
+          "type": "integer",
+          "default": 5,
+          "description": "行数"
+        },
+        "bottom_padding": {
+          "type": "integer",
+          "description": "底部内边距"
+        },
+        "keyboards": {
+          "type": "array",
+          "item": {
+            "$shape": "LiquidKeyboardEntry"
+          },
+          "default": [],
+          "description": "分类列表"
+        }
+      }
+    }
+  }
+}

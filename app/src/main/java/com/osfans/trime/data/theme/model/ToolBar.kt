@@ -22,8 +22,8 @@ data class ToolBar(
     data class Button(
         val background: Background = Background(),
         val foreground: Foreground = Foreground(),
-        val action: String = "",
-        val longPressAction: String = "",
+        val action: ActionValue = ActionValue.Direct(""),
+        val longPressAction: ActionValue = ActionValue.Direct(""),
         val size: List<Int> = emptyList(),
     ) : Parcelable {
 

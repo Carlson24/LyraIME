@@ -1,0 +1,1634 @@
+-- SPDX-FileCopyrightText: 2015 - 2026 Rime community
+--
+-- SPDX-License-Identifier: GPL-3.0-or-later
+--
+-- 本文件由 script/generate_theme_schema.py 根据 schema/theme-schema.json 自动生成。
+-- 请勿手动编辑；修改 schema 后运行 `./gradlew :app:generateThemeSchema`。
+
+return {
+  ["exports"] = {
+    ["theme_globals"] = {
+      "theme",
+      "style",
+      "keyboard",
+      "row",
+      "key",
+      "action",
+      "scheme",
+      "palette",
+      "key_styles",
+      "toolbar",
+      "btn",
+      "bg",
+      "fg",
+      "liquid",
+      "merge",
+      "insert"
+    }
+  },
+  ["migrations"] = {
+    ["action_defs"] = "action_defs is generated internally and cannot be authored",
+    ["fallback_colors"] = "fallback_colors has been removed; use palettes, scheme colors and key_styles instead",
+    ["lazy_double_click"] = "lazy_double_click has been removed; use double_click",
+    ["preset_keys"] = "preset_keys has been removed; define actions with action { ... } and Lua variables"
+  },
+  ["root"] = "Theme",
+  ["shapes"] = {
+    ["ActionSpec"] = {
+      ["description"] = "动作定义",
+      ["fields"] = {
+        ["ascii_label"] = {
+          ["description"] = "ASCII 模式标签",
+          ["type"] = "LabelSpec"
+        },
+        ["command"] = {
+          ["default"] = "",
+          ["description"] = "功能命令",
+          ["type"] = "string"
+        },
+        ["commit"] = {
+          ["default"] = "",
+          ["description"] = "直接上屏文本",
+          ["type"] = "string"
+        },
+        ["functional"] = {
+          ["default"] = false,
+          ["description"] = "是否为功能键",
+          ["type"] = "boolean"
+        },
+        ["label"] = {
+          ["description"] = "动作标签",
+          ["type"] = "LabelSpec"
+        },
+        ["option"] = {
+          ["default"] = "",
+          ["description"] = "命令参数",
+          ["type"] = "string"
+        },
+        ["popup_label"] = {
+          ["default"] = "",
+          ["description"] = "弹出标签",
+          ["type"] = "string"
+        },
+        ["preview"] = {
+          ["description"] = "预览文本",
+          ["type"] = "string"
+        },
+        ["repeatable"] = {
+          ["default"] = false,
+          ["description"] = "是否可长按重复",
+          ["type"] = "boolean"
+        },
+        ["select"] = {
+          ["default"] = "",
+          ["description"] = "键盘切换目标",
+          ["type"] = "string"
+        },
+        ["send"] = {
+          ["default"] = "",
+          ["description"] = "发送键码（支持 Control+a 形式）",
+          ["type"] = "string"
+        },
+        ["sequence"] = {
+          ["default"] = {},
+          ["description"] = "多步动作序列",
+          ["item"] = {
+            ["type"] = "ActionValue"
+          },
+          ["type"] = "array"
+        },
+        ["shift_lock"] = {
+          ["default"] = "",
+          ["description"] = "Shift 锁定模式",
+          ["type"] = "string"
+        },
+        ["slide_cursor"] = {
+          ["default"] = false,
+          ["description"] = "是否启用滑动光标",
+          ["type"] = "boolean"
+        },
+        ["slide_delete"] = {
+          ["default"] = false,
+          ["description"] = "是否启用滑动删除",
+          ["type"] = "boolean"
+        },
+        ["states"] = {
+          ["default"] = {},
+          ["description"] = "开关状态文本",
+          ["item"] = {
+            ["type"] = "string"
+          },
+          ["type"] = "array"
+        },
+        ["sticky"] = {
+          ["default"] = false,
+          ["description"] = "是否为粘滞键",
+          ["type"] = "boolean"
+        },
+        ["text"] = {
+          ["default"] = "",
+          ["description"] = "模拟输入文本",
+          ["type"] = "string"
+        },
+        ["toggle"] = {
+          ["default"] = "",
+          ["description"] = "切换的 Rime 开关",
+          ["type"] = "string"
+        }
+      },
+      ["migrations"] = {
+        ["$ref"] = "$ref is internal and cannot be authored",
+        ["actions"] = "use sequence"
+      },
+      ["type"] = "object"
+    },
+    ["Appearance"] = {
+      ["description"] = "主题默认亮/暗配色方案 id",
+      ["fields"] = {
+        ["dark"] = {
+          ["default"] = "",
+          ["description"] = "暗色模式配色方案 id",
+          ["type"] = "string"
+        },
+        ["light"] = {
+          ["default"] = "",
+          ["description"] = "亮色模式配色方案 id",
+          ["type"] = "string"
+        }
+      },
+      ["type"] = "object"
+    },
+    ["ButtonBackground"] = {
+      ["description"] = "工具栏按钮背景",
+      ["fields"] = {
+        ["corner_radius"] = {
+          ["default"] = 10,
+          ["description"] = "圆角半径",
+          ["type"] = "number"
+        },
+        ["highlight"] = {
+          ["default"] = "",
+          ["description"] = "高亮状态颜色",
+          ["type"] = "string"
+        },
+        ["horizontal_inset"] = {
+          ["default"] = 4,
+          ["description"] = "水平内缩",
+          ["type"] = "integer"
+        },
+        ["normal"] = {
+          ["default"] = "",
+          ["description"] = "普通状态颜色",
+          ["type"] = "string"
+        },
+        ["type"] = {
+          ["default"] = "rectangle",
+          ["description"] = "背景类型：rectangle/circle",
+          ["type"] = "string"
+        },
+        ["vertical_inset"] = {
+          ["default"] = 4,
+          ["description"] = "垂直内缩",
+          ["type"] = "integer"
+        }
+      },
+      ["type"] = "object"
+    },
+    ["ButtonForeground"] = {
+      ["description"] = "工具栏按钮前景",
+      ["fields"] = {
+        ["font_size"] = {
+          ["default"] = 18,
+          ["description"] = "字号",
+          ["type"] = "number"
+        },
+        ["highlight"] = {
+          ["default"] = "",
+          ["description"] = "高亮状态颜色",
+          ["type"] = "string"
+        },
+        ["normal"] = {
+          ["default"] = "",
+          ["description"] = "普通状态颜色",
+          ["type"] = "string"
+        },
+        ["option_styles"] = {
+          ["default"] = {},
+          ["description"] = "开关状态样式",
+          ["item"] = {
+            ["type"] = "string"
+          },
+          ["type"] = "array"
+        },
+        ["padding"] = {
+          ["default"] = 4,
+          ["description"] = "内边距",
+          ["type"] = "integer"
+        },
+        ["style"] = {
+          ["default"] = "",
+          ["description"] = "样式或图标文本",
+          ["type"] = "string"
+        }
+      },
+      ["type"] = "object"
+    },
+    ["CandidatesTool"] = {
+      ["description"] = "候选工具栏",
+      ["fields"] = {
+        ["background"] = {
+          ["default"] = "",
+          ["description"] = "背景颜色",
+          ["type"] = "string"
+        },
+        ["buttons"] = {
+          ["default"] = {},
+          ["description"] = "按钮列表",
+          ["item"] = {
+            ["$shape"] = "ToolBarButton"
+          },
+          ["type"] = "array"
+        },
+        ["nav_width"] = {
+          ["default"] = 44,
+          ["description"] = "侧边栏宽度",
+          ["type"] = "integer"
+        },
+        ["popup"] = {
+          ["default"] = {},
+          ["description"] = "菜单项列表",
+          ["item"] = {
+            ["$shape"] = "PopupAction"
+          },
+          ["type"] = "array"
+        },
+        ["popup_background_color"] = {
+          ["default"] = "",
+          ["description"] = "菜单背景颜色",
+          ["type"] = "string"
+        },
+        ["popup_by_type"] = {
+          ["default"] = {},
+          ["description"] = "按类型区分的菜单",
+          ["type"] = "map",
+          ["values"] = {
+            ["$shape"] = "TypePopupConfig"
+          }
+        },
+        ["popup_text_color"] = {
+          ["default"] = "",
+          ["description"] = "菜单文字颜色",
+          ["type"] = "string"
+        },
+        ["popup_text_size"] = {
+          ["default"] = 0,
+          ["description"] = "菜单字号",
+          ["type"] = "number"
+        },
+        ["popup_width"] = {
+          ["default"] = 0,
+          ["description"] = "菜单宽度",
+          ["type"] = "integer"
+        },
+        ["separator_color"] = {
+          ["default"] = "",
+          ["description"] = "分割线颜色",
+          ["type"] = "string"
+        }
+      },
+      ["type"] = "object"
+    },
+    ["ColorScheme"] = {
+      ["description"] = "配色方案",
+      ["fields"] = {
+        ["appearance"] = {
+          ["default"] = "",
+          ["description"] = "外观类型：light 或 dark",
+          ["enum"] = { "", "light", "dark" },
+          ["type"] = "string"
+        },
+        ["colors"] = {
+          ["default"] = {},
+          ["description"] = "语义颜色角色映射",
+          ["type"] = "map",
+          ["values"] = {
+            ["type"] = "string"
+          }
+        },
+        ["id"] = {
+          ["description"] = "配色方案唯一 id",
+          ["type"] = "string"
+        },
+        ["name"] = {
+          ["default"] = "",
+          ["description"] = "显示名称",
+          ["type"] = "string"
+        },
+        ["pair"] = {
+          ["default"] = "",
+          ["description"] = "配对的亮/暗配色方案 id",
+          ["type"] = "string"
+        },
+        ["palette"] = {
+          ["default"] = "",
+          ["description"] = "引用的调色板名",
+          ["type"] = "string"
+        }
+      },
+      ["required"] = { "id" },
+      ["type"] = "object"
+    },
+    ["EnterLabel"] = {
+      ["description"] = "回车键文本映射",
+      ["fields"] = {
+        ["default"] = {
+          ["default"] = "default",
+          ["description"] = "默认",
+          ["type"] = "string"
+        },
+        ["done"] = {
+          ["default"] = "done",
+          ["description"] = "完成",
+          ["type"] = "string"
+        },
+        ["go"] = {
+          ["default"] = "go",
+          ["description"] = "前往",
+          ["type"] = "string"
+        },
+        ["next"] = {
+          ["default"] = "next",
+          ["description"] = "下一个",
+          ["type"] = "string"
+        },
+        ["pre"] = {
+          ["default"] = "pre",
+          ["description"] = "上一个",
+          ["type"] = "string"
+        },
+        ["search"] = {
+          ["default"] = "search",
+          ["description"] = "搜索",
+          ["type"] = "string"
+        },
+        ["send"] = {
+          ["default"] = "send",
+          ["description"] = "发送",
+          ["type"] = "string"
+        }
+      },
+      ["type"] = "object"
+    },
+    ["GeneralStyle"] = {
+      ["description"] = "全局样式",
+      ["fields"] = {
+        ["auto_caps"] = {
+          ["default"] = false,
+          ["description"] = "自动句首大写",
+          ["type"] = "boolean"
+        },
+        ["background_folder"] = {
+          ["default"] = "backgrounds",
+          ["description"] = "背景图子目录",
+          ["type"] = "string"
+        },
+        ["border"] = {
+          ["$shape"] = "StyleBorder",
+          ["description"] = "按键边框"
+        },
+        ["candidate_border"] = {
+          ["default"] = 0,
+          ["description"] = "候选边框宽度",
+          ["type"] = "integer"
+        },
+        ["candidate_border_round"] = {
+          ["default"] = 0,
+          ["description"] = "候选边框圆角",
+          ["type"] = "number"
+        },
+        ["candidate_corner_radius"] = {
+          ["default"] = 5,
+          ["description"] = "候选项圆角半径",
+          ["type"] = "number"
+        },
+        ["candidate_label"] = {
+          ["default"] = false,
+          ["description"] = "显示候选序号",
+          ["type"] = "boolean"
+        },
+        ["candidate_padding"] = {
+          ["default"] = 0,
+          ["description"] = "候选项内边距",
+          ["type"] = "integer"
+        },
+        ["candidate_spacing"] = {
+          ["default"] = 0,
+          ["description"] = "候选间距",
+          ["type"] = "number"
+        },
+        ["candidate_text_vertical_bias"] = {
+          ["default"] = 1,
+          ["description"] = "候选文字垂直偏移",
+          ["type"] = "number"
+        },
+        ["candidate_view_height"] = {
+          ["default"] = 28,
+          ["description"] = "候选区高度",
+          ["type"] = "integer"
+        },
+        ["comment_height"] = {
+          ["default"] = 12,
+          ["description"] = "编码注释区高度",
+          ["type"] = "integer"
+        },
+        ["comment_position"] = {
+          ["default"] = "RIGHT",
+          ["description"] = "编码注释位置",
+          ["enum"] = { "RIGHT", "TOP", "OVERLAY" },
+          ["type"] = "string"
+        },
+        ["comment_vertical_bias"] = {
+          ["default"] = 0,
+          ["description"] = "注释垂直偏移",
+          ["type"] = "number"
+        },
+        ["content_padding"] = {
+          ["default"] = 0,
+          ["description"] = "裁切边距",
+          ["type"] = "integer"
+        },
+        ["enter_label_mode"] = {
+          ["default"] = 0,
+          ["description"] = "回车键文本模式",
+          ["type"] = "integer"
+        },
+        ["enter_labels"] = {
+          ["$shape"] = "EnterLabel",
+          ["description"] = "回车键文本映射"
+        },
+        ["fonts"] = {
+          ["$shape"] = "StyleFonts",
+          ["description"] = "全局字号"
+        },
+        ["horizontal_gap"] = {
+          ["default"] = 0,
+          ["description"] = "键水平间距",
+          ["type"] = "integer"
+        },
+        ["keyboard_height"] = {
+          ["default"] = 0,
+          ["description"] = "竖屏键盘高度",
+          ["type"] = "integer"
+        },
+        ["keyboard_height_land"] = {
+          ["default"] = 0,
+          ["description"] = "横屏键盘高度",
+          ["type"] = "integer"
+        },
+        ["offset"] = {
+          ["$shape"] = "KeyOffsets",
+          ["description"] = "按键偏移"
+        },
+        ["popup_bottom_margin"] = {
+          ["default"] = 0,
+          ["description"] = "弹出气泡底部边距",
+          ["type"] = "integer"
+        },
+        ["popup_height"] = {
+          ["default"] = 0,
+          ["description"] = "弹出气泡高度",
+          ["type"] = "integer"
+        },
+        ["popup_key_height"] = {
+          ["default"] = 0,
+          ["description"] = "弹出按键高度",
+          ["type"] = "integer"
+        },
+        ["popup_width"] = {
+          ["default"] = 0,
+          ["description"] = "弹出气泡宽度",
+          ["type"] = "integer"
+        },
+        ["reset_ascii_mode_on_focus_change"] = {
+          ["default"] = false,
+          ["description"] = "焦点变更时重置 ascii 模式",
+          ["type"] = "boolean"
+        },
+        ["round_corner"] = {
+          ["$shape"] = "StyleRoundCorner",
+          ["description"] = "按键圆角"
+        },
+        ["shadow"] = {
+          ["$shape"] = "StyleShadow",
+          ["description"] = "按键阴影"
+        },
+        ["sidebar_round_corner"] = {
+          ["default"] = -1,
+          ["description"] = "侧栏圆角（-1 跟随 round_corner）",
+          ["type"] = "number"
+        },
+        ["vertical_gap"] = {
+          ["default"] = 0,
+          ["description"] = "键盘行距",
+          ["type"] = "integer"
+        }
+      },
+      ["migrations"] = {
+        ["key_border"] = "use border.width",
+        ["key_border_color"] = "use border.color",
+        ["key_hint_offset_x"] = "use offset.hint.x",
+        ["key_hint_offset_y"] = "use offset.hint.y",
+        ["key_press_offset_x"] = "use offset.press.x",
+        ["key_press_offset_y"] = "use offset.press.y",
+        ["key_shadow_direction"] = "use shadow.direction",
+        ["key_shadow_radius"] = "use shadow.radius",
+        ["key_symbol_offset_x"] = "use offset.symbol.x",
+        ["key_symbol_offset_y"] = "use offset.symbol.y",
+        ["key_text_offset_x"] = "use offset.text.x",
+        ["key_text_offset_y"] = "use offset.text.y",
+        ["round_corner_bottom_left"] = "cannot be set in style",
+        ["round_corner_bottom_right"] = "cannot be set in style",
+        ["round_corner_top_left"] = "cannot be set in style",
+        ["round_corner_top_right"] = "cannot be set in style",
+        ["shadow_radius"] = "use shadow.radius"
+      },
+      ["type"] = "object"
+    },
+    ["KeyActions"] = {
+      ["description"] = "按键行为动作分组",
+      ["fields"] = {
+        ["click"] = {
+          ["description"] = "普通点击",
+          ["type"] = "ActionValue"
+        },
+        ["combo"] = {
+          ["description"] = "多键组合",
+          ["type"] = "ActionValue"
+        },
+        ["double_click"] = {
+          ["description"] = "双击",
+          ["type"] = "ActionValue"
+        },
+        ["extra"] = {
+          ["description"] = "扩展弹窗按键",
+          ["type"] = "ActionValue"
+        },
+        ["long_click"] = {
+          ["description"] = "长按",
+          ["type"] = "ActionValue"
+        },
+        ["state"] = {
+          ["$shape"] = "StateActions",
+          ["description"] = "状态相关动作"
+        },
+        ["swipe"] = {
+          ["$shape"] = "SwipeActions",
+          ["description"] = "滑动动作"
+        }
+      },
+      ["type"] = "object"
+    },
+    ["KeyBorder"] = {
+      ["description"] = "按键边框",
+      ["fields"] = {
+        ["color"] = {
+          ["default"] = "",
+          ["description"] = "边框颜色角色",
+          ["type"] = "string"
+        },
+        ["width"] = {
+          ["default"] = -1,
+          ["description"] = "边框宽度（-1 继承）",
+          ["type"] = "integer"
+        }
+      },
+      ["migrations"] = {
+        ["key_border"] = "use border.width",
+        ["key_border_color"] = "use border.color"
+      },
+      ["type"] = "object"
+    },
+    ["KeyFonts"] = {
+      ["description"] = "按键字号覆盖",
+      ["fields"] = {
+        ["hint"] = {
+          ["default"] = 0,
+          ["description"] = "按键助记字号（0 继承）",
+          ["type"] = "number"
+        },
+        ["key"] = {
+          ["default"] = 0,
+          ["description"] = "按键文字字号（0 继承）",
+          ["type"] = "number"
+        },
+        ["symbol"] = {
+          ["default"] = 0,
+          ["description"] = "按键符号字号（0 继承）",
+          ["type"] = "number"
+        }
+      },
+      ["migrations"] = {
+        ["hint_text_size"] = "use fonts.hint",
+        ["key_text_size"] = "use fonts.key",
+        ["symbol_text_size"] = "use fonts.symbol"
+      },
+      ["type"] = "object"
+    },
+    ["KeyOffsets"] = {
+      ["description"] = "按键各元素偏移",
+      ["fields"] = {
+        ["hint"] = {
+          ["$shape"] = "OffsetPoint",
+          ["description"] = "按键助记偏移"
+        },
+        ["press"] = {
+          ["$shape"] = "OffsetPoint",
+          ["description"] = "按下状态偏移"
+        },
+        ["symbol"] = {
+          ["$shape"] = "OffsetPoint",
+          ["description"] = "按键符号偏移"
+        },
+        ["text"] = {
+          ["$shape"] = "OffsetPoint",
+          ["description"] = "按键文字偏移"
+        }
+      },
+      ["type"] = "object"
+    },
+    ["KeyRoundCorner"] = {
+      ["description"] = "按键圆角",
+      ["fields"] = {
+        ["all"] = {
+          ["default"] = -1,
+          ["description"] = "四角统一圆角半径（-1 继承）",
+          ["type"] = "number"
+        },
+        ["bottom_left"] = {
+          ["description"] = "左下角圆角",
+          ["type"] = "number"
+        },
+        ["bottom_right"] = {
+          ["description"] = "右下角圆角",
+          ["type"] = "number"
+        },
+        ["top_left"] = {
+          ["description"] = "左上角圆角",
+          ["type"] = "number"
+        },
+        ["top_right"] = {
+          ["description"] = "右上角圆角",
+          ["type"] = "number"
+        }
+      },
+      ["type"] = "object"
+    },
+    ["KeyShadow"] = {
+      ["description"] = "按键阴影",
+      ["fields"] = {
+        ["direction"] = {
+          ["description"] = "阴影方向列表（缺省继承）",
+          ["type"] = "stringOrList"
+        },
+        ["radius"] = {
+          ["default"] = -1,
+          ["description"] = "阴影模糊半径（-1 继承）",
+          ["type"] = "number"
+        }
+      },
+      ["migrations"] = {
+        ["key_shadow_direction"] = "use shadow.direction",
+        ["key_shadow_radius"] = "use shadow.radius"
+      },
+      ["type"] = "object"
+    },
+    ["KeyStyle"] = {
+      ["description"] = "按键颜色样式角色",
+      ["fields"] = {
+        ["back"] = {
+          ["description"] = "普通背景色角色",
+          ["type"] = "string"
+        },
+        ["border"] = {
+          ["description"] = "边框颜色角色",
+          ["type"] = "string"
+        },
+        ["extends"] = {
+          ["default"] = "",
+          ["description"] = "继承的按键样式名",
+          ["type"] = "string"
+        },
+        ["off_back"] = {
+          ["description"] = "关闭状态背景色角色",
+          ["type"] = "string"
+        },
+        ["off_symbol"] = {
+          ["description"] = "关闭状态符号颜色角色",
+          ["type"] = "string"
+        },
+        ["off_text"] = {
+          ["description"] = "关闭状态文字颜色角色",
+          ["type"] = "string"
+        },
+        ["on_back"] = {
+          ["description"] = "开启状态背景色角色",
+          ["type"] = "string"
+        },
+        ["on_symbol"] = {
+          ["description"] = "开启状态符号颜色角色",
+          ["type"] = "string"
+        },
+        ["on_text"] = {
+          ["description"] = "开启状态文字颜色角色",
+          ["type"] = "string"
+        },
+        ["pressed_back"] = {
+          ["description"] = "按下背景色角色",
+          ["type"] = "string"
+        },
+        ["pressed_symbol"] = {
+          ["description"] = "按下符号颜色角色",
+          ["type"] = "string"
+        },
+        ["pressed_text"] = {
+          ["description"] = "按下文字颜色角色",
+          ["type"] = "string"
+        },
+        ["symbol"] = {
+          ["description"] = "普通符号颜色角色",
+          ["type"] = "string"
+        },
+        ["text"] = {
+          ["description"] = "普通文字颜色角色",
+          ["type"] = "string"
+        }
+      },
+      ["type"] = "object"
+    },
+    ["KeyboardBorder"] = {
+      ["description"] = "键盘级按键边框",
+      ["fields"] = {
+        ["color"] = {
+          ["default"] = "",
+          ["description"] = "边框颜色角色",
+          ["type"] = "string"
+        },
+        ["width"] = {
+          ["default"] = -1,
+          ["description"] = "边框宽度（-1 继承）",
+          ["type"] = "integer"
+        }
+      },
+      ["migrations"] = {
+        ["key_border"] = "use border.width",
+        ["key_border_color"] = "use border.color"
+      },
+      ["type"] = "object"
+    },
+    ["KeyboardRoundCorner"] = {
+      ["description"] = "键盘级圆角（只允许 all）",
+      ["fields"] = {
+        ["all"] = {
+          ["default"] = -1,
+          ["description"] = "四角统一圆角半径（-1 继承全局）",
+          ["type"] = "number"
+        }
+      },
+      ["migrations"] = {
+        ["round_corner_bottom_left"] = "round_corner corners are only allowed on keys",
+        ["round_corner_bottom_right"] = "round_corner corners are only allowed on keys",
+        ["round_corner_top_left"] = "round_corner corners are only allowed on keys",
+        ["round_corner_top_right"] = "round_corner corners are only allowed on keys"
+      },
+      ["type"] = "object"
+    },
+    ["KeyboardRow"] = {
+      ["description"] = "键盘行",
+      ["fields"] = {
+        ["height"] = {
+          ["default"] = 0,
+          ["description"] = "行高度权重",
+          ["type"] = "number"
+        },
+        ["keys"] = {
+          ["default"] = {},
+          ["description"] = "按键列表",
+          ["item"] = {
+            ["$shape"] = "TextKey"
+          },
+          ["type"] = "array"
+        },
+        ["split"] = {
+          ["default"] = false,
+          ["description"] = "是否参与分体键盘拆分",
+          ["type"] = "boolean"
+        }
+      },
+      ["type"] = "object"
+    },
+    ["KeyboardShadow"] = {
+      ["description"] = "键盘级阴影",
+      ["fields"] = {
+        ["direction"] = {
+          ["description"] = "阴影方向列表（缺省继承）",
+          ["type"] = "stringOrList"
+        },
+        ["radius"] = {
+          ["default"] = -1,
+          ["description"] = "阴影模糊半径（-1 继承）",
+          ["type"] = "number"
+        }
+      },
+      ["migrations"] = {
+        ["key_shadow_direction"] = "use shadow.direction",
+        ["key_shadow_radius"] = "use shadow.radius"
+      },
+      ["type"] = "object"
+    },
+    ["LiquidKeyItem"] = {
+      ["description"] = "液态键盘条目",
+      ["fields"] = {
+        ["alt_text"] = {
+          ["default"] = "",
+          ["description"] = "替代文本",
+          ["type"] = "string"
+        },
+        ["text"] = {
+          ["default"] = "",
+          ["description"] = "文本",
+          ["type"] = "string"
+        }
+      },
+      ["type"] = "object"
+    },
+    ["LiquidKeyboard"] = {
+      ["description"] = "液态键盘",
+      ["fields"] = {
+        ["bottom_padding"] = {
+          ["description"] = "底部内边距",
+          ["type"] = "integer"
+        },
+        ["columns"] = {
+          ["default"] = 6,
+          ["description"] = "列数",
+          ["type"] = "integer"
+        },
+        ["keyboards"] = {
+          ["default"] = {},
+          ["description"] = "分类列表",
+          ["item"] = {
+            ["$shape"] = "LiquidKeyboardEntry"
+          },
+          ["type"] = "array"
+        },
+        ["rows"] = {
+          ["default"] = 5,
+          ["description"] = "行数",
+          ["type"] = "integer"
+        }
+      },
+      ["type"] = "object"
+    },
+    ["LiquidKeyboardEntry"] = {
+      ["description"] = "液态键盘分类",
+      ["fields"] = {
+        ["id"] = {
+          ["default"] = "",
+          ["description"] = "分类 id",
+          ["type"] = "string"
+        },
+        ["keys"] = {
+          ["default"] = {},
+          ["description"] = "按键列表（字符串或对象）",
+          ["item"] = {
+            ["type"] = "LiquidKeyItem"
+          },
+          ["type"] = "array"
+        },
+        ["name"] = {
+          ["default"] = "",
+          ["description"] = "分类名称",
+          ["type"] = "string"
+        },
+        ["type"] = {
+          ["description"] = "分类类型",
+          ["enum"] = { "SINGLE", "SYMBOL", "TABS", "HISTORY", "VAR_LENGTH" },
+          ["type"] = "string"
+        }
+      },
+      ["type"] = "object"
+    },
+    ["OffsetPoint"] = {
+      ["description"] = "二维偏移",
+      ["fields"] = {
+        ["x"] = {
+          ["default"] = 0,
+          ["description"] = "水平偏移",
+          ["type"] = "number"
+        },
+        ["y"] = {
+          ["default"] = 0,
+          ["description"] = "垂直偏移",
+          ["type"] = "number"
+        }
+      },
+      ["type"] = "object"
+    },
+    ["PopupAction"] = {
+      ["description"] = "候选长按菜单项",
+      ["fields"] = {
+        ["action"] = {
+          ["description"] = "菜单动作",
+          ["type"] = "ActionValue"
+        },
+        ["label"] = {
+          ["default"] = "",
+          ["description"] = "菜单文本",
+          ["type"] = "string"
+        }
+      },
+      ["type"] = "object"
+    },
+    ["StateActions"] = {
+      ["description"] = "状态相关动作",
+      ["fields"] = {
+        ["ascii"] = {
+          ["description"] = "ASCII 模式动作",
+          ["type"] = "ActionValue"
+        },
+        ["composing"] = {
+          ["description"] = "输入中动作",
+          ["type"] = "ActionValue"
+        },
+        ["has_menu"] = {
+          ["description"] = "有候选时动作",
+          ["type"] = "ActionValue"
+        },
+        ["paging"] = {
+          ["description"] = "翻页时动作",
+          ["type"] = "ActionValue"
+        }
+      },
+      ["type"] = "object"
+    },
+    ["StyleBorder"] = {
+      ["description"] = "全局按键边框",
+      ["fields"] = {
+        ["color"] = {
+          ["default"] = "",
+          ["description"] = "边框颜色角色",
+          ["type"] = "string"
+        },
+        ["width"] = {
+          ["default"] = 0,
+          ["description"] = "边框宽度",
+          ["type"] = "integer"
+        }
+      },
+      ["migrations"] = {
+        ["key_border"] = "use border.width",
+        ["key_border_color"] = "use border.color"
+      },
+      ["type"] = "object"
+    },
+    ["StyleFonts"] = {
+      ["description"] = "全局字号",
+      ["fields"] = {
+        ["candidate"] = {
+          ["default"] = 15,
+          ["description"] = "候选词字号",
+          ["type"] = "number"
+        },
+        ["candidate_label"] = {
+          ["default"] = 14,
+          ["description"] = "候选序号字号",
+          ["type"] = "number"
+        },
+        ["clipboard"] = {
+          ["default"] = 14,
+          ["description"] = "剪贴板条目字号",
+          ["type"] = "number"
+        },
+        ["clipboard_category"] = {
+          ["default"] = 13,
+          ["description"] = "剪贴板分类字号",
+          ["type"] = "number"
+        },
+        ["comment"] = {
+          ["default"] = 10,
+          ["description"] = "编码注释字号",
+          ["type"] = "number"
+        },
+        ["hint"] = {
+          ["default"] = 0,
+          ["description"] = "助记字号",
+          ["type"] = "number"
+        },
+        ["key"] = {
+          ["default"] = 15,
+          ["description"] = "按键文字字号",
+          ["type"] = "number"
+        },
+        ["key_long"] = {
+          ["default"] = 15,
+          ["description"] = "长文字按键字号",
+          ["type"] = "number"
+        },
+        ["label"] = {
+          ["default"] = 0,
+          ["description"] = "标签字号",
+          ["type"] = "number"
+        },
+        ["liquid_tabs"] = {
+          ["default"] = -1,
+          ["description"] = "液态键盘标签字号",
+          ["type"] = "number"
+        },
+        ["popup"] = {
+          ["default"] = 0,
+          ["description"] = "弹出气泡字号",
+          ["type"] = "number"
+        },
+        ["sidebar"] = {
+          ["default"] = -1,
+          ["description"] = "侧栏字号",
+          ["type"] = "number"
+        },
+        ["symbol"] = {
+          ["default"] = 0,
+          ["description"] = "符号字号",
+          ["type"] = "number"
+        }
+      },
+      ["migrations"] = {
+        ["candidate_label_size"] = "renamed to candidate_label",
+        ["candidate_size"] = "renamed to candidate",
+        ["clipboard_category_size"] = "renamed to clipboard_category",
+        ["clipboard_size"] = "renamed to clipboard",
+        ["comment_size"] = "renamed to comment",
+        ["hint_size"] = "renamed to hint",
+        ["key_long_size"] = "renamed to key_long",
+        ["key_size"] = "renamed to key",
+        ["label_size"] = "renamed to label",
+        ["liquid_tabs_size"] = "renamed to liquid_tabs",
+        ["popup_size"] = "renamed to popup",
+        ["sidebar_size"] = "renamed to sidebar",
+        ["symbol_size"] = "renamed to symbol"
+      },
+      ["type"] = "object"
+    },
+    ["StyleRoundCorner"] = {
+      ["description"] = "全局圆角（只允许 all）",
+      ["fields"] = {
+        ["all"] = {
+          ["default"] = 0,
+          ["description"] = "四角统一圆角半径",
+          ["type"] = "number"
+        }
+      },
+      ["migrations"] = {
+        ["round_corner_bottom_left"] = "round_corner corners are only allowed on keys",
+        ["round_corner_bottom_right"] = "round_corner corners are only allowed on keys",
+        ["round_corner_top_left"] = "round_corner corners are only allowed on keys",
+        ["round_corner_top_right"] = "round_corner corners are only allowed on keys"
+      },
+      ["type"] = "object"
+    },
+    ["StyleShadow"] = {
+      ["description"] = "全局阴影",
+      ["fields"] = {
+        ["direction"] = {
+          ["default"] = {},
+          ["description"] = "阴影方向列表：left/right/up/down",
+          ["type"] = "stringOrList"
+        },
+        ["radius"] = {
+          ["default"] = 0,
+          ["description"] = "阴影模糊半径",
+          ["type"] = "number"
+        }
+      },
+      ["migrations"] = {
+        ["key_shadow_direction"] = "use shadow.direction",
+        ["key_shadow_radius"] = "use shadow.radius",
+        ["shadow_radius"] = "use shadow.radius"
+      },
+      ["type"] = "object"
+    },
+    ["SwipeActions"] = {
+      ["description"] = "滑动手势动作",
+      ["fields"] = {
+        ["down"] = {
+          ["description"] = "下滑动作",
+          ["type"] = "ActionValue"
+        },
+        ["left"] = {
+          ["description"] = "左滑动作",
+          ["type"] = "ActionValue"
+        },
+        ["right"] = {
+          ["description"] = "右滑动作",
+          ["type"] = "ActionValue"
+        },
+        ["up"] = {
+          ["description"] = "上滑动作",
+          ["type"] = "ActionValue"
+        }
+      },
+      ["type"] = "object"
+    },
+    ["TextKey"] = {
+      ["description"] = "按键定义",
+      ["fields"] = {
+        ["actions"] = {
+          ["$shape"] = "KeyActions",
+          ["description"] = "按键动作分组"
+        },
+        ["ascii_label"] = {
+          ["description"] = "ASCII 模式标签",
+          ["type"] = "LabelSpec"
+        },
+        ["border"] = {
+          ["$shape"] = "KeyBorder",
+          ["description"] = "按键边框覆盖"
+        },
+        ["dynamic"] = {
+          ["default"] = "",
+          ["description"] = "动态键盘输入目标",
+          ["type"] = "string"
+        },
+        ["fonts"] = {
+          ["$shape"] = "KeyFonts",
+          ["description"] = "按键字号覆盖"
+        },
+        ["hilited_key_back_color"] = {
+          ["default"] = "",
+          ["description"] = "按下背景颜色覆盖",
+          ["type"] = "string"
+        },
+        ["hilited_key_symbol_color"] = {
+          ["default"] = "",
+          ["description"] = "按下符号颜色覆盖",
+          ["type"] = "string"
+        },
+        ["hilited_key_text_color"] = {
+          ["default"] = "",
+          ["description"] = "按下文字颜色覆盖",
+          ["type"] = "string"
+        },
+        ["hint"] = {
+          ["description"] = "按键助记标签",
+          ["type"] = "LabelSpec"
+        },
+        ["key_back_color"] = {
+          ["default"] = "",
+          ["description"] = "按键背景颜色覆盖",
+          ["type"] = "string"
+        },
+        ["key_symbol_color"] = {
+          ["default"] = "",
+          ["description"] = "按键符号颜色覆盖",
+          ["type"] = "string"
+        },
+        ["key_text_color"] = {
+          ["default"] = "",
+          ["description"] = "按键文字颜色覆盖",
+          ["type"] = "string"
+        },
+        ["label"] = {
+          ["description"] = "按键主标签",
+          ["type"] = "LabelSpec"
+        },
+        ["label_symbol"] = {
+          ["description"] = "按键符号标签",
+          ["type"] = "LabelSpec"
+        },
+        ["offset"] = {
+          ["$shape"] = "KeyOffsets",
+          ["description"] = "按键偏移覆盖"
+        },
+        ["popup"] = {
+          ["default"] = {},
+          ["description"] = "长按弹出按键列表",
+          ["item"] = {
+            ["type"] = "ActionValue"
+          },
+          ["type"] = "array"
+        },
+        ["round_corner"] = {
+          ["$shape"] = "KeyRoundCorner",
+          ["description"] = "按键圆角覆盖"
+        },
+        ["send_bindings"] = {
+          ["default"] = true,
+          ["description"] = "是否发送组合键绑定",
+          ["type"] = "boolean"
+        },
+        ["shadow"] = {
+          ["$shape"] = "KeyShadow",
+          ["description"] = "按键阴影覆盖"
+        },
+        ["spacer"] = {
+          ["default"] = false,
+          ["description"] = "是否为空占位键",
+          ["type"] = "boolean"
+        },
+        ["style"] = {
+          ["default"] = "default",
+          ["description"] = "引用的 key_styles 名称",
+          ["type"] = "string"
+        },
+        ["width"] = {
+          ["default"] = 0,
+          ["description"] = "按键宽度权重",
+          ["type"] = "number"
+        }
+      },
+      ["migrations"] = {
+        ["ascii"] = "use actions.state.ascii",
+        ["click"] = "use actions.click",
+        ["combo"] = "use actions.combo",
+        ["composing"] = "use actions.state.composing",
+        ["double_click"] = "use actions.double_click",
+        ["extra"] = "use actions.extra",
+        ["has_menu"] = "use actions.state.has_menu",
+        ["hint_text_size"] = "use fonts.hint",
+        ["key_border"] = "use border.width",
+        ["key_border_color"] = "use border.color",
+        ["key_hint_offset_x"] = "use offset.hint.x",
+        ["key_hint_offset_y"] = "use offset.hint.y",
+        ["key_press_offset_x"] = "use offset.press.x",
+        ["key_press_offset_y"] = "use offset.press.y",
+        ["key_shadow_direction"] = "use shadow.direction",
+        ["key_shadow_radius"] = "use shadow.radius",
+        ["key_symbol_offset_x"] = "use offset.symbol.x",
+        ["key_symbol_offset_y"] = "use offset.symbol.y",
+        ["key_text_offset_x"] = "use offset.text.x",
+        ["key_text_offset_y"] = "use offset.text.y",
+        ["key_text_size"] = "use fonts.key",
+        ["lazy_double_click"] = "lazy_double_click has been removed; use double_click",
+        ["long_click"] = "use actions.long_click",
+        ["paging"] = "use actions.state.paging",
+        ["round_corner_bottom_left"] = "use round_corner.bottom_left",
+        ["round_corner_bottom_right"] = "use round_corner.bottom_right",
+        ["round_corner_top_left"] = "use round_corner.top_left",
+        ["round_corner_top_right"] = "use round_corner.top_right",
+        ["swipe_down"] = "use actions.swipe.down",
+        ["swipe_left"] = "use actions.swipe.left",
+        ["swipe_right"] = "use actions.swipe.right",
+        ["swipe_up"] = "use actions.swipe.up",
+        ["symbol_text_size"] = "use fonts.symbol"
+      },
+      ["type"] = "object"
+    },
+    ["TextKeyboard"] = {
+      ["description"] = "键盘布局",
+      ["fields"] = {
+        ["ascii_keyboard"] = {
+          ["default"] = "",
+          ["description"] = "ASCII 模式切换的键盘 id",
+          ["type"] = "string"
+        },
+        ["ascii_mode"] = {
+          ["default"] = true,
+          ["description"] = "默认 ASCII 模式",
+          ["type"] = "boolean"
+        },
+        ["author"] = {
+          ["default"] = "",
+          ["description"] = "键盘作者",
+          ["type"] = "string"
+        },
+        ["auto_height_index"] = {
+          ["default"] = -1,
+          ["description"] = "自动高度索引",
+          ["type"] = "integer"
+        },
+        ["border"] = {
+          ["$shape"] = "KeyboardBorder",
+          ["description"] = "键盘级边框"
+        },
+        ["dynamic_mode"] = {
+          ["default"] = false,
+          ["description"] = "动态键盘模式",
+          ["type"] = "boolean"
+        },
+        ["dynamic_original"] = {
+          ["default"] = "",
+          ["description"] = "动态键盘原始键盘 id",
+          ["type"] = "string"
+        },
+        ["horizontal_gap"] = {
+          ["default"] = 0,
+          ["description"] = "键水平间距",
+          ["type"] = "integer"
+        },
+        ["import_preset"] = {
+          ["default"] = "",
+          ["description"] = "导入预设键盘",
+          ["type"] = "string"
+        },
+        ["key_xlit"] = {
+          ["default"] = "",
+          ["description"] = "按键映射表",
+          ["type"] = "string"
+        },
+        ["keyboard_height"] = {
+          ["default"] = 0,
+          ["description"] = "键盘高度",
+          ["type"] = "integer"
+        },
+        ["keyboard_height_land"] = {
+          ["default"] = 0,
+          ["description"] = "横屏键盘高度",
+          ["type"] = "integer"
+        },
+        ["keyboard_padding_top"] = {
+          ["default"] = 0,
+          ["description"] = "键盘顶部留白",
+          ["type"] = "integer"
+        },
+        ["label_transform"] = {
+          ["description"] = "标签大小写转换：none/uppercase",
+          ["type"] = "string"
+        },
+        ["landscape_keyboard"] = {
+          ["default"] = "",
+          ["description"] = "横屏键盘 id",
+          ["type"] = "string"
+        },
+        ["landscape_split_percent"] = {
+          ["default"] = 0,
+          ["description"] = "横屏分体比例",
+          ["type"] = "integer"
+        },
+        ["lock"] = {
+          ["default"] = false,
+          ["description"] = "切换应用时锁定键盘",
+          ["type"] = "boolean"
+        },
+        ["name"] = {
+          ["default"] = "",
+          ["description"] = "键盘名称",
+          ["type"] = "string"
+        },
+        ["navbar"] = {
+          ["default"] = false,
+          ["description"] = "显示系统导航栏",
+          ["type"] = "boolean"
+        },
+        ["offset"] = {
+          ["$shape"] = "KeyOffsets",
+          ["description"] = "键盘级偏移"
+        },
+        ["reset_ascii_mode"] = {
+          ["default"] = false,
+          ["description"] = "重置 ASCII 模式",
+          ["type"] = "boolean"
+        },
+        ["round_corner"] = {
+          ["$shape"] = "KeyboardRoundCorner",
+          ["description"] = "键盘级圆角"
+        },
+        ["rows"] = {
+          ["default"] = {},
+          ["description"] = "键盘行列表",
+          ["item"] = {
+            ["$shape"] = "KeyboardRow"
+          },
+          ["type"] = "array"
+        },
+        ["shadow"] = {
+          ["$shape"] = "KeyboardShadow",
+          ["description"] = "键盘级阴影"
+        },
+        ["sidebar_layout"] = {
+          ["description"] = "侧栏布局配置",
+          ["type"] = "any"
+        },
+        ["sidebar_mode"] = {
+          ["default"] = false,
+          ["description"] = "侧栏模式",
+          ["type"] = "boolean"
+        },
+        ["sidebar_position"] = {
+          ["default"] = "left",
+          ["description"] = "侧栏位置：left/right",
+          ["type"] = "string"
+        },
+        ["sidebar_show_items"] = {
+          ["default"] = 4,
+          ["description"] = "侧栏显示项数",
+          ["type"] = "integer"
+        },
+        ["sidebar_span_rows"] = {
+          ["default"] = 3,
+          ["description"] = "侧栏跨行数",
+          ["type"] = "integer"
+        },
+        ["sidebar_symbols"] = {
+          ["default"] = {},
+          ["description"] = "侧栏符号表",
+          ["item"] = {
+            ["type"] = "string"
+          },
+          ["type"] = "array"
+        },
+        ["sidebar_text_size"] = {
+          ["default"] = 0,
+          ["description"] = "侧栏字号",
+          ["type"] = "number"
+        },
+        ["sidebar_width"] = {
+          ["default"] = 0.15,
+          ["description"] = "侧栏宽度比例",
+          ["type"] = "number"
+        },
+        ["sound_theme"] = {
+          ["default"] = "",
+          ["description"] = "音效主题",
+          ["type"] = "string"
+        },
+        ["vertical_gap"] = {
+          ["default"] = 0,
+          ["description"] = "键盘行距",
+          ["type"] = "integer"
+        }
+      },
+      ["migrations"] = {
+        ["key_border"] = "use border.width",
+        ["key_border_color"] = "use border.color",
+        ["key_hint_offset_x"] = "use offset.hint.x",
+        ["key_hint_offset_y"] = "use offset.hint.y",
+        ["key_press_offset_x"] = "use offset.press.x",
+        ["key_press_offset_y"] = "use offset.press.y",
+        ["key_shadow_direction"] = "use shadow.direction",
+        ["key_shadow_radius"] = "use shadow.radius",
+        ["key_symbol_offset_x"] = "use offset.symbol.x",
+        ["key_symbol_offset_y"] = "use offset.symbol.y",
+        ["key_text_offset_x"] = "use offset.text.x",
+        ["key_text_offset_y"] = "use offset.text.y",
+        ["round_corner_bottom_left"] = "cannot be set in keyboard",
+        ["round_corner_bottom_right"] = "cannot be set in keyboard",
+        ["round_corner_top_left"] = "cannot be set in keyboard",
+        ["round_corner_top_right"] = "cannot be set in keyboard"
+      },
+      ["type"] = "object"
+    },
+    ["Theme"] = {
+      ["description"] = "主题根表",
+      ["fields"] = {
+        ["appearance"] = {
+          ["$shape"] = "Appearance",
+          ["description"] = "默认亮/暗配色方案"
+        },
+        ["author"] = {
+          ["default"] = "",
+          ["description"] = "主题作者",
+          ["type"] = "string"
+        },
+        ["candidates_tool"] = {
+          ["$shape"] = "CandidatesTool",
+          ["description"] = "候选工具栏"
+        },
+        ["extends"] = {
+          ["description"] = "继承的父主题 id，可为字符串或字符串列表",
+          ["type"] = "stringOrList"
+        },
+        ["key_styles"] = {
+          ["description"] = "按键颜色样式角色",
+          ["type"] = "map",
+          ["values"] = {
+            ["$shape"] = "KeyStyle"
+          }
+        },
+        ["liquid_keyboard"] = {
+          ["$shape"] = "LiquidKeyboard",
+          ["description"] = "液态键盘配置"
+        },
+        ["name"] = {
+          ["default"] = "",
+          ["description"] = "主题名称",
+          ["type"] = "string"
+        },
+        ["palettes"] = {
+          ["description"] = "调色板表：palette 名 → 颜色 token → 颜色值",
+          ["type"] = "map",
+          ["values"] = {
+            ["type"] = "map",
+            ["values"] = {
+              ["type"] = "string"
+            }
+          }
+        },
+        ["preset_color_schemes"] = {
+          ["description"] = "配色方案列表",
+          ["item"] = {
+            ["$shape"] = "ColorScheme"
+          },
+          ["type"] = "array"
+        },
+        ["preset_keyboards"] = {
+          ["description"] = "预设键盘布局表",
+          ["type"] = "map",
+          ["values"] = {
+            ["$shape"] = "TextKeyboard"
+          }
+        },
+        ["style"] = {
+          ["$shape"] = "GeneralStyle",
+          ["description"] = "全局样式"
+        },
+        ["tool_bar"] = {
+          ["$shape"] = "ToolBar",
+          ["description"] = "工具栏"
+        },
+        ["version"] = {
+          ["default"] = "",
+          ["description"] = "主题版本",
+          ["type"] = "string"
+        }
+      },
+      ["migrations"] = {
+        ["action_defs"] = "action_defs is generated internally and cannot be authored",
+        ["fallback_colors"] = "fallback_colors has been removed; use palettes, scheme colors and key_styles instead",
+        ["preset_keys"] = "preset_keys has been removed; define actions with action { ... } and Lua variables"
+      },
+      ["type"] = "object"
+    },
+    ["ToolBar"] = {
+      ["description"] = "工具栏",
+      ["fields"] = {
+        ["back_style"] = {
+          ["default"] = "ic@arrow-left",
+          ["description"] = "返回按钮样式",
+          ["type"] = "string"
+        },
+        ["buttons"] = {
+          ["default"] = {},
+          ["description"] = "按钮列表",
+          ["item"] = {
+            ["$shape"] = "ToolBarButton"
+          },
+          ["type"] = "array"
+        },
+        ["primary_button"] = {
+          ["$shape"] = "ToolBarButton",
+          ["description"] = "主按钮"
+        }
+      },
+      ["type"] = "object"
+    },
+    ["ToolBarButton"] = {
+      ["description"] = "工具栏按钮",
+      ["fields"] = {
+        ["action"] = {
+          ["description"] = "按钮动作",
+          ["type"] = "ActionValue"
+        },
+        ["background"] = {
+          ["$shape"] = "ButtonBackground",
+          ["description"] = "按钮背景"
+        },
+        ["foreground"] = {
+          ["$shape"] = "ButtonForeground",
+          ["description"] = "按钮前景"
+        },
+        ["long_press_action"] = {
+          ["description"] = "长按动作",
+          ["type"] = "ActionValue"
+        },
+        ["size"] = {
+          ["default"] = {},
+          ["description"] = "按钮尺寸",
+          ["item"] = {
+            ["type"] = "integer"
+          },
+          ["type"] = "array"
+        }
+      },
+      ["type"] = "object"
+    },
+    ["TypePopupConfig"] = {
+      ["description"] = "按候选类型区分的弹出菜单",
+      ["fields"] = {
+        ["popup"] = {
+          ["default"] = {},
+          ["description"] = "菜单项列表",
+          ["item"] = {
+            ["$shape"] = "PopupAction"
+          },
+          ["type"] = "array"
+        },
+        ["popup_width"] = {
+          ["default"] = 0,
+          ["description"] = "菜单宽度",
+          ["type"] = "integer"
+        }
+      },
+      ["type"] = "object"
+    }
+  },
+  ["title"] = "LyraIME Theme Schema",
+  ["version"] = 1
+}

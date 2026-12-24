@@ -20,7 +20,9 @@ class LuaThemeEngine {
   LuaThemeEngine(LuaThemeEngine const&) = delete;
   void operator=(LuaThemeEngine const&) = delete;
 
-  bool init(const std::string& themes_dir, const std::string& user_themes_dir);
+  bool init(const std::string& themes_dir, const std::string& user_themes_dir,
+            const std::string& stdlib_source = std::string(),
+            const std::string& schema_source = std::string());
   void destroy();
 
   std::string loadTheme(const std::string& path);
@@ -35,11 +37,18 @@ class LuaThemeEngine {
   LuaThemeEngine() = default;
   ~LuaThemeEngine();
 
-  void setupSandbox(const std::string& themes_dir);
+  void setupSandbox();
+  bool loadSchema(const std::string& source);
+  bool loadStdlib(const std::string& source);
   void injectApi();
   std::string buildSearchPath(const std::string& themes_dir);
+  std::string buildThemeSearchPath(const std::string& theme_path);
+  void applySearchPath(const std::string& prefix);
 
   lua_State* L = nullptr;
+  std::string themes_dir_;
+  std::string user_themes_dir_;
+  std::string shared_search_path_;
   mutable std::mutex mutex_;
 };
 

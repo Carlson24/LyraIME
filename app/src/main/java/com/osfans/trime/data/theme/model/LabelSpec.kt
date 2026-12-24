@@ -24,14 +24,14 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
-/** 共享的 LabelSpec 解析与序列化逻辑，供布局 [TextKeyboard.TextKey] 与 [PresetKey] 复用。 */
+/** 共享的 LabelSpec 解析与序列化逻辑，供布局 [TextKeyboard.TextKey] 与 [ActionSpec] 复用。 */
 internal object LabelSpecParser {
     /**
      * 解析 LabelSpec JSON 元素（分段数组 / 对象 / 可选字符串）为标签分段列表。
      *
      * @param element JSON 元素，null 时返回空列表
      * @param key 出错时用于报错的字段名
-     * @param allowString 是否允许顶层纯字符串（PresetKey 的向后兼容写法），空字符串视为无标签
+     * @param allowString 是否允许顶层纯字符串（ActionSpec 的向后兼容写法），空字符串视为无标签
      */
     fun parseElement(
         element: JsonElement?,
@@ -153,7 +153,7 @@ internal object LabelSpecParser {
         segs[0].valign == null
 }
 
-/** [PresetKey] 等字段的 LabelSpec 序列化器：接受纯字符串 / 对象 / 分段数组，编码时纯文本还原为字符串。 */
+/** [ActionSpec] 等字段的 LabelSpec 序列化器：接受纯字符串 / 对象 / 分段数组，编码时纯文本还原为字符串。 */
 internal object LabelSpecSerializer : KSerializer<List<TextKeyboard.LabelSegment>> {
     override val descriptor: SerialDescriptor =
         PrimitiveSerialDescriptor("LabelSpec", PrimitiveKind.STRING)

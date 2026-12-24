@@ -24,6 +24,7 @@ import androidx.core.graphics.ColorUtils
 import com.osfans.trime.data.prefs.AppPrefs
 import com.osfans.trime.data.theme.ColorManager
 import com.osfans.trime.data.theme.FontManager
+import com.osfans.trime.data.theme.model.ActionValue
 import com.osfans.trime.data.theme.model.ToolBar
 import com.osfans.trime.ime.bar.ui.ToolButton
 import splitties.dimensions.dp
@@ -282,7 +283,7 @@ class SyncInputBox(
         const val DEFAULT_ICON_STYLE = "ic@keyboard_return"
 
         val FIXED_BUTTON = ToolBar.Button(
-            action = FIXED_ACTION,
+            action = ActionValue.Direct(FIXED_ACTION),
             foreground = ToolBar.Button.Foreground(
                 style = DEFAULT_ICON_STYLE,
                 normal = "text_color",

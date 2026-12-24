@@ -27,15 +27,10 @@ data class GeneralStyle(
     val candidateLabel: Boolean = false,
     val commentVerticalBias: Float = 0f,
     val horizontalGap: Int = 0,
-    val keyBorder: Int = 0,
-    val keyTextOffsetX: Float = 0f,
-    val keyTextOffsetY: Float = 0f,
-    val keySymbolOffsetX: Float = 0f,
-    val keySymbolOffsetY: Float = 0f,
-    val keyHintOffsetX: Float = 0f,
-    val keyHintOffsetY: Float = 0f,
-    val keyPressOffsetX: Float = 0f,
-    val keyPressOffsetY: Float = 0f,
+    val offset: KeyOffsets = KeyOffsets(),
+    val roundCorner: RoundCorner = RoundCorner(all = 0f),
+    val shadow: KeyShadow = KeyShadow(radius = 0f, direction = emptyList()),
+    val border: KeyBorder = KeyBorder(width = 0),
     val keyboardHeight: Int = 0,
     val keyboardHeightLand: Int = 0,
     val popupBottomMargin: Int = 0,
@@ -43,10 +38,7 @@ data class GeneralStyle(
     val popupHeight: Int = 0,
     val popupKeyHeight: Int = 0,
     val resetAsciiModeOnFocusChange: Boolean = false,
-    val roundCorner: Float = 0f,
     val contentPadding: Int = 0,
-    val keyShadowRadius: Float = 0f,
-    val keyShadowDirection: List<String> = emptyList(),
     val verticalGap: Int = 0,
     val backgroundFolder: String = "backgrounds",
     val enterLabelMode: Int = 0,
@@ -54,11 +46,32 @@ data class GeneralStyle(
     val customEnterLabel: EnterLabel? = null,
     val sidebarRoundCorner: Float = -1f,
 ) : Parcelable {
+    init {
+        require(
+            roundCorner.topLeft == null &&
+                roundCorner.topRight == null &&
+                roundCorner.bottomLeft == null &&
+                roundCorner.bottomRight == null,
+        ) { "style.round_corner only allows 'all'" }
+    }
+
     val enterLabel: EnterLabel
         get() = customEnterLabel ?: EnterLabel()
 
     val hasConfiguredEnterLabels: Boolean
         get() = customEnterLabel != null
+
+    val cornerRadius: Float
+        get() = roundCorner.all
+
+    val keyBorderWidth: Int
+        get() = border.width
+
+    val keyShadowRadius: Float
+        get() = shadow.radius
+
+    val keyShadowDirection: List<String>
+        get() = shadow.direction.orEmpty()
 
     @Serializable
     enum class CommentPosition {
@@ -70,19 +83,19 @@ data class GeneralStyle(
     @Parcelize
     @Serializable
     data class FontStyle(
-        val candidate_size: Float = 15f,
-        val candidate_label_size: Float = 14f,
-        val comment_size: Float = 10f,
-        val key_size: Float = 15f,
-        val key_long_size: Float = 15f,
-        val label_size: Float = 0f,
-        val symbol_size: Float = 0f,
-        val hint_size: Float = 0f,
-        val popup_size: Float = 0f,
-        val clipboard_category_size: Float = 13f,
-        val clipboard_size: Float = 14f,
-        val sidebar_size: Float = -1f,
-        val liquid_tabs_size: Float = -1f,
+        val candidate: Float = 15f,
+        val candidateLabel: Float = 14f,
+        val comment: Float = 10f,
+        val key: Float = 15f,
+        val keyLong: Float = 15f,
+        val label: Float = 0f,
+        val symbol: Float = 0f,
+        val hint: Float = 0f,
+        val popup: Float = 0f,
+        val clipboardCategory: Float = 13f,
+        val clipboard: Float = 14f,
+        val sidebar: Float = -1f,
+        val liquidTabs: Float = -1f,
     ) : Parcelable
 
     @Parcelize

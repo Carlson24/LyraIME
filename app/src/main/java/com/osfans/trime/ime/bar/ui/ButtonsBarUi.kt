@@ -13,7 +13,9 @@ import com.google.android.flexbox.FlexDirection
 import com.google.android.flexbox.FlexboxLayout
 import com.google.android.flexbox.JustifyContent
 import com.osfans.trime.data.theme.Theme
+import com.osfans.trime.data.theme.model.ActionValue
 import com.osfans.trime.data.theme.model.ToolBar
+import com.osfans.trime.data.theme.model.isBlank
 import splitties.dimensions.dp
 import splitties.views.dsl.core.Ui
 import splitties.views.dsl.core.view
@@ -21,7 +23,7 @@ import splitties.views.dsl.core.view
 class ButtonsBarUi(
     override val ctx: Context,
     private val theme: Theme,
-    private val onButtonClick: ((String, Boolean) -> Unit)? = null,
+    private val onButtonClick: ((ActionValue, Boolean) -> Unit)? = null,
 ) : Ui {
     override val root = view(::FlexboxLayout) {
         alignItems = AlignItems.CENTER
@@ -40,7 +42,7 @@ class ButtonsBarUi(
         ToolButton(ctx, buttonConfig).apply {
             setOnClickListener { onButtonClick?.invoke(buttonConfig.action, isRepeatContinuation) }
             val longPressAction = buttonConfig.longPressAction
-            if (longPressAction.isNotEmpty()) {
+            if (!longPressAction.isBlank) {
                 setOnLongClickListener {
                     onButtonClick?.invoke(longPressAction, false)
                     true
@@ -49,7 +51,7 @@ class ButtonsBarUi(
         }
     } else {
         ToolButton(ctx, icon).apply {
-            setOnClickListener { onButtonClick?.invoke("", false) }
+            setOnClickListener { onButtonClick?.invoke(ActionValue.Direct(""), false) }
         }
     }
 

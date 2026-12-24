@@ -71,9 +71,9 @@ class FlexboxUnrolledCandidateWindow : BaseUnrolledCandidateWindow() {
             layoutManager = this@FlexboxUnrolledCandidateWindow.layoutManager
             addItemDecoration(FlexboxHorizontalDecoration(separatorDrawable))
         }
-        navBar?.setOnActionClick { actionString, view ->
+        navBar?.setOnActionClick { actionValue, view ->
             InputFeedbackManager.keyPressVibrate(view)
-            val keyAction = KeyActionManager.getAction(actionString)
+            val keyAction = KeyActionManager.getAction(actionValue)
             val rimeKeyVal = RimeKeyMapping
                 .keyCodeToVal(keyAction.code)
                 .takeIf { it != RimeKeyMapping.RimeKey_VoidSymbol }

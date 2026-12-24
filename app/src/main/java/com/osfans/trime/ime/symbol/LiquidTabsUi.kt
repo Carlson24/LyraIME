@@ -40,15 +40,15 @@ class LiquidTabsUi(
                     runCatching { ColorManager.getColor("hilited_candidate_back_color") }
                         .getOrDefault(Color.TRANSPARENT)
                 }
-        private val cornerRadius = ctx.dp(theme.generalStyle.roundCorner)
+        private val cornerRadius = ctx.dp(theme.generalStyle.cornerRadius)
 
         val text =
             textView {
                 textSize =
-                    if (theme.generalStyle.fonts.liquid_tabs_size > 0f) {
-                        theme.generalStyle.fonts.liquid_tabs_size
+                    if (theme.generalStyle.fonts.liquidTabs > 0f) {
+                        theme.generalStyle.fonts.liquidTabs
                     } else {
-                        theme.generalStyle.fonts.candidate_size
+                        theme.generalStyle.fonts.candidate
                     }
                 typeface = FontManager.getTypeface()
                 setTextColor(textColor)

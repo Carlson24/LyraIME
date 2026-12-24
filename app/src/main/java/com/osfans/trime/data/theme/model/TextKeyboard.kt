@@ -6,10 +6,9 @@
 package com.osfans.trime.data.theme.model
 
 import android.os.Parcelable
-import com.osfans.trime.ime.keyboard.KeyBehavior
+import com.osfans.trime.data.theme.themeJsonFormat
 import kotlinx.parcelize.Parcelize
 import kotlinx.serialization.KSerializer
-import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.descriptors.PrimitiveKind
 import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
@@ -24,6 +23,8 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.decodeFromJsonElement
+import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.float
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
@@ -59,8 +60,10 @@ data class TextKeyboard(
     val autoHeightIndex: Int = -1,
     val horizontalGap: Int = 0,
     val verticalGap: Int = 0,
-    val roundCorner: Float = -1f,
-    val keyBorder: Int = -1,
+    val offset: KeyOffsets = KeyOffsets(),
+    val roundCorner: RoundCorner = RoundCorner(),
+    val shadow: KeyShadow = KeyShadow(),
+    val border: KeyBorder = KeyBorder(),
     val asciiMode: Boolean = true,
     val resetAsciiMode: Boolean = false,
     val labelTransform: LabelTransform = LabelTransform.NONE,
@@ -70,14 +73,6 @@ data class TextKeyboard(
     val keyXlit: String = "",
     val soundTheme: String = "",
     val landscapeSplitPercent: Int = 0,
-    val keyTextOffsetX: Float = 0f,
-    val keyTextOffsetY: Float = 0f,
-    val keySymbolOffsetX: Float = 0f,
-    val keySymbolOffsetY: Float = 0f,
-    val keyHintOffsetX: Float = 0f,
-    val keyHintOffsetY: Float = 0f,
-    val keyPressOffsetX: Float = 0f,
-    val keyPressOffsetY: Float = 0f,
     val importPreset: String = "",
     val navbar: Boolean = false,
     val sidebarMode: Boolean = false,
@@ -92,12 +87,16 @@ data class TextKeyboard(
     val sidebarSymbols: List<String> = emptyList(),
     val dynamicMode: Boolean = false,
     val dynamicOriginal: String = "",
-    val keyShadowRadius: Float = -1f,
-    val keyShadowDirection: List<String>? = null,
     val rows: List<KeyboardRow> = emptyList(),
 ) : Parcelable {
     init {
         KeyXlitMapping.validate(keyXlit)
+        require(
+            roundCorner.topLeft == null &&
+                roundCorner.topRight == null &&
+                roundCorner.bottomLeft == null &&
+                roundCorner.bottomRight == null,
+        ) { "keyboard.round_corner only allows 'all'" }
     }
 
     fun isStructurallyIdenticalTo(other: TextKeyboard): Boolean {
@@ -109,8 +108,10 @@ data class TextKeyboard(
         if (keyboardPaddingTop != other.keyboardPaddingTop) return false
         if (keyXlit != other.keyXlit) return false
         if (landscapeSplitPercent != other.landscapeSplitPercent) return false
+        if (offset != other.offset) return false
         if (roundCorner != other.roundCorner) return false
-        if (keyBorder != other.keyBorder) return false
+        if (shadow != other.shadow) return false
+        if (border != other.border) return false
         if (sidebarMode != other.sidebarMode) return false
         if (sidebarLayout != other.sidebarLayout) return false
         if (sidebarLayoutConfig != other.sidebarLayoutConfig) return false
@@ -165,64 +166,132 @@ data class TextKeyboard(
     data class TextKey(
         val width: Float = 0f,
         val spacer: Boolean = false,
-        val roundCorner: Float = -1f,
-        val roundedCornerTopLeft: Float? = null,
-        val roundedCornerTopRight: Float? = null,
-        val roundedCornerBottomLeft: Float? = null,
-        val roundedCornerBottomRight: Float? = null,
-        val keyBorder: Int = -1,
-        val keyBorderColor: String = "",
+        val style: String = "default",
         val label: List<LabelSegment> = emptyList(),
         val asciiLabel: List<LabelSegment> = emptyList(),
         val labelSymbol: List<LabelSegment> = emptyList(),
         val hint: List<LabelSegment> = emptyList(),
-        val click: String = "",
+        val actions: KeyActions = KeyActions(),
+        val offset: KeyOffsets = KeyOffsets(),
+        val roundCorner: RoundCorner = RoundCorner(),
+        val shadow: KeyShadow = KeyShadow(),
+        val fonts: KeyFonts = KeyFonts(),
+        val border: KeyBorder = KeyBorder(),
         val sendBindings: Boolean = true,
-        val keyTextSize: Float = 0f,
-        val symbolTextSize: Float = 0f,
-        val hintTextSize: Float = 0f,
-        val keyTextOffsetX: Float = 0f,
-        val keyTextOffsetY: Float = 0f,
-        val keySymbolOffsetX: Float = 0f,
-        val keySymbolOffsetY: Float = 0f,
-        val keyHintOffsetX: Float = 0f,
-        val keyHintOffsetY: Float = 0f,
-        val keyPressOffsetX: Float = 0f,
-        val keyPressOffsetY: Float = 0f,
         val keyTextColor: String = "",
         val keyBackColor: String = "",
         val keySymbolColor: String = "",
-        @SerialName("hilited_key_text_color")
+        @kotlinx.serialization.SerialName("hilited_key_text_color")
         val hlKeyTextColor: String = "",
-        @SerialName("hilited_key_back_color")
+        @kotlinx.serialization.SerialName("hilited_key_back_color")
         val hlKeyBackColor: String = "",
-        @SerialName("hilited_key_symbol_color")
+        @kotlinx.serialization.SerialName("hilited_key_symbol_color")
         val hlKeySymbolColor: String = "",
-        val keyShadowRadius: Float = -1f,
-        val keyShadowDirection: List<String>? = null,
-        val popup: List<String> = emptyList(),
+        val popup: List<ActionValue> = emptyList(),
         val dynamic: String = "",
-        val behaviors: Map<KeyBehavior, String> = emptyMap(),
     ) : Parcelable
+}
+
+internal object ThemeModelFields {
+    val textKeyLegacy = mapOf(
+        "click" to "use actions.click",
+        "long_click" to "use actions.long_click",
+        "double_click" to "use actions.double_click",
+        "swipe_up" to "use actions.swipe.up",
+        "swipe_down" to "use actions.swipe.down",
+        "swipe_left" to "use actions.swipe.left",
+        "swipe_right" to "use actions.swipe.right",
+        "composing" to "use actions.state.composing",
+        "has_menu" to "use actions.state.has_menu",
+        "paging" to "use actions.state.paging",
+        "ascii" to "use actions.state.ascii",
+        "combo" to "use actions.combo",
+        "extra" to "use actions.extra",
+        "lazy_double_click" to "lazy_double_click has been removed; use double_click",
+        "key_text_offset_x" to "use offset.text.x",
+        "key_text_offset_y" to "use offset.text.y",
+        "key_symbol_offset_x" to "use offset.symbol.x",
+        "key_symbol_offset_y" to "use offset.symbol.y",
+        "key_hint_offset_x" to "use offset.hint.x",
+        "key_hint_offset_y" to "use offset.hint.y",
+        "key_press_offset_x" to "use offset.press.x",
+        "key_press_offset_y" to "use offset.press.y",
+        "round_corner_top_left" to "use round_corner.top_left",
+        "round_corner_top_right" to "use round_corner.top_right",
+        "round_corner_bottom_left" to "use round_corner.bottom_left",
+        "round_corner_bottom_right" to "use round_corner.bottom_right",
+        "key_border" to "use border.width",
+        "key_border_color" to "use border.color",
+        "key_text_size" to "use fonts.key",
+        "symbol_text_size" to "use fonts.symbol",
+        "hint_text_size" to "use fonts.hint",
+        "key_shadow_radius" to "use shadow.radius",
+        "key_shadow_direction" to "use shadow.direction",
+    )
+
+    val textKeyAllowed = setOf(
+        "width", "spacer", "style", "label", "ascii_label", "label_symbol", "hint",
+        "actions", "offset", "round_corner", "shadow", "fonts", "border",
+        "send_bindings", "key_text_color", "key_back_color", "key_symbol_color",
+        "hilited_key_text_color", "hilited_key_back_color", "hilited_key_symbol_color",
+        "popup", "dynamic",
+    )
+
+    val textKeyboardLegacy = mapOf(
+        "key_border" to "use border.width",
+        "key_border_color" to "use border.color",
+        "key_text_offset_x" to "use offset.text.x",
+        "key_text_offset_y" to "use offset.text.y",
+        "key_symbol_offset_x" to "use offset.symbol.x",
+        "key_symbol_offset_y" to "use offset.symbol.y",
+        "key_hint_offset_x" to "use offset.hint.x",
+        "key_hint_offset_y" to "use offset.hint.y",
+        "key_press_offset_x" to "use offset.press.x",
+        "key_press_offset_y" to "use offset.press.y",
+        "key_shadow_radius" to "use shadow.radius",
+        "key_shadow_direction" to "use shadow.direction",
+        "round_corner_top_left" to "round_corner corners are only allowed on keys",
+        "round_corner_top_right" to "round_corner corners are only allowed on keys",
+        "round_corner_bottom_left" to "round_corner corners are only allowed on keys",
+        "round_corner_bottom_right" to "round_corner corners are only allowed on keys",
+    )
+
+    val textKeyboardAllowed = setOf(
+        "name", "author", "keyboard_height", "keyboard_height_land", "auto_height_index",
+        "horizontal_gap", "vertical_gap", "offset", "round_corner", "shadow", "border",
+        "ascii_mode", "reset_ascii_mode", "label_transform", "lock", "ascii_keyboard",
+        "landscape_keyboard", "key_xlit", "sound_theme", "landscape_split_percent",
+        "import_preset", "navbar", "sidebar_mode", "sidebar_layout", "keyboard_padding_top",
+        "sidebar_width", "sidebar_position", "sidebar_span_rows", "sidebar_show_items",
+        "sidebar_text_size", "sidebar_symbols", "dynamic_mode", "dynamic_original", "rows",
+    )
+
+    fun checkAllowedKeys(
+        obj: JsonObject,
+        allowed: Set<String>,
+        legacy: Map<String, String>,
+        path: String,
+    ) {
+        for (key in obj.keys) {
+            if (key in allowed) continue
+            val hint = legacy[key]
+            if (hint != null) {
+                throw IllegalArgumentException("$path: field '$key' is not supported; $hint")
+            }
+            throw IllegalArgumentException("$path: unknown field '$key'")
+        }
+    }
 }
 
 internal object TextKeySerializer : KSerializer<TextKeyboard.TextKey> {
     override val descriptor: SerialDescriptor =
         PrimitiveSerialDescriptor("TextKey", PrimitiveKind.STRING)
 
-    private fun behaviorKey(entry: KeyBehavior): String = entry.name.lowercase()
-
     private fun str(obj: JsonObject, key: String, default: String = ""): String = obj[key]?.jsonPrimitive?.contentOrNull ?: default
 
     private fun flt(obj: JsonObject, key: String, default: Float = 0f): Float = obj[key]?.jsonPrimitive?.float ?: default
 
-    private fun fltOrNull(obj: JsonObject, key: String): Float? = obj[key]?.jsonPrimitive?.float
-
-    private fun int(obj: JsonObject, key: String, default: Int = 0): Int = obj[key]?.jsonPrimitive?.int ?: default
-
     private fun bool(obj: JsonObject, key: String, default: Boolean = false): Boolean = obj[key]?.jsonPrimitive?.boolean ?: default
-
-    private fun strList(obj: JsonObject, key: String): List<String> = obj[key]?.jsonArray?.mapNotNull { it.jsonPrimitive.contentOrNull } ?: emptyList()
 
     internal fun parseStringOrList(obj: JsonObject, key: String): List<String>? {
         val el = obj[key] ?: return null
@@ -238,9 +307,9 @@ internal object TextKeySerializer : KSerializer<TextKeyboard.TextKey> {
         }
     }
 
-    private fun labelSegments(obj: JsonObject, key: String): List<TextKeyboard.LabelSegment> = LabelSpecParser.parseElement(obj[key], key)
+    private fun labelSegments(obj: JsonObject, key: String): List<TextKeyboard.LabelSegment> = LabelSpecParser.parseElement(obj[key], key, allowString = true)
 
-    private fun labelSegmentsToJson(segs: List<TextKeyboard.LabelSegment>): kotlinx.serialization.json.JsonElement = LabelSpecParser.toJson(segs)
+    private fun labelSegmentsToJson(segs: List<TextKeyboard.LabelSegment>): JsonElement = LabelSpecParser.toJson(segs)
 
     override fun serialize(encoder: Encoder, value: TextKeyboard.TextKey) {
         val jsonEncoder = encoder as JsonEncoder
@@ -248,45 +317,33 @@ internal object TextKeySerializer : KSerializer<TextKeyboard.TextKey> {
     }
 
     internal fun serializeKey(value: TextKeyboard.TextKey): JsonObject {
-        val map = linkedMapOf<String, kotlinx.serialization.json.JsonElement>()
-        map["width"] = kotlinx.serialization.json.JsonPrimitive(value.width)
-        map["spacer"] = kotlinx.serialization.json.JsonPrimitive(value.spacer)
-        map["round_corner"] = kotlinx.serialization.json.JsonPrimitive(value.roundCorner)
-        value.roundedCornerTopLeft?.let { map["round_corner_top_left"] = kotlinx.serialization.json.JsonPrimitive(it) }
-        value.roundedCornerTopRight?.let { map["round_corner_top_right"] = kotlinx.serialization.json.JsonPrimitive(it) }
-        value.roundedCornerBottomLeft?.let { map["round_corner_bottom_left"] = kotlinx.serialization.json.JsonPrimitive(it) }
-        value.roundedCornerBottomRight?.let { map["round_corner_bottom_right"] = kotlinx.serialization.json.JsonPrimitive(it) }
-        map["key_border"] = kotlinx.serialization.json.JsonPrimitive(value.keyBorder)
-        map["key_border_color"] = kotlinx.serialization.json.JsonPrimitive(value.keyBorderColor)
+        val map = linkedMapOf<String, JsonElement>()
+        map["width"] = JsonPrimitive(value.width)
+        map["spacer"] = JsonPrimitive(value.spacer)
+        map["style"] = JsonPrimitive(value.style)
         map["label"] = labelSegmentsToJson(value.label)
+        map["ascii_label"] = labelSegmentsToJson(value.asciiLabel)
         map["label_symbol"] = labelSegmentsToJson(value.labelSymbol)
         map["hint"] = labelSegmentsToJson(value.hint)
-        map["click"] = kotlinx.serialization.json.JsonPrimitive(value.click)
-        map["send_bindings"] = kotlinx.serialization.json.JsonPrimitive(value.sendBindings)
-        map["key_text_size"] = kotlinx.serialization.json.JsonPrimitive(value.keyTextSize)
-        map["symbol_text_size"] = kotlinx.serialization.json.JsonPrimitive(value.symbolTextSize)
-        map["hint_text_size"] = kotlinx.serialization.json.JsonPrimitive(value.hintTextSize)
-        map["key_text_offset_x"] = kotlinx.serialization.json.JsonPrimitive(value.keyTextOffsetX)
-        map["key_text_offset_y"] = kotlinx.serialization.json.JsonPrimitive(value.keyTextOffsetY)
-        map["key_symbol_offset_x"] = kotlinx.serialization.json.JsonPrimitive(value.keySymbolOffsetX)
-        map["key_symbol_offset_y"] = kotlinx.serialization.json.JsonPrimitive(value.keySymbolOffsetY)
-        map["key_hint_offset_x"] = kotlinx.serialization.json.JsonPrimitive(value.keyHintOffsetX)
-        map["key_hint_offset_y"] = kotlinx.serialization.json.JsonPrimitive(value.keyHintOffsetY)
-        map["key_press_offset_x"] = kotlinx.serialization.json.JsonPrimitive(value.keyPressOffsetX)
-        map["key_press_offset_y"] = kotlinx.serialization.json.JsonPrimitive(value.keyPressOffsetY)
-        map["key_text_color"] = kotlinx.serialization.json.JsonPrimitive(value.keyTextColor)
-        map["key_back_color"] = kotlinx.serialization.json.JsonPrimitive(value.keyBackColor)
-        map["key_symbol_color"] = kotlinx.serialization.json.JsonPrimitive(value.keySymbolColor)
-        map["hilited_key_text_color"] = kotlinx.serialization.json.JsonPrimitive(value.hlKeyTextColor)
-        map["hilited_key_back_color"] = kotlinx.serialization.json.JsonPrimitive(value.hlKeyBackColor)
-        map["hilited_key_symbol_color"] = kotlinx.serialization.json.JsonPrimitive(value.hlKeySymbolColor)
-        map["key_shadow_radius"] = kotlinx.serialization.json.JsonPrimitive(value.keyShadowRadius)
-        value.keyShadowDirection?.let { map["key_shadow_direction"] = kotlinx.serialization.json.JsonArray(it.map { d -> kotlinx.serialization.json.JsonPrimitive(d) }) }
-        map["popup"] = kotlinx.serialization.json.JsonArray(value.popup.map { kotlinx.serialization.json.JsonPrimitive(it) })
-        map["dynamic"] = kotlinx.serialization.json.JsonPrimitive(value.dynamic)
-        for ((b, action) in value.behaviors) {
-            map[behaviorKey(b)] = kotlinx.serialization.json.JsonPrimitive(action)
-        }
+        map["actions"] = themeJsonFormat.encodeToJsonElement(KeyActions.serializer(), value.actions)
+        map["offset"] = themeJsonFormat.encodeToJsonElement(KeyOffsets.serializer(), value.offset)
+        map["round_corner"] = themeJsonFormat.encodeToJsonElement(RoundCorner.serializer(), value.roundCorner)
+        map["shadow"] = themeJsonFormat.encodeToJsonElement(KeyShadow.serializer(), value.shadow)
+        map["fonts"] = themeJsonFormat.encodeToJsonElement(KeyFonts.serializer(), value.fonts)
+        map["border"] = themeJsonFormat.encodeToJsonElement(KeyBorder.serializer(), value.border)
+        map["send_bindings"] = JsonPrimitive(value.sendBindings)
+        map["key_text_color"] = JsonPrimitive(value.keyTextColor)
+        map["key_back_color"] = JsonPrimitive(value.keyBackColor)
+        map["key_symbol_color"] = JsonPrimitive(value.keySymbolColor)
+        map["hilited_key_text_color"] = JsonPrimitive(value.hlKeyTextColor)
+        map["hilited_key_back_color"] = JsonPrimitive(value.hlKeyBackColor)
+        map["hilited_key_symbol_color"] = JsonPrimitive(value.hlKeySymbolColor)
+        map["popup"] = JsonArray(
+            value.popup.map { action ->
+                themeJsonFormat.encodeToJsonElement(ActionValueSerializer, action)
+            },
+        )
+        map["dynamic"] = JsonPrimitive(value.dynamic)
         return JsonObject(map)
     }
 
@@ -296,53 +353,43 @@ internal object TextKeySerializer : KSerializer<TextKeyboard.TextKey> {
         return deserializeKey(obj)
     }
 
-    internal fun deserializeKey(obj: JsonObject): TextKeyboard.TextKey {
-        val behaviors = mutableMapOf<KeyBehavior, String>()
-        for (entry in KeyBehavior.entries) {
-            val key = behaviorKey(entry)
-            val value = str(obj, key)
-            if (value.isNotEmpty() || entry == KeyBehavior.CLICK) {
-                behaviors[entry] = value
-            }
-        }
+    internal fun deserializeKey(obj: JsonObject, path: String = "key"): TextKeyboard.TextKey {
+        ThemeModelFields.checkAllowedKeys(
+            obj,
+            ThemeModelFields.textKeyAllowed,
+            ThemeModelFields.textKeyLegacy,
+            path,
+        )
 
         return TextKeyboard.TextKey(
             width = flt(obj, "width"),
             spacer = bool(obj, "spacer"),
-            roundCorner = flt(obj, "round_corner", -1f),
-            roundedCornerTopLeft = fltOrNull(obj, "round_corner_top_left"),
-            roundedCornerTopRight = fltOrNull(obj, "round_corner_top_right"),
-            roundedCornerBottomLeft = fltOrNull(obj, "round_corner_bottom_left"),
-            roundedCornerBottomRight = fltOrNull(obj, "round_corner_bottom_right"),
-            keyBorder = int(obj, "key_border", -1),
-            keyBorderColor = str(obj, "key_border_color"),
+            style = str(obj, "style", "default").ifEmpty { "default" },
             label = labelSegments(obj, "label"),
+            asciiLabel = labelSegments(obj, "ascii_label"),
             labelSymbol = labelSegments(obj, "label_symbol"),
             hint = labelSegments(obj, "hint"),
-            click = str(obj, "click"),
+            actions = obj["actions"]?.let { themeJsonFormat.decodeFromJsonElement(KeyActions.serializer(), it) }
+                ?: KeyActions(),
+            offset = obj["offset"]?.let { themeJsonFormat.decodeFromJsonElement(KeyOffsets.serializer(), it) }
+                ?: KeyOffsets(),
+            roundCorner = obj["round_corner"]?.let { themeJsonFormat.decodeFromJsonElement(RoundCorner.serializer(), it) }
+                ?: RoundCorner(),
+            shadow = obj["shadow"]?.let { themeJsonFormat.decodeFromJsonElement(KeyShadow.serializer(), it) }
+                ?: KeyShadow(),
+            fonts = obj["fonts"]?.let { themeJsonFormat.decodeFromJsonElement(KeyFonts.serializer(), it) }
+                ?: KeyFonts(),
+            border = obj["border"]?.let { themeJsonFormat.decodeFromJsonElement(KeyBorder.serializer(), it) }
+                ?: KeyBorder(),
             sendBindings = bool(obj, "send_bindings", true),
-            keyTextSize = flt(obj, "key_text_size"),
-            symbolTextSize = flt(obj, "symbol_text_size"),
-            hintTextSize = flt(obj, "hint_text_size"),
-            keyTextOffsetX = flt(obj, "key_text_offset_x"),
-            keyTextOffsetY = flt(obj, "key_text_offset_y"),
-            keySymbolOffsetX = flt(obj, "key_symbol_offset_x"),
-            keySymbolOffsetY = flt(obj, "key_symbol_offset_y"),
-            keyHintOffsetX = flt(obj, "key_hint_offset_x"),
-            keyHintOffsetY = flt(obj, "key_hint_offset_y"),
-            keyPressOffsetX = flt(obj, "key_press_offset_x"),
-            keyPressOffsetY = flt(obj, "key_press_offset_y"),
             keyTextColor = str(obj, "key_text_color"),
             keyBackColor = str(obj, "key_back_color"),
             keySymbolColor = str(obj, "key_symbol_color"),
             hlKeyTextColor = str(obj, "hilited_key_text_color"),
             hlKeyBackColor = str(obj, "hilited_key_back_color"),
             hlKeySymbolColor = str(obj, "hilited_key_symbol_color"),
-            keyShadowRadius = flt(obj, "key_shadow_radius", -1f),
-            keyShadowDirection = parseStringOrList(obj, "key_shadow_direction"),
-            popup = strList(obj, "popup"),
+            popup = decodeActionValueList(obj["popup"]),
             dynamic = str(obj, "dynamic"),
-            behaviors = behaviors,
         )
     }
 }
@@ -438,8 +485,10 @@ internal object TextKeyboardSerializer : KSerializer<TextKeyboard> {
         map["auto_height_index"] = JsonPrimitive(value.autoHeightIndex)
         map["horizontal_gap"] = JsonPrimitive(value.horizontalGap)
         map["vertical_gap"] = JsonPrimitive(value.verticalGap)
-        map["round_corner"] = JsonPrimitive(value.roundCorner)
-        map["key_border"] = JsonPrimitive(value.keyBorder)
+        map["offset"] = themeJsonFormat.encodeToJsonElement(KeyOffsets.serializer(), value.offset)
+        map["round_corner"] = themeJsonFormat.encodeToJsonElement(RoundCorner.serializer(), value.roundCorner)
+        map["shadow"] = themeJsonFormat.encodeToJsonElement(KeyShadow.serializer(), value.shadow)
+        map["border"] = themeJsonFormat.encodeToJsonElement(KeyBorder.serializer(), value.border)
         map["ascii_mode"] = JsonPrimitive(value.asciiMode)
         map["reset_ascii_mode"] = JsonPrimitive(value.resetAsciiMode)
         map["label_transform"] = JsonPrimitive(value.labelTransform.name.lowercase())
@@ -449,14 +498,6 @@ internal object TextKeyboardSerializer : KSerializer<TextKeyboard> {
         map["key_xlit"] = JsonPrimitive(value.keyXlit)
         map["sound_theme"] = JsonPrimitive(value.soundTheme)
         map["landscape_split_percent"] = JsonPrimitive(value.landscapeSplitPercent)
-        map["key_text_offset_x"] = JsonPrimitive(value.keyTextOffsetX)
-        map["key_text_offset_y"] = JsonPrimitive(value.keyTextOffsetY)
-        map["key_symbol_offset_x"] = JsonPrimitive(value.keySymbolOffsetX)
-        map["key_symbol_offset_y"] = JsonPrimitive(value.keySymbolOffsetY)
-        map["key_hint_offset_x"] = JsonPrimitive(value.keyHintOffsetX)
-        map["key_hint_offset_y"] = JsonPrimitive(value.keyHintOffsetY)
-        map["key_press_offset_x"] = JsonPrimitive(value.keyPressOffsetX)
-        map["key_press_offset_y"] = JsonPrimitive(value.keyPressOffsetY)
         map["import_preset"] = JsonPrimitive(value.importPreset)
         map["navbar"] = JsonPrimitive(value.navbar)
         map["sidebar_mode"] = JsonPrimitive(value.sidebarMode)
@@ -472,8 +513,6 @@ internal object TextKeyboardSerializer : KSerializer<TextKeyboard> {
         map["sidebar_symbols"] = JsonArray(value.sidebarSymbols.map { JsonPrimitive(it) })
         map["dynamic_mode"] = JsonPrimitive(value.dynamicMode)
         map["dynamic_original"] = JsonPrimitive(value.dynamicOriginal)
-        map["key_shadow_radius"] = JsonPrimitive(value.keyShadowRadius)
-        value.keyShadowDirection?.let { map["key_shadow_direction"] = JsonArray(it.map { d -> JsonPrimitive(d) }) }
         map["rows"] = JsonArray(
             value.rows.map { row ->
                 JsonObject(
@@ -492,6 +531,13 @@ internal object TextKeyboardSerializer : KSerializer<TextKeyboard> {
         val jsonDecoder = decoder as JsonDecoder
         val obj = jsonDecoder.decodeJsonElement().jsonObject
 
+        ThemeModelFields.checkAllowedKeys(
+            obj,
+            ThemeModelFields.textKeyboardAllowed,
+            ThemeModelFields.textKeyboardLegacy,
+            "keyboard",
+        )
+
         val rowsArr = obj["rows"]?.jsonArray
         val rows = if (rowsArr != null) {
             rowsArr.mapIndexed { rowIdx, rowEl ->
@@ -500,7 +546,10 @@ internal object TextKeyboardSerializer : KSerializer<TextKeyboard> {
                 val keys = if (keysArr != null) {
                     keysArr.mapIndexed { keyIdx, keyEl ->
                         try {
-                            TextKeySerializer.deserializeKey(keyEl.jsonObject)
+                            TextKeySerializer.deserializeKey(
+                                keyEl.jsonObject,
+                                "keyboard.rows[$rowIdx].keys[$keyIdx]",
+                            )
                         } catch (e: Exception) {
                             throw IllegalArgumentException(
                                 "${e.message}\nFailed to deserialize key at row $rowIdx, key $keyIdx: $keyEl",
@@ -535,8 +584,14 @@ internal object TextKeyboardSerializer : KSerializer<TextKeyboard> {
             autoHeightIndex = int(obj, "auto_height_index", -1),
             horizontalGap = int(obj, "horizontal_gap"),
             verticalGap = int(obj, "vertical_gap"),
-            roundCorner = flt(obj, "round_corner", -1f),
-            keyBorder = int(obj, "key_border", -1),
+            offset = obj["offset"]?.let { themeJsonFormat.decodeFromJsonElement(KeyOffsets.serializer(), it) }
+                ?: KeyOffsets(),
+            roundCorner = obj["round_corner"]?.let { themeJsonFormat.decodeFromJsonElement(RoundCorner.serializer(), it) }
+                ?: RoundCorner(),
+            shadow = obj["shadow"]?.let { themeJsonFormat.decodeFromJsonElement(KeyShadow.serializer(), it) }
+                ?: KeyShadow(),
+            border = obj["border"]?.let { themeJsonFormat.decodeFromJsonElement(KeyBorder.serializer(), it) }
+                ?: KeyBorder(),
             asciiMode = bool(obj, "ascii_mode", true),
             resetAsciiMode = bool(obj, "reset_ascii_mode"),
             labelTransform = str(obj, "label_transform", "none").let {
@@ -548,14 +603,6 @@ internal object TextKeyboardSerializer : KSerializer<TextKeyboard> {
             keyXlit = str(obj, "key_xlit"),
             soundTheme = str(obj, "sound_theme"),
             landscapeSplitPercent = int(obj, "landscape_split_percent"),
-            keyTextOffsetX = flt(obj, "key_text_offset_x"),
-            keyTextOffsetY = flt(obj, "key_text_offset_y"),
-            keySymbolOffsetX = flt(obj, "key_symbol_offset_x"),
-            keySymbolOffsetY = flt(obj, "key_symbol_offset_y"),
-            keyHintOffsetX = flt(obj, "key_hint_offset_x"),
-            keyHintOffsetY = flt(obj, "key_hint_offset_y"),
-            keyPressOffsetX = flt(obj, "key_press_offset_x"),
-            keyPressOffsetY = flt(obj, "key_press_offset_y"),
             importPreset = str(obj, "import_preset"),
             navbar = bool(obj, "navbar"),
             sidebarMode = bool(obj, "sidebar_mode"),
@@ -570,8 +617,6 @@ internal object TextKeyboardSerializer : KSerializer<TextKeyboard> {
             sidebarSymbols = strList(obj, "sidebar_symbols"),
             dynamicMode = bool(obj, "dynamic_mode"),
             dynamicOriginal = str(obj, "dynamic_original"),
-            keyShadowRadius = flt(obj, "key_shadow_radius", -1f),
-            keyShadowDirection = TextKeySerializer.parseStringOrList(obj, "key_shadow_direction"),
             rows = rows,
         )
     }

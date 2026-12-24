@@ -32,13 +32,13 @@ class LiquidItemUi(
     private val hlRippleColor =
         runCatching { ColorManager.getColor("hilited_key_back_color") }
             .getOrElse { ColorManager.getColor("hilited_candidate_back_color") }
-    private val cornerRadius = ctx.dp(theme.generalStyle.roundCorner)
+    private val cornerRadius = ctx.dp(theme.generalStyle.cornerRadius)
 
     val mainText = view(::AutoScaleTextView) {
         isClickable = false
         isFocusable = false
         background = null
-        textSize = theme.generalStyle.fonts.key_size
+        textSize = theme.generalStyle.fonts.key
         typeface = FontManager.getTypeface()
         setPaddingDp(8, 4, 8, 4)
         setTextColor(ColorManager.getColor("key_text_color"))

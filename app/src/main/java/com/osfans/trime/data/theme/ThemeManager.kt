@@ -16,22 +16,17 @@ import com.osfans.trime.data.theme.model.TextKeyboard
 import com.osfans.trime.ime.symbol.LiquidData
 import com.osfans.trime.util.WeakHashSet
 import com.osfans.trime.util.appContext
-import com.osfans.trime.util.ignoreErrors
-import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.decodeFromJsonElement
-import kotlinx.serialization.json.jsonObject
 import timber.log.Timber
-import java.io.File
-import kotlin.concurrent.thread
 
 /** Theme packaged inside the APK and used when the user has not chosen another one. */
 const val DEFAULT_THEME_ID = "catppuccin"
 
 private const val FALLBACK_THEME_ID = "fallback"
 internal const val BUILTIN_THEMES_ASSET_DIR = "themes"
-private const val BUILTIN_THEME_CACHE_TIME = -1L
 
 object ThemeManager {
     fun interface OnThemeChangeListener {
@@ -105,16 +100,6 @@ object ThemeManager {
         }
     }
 
-    private fun sortJsonKeys(element: JsonElement): JsonElement = when (element) {
-        is JsonObject -> JsonObject(
-            element.toSortedMap().mapValues { (_, v) -> sortJsonKeys(v) },
-        )
-
-        is JsonArray -> JsonArray(element.map { sortJsonKeys(it) })
-
-        else -> element
-    }
-
     private fun restoreKeyboardCache(id: String) {
         keyboardJsonStore[id]?.let { store ->
             keyboardJsons.clear()
@@ -124,122 +109,60 @@ object ThemeManager {
     }
 
     private fun loadThemeByIdOrNull(id: String): Theme? {
-        val userSource = DataManager.themesDir.resolve("$id.lua")
-        if (userSource.exists()) {
-            val lastModified = userSource.lastModified()
-            themeCache[id]?.let { (cachedTime, cachedTheme) ->
-                if (cachedTime == lastModified) {
-                    restoreKeyboardCache(id)
-                    return cachedTheme
-                }
-            }
-            return loadThemeFromLua(userSource, id)
-        }
-
-        themeCache[id]?.let { (cachedTime, cachedTheme) ->
-            if (cachedTime == BUILTIN_THEME_CACHE_TIME) {
+        val stamp = ThemeLoader.sourceStamp(id)
+        themeCache[id]?.let { (cachedStamp, cachedTheme) ->
+            if (cachedStamp == stamp) {
                 restoreKeyboardCache(id)
                 return cachedTheme
             }
         }
-        return loadBuiltinThemeFromAsset(id)
-    }
 
-    private data class ParsedTheme(
-        val theme: Theme,
-        val cacheContent: String,
-    )
-
-    private fun loadThemeFromLua(file: File, id: String): Theme? {
-        val cacheFile = DataManager.themesDir.resolve("build/$id.json")
-        val themesDir = file.parentFile!!
-        val latestMtime = themesDir.walkTopDown()
-            .filter { it.isFile && !it.startsWith(themesDir.resolve("build")) }
-            .maxOfOrNull { it.lastModified() } ?: 0L
-
-        val jsonStr = if (cacheFile.exists() && cacheFile.lastModified() >= latestMtime) {
-            cacheFile.readText()
-        } else {
-            try {
-                LuaThemeBridge.nativeLoadTheme(file.absolutePath)
-            } catch (e: Exception) {
-                Timber.e(e, "Failed to load theme '$id'")
-                if (id != DEFAULT_THEME_ID) {
-                    Handler(Looper.getMainLooper()).post {
-                        Toast.makeText(
-                            appContext,
-                            "Failed to load theme '$id': ${e.message}",
-                            Toast.LENGTH_LONG,
-                        ).show()
-                    }
-                }
-                if (cacheFile.exists()) {
-                    cacheFile.readText()
-                } else {
-                    return null
-                }
-            }
-        }
-
-        val parsed = parseThemeJson(jsonStr, id) ?: return null
-        if (!cacheFile.exists() || cacheFile.lastModified() < latestMtime) {
-            val cacheContent = parsed.cacheContent
-            thread(name = "theme-cache-write", priority = Thread.MIN_PRIORITY) {
-                ignoreErrors {
-                    cacheFile.parentFile?.mkdirs()
-                    cacheFile.writeText(cacheContent)
-                }
-            }
-        }
-        return parsed.theme.also {
-            themeCache[id] = file.lastModified() to it
-        }
-    }
-
-    private fun loadBuiltinThemeFromAsset(id: String): Theme? {
-        val assetPath = "$BUILTIN_THEMES_ASSET_DIR/$id.lua"
-        val source = runCatching {
-            appContext.assets.open(assetPath).use { it.readBytes() }
-        }.getOrElse { e ->
-            Timber.w(e, "Built-in theme asset not found: $assetPath")
-            return null
-        }
-
-        val jsonStr = try {
-            LuaThemeBridge.nativeLoadThemeFromBytes(source, "@$assetPath")
+        val raw = try {
+            ThemeLoader.loadRawThemeJson(id, useCache = true)
         } catch (e: Exception) {
-            Timber.e(e, "Failed to load built-in theme '$id'")
+            Timber.e(e, "Failed to load theme '$id'")
+            if (id != DEFAULT_THEME_ID) {
+                val message = e.toThemeError().format()
+                Handler(Looper.getMainLooper()).post {
+                    Toast.makeText(
+                        appContext,
+                        "Failed to load theme '$id': $message",
+                        Toast.LENGTH_LONG,
+                    ).show()
+                }
+            }
             return null
         }
 
-        return parseThemeJson(jsonStr, id)?.theme?.also {
-            themeCache[id] = BUILTIN_THEME_CACHE_TIME to it
+        val resolved = try {
+            ThemeActionResolver.resolve(raw)
+        } catch (e: Exception) {
+            Timber.e(e, "Failed to resolve actions for theme '$id'")
+            return null
+        }
+
+        return parseResolvedTheme(resolved, id)?.also {
+            themeCache[id] = stamp to it
         }
     }
 
-    private fun parseThemeJson(jsonStr: String, id: String): ParsedTheme? = try {
-        val sorted = sortJsonKeys(Theme.json.parseToJsonElement(jsonStr))
-        val sortedObj = sorted.jsonObject
-
+    private fun parseResolvedTheme(resolvedObj: JsonObject, id: String): Theme? = try {
         keyboardJsons.clear()
         keyboardCache.clear()
-        val keyboardsObj = sortedObj["preset_keyboards"]?.jsonObject
+        val keyboardsObj = resolvedObj["preset_keyboards"] as? JsonObject
         if (keyboardsObj != null) {
             for ((name, kbElement) in keyboardsObj.toSortedMap()) {
-                keyboardJsons[name] = Theme.json.encodeToString(kbElement)
+                keyboardJsons[name] = themeJsonFormat.encodeToString(JsonElement.serializer(), kbElement)
             }
         }
         keyboardJsonStore[id] = keyboardJsons.toMap()
         val strippedObj = JsonObject(
-            sortedObj.toMutableMap().apply {
+            resolvedObj.toMutableMap().apply {
                 this["preset_keyboards"] = JsonObject(emptyMap())
             },
         )
 
-        ParsedTheme(
-            theme = Theme.json.decodeFromJsonElement<Theme>(strippedObj),
-            cacheContent = Theme.json.encodeToString(sorted),
-        )
+        Theme.json.decodeFromJsonElement<Theme>(strippedObj)
     } catch (e: Exception) {
         Timber.e(e, "Failed to parse theme JSON for '$id'")
         null
@@ -290,7 +213,9 @@ object ThemeManager {
 
     fun initNative() {
         try {
-            LuaThemeBridge.nativeInit("", DataManager.themesDir.absolutePath)
+            val stdlib = appContext.assets.open("theme/theme_stdlib.lua").use { it.readBytes().decodeToString() }
+            val schema = appContext.assets.open("theme/theme_schema.lua").use { it.readBytes().decodeToString() }
+            LuaThemeBridge.nativeInit("", DataManager.themesDir.absolutePath, stdlib, schema)
             Timber.d("nativeInit succeeded")
         } catch (e: Throwable) {
             Timber.e(e, "nativeInit FAILED")
@@ -306,6 +231,7 @@ object ThemeManager {
 
     fun selectTheme(configId: String, forceReload: Boolean = false) {
         if (forceReload) {
+            ThemeLoader.invalidateCache(configId)
             themeCache.remove(configId)
             keyboardJsonStore.remove(configId)
         }

@@ -8,6 +8,7 @@ import android.content.Context
 import android.graphics.Rect
 import android.view.View
 import com.osfans.trime.data.theme.Theme
+import com.osfans.trime.data.theme.model.ActionValue
 import splitties.views.dsl.core.Ui
 import kotlin.math.roundToInt
 
@@ -83,7 +84,7 @@ abstract class PopupContainerUi(
      */
     abstract fun onChangeFocus(x: Float, y: Float): Boolean
 
-    abstract fun onTrigger(): String?
+    abstract fun onTrigger(): ActionValue?
 
     companion object {
         fun limitIndex(i: Int, limit: Int) = if (i < 0) {

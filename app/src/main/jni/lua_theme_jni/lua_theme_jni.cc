@@ -21,10 +21,16 @@ extern "C" {
 
 JNIEXPORT void JNICALL
 Java_com_osfans_trime_data_theme_LuaThemeBridge_nativeInit(
-    JNIEnv* env, jclass, jstring themesDir, jstring userThemesDir) {
+    JNIEnv* env, jclass, jstring themesDir, jstring userThemesDir,
+    jstring stdlibSource, jstring schemaSource) {
   const char* dir = env->GetStringUTFChars(themesDir, nullptr);
   const char* userDir = env->GetStringUTFChars(userThemesDir, nullptr);
-  bool ok = lua_theme::LuaThemeEngine::instance().init(dir, userDir);
+  const char* stdlib = env->GetStringUTFChars(stdlibSource, nullptr);
+  const char* schema = env->GetStringUTFChars(schemaSource, nullptr);
+  bool ok =
+      lua_theme::LuaThemeEngine::instance().init(dir, userDir, stdlib, schema);
+  env->ReleaseStringUTFChars(schemaSource, schema);
+  env->ReleaseStringUTFChars(stdlibSource, stdlib);
   env->ReleaseStringUTFChars(userThemesDir, userDir);
   env->ReleaseStringUTFChars(themesDir, dir);
   if (!ok) {

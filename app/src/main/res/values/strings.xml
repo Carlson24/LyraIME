@@ -327,6 +327,8 @@
     <string name="theme_check_failed">Theme “%1$s” has %2$d problem(s):</string>
     <string name="theme_check_stage_file">Theme file</string>
     <string name="theme_check_stage_lua">Lua execution</string>
+    <string name="theme_check_stage_schema">Schema validation</string>
+    <string name="theme_check_stage_reference">Action / style references</string>
     <string name="theme_check_stage_theme">Theme structure</string>
     <string name="theme_check_stage_keyboard">Keyboard “%1$s”</string>
     <string name="theme_check_file_not_found">Theme file not found: %1$s</string>

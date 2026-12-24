@@ -70,6 +70,7 @@ class CommonKeyboardActionListener {
 
     @Volatile
     var shouldCancelRepeat: Boolean = false
+    private var actionSequenceDepth: Int = 0
 
     private var shouldReleaseKey: Boolean = false
 
@@ -161,6 +162,19 @@ class CommonKeyboardActionListener {
                 behavior: KeyBehavior,
                 repeatContinuation: Boolean,
             ) {
+                if (action.sequence.isNotEmpty()) {
+                    if (actionSequenceDepth < 32) {
+                        actionSequenceDepth++
+                        try {
+                            action.sequence.forEach { step ->
+                                onAction(KeyActionManager.getAction(step), key, behavior, repeatContinuation)
+                            }
+                        } finally {
+                            actionSequenceDepth--
+                        }
+                    }
+                    return
+                }
                 if (!repeatContinuation) recordKeyStatistics(action)
 
                 val shouldHandle = when {

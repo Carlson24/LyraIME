@@ -10,6 +10,7 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.lifecycle.lifecycleScope
 import com.osfans.trime.data.theme.Theme
+import com.osfans.trime.data.theme.model.ActionValue
 import com.osfans.trime.ime.core.TrimeInputMethodService
 import com.osfans.trime.ime.dependency.InputDependencyManager
 import kotlinx.coroutines.Job
@@ -49,7 +50,7 @@ class PopupDelegate {
         context.dp(theme.generalStyle.horizontalGap)
     }
     private val popupRadius by lazy {
-        context.dp(theme.generalStyle.roundCorner)
+        context.dp(theme.generalStyle.cornerRadius)
     }
     private val hideThreshold = 100L
 
@@ -112,14 +113,13 @@ class PopupDelegate {
         showingEntryUi[viewId]?.setText(content)
     }
 
-    private fun showKeyboard(viewId: Int, keys: List<String>, bounds: Rect) {
+    private fun showKeyboard(viewId: Int, keys: List<ActionValue>, bounds: Rect) {
         // clear popup preview text         OR create empty popup preview
         showingEntryUi[viewId]?.setText("") ?: showPopup(viewId, "", bounds)
         reallyShowKeyboard(viewId, keys, bounds)
     }
 
-    private fun reallyShowKeyboard(viewId: Int, keys: List<String>, bounds: Rect) {
-        val labels = keys
+    private fun reallyShowKeyboard(viewId: Int, keys: List<ActionValue>, bounds: Rect) {
         val keyboardUi = PopupKeyboardUi(
             context,
             theme,
@@ -132,7 +132,6 @@ class PopupDelegate {
             // position popup keyboard higher, because of [^1]
             popupHeight + popupBottomMargin,
             keys,
-            labels,
             popupKeySpacing,
         )
         showPopupContainer(viewId, keyboardUi)
@@ -153,7 +152,7 @@ class PopupDelegate {
 
     private fun changeFocus(viewId: Int, x: Float, y: Float): Boolean = showingContainerUi[viewId]?.changeFocus(x, y) ?: false
 
-    private fun triggerFocused(viewId: Int): String? = showingContainerUi[viewId]?.onTrigger()
+    private fun triggerFocused(viewId: Int): ActionValue? = showingContainerUi[viewId]?.onTrigger()
 
     private fun dismissPopup(viewId: Int) {
         dismissPopupContainer(viewId)

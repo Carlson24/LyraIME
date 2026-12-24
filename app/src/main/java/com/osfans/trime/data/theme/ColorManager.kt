@@ -21,12 +21,29 @@ import androidx.core.math.MathUtils
 import com.caverock.androidsvg.SVG
 import com.osfans.trime.data.base.DataManager
 import com.osfans.trime.data.theme.model.ColorScheme
+import com.osfans.trime.data.theme.model.KeyStyle
 import com.osfans.trime.util.ColorUtils
 import com.osfans.trime.util.NinePatchBitmapFactory
 import com.osfans.trime.util.WeakHashSet
 import com.osfans.trime.util.isNightMode
 import timber.log.Timber
 import java.io.FileInputStream
+
+data class ResolvedKeyColors(
+    val back: String,
+    val text: String,
+    val symbol: String,
+    val border: String,
+    val pressedBack: String,
+    val pressedText: String,
+    val pressedSymbol: String,
+    val offBack: String,
+    val offText: String,
+    val offSymbol: String,
+    val onBack: String,
+    val onText: String,
+    val onSymbol: String,
+)
 
 object ColorManager {
     data class BitmapCacheStats(
@@ -42,6 +59,9 @@ object ColorManager {
 
     private var isNightMode = false
 
+    private val colorCache = LruCache<String, Int>(128)
+    private val keyStyleCache = mutableMapOf<String, ResolvedKeyColors>()
+
     private lateinit var _activeColorScheme: ColorScheme
 
     var activeColorScheme: ColorScheme
@@ -49,14 +69,11 @@ object ColorManager {
         private set(value) {
             if (this::_activeColorScheme.isInitialized && _activeColorScheme == value) return
             _activeColorScheme = value
+            keyStyleCache.clear()
             fireChange()
         }
 
-    private var lightModeColorScheme: ColorScheme? = null
-
-    private var darkModeColorScheme: ColorScheme? = null
-
-    private val BuiltinFallbackColors =
+    private val builtinFallbackColors =
         mapOf(
             "candidate_text_color" to "text_color",
             "comment_text_color" to "candidate_text_color",
@@ -120,9 +137,25 @@ object ColorManager {
             "sidebar_spacing_color" to "key_border_color",
         )
 
+    private val defaultKeyColors =
+        ResolvedKeyColors(
+            back = "key_back_color",
+            text = "key_text_color",
+            symbol = "key_symbol_color",
+            border = "key_border_color",
+            pressedBack = "hilited_key_back_color",
+            pressedText = "hilited_key_text_color",
+            pressedSymbol = "hilited_key_symbol_color",
+            offBack = "off_key_back_color",
+            offText = "off_key_text_color",
+            offSymbol = "off_key_symbol_color",
+            onBack = "on_key_back_color",
+            onText = "on_key_text_color",
+            onSymbol = "on_key_symbol_color",
+        )
+
     private var bitmapCache: LruCache<String, Bitmap>? = null
     private var gradientDrawableCache: LruCache<Int, GradientDrawable>? = null
-    private val colorCache = LruCache<String, Int>(128)
 
     fun bitmapCacheStats(): BitmapCacheStats? {
         val cache = bitmapCache ?: return null
@@ -150,7 +183,7 @@ object ColorManager {
         onChangeListeners.forEach { it.onColorChange(theme) }
     }
 
-    private fun colorScheme(id: String) = theme.colorSchemes.find { it.id == id }
+    private fun colorScheme(id: String): ColorScheme? = theme.colorSchemes.find { it.id == id }
 
     fun init(configuration: Configuration) {
         isNightMode = configuration.isNightMode()
@@ -175,36 +208,54 @@ object ColorManager {
         activeColorScheme = evaluateActiveColorScheme()
     }
 
-    private fun evaluateActiveColorScheme(): ColorScheme = when {
-        followSystemDayNight -> {
-            val defaultModeScheme = if (isNightMode) darkModeColorScheme else lightModeColorScheme
-
-            fun resolveScheme(id: String?) = id?.let { colorScheme(it) } ?: defaultModeScheme
-
-            colorScheme(normalModeColor)?.let { userScheme ->
-                val lightSchemeId = userScheme.colors["light_scheme"]
-                val darkSchemeId = userScheme.colors["dark_scheme"]
-
-                when {
-                    lightSchemeId != null && darkSchemeId != null ->
-                        // 如果两者都指定了，根据当前模式选择对应的配色
-                        resolveScheme(if (isNightMode) darkSchemeId else lightSchemeId)
-
-                    lightSchemeId != null ->
-                        // 如果只指定了light_scheme，说明是暗色方案
-                        if (isNightMode) userScheme else resolveScheme(lightSchemeId)
-
-                    darkSchemeId != null ->
-                        // 如果只指定了dark_scheme，说明是亮色方案
-                        if (isNightMode) resolveScheme(darkSchemeId) else userScheme
-
-                    else -> defaultModeScheme
-                }
-            } ?: defaultModeScheme
+    private fun defaultSchemeForMode(night: Boolean): ColorScheme? {
+        val want = if (night) "dark" else "light"
+        val configuredId = if (night) theme.appearance.dark else theme.appearance.light
+        if (configuredId.isNotEmpty()) {
+            colorScheme(configuredId)?.let { return it }
         }
+        val base = colorScheme(normalModeColor) ?: colorScheme("default") ?: theme.colorSchemes.firstOrNull() ?: return null
+        val baseAppearance = base.appearance.lowercase()
+        if (baseAppearance == want) return base
+        if (baseAppearance.isNotEmpty() && baseAppearance != want) {
+            base.pair.takeIf { it.isNotEmpty() }?.let { colorScheme(it) }?.let { return it }
+        }
+        base.pair.takeIf { it.isNotEmpty() }?.let { colorScheme(it) }?.let { pair ->
+            if (pair.appearance.equals(want, ignoreCase = true)) return pair
+        }
+        return base
+    }
 
-        else -> colorScheme(normalModeColor)
-    } ?: colorScheme("default") ?: theme.colorSchemes.firstOrNull() ?: ColorScheme("default", emptyMap())
+    private fun schemeForMode(
+        scheme: ColorScheme,
+        night: Boolean,
+    ): ColorScheme? {
+        val want = if (night) "dark" else "light"
+        val appearance = scheme.appearance.lowercase()
+        if (appearance == want) return scheme
+        if (appearance.isNotEmpty() && appearance != want) {
+            scheme.pair.takeIf { it.isNotEmpty() }?.let { colorScheme(it) }?.let { return it }
+            defaultSchemeForMode(night)?.let { return it }
+        }
+        val pair = scheme.pair.takeIf { it.isNotEmpty() }?.let { colorScheme(it) }
+        if (pair != null && pair.appearance.equals(want, ignoreCase = true)) return pair
+        return null
+    }
+
+    private fun evaluateActiveColorScheme(): ColorScheme {
+        val selected = if (followSystemDayNight) {
+            val userScheme = colorScheme(normalModeColor)
+            val defaultModeScheme = defaultSchemeForMode(isNightMode)
+            if (userScheme != null) {
+                schemeForMode(userScheme, isNightMode) ?: defaultModeScheme ?: userScheme
+            } else {
+                defaultModeScheme
+            }
+        } else {
+            colorScheme(normalModeColor)
+        }
+        return selected ?: colorScheme("default") ?: theme.colorSchemes.firstOrNull() ?: ColorScheme("default")
+    }
 
     /** 每次切换主题后，都要调用此函数，初始化配色 */
     fun switchTheme(
@@ -214,10 +265,8 @@ object ColorManager {
         bitmapCache?.evictAll()
         gradientDrawableCache?.evictAll()
         colorCache.evictAll()
+        keyStyleCache.clear()
         this.theme = theme
-        val defaultScheme = colorScheme("default") ?: theme.colorSchemes.firstOrNull() ?: ColorScheme("default", emptyMap())
-        lightModeColorScheme = defaultScheme.colors["light_scheme"]?.let { colorScheme(it) }
-        darkModeColorScheme = defaultScheme.colors["dark_scheme"]?.let { colorScheme(it) }
         if (suppressFireChange) {
             _activeColorScheme = evaluateActiveColorScheme()
         } else {
@@ -229,6 +278,13 @@ object ColorManager {
         colorCache.evictAll()
         activeColorScheme = scheme
         normalModeColor = scheme.id
+    }
+
+    private fun paletteValue(token: String): String? {
+        val paletteName = activeColorScheme.palette
+        if (paletteName.isEmpty()) return null
+        val palette = theme.palettes[paletteName] ?: return null
+        return palette[token]
     }
 
     @ColorInt
@@ -273,25 +329,94 @@ object ColorManager {
         parser: (String) -> T,
     ): T {
         var currentKey = key
+        val visited = mutableSetOf<String>()
 
         while (true) {
+            if (!visited.add(currentKey)) {
+                throw IllegalArgumentException("Color reference cycle at '$currentKey'")
+            }
             val target = activeColorScheme.colors[currentKey]
             if (!target.isNullOrEmpty()) {
-                Timber.d("current: $currentKey, origin: $key, target: $target")
+                paletteValue(target)?.let { return parser(it) }
+                if (activeColorScheme.colors.containsKey(target) ||
+                    builtinFallbackColors.containsKey(target)
+                ) {
+                    currentKey = target
+                    continue
+                }
                 return parser(target)
             }
-            val fallback = theme.fallbackColors[currentKey]
+            paletteValue(currentKey)?.let { return parser(it) }
+            val fallback = builtinFallbackColors[currentKey]
             if (!fallback.isNullOrEmpty()) {
                 currentKey = fallback
                 continue
             }
-            val altFallback = BuiltinFallbackColors[currentKey]
-            if (!altFallback.isNullOrEmpty()) {
-                currentKey = altFallback
-            } else {
-                throw IllegalArgumentException("$key not found")
-            }
+            throw IllegalArgumentException("$key not found")
         }
+    }
+
+    private fun isColorResolvable(key: String): Boolean {
+        if (key.isEmpty()) return false
+        if (activeColorScheme.colors.containsKey(key)) return true
+        if (paletteValue(key) != null) return true
+        if (builtinFallbackColors.containsKey(key)) return true
+        if (key.startsWith("#") || key.startsWith("0x") || key.startsWith("0X")) return true
+        if (SUPPORTED_IMG_FORMATS.any { key.endsWith(it, ignoreCase = true) }) return true
+        return false
+    }
+
+    private fun pickRole(
+        override: String,
+        base: String,
+    ): String = if (override.isNotEmpty() && isColorResolvable(override)) override else base
+
+    private fun mergeKeyStyle(
+        base: ResolvedKeyColors,
+        style: KeyStyle,
+    ): ResolvedKeyColors = base.copy(
+        back = pickRole(style.back, base.back),
+        text = pickRole(style.text, base.text),
+        symbol = pickRole(style.symbol, base.symbol),
+        border = pickRole(style.border, base.border),
+        pressedBack = pickRole(style.pressedBack, base.pressedBack),
+        pressedText = pickRole(style.pressedText, base.pressedText),
+        pressedSymbol = pickRole(style.pressedSymbol, base.pressedSymbol),
+        offBack = pickRole(style.offBack, base.offBack),
+        offText = pickRole(style.offText, base.offText),
+        offSymbol = pickRole(style.offSymbol, base.offSymbol),
+        onBack = pickRole(style.onBack, base.onBack),
+        onText = pickRole(style.onText, base.onText),
+        onSymbol = pickRole(style.onSymbol, base.onSymbol),
+    )
+
+    fun resolveKeyStyle(styleName: String): ResolvedKeyColors {
+        val cacheKey = styleName.ifEmpty { "default" }
+        keyStyleCache[cacheKey]?.let { return it }
+
+        val keyStyles = theme.keyStyles
+        val chain = mutableListOf<KeyStyle>()
+        var currentName = cacheKey
+        val seen = mutableSetOf<String>()
+        while (true) {
+            if (!seen.add(currentName)) {
+                throw IllegalArgumentException("Key style inheritance cycle at '$currentName'")
+            }
+            val style = keyStyles[currentName] ?: break
+            chain.add(style)
+            currentName = style.extends
+            if (currentName.isEmpty()) break
+        }
+        if (chain.isEmpty() && cacheKey != "default") {
+            keyStyles["default"]?.let { chain.add(it) }
+        }
+
+        var result = defaultKeyColors
+        for (style in chain.reversed()) {
+            result = mergeKeyStyle(result, style)
+        }
+        keyStyleCache[cacheKey] = result
+        return result
     }
 
     private fun parseDrawable(value: String): Drawable? {

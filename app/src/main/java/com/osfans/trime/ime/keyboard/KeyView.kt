@@ -116,7 +116,6 @@ class KeyView(
         isSlideDelete = key.click?.isSlideDelete ?: false
         hasLongPress = key.hasAction(KeyBehavior.LONG_CLICK)
         hasDouble = key.hasAction(KeyBehavior.DOUBLE_CLICK)
-        hasLazyDouble = key.hasAction(KeyBehavior.LAZY_DOUBLE_CLICK)
         hasPopup = key.popup.isNotEmpty()
 
         onPress = {
@@ -160,7 +159,7 @@ class KeyView(
                         key.getAction(actionBehavior)?.let { processKeyAction(it, actionBehavior, repeatContinuation) }
                     }
 
-                    KeyBehavior.DOUBLE_CLICK, KeyBehavior.LAZY_DOUBLE_CLICK,
+                    KeyBehavior.DOUBLE_CLICK,
                     KeyBehavior.SWIPE_UP, KeyBehavior.SWIPE_DOWN, KeyBehavior.SWIPE_LEFT, KeyBehavior.SWIPE_RIGHT,
                     ->
                         key.getAction(behavior)?.let { processKeyAction(it, behavior, repeatContinuation) }

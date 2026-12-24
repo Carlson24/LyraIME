@@ -12,6 +12,10 @@ import kotlinx.serialization.Serializable
 @Parcelize
 @Serializable
 data class ColorScheme(
-    val id: String,
-    val colors: Map<String, String>,
+    val id: String = "",
+    val name: String = "",
+    val appearance: String = "",
+    val pair: String = "",
+    val palette: String = "",
+    val colors: Map<String, String> = emptyMap(),
 ) : Parcelable

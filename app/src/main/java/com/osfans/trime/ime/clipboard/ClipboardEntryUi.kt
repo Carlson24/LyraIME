@@ -70,7 +70,7 @@ class ClipboardEntryUi(ctx: Context, private val theme: Theme) : Ui {
     val textView = textView {
         minLines = 1
         maxLines = 5
-        textSize = theme.generalStyle.fonts.clipboard_size
+        textSize = theme.generalStyle.fonts.clipboard
         includeFontPadding = false
         setPaddingDp(8, 4, 8, 4)
         ellipsize = TextUtils.TruncateAt.END
@@ -138,8 +138,8 @@ class ClipboardEntryUi(ctx: Context, private val theme: Theme) : Ui {
                 ColorManager.getDecorDrawable(
                     "hilited_clipboard_entry_back_color",
                     "key_border_color",
-                    dp(theme.generalStyle.keyBorder),
-                    dp(theme.generalStyle.roundCorner),
+                    dp(theme.generalStyle.keyBorderWidth),
+                    dp(theme.generalStyle.cornerRadius),
                 ),
             )
             addState(
@@ -147,8 +147,8 @@ class ClipboardEntryUi(ctx: Context, private val theme: Theme) : Ui {
                 ColorManager.getDecorDrawable(
                     "clipboard_entry_back_color",
                     "key_border_color",
-                    dp(theme.generalStyle.keyBorder),
-                    dp(theme.generalStyle.roundCorner),
+                    dp(theme.generalStyle.keyBorderWidth),
+                    dp(theme.generalStyle.cornerRadius),
                 ),
             )
         }

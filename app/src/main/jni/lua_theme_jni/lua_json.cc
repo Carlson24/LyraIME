@@ -4,8 +4,18 @@
 
 #include "lua_json.h"
 
-#include <sstream>
+#include <rapidjson/stringbuffer.h>
+#include <rapidjson/writer.h>
+
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
+#include <limits>
+#include <set>
+#include <string>
 #include <unordered_set>
+#include <utility>
+#include <vector>
 
 extern "C" {
 #include <lauxlib.h>
@@ -16,239 +26,338 @@ namespace lua_theme {
 
 namespace {
 
-constexpr int kMaxDepth = 128;
+using JsonWriter = rapidjson::Writer<rapidjson::StringBuffer, rapidjson::UTF8<>,
+                                     rapidjson::UTF8<>, rapidjson::CrtAllocator,
+                                     rapidjson::kWriteValidateEncodingFlag>;
 
-void json_escape(std::ostream& os, const std::string& s) {
-  os << '"';
-  for (unsigned char c : s) {
-    switch (c) {
-      case '"':
-        os << "\\\"";
-        break;
-      case '\\':
-        os << "\\\\";
-        break;
-      case '\b':
-        os << "\\b";
-        break;
-      case '\f':
-        os << "\\f";
-        break;
-      case '\n':
-        os << "\\n";
-        break;
-      case '\r':
-        os << "\\r";
-        break;
-      case '\t':
-        os << "\\t";
-        break;
-      default:
-        if (c < 0x20) {
-          os << "\\u00" << std::hex << static_cast<int>(c) << std::dec;
-        } else {
-          os << c;
-        }
-        break;
-    }
-  }
-  os << '"';
+using ErrorJsonWriter = rapidjson::Writer<rapidjson::StringBuffer>;
+
+struct KeyEntry {
+  bool is_integer = false;
+  lua_Integer ival = 0;
+  std::string str;
+};
+
+std::string join_key(const std::string& path, const std::string& key) {
+  if (path.empty()) return key;
+  return path + "." + key;
 }
 
-void lua_value_to_json(lua_State* L, int index, std::ostream& os, int depth,
-                       std::unordered_set<const void*>& visited) {
-  if (depth > kMaxDepth) {
-    os << "null";
-    return;
+std::string join_index(const std::string& path, size_t index) {
+  return path + "[" + std::to_string(index) + "]";
+}
+
+bool fail(LuaJsonError* error, const std::string& path,
+          const std::string& message) {
+  if (error != nullptr) {
+    error->path = path;
+    error->message = message;
+  }
+  return false;
+}
+
+std::string read_table_marker(lua_State* L, int index) {
+  if (!lua_getmetatable(L, index)) return {};
+  lua_pushliteral(L, "__lyra_json");
+  lua_rawget(L, -2);
+  std::string marker;
+  if (lua_type(L, -1) == LUA_TSTRING) {
+    size_t len = 0;
+    const char* s = lua_tolstring(L, -1, &len);
+    marker.assign(s, len);
+  }
+  lua_pop(L, 2);
+  return marker;
+}
+
+bool write_lua_value(lua_State* L, int index, JsonWriter& writer,
+                     const LuaJsonOptions& options, int depth,
+                     const std::string& path,
+                     std::unordered_set<const void*>& visited,
+                     LuaJsonError* error);
+
+bool write_table(lua_State* L, int index, JsonWriter& writer,
+                 const LuaJsonOptions& options, int depth,
+                 const std::string& path,
+                 std::unordered_set<const void*>& visited,
+                 LuaJsonError* error) {
+  if (depth > static_cast<int>(options.max_depth)) {
+    return fail(error, path, "maximum nesting depth exceeded");
   }
 
-  int t = lua_type(L, index);
-  switch (t) {
+  const void* ptr = lua_topointer(L, index);
+  if (!visited.insert(ptr).second) {
+    return fail(error, path, "cyclic table reference");
+  }
+
+  struct Guard {
+    std::unordered_set<const void*>& visited;
+    const void* ptr;
+    ~Guard() { visited.erase(ptr); }
+  } guard{visited, ptr};
+
+  std::string marker = read_table_marker(L, index);
+  if (!marker.empty() && marker != "object" && marker != "array") {
+    return fail(error, path, "invalid __lyra_json marker '" + marker + "'");
+  }
+
+  std::vector<KeyEntry> keys;
+  bool has_string_key = false;
+  bool has_integer_key = false;
+  bool has_invalid_key = false;
+  lua_Integer max_key = 0;
+
+  lua_pushnil(L);
+  while (lua_next(L, index) != 0) {
+    int key_type = lua_type(L, -2);
+    KeyEntry entry;
+    if (key_type == LUA_TSTRING) {
+      size_t len = 0;
+      const char* s = lua_tolstring(L, -2, &len);
+      entry.is_integer = false;
+      entry.str.assign(s, len);
+      has_string_key = true;
+    } else if (key_type == LUA_TNUMBER && lua_isinteger(L, -2)) {
+      entry.is_integer = true;
+      entry.ival = lua_tointeger(L, -2);
+      if (entry.ival > max_key) max_key = entry.ival;
+      has_integer_key = true;
+    } else {
+      has_invalid_key = true;
+    }
+    keys.push_back(std::move(entry));
+    lua_pop(L, 1);
+  }
+
+  if (has_invalid_key) {
+    return fail(error, path, "table key must be a string or integer");
+  }
+
+  if (keys.empty()) {
+    bool as_array = marker == "array";
+    if (marker.empty()) {
+      as_array = options.empty_table == LuaJsonOptions::EmptyTableMode::Array;
+    }
+    if (as_array) {
+      if (!writer.StartArray() || !writer.EndArray()) {
+        return fail(error, path, "failed to encode empty array");
+      }
+    } else {
+      if (!writer.StartObject() || !writer.EndObject()) {
+        return fail(error, path, "failed to encode empty object");
+      }
+    }
+    return true;
+  }
+
+  if (has_string_key && has_integer_key) {
+    return fail(error, path, "table mixes array and object keys");
+  }
+
+  bool as_array = false;
+  if (has_integer_key && marker != "object") {
+    bool dense = true;
+    if (max_key < 0 || static_cast<size_t>(max_key) != keys.size())
+      dense = false;
+    if (dense) {
+      std::vector<bool> seen(static_cast<size_t>(max_key) + 1, false);
+      for (const auto& entry : keys) {
+        if (entry.ival < 1 || entry.ival > max_key) {
+          dense = false;
+          break;
+        }
+        if (seen[static_cast<size_t>(entry.ival)]) {
+          dense = false;
+          break;
+        }
+        seen[static_cast<size_t>(entry.ival)] = true;
+      }
+    }
+    if (!dense) {
+      if (!options.allow_sparse_array || marker == "array") {
+        return fail(error, path, "sparse array is not allowed");
+      }
+    } else {
+      as_array = true;
+    }
+  }
+
+  if (marker == "array" && !as_array) {
+    return fail(error, path, "table marked as array is not a dense array");
+  }
+
+  if (as_array) {
+    if (!writer.StartArray())
+      return fail(error, path, "failed to encode array");
+    for (lua_Integer i = 1; i <= max_key; ++i) {
+      lua_rawgeti(L, index, i);
+      if (lua_isnil(L, -1)) {
+        lua_pop(L, 1);
+        if (!writer.Null())
+          return fail(error, path, "failed to encode array item");
+        continue;
+      }
+      bool ok = write_lua_value(L, -1, writer, options, depth + 1,
+                                join_index(path, static_cast<size_t>(i)),
+                                visited, error);
+      lua_pop(L, 1);
+      if (!ok) return false;
+    }
+    if (!writer.EndArray()) return fail(error, path, "failed to encode array");
+    return true;
+  }
+
+  // Object output. Integer keys are converted to strings.
+  if (options.sort_object_keys) {
+    std::sort(keys.begin(), keys.end(),
+              [](const KeyEntry& a, const KeyEntry& b) {
+                if (a.is_integer != b.is_integer) return !a.is_integer;
+                if (a.is_integer) return a.ival < b.ival;
+                return a.str < b.str;
+              });
+  }
+
+  if (!writer.StartObject())
+    return fail(error, path, "failed to encode object");
+  std::set<std::string> emitted_names;
+  for (const auto& entry : keys) {
+    std::string name =
+        entry.is_integer ? std::to_string(entry.ival) : entry.str;
+    if (!emitted_names.insert(name).second) {
+      return fail(error, join_key(path, name), "duplicate object key");
+    }
+    if (!writer.Key(name.data(),
+                    static_cast<rapidjson::SizeType>(name.size()))) {
+      return fail(error, join_key(path, name), "invalid UTF-8 in object key");
+    }
+    if (entry.is_integer) {
+      lua_rawgeti(L, index, entry.ival);
+    } else {
+      lua_pushlstring(L, entry.str.data(), entry.str.size());
+      lua_rawget(L, index);
+    }
+    bool ok = write_lua_value(L, -1, writer, options, depth + 1,
+                              join_key(path, name), visited, error);
+    lua_pop(L, 1);
+    if (!ok) return false;
+  }
+  if (!writer.EndObject()) return fail(error, path, "failed to encode object");
+  return true;
+}
+
+bool write_lua_value(lua_State* L, int index, JsonWriter& writer,
+                     const LuaJsonOptions& options, int depth,
+                     const std::string& path,
+                     std::unordered_set<const void*>& visited,
+                     LuaJsonError* error) {
+  if (depth > static_cast<int>(options.max_depth)) {
+    return fail(error, path, "maximum nesting depth exceeded");
+  }
+
+  index = lua_absindex(L, index);
+  switch (lua_type(L, index)) {
     case LUA_TNIL:
-      os << "null";
-      break;
+      if (!writer.Null()) return fail(error, path, "failed to encode null");
+      return true;
 
     case LUA_TBOOLEAN:
-      os << (lua_toboolean(L, index) ? "true" : "false");
-      break;
+      if (!writer.Bool(lua_toboolean(L, index) != 0)) {
+        return fail(error, path, "failed to encode boolean");
+      }
+      return true;
 
     case LUA_TNUMBER:
       if (lua_isinteger(L, index)) {
-        os << lua_tointeger(L, index);
+        lua_Integer value = lua_tointeger(L, index);
+        if (value >= 0) {
+          if (!writer.Uint64(static_cast<uint64_t>(value))) {
+            return fail(error, path, "failed to encode unsigned integer");
+          }
+        } else {
+          if (!writer.Int64(static_cast<int64_t>(value))) {
+            return fail(error, path, "failed to encode integer");
+          }
+        }
+        return true;
       } else {
-        os << lua_tonumber(L, index);
+        double value = static_cast<double>(lua_tonumber(L, index));
+        if (!std::isfinite(value)) {
+          return fail(error, path, "NaN or Infinity is not valid JSON");
+        }
+        if (!writer.Double(value)) {
+          return fail(error, path, "failed to encode number");
+        }
+        return true;
       }
-      break;
 
     case LUA_TSTRING: {
-      size_t len;
+      size_t len = 0;
       const char* s = lua_tolstring(L, index, &len);
-      json_escape(os, std::string(s, len));
-      break;
+      if (len > std::numeric_limits<rapidjson::SizeType>::max()) {
+        return fail(error, path, "string too long");
+      }
+      if (!writer.String(s, static_cast<rapidjson::SizeType>(len))) {
+        return fail(error, path, "invalid UTF-8 in string");
+      }
+      return true;
     }
 
-    case LUA_TTABLE: {
-      const void* ptr = lua_topointer(L, index);
-      if (!visited.insert(ptr).second) {
-        os << "null";
-        return;
-      }
-
-      bool is_array = true;
-      int max_key = 0;
-
-      lua_pushnil(L);
-      while (lua_next(L, index < 0 ? index - 1 : index)) {
-        if (lua_type(L, -2) == LUA_TNUMBER && lua_isinteger(L, -2)) {
-          lua_Integer k = lua_tointeger(L, -2);
-          if (k >= 1 && k > max_key) {
-            max_key = static_cast<int>(k);
-          }
-        } else {
-          is_array = false;
-        }
-        lua_pop(L, 1);
-
-        if (!is_array && max_key > 0) {
-          lua_pop(L, 1);
-          break;
-        }
-      }
-
-      int count = 0;
-      lua_pushnil(L);
-      while (lua_next(L, index < 0 ? index - 1 : index)) {
-        count++;
-        lua_pop(L, 1);
-      }
-
-      if (is_array && count == max_key) {
-        os << '[';
-        for (int i = 1; i <= max_key; i++) {
-          if (i > 1) os << ',';
-          lua_geti(L, index, i);
-          lua_value_to_json(L, -1, os, depth + 1, visited);
-          lua_pop(L, 1);
-        }
-        os << ']';
-      } else {
-        os << '{';
-        bool first = true;
-        lua_pushnil(L);
-        while (lua_next(L, index < 0 ? index - 1 : index)) {
-          if (!first) os << ',';
-          first = false;
-
-          if (lua_type(L, -2) == LUA_TSTRING) {
-            json_escape(os, lua_tostring(L, -2));
-          } else if (lua_type(L, -2) == LUA_TNUMBER && lua_isinteger(L, -2)) {
-            os << '"' << lua_tointeger(L, -2) << '"';
-          } else {
-            os << "\"\"";
-          }
-          os << ':';
-          lua_value_to_json(L, -1, os, depth + 1, visited);
-          lua_pop(L, 1);
-        }
-        os << '}';
-      }
-
-      visited.erase(ptr);
-      break;
-    }
+    case LUA_TTABLE:
+      return write_table(L, index, writer, options, depth, path, visited,
+                         error);
 
     default:
-      os << "null";
-      break;
+      return fail(error, path,
+                  std::string("unsupported Lua type '") +
+                      lua_typename(L, lua_type(L, index)) + "'");
   }
 }
 
-void yaml_node_to_json(const YAML::Node& node, std::ostream& os,
-                       int depth = 0) {
-  if (depth > kMaxDepth) {
-    os << "null";
-    return;
-  }
-
-  switch (node.Type()) {
-    case YAML::NodeType::Null:
-      os << "null";
-      break;
-
-    case YAML::NodeType::Scalar: {
-      std::string val;
-      try {
-        if (node.Tag() == "?") {
-          val = node.as<std::string>();
-          json_escape(os, val);
-        } else {
-          bool b;
-          int i;
-          double d;
-          if (YAML::convert<bool>::decode(node, b)) {
-            os << (b ? "true" : "false");
-          } else if (YAML::convert<int>::decode(node, i)) {
-            os << i;
-          } else if (YAML::convert<double>::decode(node, d)) {
-            os << d;
-          } else {
-            val = node.as<std::string>();
-            json_escape(os, val);
-          }
-        }
-      } catch (...) {
-        val = node.as<std::string>();
-        json_escape(os, val);
-      }
-      break;
-    }
-
-    case YAML::NodeType::Sequence: {
-      os << '[';
-      bool first = true;
-      for (const auto& item : node) {
-        if (!first) os << ',';
-        first = false;
-        yaml_node_to_json(item, os, depth + 1);
-      }
-      os << ']';
-      break;
-    }
-
-    case YAML::NodeType::Map: {
-      os << '{';
-      bool first = true;
-      for (const auto& kv : node) {
-        if (!first) os << ',';
-        first = false;
-        json_escape(os, kv.first.as<std::string>());
-        os << ':';
-        yaml_node_to_json(kv.second, os, depth + 1);
-      }
-      os << '}';
-      break;
-    }
-
-    case YAML::NodeType::Undefined:
-      os << "null";
-      break;
-  }
-}
 }  // namespace
 
-std::string lua_to_json(lua_State* L, int index) {
-  std::ostringstream os;
-  os << std::fixed;
+bool lua_to_json(lua_State* L, int index, const LuaJsonOptions& options,
+                 std::string* out, LuaJsonError* error) {
+  rapidjson::StringBuffer buffer;
+  JsonWriter writer(buffer);
   std::unordered_set<const void*> visited;
-  lua_value_to_json(L, index, os, 0, visited);
-  return os.str();
+  if (!write_lua_value(L, index, writer, options, 0, std::string(), visited,
+                       error)) {
+    return false;
+  }
+  if (out != nullptr) out->assign(buffer.GetString(), buffer.GetSize());
+  return true;
 }
 
-std::string yaml_to_json(const YAML::Node& node) {
-  std::ostringstream os;
-  os << std::fixed;
-  yaml_node_to_json(node, os);
-  return os.str();
+std::string lua_to_json(lua_State* L, int index,
+                        const LuaJsonOptions& options) {
+  std::string out;
+  LuaJsonError error;
+  if (!lua_to_json(L, index, options, &out, &error)) {
+    return make_error_json("encode", error.message, error.path);
+  }
+  return out;
+}
+
+std::string make_error_json(const std::string& stage,
+                            const std::string& message,
+                            const std::string& path) {
+  rapidjson::StringBuffer buffer;
+  ErrorJsonWriter writer(buffer);
+  writer.StartObject();
+  writer.Key("error");
+  writer.StartObject();
+  writer.Key("stage");
+  writer.String(stage.data(), static_cast<rapidjson::SizeType>(stage.size()));
+  writer.Key("message");
+  writer.String(message.data(),
+                static_cast<rapidjson::SizeType>(message.size()));
+  if (!path.empty()) {
+    writer.Key("path");
+    writer.String(path.data(), static_cast<rapidjson::SizeType>(path.size()));
+  }
+  writer.EndObject();
+  writer.EndObject();
+  return std::string(buffer.GetString(), buffer.GetSize());
 }
 
 }  // namespace lua_theme

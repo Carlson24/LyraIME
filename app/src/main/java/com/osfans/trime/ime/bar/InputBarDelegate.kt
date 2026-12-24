@@ -26,6 +26,7 @@ import com.osfans.trime.data.prefs.AppPrefs
 import com.osfans.trime.data.theme.ColorManager
 import com.osfans.trime.data.theme.KeyActionManager
 import com.osfans.trime.data.theme.Theme
+import com.osfans.trime.data.theme.model.isBlank
 import com.osfans.trime.ime.bar.ui.AlwaysUi
 import com.osfans.trime.ime.bar.ui.CandidateUi
 import com.osfans.trime.ime.bar.ui.KeyboardNavBar
@@ -162,7 +163,7 @@ class InputBarDelegate : InputBroadcastReceiver {
 
     private val alwaysUi: AlwaysUi by lazy {
         AlwaysUi(context, theme) { action, repeatContinuation ->
-            if (action.isNotEmpty()) {
+            if (!action.isBlank) {
                 commonKeyboardActionListener.listener.onAction(
                     KeyActionManager.getAction(action),
                     repeatContinuation = repeatContinuation,

@@ -340,6 +340,24 @@ dependencies {
     androidTestImplementation(libs.junit)
 }
 
+val generateThemeSchema = tasks.register<Exec>("generateThemeSchema") {
+    group = "build"
+    description = "Generate theme schema Lua validator, LuaLS stubs and defaults docs"
+    workingDir(rootProject.projectDir)
+    commandLine("python3", "script/generate_theme_schema.py")
+}
+
+val checkThemeSchema = tasks.register<Exec>("checkThemeSchema") {
+    group = "verification"
+    description = "Verify generated theme schema outputs are up to date"
+    workingDir(rootProject.projectDir)
+    commandLine("python3", "script/generate_theme_schema.py", "--check")
+}
+
+tasks.named("preBuild") {
+    dependsOn(checkThemeSchema)
+}
+
 configurations {
     all {
         // remove Baseline Profile Installer or whatever it is...

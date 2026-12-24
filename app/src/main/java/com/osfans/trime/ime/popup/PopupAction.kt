@@ -6,6 +6,7 @@
 package com.osfans.trime.ime.popup
 
 import android.graphics.Rect
+import com.osfans.trime.data.theme.model.ActionValue
 
 sealed class PopupAction {
 
@@ -28,7 +29,7 @@ sealed class PopupAction {
 
     data class ShowKeyboardAction(
         override val viewId: Int,
-        val keys: List<String>,
+        val keys: List<ActionValue>,
         val bounds: Rect,
     ) : PopupAction()
 
@@ -41,6 +42,6 @@ sealed class PopupAction {
 
     data class TriggerAction(
         override val viewId: Int,
-        var outAction: String? = null,
+        var outAction: ActionValue? = null,
     ) : PopupAction()
 }

@@ -61,16 +61,17 @@ class Keyboard(
 
     /** 默認按鍵圓角半徑  */
     val roundCorner: Float =
-        selfConfig?.roundCorner?.takeIf { it >= 0f } ?: theme.generalStyle.roundCorner
+        selfConfig?.roundCorner?.all?.takeIf { it >= 0f } ?: theme.generalStyle.roundCorner.all
 
     /** 默認按鍵邊框寬度  */
     val keyBorder: Int =
-        selfConfig?.keyBorder?.takeIf { it >= 0 } ?: theme.generalStyle.keyBorder
+        selfConfig?.border?.width?.takeIf { it >= 0 } ?: theme.generalStyle.border.width
 
     val keyShadowRadius: Float =
-        selfConfig?.keyShadowRadius?.takeIf { it >= 0f } ?: theme.generalStyle.keyShadowRadius
+        selfConfig?.shadow?.radius?.takeIf { it >= 0f } ?: theme.generalStyle.shadow.radius
     val keyShadowDirection: List<String>? =
-        selfConfig?.keyShadowDirection ?: theme.generalStyle.keyShadowDirection.takeIf { it.isNotEmpty() }
+        selfConfig?.shadow?.direction
+            ?: theme.generalStyle.shadow.direction?.takeIf { it.isNotEmpty() }
 
     /** 鍵盤的Shift鍵  */
     var mShiftKey: Key? = null
@@ -185,8 +186,8 @@ class Keyboard(
 
     val sidebarTextSize: Float =
         selfConfig?.sidebarTextSize?.takeIf { it > 0f }
-            ?: theme.generalStyle.fonts.sidebar_size.takeIf { it > 0f }
-            ?: theme.generalStyle.fonts.key_size
+            ?: theme.generalStyle.fonts.sidebar.takeIf { it > 0f }
+            ?: theme.generalStyle.fonts.key
     val sidebarRoundCorner: Float
         get() {
             val v = theme.generalStyle.sidebarRoundCorner
@@ -390,14 +391,14 @@ class Keyboard(
 
                     val key = Key(this, textKey)
 
-                    key.keyTextOffsetX = firstNonZero(textKey.keyTextOffsetX, selfConfig.keyTextOffsetX, theme.generalStyle.keyTextOffsetX)
-                    key.keyTextOffsetY = firstNonZero(textKey.keyTextOffsetY, selfConfig.keyTextOffsetY, theme.generalStyle.keyTextOffsetY)
-                    key.keySymbolOffsetX = firstNonZero(textKey.keySymbolOffsetX, selfConfig.keySymbolOffsetX, theme.generalStyle.keySymbolOffsetX)
-                    key.keySymbolOffsetY = firstNonZero(textKey.keySymbolOffsetY, selfConfig.keySymbolOffsetY, theme.generalStyle.keySymbolOffsetY)
-                    key.keyHintOffsetX = firstNonZero(textKey.keyHintOffsetX, selfConfig.keyHintOffsetX, theme.generalStyle.keyHintOffsetX)
-                    key.keyHintOffsetY = firstNonZero(textKey.keyHintOffsetY, selfConfig.keyHintOffsetY, theme.generalStyle.keyHintOffsetY)
-                    key.keyPressOffsetX = firstNonZero(textKey.keyPressOffsetX, selfConfig.keyPressOffsetX, theme.generalStyle.keyPressOffsetX)
-                    key.keyPressOffsetY = firstNonZero(textKey.keyPressOffsetY, selfConfig.keyPressOffsetY, theme.generalStyle.keyPressOffsetY)
+                    key.keyTextOffsetX = firstNonZero(textKey.offset.text.x, selfConfig.offset.text.x, theme.generalStyle.offset.text.x)
+                    key.keyTextOffsetY = firstNonZero(textKey.offset.text.y, selfConfig.offset.text.y, theme.generalStyle.offset.text.y)
+                    key.keySymbolOffsetX = firstNonZero(textKey.offset.symbol.x, selfConfig.offset.symbol.x, theme.generalStyle.offset.symbol.x)
+                    key.keySymbolOffsetY = firstNonZero(textKey.offset.symbol.y, selfConfig.offset.symbol.y, theme.generalStyle.offset.symbol.y)
+                    key.keyHintOffsetX = firstNonZero(textKey.offset.hint.x, selfConfig.offset.hint.x, theme.generalStyle.offset.hint.x)
+                    key.keyHintOffsetY = firstNonZero(textKey.offset.hint.y, selfConfig.offset.hint.y, theme.generalStyle.offset.hint.y)
+                    key.keyPressOffsetX = firstNonZero(textKey.offset.press.x, selfConfig.offset.press.x, theme.generalStyle.offset.press.x)
+                    key.keyPressOffsetY = firstNonZero(textKey.offset.press.y, selfConfig.offset.press.y, theme.generalStyle.offset.press.y)
 
                     key.x = xPos
                     key.y = yPos
@@ -536,14 +537,7 @@ class Keyboard(
     private fun hasSameKeyStyle(
         a: TextKeyboard,
         b: TextKeyboard,
-    ): Boolean = a.keyTextOffsetX == b.keyTextOffsetX &&
-        a.keyTextOffsetY == b.keyTextOffsetY &&
-        a.keySymbolOffsetX == b.keySymbolOffsetX &&
-        a.keySymbolOffsetY == b.keySymbolOffsetY &&
-        a.keyHintOffsetX == b.keyHintOffsetX &&
-        a.keyHintOffsetY == b.keyHintOffsetY &&
-        a.keyPressOffsetX == b.keyPressOffsetX &&
-        a.keyPressOffsetY == b.keyPressOffsetY
+    ): Boolean = a.offset == b.offset && a.roundCorner == b.roundCorner && a.shadow == b.shadow && a.border == b.border
 
     val keys: List<Key>
         get() = mKeys

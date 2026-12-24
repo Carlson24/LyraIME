@@ -10,6 +10,8 @@ import androidx.annotation.ColorInt
 import com.osfans.trime.daemon.RimeDaemon
 import com.osfans.trime.data.theme.ColorManager
 import com.osfans.trime.data.theme.KeyActionManager
+import com.osfans.trime.data.theme.ResolvedKeyColors
+import com.osfans.trime.data.theme.model.ActionValue
 import com.osfans.trime.data.theme.model.GeneralStyle
 import com.osfans.trime.data.theme.model.TextKeyboard
 import com.osfans.trime.util.ResettableLazy
@@ -24,16 +26,15 @@ class Key(
 
     var index: Int = -1
 
+    private fun resolveColors(styleName: String): ResolvedKeyColors = runCatching { ColorManager.resolveKeyStyle(styleName) }
+        .getOrElse { ColorManager.resolveKeyStyle("default") }
+
+    private var resolvedKeyColors: ResolvedKeyColors = resolveColors(initialConfig?.style ?: "default")
+
     var keyActions: Map<KeyBehavior, KeyAction> =
         buildMap {
-            selfConfig?.behaviors?.forEach {
-                put(it.key, KeyActionManager.getAction(it.value))
-            }
-            val clickAction = selfConfig?.click?.takeIf { it.isNotEmpty() }?.let {
-                KeyActionManager.getAction(it)
-            }
-            if (clickAction != null) {
-                put(KeyBehavior.CLICK, clickAction)
+            selfConfig?.actions?.toBehaviorMap()?.forEach { (behavior, value) ->
+                put(behavior, KeyActionManager.getAction(value))
             }
         }
         private set
@@ -67,32 +68,32 @@ class Key(
         private set
     var dynamicTarget: String? = selfConfig?.dynamic?.takeIf { it.isNotEmpty() }
         private set
-    var popup = selfConfig?.popup ?: emptyList()
+    var popup: List<ActionValue> = selfConfig?.popup ?: emptyList()
         private set
 
-    var keyTextSize: Float = selfConfig?.keyTextSize ?: 0f
+    var keyTextSize: Float = selfConfig?.fonts?.key ?: 0f
         private set
-    var symbolTextSize: Float = selfConfig?.symbolTextSize ?: 0f
+    var symbolTextSize: Float = selfConfig?.fonts?.symbol ?: 0f
         private set
-    var hintTextSize: Float = selfConfig?.hintTextSize ?: 0f
+    var hintTextSize: Float = selfConfig?.fonts?.hint ?: 0f
         private set
-    var roundCorner: Float? = selfConfig?.roundCorner?.takeIf { it >= 0 }
+    var roundCorner: Float? = selfConfig?.roundCorner?.all?.takeIf { it >= 0 }
         private set
-    var roundedCornerTopLeft: Float? = selfConfig?.roundedCornerTopLeft
+    var roundedCornerTopLeft: Float? = selfConfig?.roundCorner?.topLeft
         private set
-    var roundedCornerTopRight: Float? = selfConfig?.roundedCornerTopRight
+    var roundedCornerTopRight: Float? = selfConfig?.roundCorner?.topRight
         private set
-    var roundedCornerBottomLeft: Float? = selfConfig?.roundedCornerBottomLeft
+    var roundedCornerBottomLeft: Float? = selfConfig?.roundCorner?.bottomLeft
         private set
-    var roundedCornerBottomRight: Float? = selfConfig?.roundedCornerBottomRight
+    var roundedCornerBottomRight: Float? = selfConfig?.roundCorner?.bottomRight
         private set
-    var keyBorder: Int? = selfConfig?.keyBorder?.takeIf { it >= 0 }
+    var keyBorder: Int? = selfConfig?.border?.width?.takeIf { it >= 0 }
         private set
-    var keyBorderColor: String? = selfConfig?.keyBorderColor?.takeIf { it.isNotEmpty() }
+    var keyBorderColor: String? = selfConfig?.border?.color?.takeIf { it.isNotEmpty() }
         private set
-    var keyShadowRadius: Float? = selfConfig?.keyShadowRadius?.takeIf { it >= 0f }
+    var keyShadowRadius: Float? = selfConfig?.shadow?.radius?.takeIf { it >= 0f }
         private set
-    var keyShadowDirection: List<String>? = selfConfig?.keyShadowDirection
+    var keyShadowDirection: List<String>? = selfConfig?.shadow?.direction
         private set
     var keyTextOffsetX = 0f
         get() = field + keyOffsetX
@@ -109,7 +110,7 @@ class Key(
     var keyPressOffsetX = 0f
     var keyPressOffsetY = 0f
 
-    // get color from key customization or just fallback to specified color
+    // get color from key customization or fall back to the resolved key style role
     private fun getColor(
         src: TextKeyboard.TextKey.() -> String,
         fallback: String,
@@ -127,41 +128,41 @@ class Key(
         src: TextKeyboard.TextKey.() -> String,
         fallback: String,
     ) = selfConfig?.let {
-        if (src(it).isEmpty()) null else ColorManager.getDrawable(src(it))
+        if (src(it).isEmpty()) null else runCatching { ColorManager.getDrawable(src(it)) }.getOrNull()
     } ?: ColorManager.getDrawable(fallback)
 
-    private val keyBackgroundDelegate = ResettableLazy { getDrawable({ keyBackColor }, "key_back_color") }
+    private val keyBackgroundDelegate = ResettableLazy { getDrawable({ keyBackColor }, resolvedKeyColors.back) }
     private val keyBackground: Drawable? by keyBackgroundDelegate
-    private val offKeyBackgroundDelegate = ResettableLazy { ColorManager.getDrawable("off_key_back_color") }
+    private val offKeyBackgroundDelegate = ResettableLazy { ColorManager.getDrawable(resolvedKeyColors.offBack) }
     private val offKeyBackground: Drawable? by offKeyBackgroundDelegate
-    private val onKeyBackgroundDelegate = ResettableLazy { ColorManager.getDrawable("on_key_back_color") }
+    private val onKeyBackgroundDelegate = ResettableLazy { ColorManager.getDrawable(resolvedKeyColors.onBack) }
     private val onKeyBackground: Drawable? by onKeyBackgroundDelegate
 
-    private val keyTextColorDelegate = ResettableLazy { getColor({ keyTextColor }, "key_text_color") }
+    private val keyTextColorDelegate = ResettableLazy { getColor({ keyTextColor }, resolvedKeyColors.text) }
     private val keyTextColor: Int by keyTextColorDelegate
-    private val offKeyTextColorDelegate = ResettableLazy { getColor("off_key_text_color", keyTextColor) }
+    private val offKeyTextColorDelegate = ResettableLazy { getColor(resolvedKeyColors.offText, keyTextColor) }
     private val offKeyTextColor: Int by offKeyTextColorDelegate
-    private val onKeyTextColorDelegate = ResettableLazy { getColor("on_key_text_color", keyTextColor) }
+    private val onKeyTextColorDelegate = ResettableLazy { getColor(resolvedKeyColors.onText, keyTextColor) }
     private val onKeyTextColor: Int by onKeyTextColorDelegate
-    private val keySymbolColorDelegate = ResettableLazy { getColor({ keySymbolColor }, "key_symbol_color") }
+    private val keySymbolColorDelegate = ResettableLazy { getColor({ keySymbolColor }, resolvedKeyColors.symbol) }
     private val keySymbolColor: Int by keySymbolColorDelegate
-    private val offKeySymbolColorDelegate = ResettableLazy { getColor("off_key_symbol_color", keySymbolColor) }
+    private val offKeySymbolColorDelegate = ResettableLazy { getColor(resolvedKeyColors.offSymbol, keySymbolColor) }
     private val offKeySymbolColor: Int by offKeySymbolColorDelegate
-    private val onKeySymbolColorDelegate = ResettableLazy { getColor("on_key_symbol_color", keySymbolColor) }
+    private val onKeySymbolColorDelegate = ResettableLazy { getColor(resolvedKeyColors.onSymbol, keySymbolColor) }
     private val onKeySymbolColor: Int by onKeySymbolColorDelegate
-    private val hlKeyBackgroundDelegate = ResettableLazy { getDrawable({ hlKeyBackColor }, "hilited_key_back_color") }
+    private val hlKeyBackgroundDelegate = ResettableLazy { getDrawable({ hlKeyBackColor }, resolvedKeyColors.pressedBack) }
     private val hlKeyBackground: Drawable? by hlKeyBackgroundDelegate
     private val hlOffKeyBackgroundDelegate = ResettableLazy { ColorManager.getDrawable("hilited_off_key_back_color") }
     private val hlOffKeyBackground: Drawable? by hlOffKeyBackgroundDelegate
     private val hlOnKeyBackgroundDelegate = ResettableLazy { ColorManager.getDrawable("hilited_on_key_back_color") }
     private val hlOnKeyBackground: Drawable? by hlOnKeyBackgroundDelegate
-    private val hlKeyTextColorDelegate = ResettableLazy { getColor({ hlKeyTextColor }, "hilited_key_text_color") }
+    private val hlKeyTextColorDelegate = ResettableLazy { getColor({ hlKeyTextColor }, resolvedKeyColors.pressedText) }
     private val hlKeyTextColor: Int by hlKeyTextColorDelegate
     private val hlOffKeyTextColorDelegate = ResettableLazy { getColor("hilited_off_key_text_color", hlKeyTextColor) }
     private val hlOffKeyTextColor: Int by hlOffKeyTextColorDelegate
     private val hlOnKeyTextColorDelegate = ResettableLazy { getColor("hilited_on_key_text_color", hlKeyTextColor) }
     private val hlOnKeyTextColor: Int by hlOnKeyTextColorDelegate
-    private val hlKeySymbolColorDelegate = ResettableLazy { getColor({ hlKeySymbolColor }, "hilited_key_symbol_color") }
+    private val hlKeySymbolColorDelegate = ResettableLazy { getColor({ hlKeySymbolColor }, resolvedKeyColors.pressedSymbol) }
     private val hlKeySymbolColor: Int by hlKeySymbolColorDelegate
     private val hlOffKeySymbolColorDelegate = ResettableLazy { getColor("hilited_off_key_symbol_color", hlKeySymbolColor) }
     private val hlOffKeySymbolColor: Int by hlOffKeySymbolColorDelegate
@@ -171,14 +172,17 @@ class Key(
     private val keyBorderColorDelegate = ResettableLazy {
         val perKey = keyBorderColor
         if (perKey != null) {
-            runCatching { ColorManager.getColor(perKey) }.getOrDefault(ColorManager.getColor("key_border_color"))
+            runCatching { ColorManager.getColor(perKey) }.getOrDefault(
+                getColor(resolvedKeyColors.border, ColorManager.getColor("key_border_color")),
+            )
         } else {
-            ColorManager.getColor("key_border_color")
+            getColor(resolvedKeyColors.border, ColorManager.getColor("key_border_color"))
         }
     }
     val keyBorderColorValue: Int by keyBorderColorDelegate
 
     fun invalidateColors() {
+        resolvedKeyColors = resolveColors(selfConfig?.style ?: "default")
         keyBackgroundDelegate.invalidate()
         offKeyBackgroundDelegate.invalidate()
         onKeyBackgroundDelegate.invalidate()
@@ -216,46 +220,42 @@ class Key(
         themeGeneralStyle: GeneralStyle,
     ) {
         selfConfig = newConfig
+        resolvedKeyColors = resolveColors(newConfig.style)
         label = newConfig.label
         asciiLabel = newConfig.asciiLabel
         labelSymbol = newConfig.labelSymbol
         hint = newConfig.hint
         dynamicTarget = newConfig.dynamic.takeIf { it.isNotEmpty() }
         popup = newConfig.popup
-        keyTextSize = newConfig.keyTextSize
-        symbolTextSize = newConfig.symbolTextSize
-        hintTextSize = newConfig.hintTextSize
-        roundCorner = newConfig.roundCorner.takeIf { it >= 0f }
-        roundedCornerTopLeft = newConfig.roundedCornerTopLeft
-        roundedCornerTopRight = newConfig.roundedCornerTopRight
-        roundedCornerBottomLeft = newConfig.roundedCornerBottomLeft
-        roundedCornerBottomRight = newConfig.roundedCornerBottomRight
-        keyBorder = newConfig.keyBorder.takeIf { it >= 0 }
-        keyBorderColor = newConfig.keyBorderColor.takeIf { it.isNotEmpty() }
-        keyShadowRadius = newConfig.keyShadowRadius.takeIf { it >= 0f }
-        keyShadowDirection = newConfig.keyShadowDirection
+        keyTextSize = newConfig.fonts.key
+        symbolTextSize = newConfig.fonts.symbol
+        hintTextSize = newConfig.fonts.hint
+        roundCorner = newConfig.roundCorner.all.takeIf { it >= 0f }
+        roundedCornerTopLeft = newConfig.roundCorner.topLeft
+        roundedCornerTopRight = newConfig.roundCorner.topRight
+        roundedCornerBottomLeft = newConfig.roundCorner.bottomLeft
+        roundedCornerBottomRight = newConfig.roundCorner.bottomRight
+        keyBorder = newConfig.border.width.takeIf { it >= 0 }
+        keyBorderColor = newConfig.border.color.takeIf { it.isNotEmpty() }
+        keyShadowRadius = newConfig.shadow.radius.takeIf { it >= 0f }
+        keyShadowDirection = newConfig.shadow.direction
         keyActions = buildMap {
-            newConfig.behaviors.forEach {
-                put(it.key, KeyActionManager.getAction(it.value))
-            }
-            val clickAction = newConfig.click.takeIf { it.isNotEmpty() }?.let {
-                KeyActionManager.getAction(it)
-            }
-            if (clickAction != null) {
-                put(KeyBehavior.CLICK, clickAction)
+            newConfig.actions.toBehaviorMap().forEach { (behavior, value) ->
+                put(behavior, KeyActionManager.getAction(value))
             }
         }
-        val hasStateDependentBehavior = newConfig.behaviors.keys.any { it < KeyBehavior.COMBO }
+        val behaviorKeys = newConfig.actions.toBehaviorMap().keys
+        val hasStateDependentBehavior = behaviorKeys.any { it < KeyBehavior.COMBO }
         sendBindings = newConfig.sendBindings || hasStateDependentBehavior
 
-        keyTextOffsetX = firstNonZero(newConfig.keyTextOffsetX, keyboardConfig.keyTextOffsetX, themeGeneralStyle.keyTextOffsetX)
-        keyTextOffsetY = firstNonZero(newConfig.keyTextOffsetY, keyboardConfig.keyTextOffsetY, themeGeneralStyle.keyTextOffsetY)
-        keySymbolOffsetX = firstNonZero(newConfig.keySymbolOffsetX, keyboardConfig.keySymbolOffsetX, themeGeneralStyle.keySymbolOffsetX)
-        keySymbolOffsetY = firstNonZero(newConfig.keySymbolOffsetY, keyboardConfig.keySymbolOffsetY, themeGeneralStyle.keySymbolOffsetY)
-        keyHintOffsetX = firstNonZero(newConfig.keyHintOffsetX, keyboardConfig.keyHintOffsetX, themeGeneralStyle.keyHintOffsetX)
-        keyHintOffsetY = firstNonZero(newConfig.keyHintOffsetY, keyboardConfig.keyHintOffsetY, themeGeneralStyle.keyHintOffsetY)
-        keyPressOffsetX = firstNonZero(newConfig.keyPressOffsetX, keyboardConfig.keyPressOffsetX, themeGeneralStyle.keyPressOffsetX)
-        keyPressOffsetY = firstNonZero(newConfig.keyPressOffsetY, keyboardConfig.keyPressOffsetY, themeGeneralStyle.keyPressOffsetY)
+        keyTextOffsetX = firstNonZero(newConfig.offset.text.x, keyboardConfig.offset.text.x, themeGeneralStyle.offset.text.x)
+        keyTextOffsetY = firstNonZero(newConfig.offset.text.y, keyboardConfig.offset.text.y, themeGeneralStyle.offset.text.y)
+        keySymbolOffsetX = firstNonZero(newConfig.offset.symbol.x, keyboardConfig.offset.symbol.x, themeGeneralStyle.offset.symbol.x)
+        keySymbolOffsetY = firstNonZero(newConfig.offset.symbol.y, keyboardConfig.offset.symbol.y, themeGeneralStyle.offset.symbol.y)
+        keyHintOffsetX = firstNonZero(newConfig.offset.hint.x, keyboardConfig.offset.hint.x, themeGeneralStyle.offset.hint.x)
+        keyHintOffsetY = firstNonZero(newConfig.offset.hint.y, keyboardConfig.offset.hint.y, themeGeneralStyle.offset.hint.y)
+        keyPressOffsetX = firstNonZero(newConfig.offset.press.x, keyboardConfig.offset.press.x, themeGeneralStyle.offset.press.x)
+        keyPressOffsetY = firstNonZero(newConfig.offset.press.y, keyboardConfig.offset.press.y, themeGeneralStyle.offset.press.y)
 
         invalidateColors()
     }
@@ -263,7 +263,7 @@ class Key(
     init {
         val config = selfConfig
         if (config != null) {
-            val hasStateDependentBehavior = config.behaviors.keys.any { it < KeyBehavior.COMBO }
+            val hasStateDependentBehavior = config.actions.toBehaviorMap().keys.any { it < KeyBehavior.COMBO }
             if (hasStateDependentBehavior) parent.appearanceStateKeys.add(this)
             sendBindings = config.sendBindings || hasStateDependentBehavior
         } else {
@@ -299,7 +299,7 @@ class Key(
      */
     fun onReleased() {
         isPressed = false
-        if (click!!.isSticky) isOn = !isOn
+        if (click?.isSticky == true) isOn = !isOn
     }
 
     /**
@@ -380,7 +380,7 @@ class Key(
     val code: Int
         get() = click?.code ?: KeyEvent.KEYCODE_UNKNOWN
 
-    fun getCode(behavior: KeyBehavior): Int = getAction(behavior)!!.code
+    fun getCode(behavior: KeyBehavior): Int = getAction(behavior)?.code ?: KeyEvent.KEYCODE_UNKNOWN
 
     fun getLabel(): String = getLabelSegments().joinToString("") { it.text }
 
@@ -389,9 +389,6 @@ class Key(
         if (isOn && hasAction(KeyBehavior.DOUBLE_CLICK)) {
             return keyActions[KeyBehavior.DOUBLE_CLICK]!!.getLabelSegments(parent)
         }
-        if (isOn && hasAction(KeyBehavior.LAZY_DOUBLE_CLICK)) {
-            return keyActions[KeyBehavior.LAZY_DOUBLE_CLICK]!!.getLabelSegments(parent)
-        }
 
         // 2) "enter_labels" special label — always shown regardless of mode
         if (checkKeyAction() == null && label.firstOrNull()?.text == "enter_labels") {
@@ -399,7 +396,7 @@ class Key(
         }
 
         // 3) Layout-level label. In ASCII mode only the layout ascii_label overrides;
-        //    otherwise fall through so the action label (preset ascii_label / states / keycode
+        //    otherwise fall through so the action label (ascii_label / states / keycode
         //    display label) is used.
         if (checkKeyAction() == null) {
             val isAscii = RimeDaemon.isAsciiMode
@@ -410,12 +407,12 @@ class Key(
             }
         }
 
-        // 4) Action / PresetKey label
+        // 4) Action label
         val actionSegments = keyAction?.getLabelSegments(parent) ?: emptyList()
         val actionText = actionSegments.joinToString("") { it.text }
 
         // 5) Merge layout label styling with the resolved action text, so styled placeholder
-        //    keys like `key { label = { text = "", color = "red" }, click = "Space" }` keep working
+        //    keys like `key { label = { text = "", color = "red" }, actions = { click = "Space" } }` keep working
         val layoutLabel = label
         if (layoutLabel.isNotEmpty()) {
             return when {
@@ -435,15 +432,14 @@ class Key(
     }
 
     fun getPreviewText(behavior: KeyBehavior): String = when (behavior) {
-        KeyBehavior.CLICK -> keyAction!!.getPreview(parent)
-        else -> getAction(behavior)!!.getPreview(parent)
+        KeyBehavior.CLICK -> keyAction?.getPreview(parent) ?: ""
+        else -> getAction(behavior)?.getPreview(parent) ?: ""
     }
 
     val symbolLabel: List<TextKeyboard.LabelSegment>
         get() = labelSymbol.ifEmpty {
             val segments = longClick?.getLabelSegments(parent)
                 ?: keyActions[KeyBehavior.DOUBLE_CLICK]?.getLabelSegments(parent)
-                ?: keyActions[KeyBehavior.LAZY_DOUBLE_CLICK]?.getLabelSegments(parent)
                 ?: emptyList()
             segments.takeIf { list -> list.any { it.text.isNotEmpty() } } ?: emptyList()
         }

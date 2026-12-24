@@ -6,7 +6,7 @@
 -- 亮色模式：Catppuccin Latte  暗色模式：Catppuccin Mocha
 -- 26 键 QWERTY 布局，覆盖 Lua 主题系统全部可配置项
 
-local latte = {
+local latte = palette {
   rosewater = "0xdc8a78",
   flamingo = "0xdd7878",
   pink = "0xea76cb",
@@ -35,7 +35,7 @@ local latte = {
   crust = "0xdce0e8"
 }
 
-local mocha = {
+local mocha = palette {
   rosewater = "0xf5e0dc",
   flamingo = "0xf2cdcd",
   pink = "0xf5c2e7",
@@ -64,72 +64,154 @@ local mocha = {
   crust = "0x11111b"
 }
 
+local A = {}
+
+A.BackSpace = action {
+  label = { { text = "⌫", color = "key_symbol_color" } },
+  send = "BackSpace",
+  repeatable = true
+}
+
+A.Shift = action {
+  label = { { text = "⇧", scale = 0.9 } },
+  send = "Shift_L",
+  shift_lock = "ascii_long"
+}
+
+A.Return = action {
+  label = "↩",
+  send = "Return"
+}
+
+A.Space = action {
+  label = " ",
+  send = "space",
+  repeatable = false,
+  functional = false
+}
+
+A.Menu = action {
+  label = "☰",
+  send = "MENU"
+}
+
+A.KeyboardSymbols = action {
+  label = "符",
+  send = "Eisu_toggle",
+  select = "symbols"
+}
+
+A.KeyboardNumber = action {
+  label = "数",
+  send = "Eisu_toggle",
+  select = "number"
+}
+
+A.KeyboardDefault = action {
+  label = "返",
+  send = "Eisu_toggle",
+  select = ".default"
+}
+
+A.ModeSwitch = action {
+  label = "中/En",
+  toggle = "ascii_mode",
+  send = "SWITCH_CHARSET",
+  states = { "中文", "西文" }
+}
+
+A.Cut = action {
+  label = "ic@content_copy",
+  send = "Control+x"
+}
+
+A.Copy = action {
+  label = "ic@content_copy",
+  send = "Control+c"
+}
+
+A.Paste = action {
+  label = "ic@content_paste",
+  send = "Control+v"
+}
+
+A.LiquidKeyboardSwitch = action {
+  label = "…",
+  send = "FUNCTION",
+  command = "liquid_keyboard",
+  option = "更多"
+}
+
 -- 26 键 QWERTY 布局（共享，中文/英文模式复用）
 local qwerty_rows = {
   -- 第 1 行：q w e r t  y u i o p
   row {
     keys = {
-      key { click = "q", long_click = "1" },
-      key { click = "w", long_click = "2" },
-      key { click = "e", long_click = "3" },
-      key { click = "r", long_click = "4" },
-      key { click = "t", long_click = "5" },
-      key { click = "y", long_click = "6" },
-      key { click = "u", long_click = "7" },
-      key { click = "i", long_click = "8" },
-      key { click = "o", long_click = "9" },
-      key { click = "p", long_click = "0" }
+      key { actions = { click = "q", long_click = "1" } },
+      key { actions = { click = "w", long_click = "2" } },
+      key { actions = { click = "e", long_click = "3" } },
+      key { actions = { click = "r", long_click = "4" } },
+      key { actions = { click = "t", long_click = "5" } },
+      key { actions = { click = "y", long_click = "6" } },
+      key { actions = { click = "u", long_click = "7" } },
+      key { actions = { click = "i", long_click = "8" } },
+      key { actions = { click = "o", long_click = "9" } },
+      key { actions = { click = "p", long_click = "0" } }
     }
   },
   -- 第 2 行：a s d f g  h j k l
   row {
     keys = {
-      key { width = 0.05, click = "", spacer = true },
-      key { click = "a", long_click = "@" },
-      key { click = "s", long_click = "#" },
-      key { click = "d", long_click = "$" },
-      key { click = "f", long_click = "%" },
-      key { click = "g", long_click = "!" },
-      key { click = "h", long_click = "&" },
-      key { click = "j", long_click = "*" },
-      key { click = "k", long_click = "_" },
-      key { click = "l", long_click = "=" },
-      key { width = 0.05, click = "", spacer = true }
+      key { width = 0.05, spacer = true },
+      key { actions = { click = "a", long_click = "@" } },
+      key { actions = { click = "s", long_click = "#" } },
+      key { actions = { click = "d", long_click = "$" } },
+      key { actions = { click = "f", long_click = "%" } },
+      key { actions = { click = "g", long_click = "!" } },
+      key { actions = { click = "h", long_click = "&" } },
+      key { actions = { click = "j", long_click = "*" } },
+      key { actions = { click = "k", long_click = "_" } },
+      key { actions = { click = "l", long_click = "=" } },
+      key { width = 0.05, spacer = true }
     }
   },
   -- 第 3 行：⇧ z x c v b  n m ⌫
   row {
     keys = {
-      key { click = "Shift_L", width = 0.15 },
-      key { click = "z", long_click = "`" },
-      key { click = "x", long_click = "Cut" },
-      key { click = "c", long_click = "Copy" },
-      key { click = "v", long_click = "Paste" },
-      key { click = "b", long_click = ";" },
-      key { click = "n", long_click = ":" },
-      key { click = "m", long_click = "?" },
-      key { click = "BackSpace", width = 0.15 }
+      key { actions = { click = A.Shift }, width = 0.15 },
+      key { actions = { click = "z", long_click = "`" } },
+      key { actions = { click = "x", long_click = A.Cut } },
+      key { actions = { click = "c", long_click = A.Copy } },
+      key { actions = { click = "v", long_click = A.Paste } },
+      key { actions = { click = "b", long_click = ";" } },
+      key { actions = { click = "n", long_click = ":" } },
+      key { actions = { click = "m", long_click = "?" } },
+      key { actions = { click = A.BackSpace }, width = 0.15 }
     }
   },
   -- 第 4 行：符 中/En ␣ ␣ ␣  ↩
   row {
     keys = {
-      key { click = "Keyboard_symbols", long_click = "Keyboard_number", width = 0.12 },
-      key { click = "Mode_switch", long_click = "Menu", width = 0.12 },
-      key { click = ",", long_click = "<" },
+      key { actions = { click = A.KeyboardSymbols, long_click = A.KeyboardNumber }, width = 0.12 },
+      key { actions = { click = A.ModeSwitch, long_click = A.Menu }, width = 0.12 },
+      key { actions = { click = ",", long_click = "<" } },
       key {
-        click = "space",
+        actions = {
+          click = A.Space,
+          long_click = A.LiquidKeyboardSwitch,
+          swipe = {
+            left = "Left",
+            right = "Right",
+            up = "Up",
+            down = "Down"
+          }
+        },
         label = { { text = "schema_name" } },
-        width = 0.32,
-        long_click = "liquid_keyboard_switch",
-        swipe_left = "Left",
-        swipe_right = "Right",
-        swipe_up = "Up",
-        swipe_down = "Down"
+        width = 0.32
       },
-      key { click = ".", long_click = ">" },
-      key { click = "/", long_click = "?" },
-      key { click = "Return", long_click = "Return", width = 0.15 }
+      key { actions = { click = ".", long_click = ">" } },
+      key { actions = { click = "/", long_click = "?" } },
+      key { actions = { click = A.Return, long_click = A.Return }, width = 0.15 }
     }
   }
 }
@@ -153,71 +235,58 @@ return theme {
 
   -- ========================================================================
   -- 全局样式 (GeneralStyle)
-  -- 每个属性后注释说明其类型和用途，可注释掉使用默认值
   -- ========================================================================
   style = style {
-    -- ── 字体（字体文件由应用设置中的“主题字体列表”统一管理）──
     fonts = {
-      key_size = 22,
-      key_long_size = 14,
-      label_size = 22,
-      symbol_size = 10,
-      hint_size = 12,
-      candidate_size = 22,
-      candidate_label_size = 14,
-      comment_size = 10,
-      popup_size = 0,
-      clipboard_category_size = 13,
-      clipboard_size = 14,
-      sidebar_size = -1
+      key = 22,
+      key_long = 14,
+      label = 22,
+      symbol = 10,
+      hint = 12,
+      candidate = 22,
+      candidate_label = 14,
+      comment = 10,
+      popup = 0,
+      clipboard_category = 13,
+      clipboard = 14,
+      sidebar = -1
     },
 
-    -- 键盘
-    keyboard_height = 240,                   -- [int] 竖屏键盘高度 (px)
-    keyboard_height_land = 200,              -- [int] 横屏键盘高度 (px)
-    horizontal_gap = 1,                      -- [int] 键水平间距 (px)
-    vertical_gap = 1,                        -- [int] 键盘行距 (px)
-    round_corner = 8,                        -- [float] 按键圆角半径
-    shadow_radius = 0.0,                     -- [float] 按键阴影半径
-    key_border = 0,                          -- [int] 按键边框宽度
+    keyboard_height = 240,
+    keyboard_height_land = 200,
+    horizontal_gap = 1,
+    vertical_gap = 1,
+    round_corner = { all = 8 },
+    shadow = { radius = 0 },
+    border = { width = 0 },
 
-    -- 按键文本偏移（微调定位）
-    key_text_offset_x = 0,                   -- [float] X 偏移
-    key_text_offset_y = 0,                   -- [float] Y 偏移
-    key_symbol_offset_x = 0,                 -- [float] 符号 X 偏移
-    key_symbol_offset_y = 0,                 -- [float] 符号 Y 偏移
-    key_hint_offset_x = 0,                   -- [float] 提示 X 偏移
-    key_hint_offset_y = 0,                   -- [float] 提示 Y 偏移
-    key_press_offset_x = 0,                  -- [float] 按下时 X 偏移
-    key_press_offset_y = 0,                  -- [float] 按下时 Y 偏移
+    offset = {
+      text = { x = 0, y = 0 },
+      symbol = { x = 0, y = 0 },
+      hint = { x = 0, y = 0 },
+      press = { x = 0, y = 0 }
+    },
 
-    -- 候选栏
-    candidate_view_height = 28,              -- [int] 候选区高度
-    candidate_padding = 5,                   -- [int] 候选项内边距
-    candidate_spacing = 0.0,                 -- [float] 候选间距
-    candidate_text_vertical_bias = 1.0,      -- [float] 候选文本垂直偏移
-    candidate_border = 0,                    -- [int] 候选边框
-    candidate_border_round = 0,              -- [float] 候选边框圆角
-    candidate_corner_radius = 5,             -- [float] 候选项圆角半径
+    candidate_view_height = 28,
+    candidate_padding = 5,
+    candidate_spacing = 0.0,
+    candidate_text_vertical_bias = 1.0,
+    candidate_border = 0,
+    candidate_border_round = 0,
+    candidate_corner_radius = 5,
 
-    -- 编码注释
-    comment_height = 12,                     -- [int] 编码提示区高度
-    comment_vertical_bias = 0.0,             -- [float] 注释垂直偏移 (overlay 模式)
-    comment_position = "RIGHT",              -- [CommentPosition] 位置: RIGHT | TOP | OVERLAY
-    candidate_label = false,                 -- [bool] 候選序號顯示
+    comment_height = 12,
+    comment_vertical_bias = 0.0,
+    comment_position = "RIGHT",
+    candidate_label = false,
 
-    -- 悬浮提示
-    popup_bottom_margin = 0,                 -- [int] 底部边距
-    popup_width = 0,                         -- [int] 宽度
-    popup_height = 0,                        -- [int] 高度
-    popup_key_height = 0,                    -- [int] 键高度
+    popup_bottom_margin = 0,
+    popup_width = 0,
+    popup_height = 0,
+    popup_key_height = 0,
 
-    -- 剪贴板
-    -- 字体/字号在 fonts 子表中
-
-    -- 回车键文本
-    enter_label_mode = 0,                    -- [int] ActionLabel 模式: 0=不使用 1=仅action 2=优先 3=fallback
-    enter_labels = { -- [EnterLabel] 回车键文本
+    enter_label_mode = 0,
+    enter_labels = {
       go = "前往",
       done = "完成",
       next = "下个",
@@ -227,232 +296,170 @@ return theme {
       default = "Enter"
     },
 
-    -- 侧栏
-    sidebar_round_corner = -1,               -- [float] 侧栏圆角 (-1 = 跟随 round_corner)
-
-    -- 其他
-    auto_caps = false,                       -- [bool] 自动句首大写
-    background_folder = "backgrounds",       -- [string] 背景图存放子目录
-    reset_ascii_mode_on_focus_change = false -- [bool] 焦点变更时重置 ascii 模式
-
-    -- 字体变体
+    sidebar_round_corner = -1,
+    auto_caps = false,
+    background_folder = "backgrounds",
+    reset_ascii_mode_on_focus_change = false
   },
 
-  -- ========================================================================
-  -- 工具栏 (ToolBar)
-  -- ========================================================================
   tool_bar = toolbar {
-    back_style = "ic@arrow-left" -- [string] 返回按钮图标
-    -- primary_button = btn { ... },        -- 可自定义主按钮
-    -- buttons = { btn { ... }, ... },      -- 可添加更多按钮
+    back_style = "ic@arrow-left"
   },
 
-  -- ========================================================================
-  -- 候选工具栏 (CandidatesTool)
-  -- ========================================================================
-  -- candidates_tool = { ... },             -- 可选，不配置时隐藏
+  palettes = {
+    latte = latte,
+    mocha = mocha
+  },
 
-  -- ========================================================================
-  -- 液态键盘 (LiquidKeyboard)
-  -- ========================================================================
-  -- liquid_keyboard = liquid { ... },      -- 可选，不配置时使用默认值
+  appearance = {
+    light = "latte",
+    dark = "mocha"
+  },
 
-  -- ========================================================================
-  -- 回退颜色 (FallbackColors)
-  -- 当配色方案中缺少某个颜色键时，按此表重定向到其他颜色键
-  -- ========================================================================
-  fallback_colors = fallback { candidate_text_color = "text_color" },
+  key_styles = key_styles {
+    default = {
+      back = "key_back_color",
+      text = "key_text_color",
+      symbol = "key_symbol_color",
+      border = "key_border_color",
+      pressed_back = "hilited_key_back_color",
+      pressed_text = "hilited_key_text_color",
+      pressed_symbol = "hilited_key_symbol_color",
+      off_back = "off_key_back_color",
+      off_text = "off_key_text_color",
+      off_symbol = "off_key_symbol_color",
+      on_back = "on_key_back_color",
+      on_text = "on_key_text_color",
+      on_symbol = "on_key_symbol_color"
+    }
+  },
 
-  -- ========================================================================
-  -- 配色方案 (ColorScheme)
-  -- 使用 Catppuccin 调色板：Latte (亮色) + Mocha (暗色)
-  -- ========================================================================
   preset_color_schemes = {
-    -- 亮色模式（Catppuccin Latte）
     scheme("latte", {
-      -- 基础色
-      text_color = latte.text,                     -- 编码文字
-      back_color = latte.base,                     -- 候选区背景
-      border_color = latte.crust,                  -- 边框
-      candidate_separator_color = latte.crust,     -- 候选分割线
-      candidate_text_color = latte.text,           -- 候选文字
-      comment_text_color = latte.overlay0,         -- 编码注释
-      label_color = latte.mauve,                   -- 候选项序号
+      name = "Latte",
+      appearance = "light",
+      pair = "mocha",
+      palette = "latte",
+      colors = {
+        text_color = "text",
+        back_color = "base",
+        border_color = "crust",
+        candidate_separator_color = "crust",
+        candidate_text_color = "text",
+        comment_text_color = "overlay0",
+        label_color = "mauve",
 
-      -- 高亮色
-      hilited_text_color = latte.blue,             -- 标明的编码
-      hilited_back_color = latte.surface0,         -- 标明的编码背景
-      hilited_candidate_text_color = latte.base,   -- 标明的候选文字
-      hilited_candidate_back_color = latte.blue,   -- 标明的候选背景
-      hilited_comment_text_color = latte.overlay0, -- 标明的注释
+        hilited_text_color = "blue",
+        hilited_back_color = "surface0",
+        hilited_candidate_text_color = "base",
+        hilited_candidate_back_color = "blue",
+        hilited_comment_text_color = "overlay0",
 
-      -- 按键色
-      key_back_color = latte.mantle,               -- 按键背景
-      key_text_color = latte.text,                 -- 按键文字
-      key_symbol_color = latte.overlay0,           -- 按键符号
-      key_border_color = latte.crust,              -- 按键边框
-      hilited_key_back_color = latte.surface0,     -- 标明的按键背景
-      hilited_key_text_color = latte.blue,         -- 标明的按键文字
-      hilited_key_symbol_color = latte.overlay0,   -- 标明的按键符号
+        key_back_color = "mantle",
+        key_text_color = "text",
+        key_symbol_color = "overlay0",
+        key_border_color = "crust",
+        hilited_key_back_color = "surface0",
+        hilited_key_text_color = "blue",
+        hilited_key_symbol_color = "overlay0",
 
-      -- 开关状态键
-      off_key_back_color = latte.surface0,         -- 关闭状态背景
-      off_key_text_color = latte.text,             -- 关闭状态文字
-      on_key_back_color = latte.blue,              -- 打开状态背景
-      on_key_text_color = latte.base,              -- 打开状态文字
-      hilited_off_key_back_color = latte.surface0, -- 标明-关闭背景
-      hilited_off_key_text_color = latte.blue,     -- 标明-关闭文字
-      hilited_on_key_back_color = latte.blue,      -- 标明-打开背景
-      hilited_on_key_text_color = latte.base,      -- 标明-打开文字
+        off_key_back_color = "surface0",
+        off_key_text_color = "text",
+        on_key_back_color = "blue",
+        on_key_text_color = "base",
+        hilited_off_key_back_color = "surface0",
+        hilited_off_key_text_color = "blue",
+        hilited_on_key_back_color = "blue",
+        hilited_on_key_text_color = "base",
 
-      -- 预览/阴影
-      preview_back_color = latte.surface0,         -- 按键提示背景
-      preview_text_color = latte.blue,             -- 按键提示文字
-      shadow_color = latte.crust,                  -- 阴影
+        preview_back_color = "surface0",
+        preview_text_color = "blue",
+        shadow_color = "crust",
 
-      -- 键盘/背景
-      keyboard_back_color = latte.base,            -- 键盘背景
-      text_back_color = latte.mantle,              -- 编码区背景
-      root_background = latte.base,                -- 全局背景
+        keyboard_back_color = "base",
+        text_back_color = "mantle",
+        root_background = "base",
 
-      -- 剪贴板
-      long_text_back_color = latte.mantle,         -- 长文本/剪贴板背景
-      clipboard_checkbox_color = latte.mauve,      -- 剪贴板复选框
+        long_text_back_color = "mantle",
+        clipboard_checkbox_color = "mauve",
 
-      -- 候选栏按钮
-      hilited_candidate_button_color = latte.overlay0,
+        hilited_candidate_button_color = "overlay0",
 
-      -- 侧栏
-      sidebar_back_color = latte.mantle,
-      sidebar_hilited_back_color = latte.surface0,
-      sidebar_text_color = latte.text,
-      sidebar_border_color = latte.crust,
-      sidebar_spacing_color = latte.crust,
-
-      -- 上下文
-      light_scheme = "latte",                      -- 亮色模式下标记自身
-      dark_scheme = "mocha"                        -- 暗色模式切换到 mocha
+        sidebar_back_color = "mantle",
+        sidebar_hilited_back_color = "surface0",
+        sidebar_text_color = "text",
+        sidebar_border_color = "crust",
+        sidebar_spacing_color = "crust"
+      }
     }),
 
-    -- 暗色模式（Catppuccin Mocha）
     scheme("mocha", {
-      text_color = mocha.text,
-      back_color = mocha.base,
-      border_color = mocha.crust,
-      candidate_separator_color = mocha.crust,
-      candidate_text_color = mocha.text,
-      comment_text_color = mocha.overlay0,
-      label_color = mocha.mauve,
+      name = "Mocha",
+      appearance = "dark",
+      pair = "latte",
+      palette = "mocha",
+      colors = {
+        text_color = "text",
+        back_color = "base",
+        border_color = "crust",
+        candidate_separator_color = "crust",
+        candidate_text_color = "text",
+        comment_text_color = "overlay0",
+        label_color = "mauve",
 
-      hilited_text_color = mocha.blue,
-      hilited_back_color = mocha.surface0,
-      hilited_candidate_text_color = mocha.base,
-      hilited_candidate_back_color = mocha.blue,
-      hilited_comment_text_color = mocha.overlay0,
+        hilited_text_color = "blue",
+        hilited_back_color = "surface0",
+        hilited_candidate_text_color = "base",
+        hilited_candidate_back_color = "blue",
+        hilited_comment_text_color = "overlay0",
 
-      key_back_color = mocha.mantle,
-      key_text_color = mocha.text,
-      key_symbol_color = mocha.overlay0,
-      key_border_color = mocha.crust,
-      hilited_key_back_color = mocha.surface0,
-      hilited_key_text_color = mocha.blue,
-      hilited_key_symbol_color = mocha.overlay0,
+        key_back_color = "mantle",
+        key_text_color = "text",
+        key_symbol_color = "overlay0",
+        key_border_color = "crust",
+        hilited_key_back_color = "surface0",
+        hilited_key_text_color = "blue",
+        hilited_key_symbol_color = "overlay0",
 
-      off_key_back_color = mocha.surface0,
-      off_key_text_color = mocha.text,
-      on_key_back_color = mocha.blue,
-      on_key_text_color = mocha.base,
-      hilited_off_key_back_color = mocha.surface0,
-      hilited_off_key_text_color = mocha.blue,
-      hilited_on_key_back_color = mocha.blue,
-      hilited_on_key_text_color = mocha.base,
+        off_key_back_color = "surface0",
+        off_key_text_color = "text",
+        on_key_back_color = "blue",
+        on_key_text_color = "base",
+        hilited_off_key_back_color = "surface0",
+        hilited_off_key_text_color = "blue",
+        hilited_on_key_back_color = "blue",
+        hilited_on_key_text_color = "base",
 
-      preview_back_color = mocha.surface0,
-      preview_text_color = mocha.blue,
-      shadow_color = mocha.crust,
+        preview_back_color = "surface0",
+        preview_text_color = "blue",
+        shadow_color = "crust",
 
-      keyboard_back_color = mocha.base,
-      text_back_color = mocha.mantle,
-      root_background = mocha.base,
+        keyboard_back_color = "base",
+        text_back_color = "mantle",
+        root_background = "base",
 
-      long_text_back_color = mocha.mantle,
-      clipboard_checkbox_color = mocha.mauve,
+        long_text_back_color = "mantle",
+        clipboard_checkbox_color = "mauve",
 
-      hilited_candidate_button_color = mocha.overlay0,
+        hilited_candidate_button_color = "overlay0",
 
-      sidebar_back_color = mocha.mantle,
-      sidebar_hilited_back_color = mocha.surface0,
-      sidebar_text_color = mocha.text,
-      sidebar_border_color = mocha.crust,
-      sidebar_spacing_color = mocha.crust,
-
-      dark_scheme = "mocha",
-      light_scheme = "latte"
+        sidebar_back_color = "mantle",
+        sidebar_hilited_back_color = "surface0",
+        sidebar_text_color = "text",
+        sidebar_border_color = "crust",
+        sidebar_spacing_color = "crust"
+      }
     })
   },
 
-  -- ========================================================================
-  -- 预设按键 (PresetKey)
-  -- 按键行为定义，键盘布局中通过 click 引用键名
-  -- ========================================================================
-  preset_keys = {
-    -- 编辑键
-    -- label 支持 LabelSpec 富文本：可写纯字符串，也可写分段样式表（color/align/bold/scale/valign）
-    Shift_L = { label = { text = "⇧", scale = 0.9 }, send = "Shift_L", shift_lock = "ascii_long" },
-    BackSpace = { label = { text = "⌫", color = "key_symbol_color" }, send = "BackSpace", repeatable = true },
-    Return = { label = "↩", send = "Return" },
-    space = { label = " ", send = "space", repeatable = false, functional = false },
-    Hide = { label = "∨", send = "BACK" },
-
-    -- 键盘切换
-    Keyboard_symbols = { label = "符", send = "Eisu_toggle", select = "symbols" },
-    Keyboard_number = { label = "数", send = "Eisu_toggle", select = "number" },
-    Keyboard_default = { label = "返", send = "Eisu_toggle", select = ".default" },
-
-    -- 模式切换
-   Mode_switch = { label = "中/En", toggle = "ascii_mode", send = "SWITCH_CHARSET", states = { "中文", "西文" } },
-   Zenkaku_Hankaku = { toggle = "full_shape", send = "SWITCH_CHARSET", states = { "半角", "全角" } },
-
-    -- 文本操作
-    Left = { label = "←", send = "Left" },
-    Right = { label = "→", send = "Right" },
-    Up = { label = "↑", send = "Up" },
-    Down = { label = "↓", send = "Down" },
-    Home = { label = "⇱", send = "Home" },
-    End = { label = "⇲", send = "End" },
-    Cut = { label = "ic@content_copy", send = "Control+x" },
-    Copy = { label = "ic@content_copy", send = "Control+c" },
-    Paste = { label = "ic@content_paste", send = "Control+v" },
-    select_all = { label = "全", send = "Control+a" },
-
-    -- Rime 专用
-    F4 = { label = "⚙", send = "F4" },
-    Menu = { label = "☰", send = "MENU" },
-
-    -- 液态键盘
-   liquid_keyboard_switch = { label = "…", send = "FUNCTION", command = "liquid_keyboard", option = "更多" },
-   liquid_keyboard_exit = { label = "返", send = "FUNCTION", command = "liquid_keyboard", option = "-1" }
-  },
-
-  -- ========================================================================
-  -- 预设键盘布局 (TextKeyboard)
-  -- 26 键 QWERTY 布局，含中文模式 (default) 与英文模式 (letter)
-  -- 两组键盘复用同一套 rows 定义，仅 ascii_mode 等属性不同
-  -- ========================================================================
   preset_keyboards = {
     default = keyboard(base_keyboard),
 
-    -- 英文模式键盘（merge 基础定义 + 覆盖 ascii_mode/lock，等效 YAML __patch）
-    --
-    -- 更多 merge/insert 示例:
-    --   添加一整行:       merge(base, { rows = insert(base.rows, 5, row { ... }) })
-    --   插入一个按键:     merge(base, { rows = { [2] = { keys = insert(base.rows[2].keys, 3, key { ... }) } } })
-    --   修改嵌套字段:     merge(base, { rows = { [3] = { keys = { [2] = { long_click = "x" } } } } })
     letter = keyboard(merge(base_keyboard, {
-        name = "26键 (英文) · Catppuccin",
-        ascii_mode = true,
-        reset_ascii_mode = true,
-        lock = false
-      }))
+      name = "26键 (英文) · Catppuccin",
+      ascii_mode = true,
+      reset_ascii_mode = true,
+      lock = false
+    }))
   }
 }

@@ -12,7 +12,9 @@ import androidx.constraintlayout.widget.ConstraintLayout
 import com.osfans.trime.R
 import com.osfans.trime.data.db.ClipboardHelper
 import com.osfans.trime.data.theme.Theme
+import com.osfans.trime.data.theme.model.ActionValue
 import com.osfans.trime.data.theme.model.ToolBar
+import com.osfans.trime.data.theme.model.isBlank
 import splitties.views.dsl.constraintlayout.after
 import splitties.views.dsl.constraintlayout.before
 import splitties.views.dsl.constraintlayout.centerVertically
@@ -30,7 +32,7 @@ import timber.log.Timber
 class AlwaysUi(
     override val ctx: Context,
     private val theme: Theme,
-    private val onButtonClick: ((String, Boolean) -> Unit)? = null,
+    private val onButtonClick: ((ActionValue, Boolean) -> Unit)? = null,
 ) : Ui {
     enum class State {
         Toolbar,
@@ -48,7 +50,7 @@ class AlwaysUi(
         ToolButton(ctx, buttonConfig).apply {
             setOnClickListener { onButtonClick?.invoke(buttonConfig.action, isRepeatContinuation) }
             val longPressAction = buttonConfig.longPressAction
-            if (longPressAction.isNotEmpty()) {
+            if (!longPressAction.isBlank) {
                 setOnLongClickListener {
                     onButtonClick?.invoke(longPressAction, false)
                     true
@@ -57,7 +59,7 @@ class AlwaysUi(
         }
     } else {
         ToolButton(ctx, icon).apply {
-            setOnClickListener { onButtonClick?.invoke("", false) }
+            setOnClickListener { onButtonClick?.invoke(ActionValue.Direct(""), false) }
         }
     }
 

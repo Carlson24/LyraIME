@@ -4,18 +4,41 @@
 
 #pragma once
 
+#include <cstddef>
 #include <string>
 
 extern "C" {
 #include <lua.h>
 }
 
-#include <yaml-cpp/yaml.h>
-
 namespace lua_theme {
 
-std::string lua_to_json(lua_State* L, int index);
+struct LuaJsonOptions {
+  bool sort_object_keys = true;
+  bool validate_utf8 = true;
+  bool allow_sparse_array = false;
+  size_t max_depth = 128;
 
-std::string yaml_to_json(const YAML::Node& node);
+  enum class EmptyTableMode {
+    Object,
+    Array,
+  };
+  EmptyTableMode empty_table = EmptyTableMode::Object;
+};
+
+struct LuaJsonError {
+  std::string message;
+  std::string path;
+};
+
+bool lua_to_json(lua_State* L, int index, const LuaJsonOptions& options,
+                 std::string* out, LuaJsonError* error = nullptr);
+
+std::string lua_to_json(lua_State* L, int index,
+                        const LuaJsonOptions& options = {});
+
+std::string make_error_json(const std::string& stage,
+                            const std::string& message,
+                            const std::string& path = std::string());
 
 }  // namespace lua_theme

@@ -72,7 +72,7 @@ class ClipboardUi(override val ctx: Context, private val theme: Theme) : Ui {
         gravity = gravityCenter
         minWidth = dp(64)
         text = ctx.getString(textRes)
-        textSize = theme.generalStyle.fonts.clipboard_category_size
+        textSize = theme.generalStyle.fonts.clipboardCategory
         setPaddingDp(12, 0, 12, 0)
         background = categoryBackground(selected = false)
         setTextColor(ColorManager.getColor("key_text_color"))

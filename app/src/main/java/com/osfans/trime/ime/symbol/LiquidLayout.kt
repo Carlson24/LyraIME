@@ -88,15 +88,15 @@ class LiquidLayout(
             tabsUi.root.background = ColorManager.getDecorDrawable(
                 "key_back_color",
                 "key_border_color",
-                dp(theme.generalStyle.keyBorder),
-                dp(theme.generalStyle.roundCorner),
+                dp(theme.generalStyle.keyBorderWidth),
+                dp(theme.generalStyle.cornerRadius),
             )
             tabsUi.root.setPadding(0, contentPaddingPx, 0, contentPaddingPx)
             tabsUi.root.clipToOutline = true
             tabsUi.root.outlineProvider =
                 object : ViewOutlineProvider() {
                     override fun getOutline(view: View, outline: Outline) {
-                        val radius = context.dp(theme.generalStyle.roundCorner)
+                        val radius = context.dp(theme.generalStyle.cornerRadius)
                         outline.setRoundRect(0, 0, view.width, view.height, radius)
                     }
                 }
@@ -120,8 +120,8 @@ class LiquidLayout(
             background = ColorManager.getDecorDrawable(
                 "liquid_keyboard_background",
                 "liquid_keyboard_board",
-                dp(theme.generalStyle.keyBorder),
-                dp(theme.generalStyle.roundCorner),
+                dp(theme.generalStyle.keyBorderWidth),
+                dp(theme.generalStyle.cornerRadius),
             )
             clipToOutline = true
             outlineProvider = ViewOutlineProvider.BACKGROUND
@@ -154,8 +154,8 @@ class LiquidLayout(
             background = ColorManager.getDecorDrawable(
                 "key_back_color",
                 "key_border_color",
-                dp(theme.generalStyle.keyBorder),
-                dp(theme.generalStyle.roundCorner),
+                dp(theme.generalStyle.keyBorderWidth),
+                dp(theme.generalStyle.cornerRadius),
             )
             add(
                 icon,

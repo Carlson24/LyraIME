@@ -46,8 +46,8 @@ class SwitchOptionEntryUi(
                 ColorManager.getDecorDrawable(
                     "key_back_color",
                     "key_border_color",
-                    dp(theme.generalStyle.keyBorder),
-                    dp(theme.generalStyle.roundCorner),
+                    dp(theme.generalStyle.keyBorderWidth),
+                    dp(theme.generalStyle.cornerRadius),
                 )
         }
 

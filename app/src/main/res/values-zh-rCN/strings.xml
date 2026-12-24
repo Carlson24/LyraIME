@@ -326,6 +326,8 @@
     <string name="theme_check_failed">主题“%1$s”发现 %2$d 个问题：</string>
     <string name="theme_check_stage_file">主题文件</string>
     <string name="theme_check_stage_lua">Lua 执行</string>
+    <string name="theme_check_stage_schema">Schema 校验</string>
+    <string name="theme_check_stage_reference">引用检查</string>
     <string name="theme_check_stage_theme">主题结构</string>
     <string name="theme_check_stage_keyboard">键盘“%1$s”</string>
     <string name="theme_check_file_not_found">找不到主题文件：%1$s</string>

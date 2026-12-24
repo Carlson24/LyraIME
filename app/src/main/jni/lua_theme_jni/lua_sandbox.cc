@@ -12,7 +12,9 @@
 #include <string>
 #include <vector>
 
+#include "lua_actions.h"
 #include "lua_json.h"
+#include "lua_yaml.h"
 
 extern "C" {
 #include <lauxlib.h>
@@ -20,6 +22,15 @@ extern "C" {
 }
 
 namespace lua_theme {
+
+namespace {
+
+int l_fallback_identity(lua_State* L) {
+  luaL_checktype(L, 1, LUA_TTABLE);
+  return 1;
+}
+
+}  // namespace
 
 // ---------------------------------------------------------------------------
 // Singleton
@@ -37,29 +48,50 @@ LuaThemeEngine::~LuaThemeEngine() { destroy(); }
 // ---------------------------------------------------------------------------
 
 bool LuaThemeEngine::init(const std::string& themes_dir,
-                          const std::string& user_themes_dir) {
+                          const std::string& user_themes_dir,
+                          const std::string& stdlib_source,
+                          const std::string& schema_source) {
   std::lock_guard<std::mutex> lock(mutex_);
   if (L != nullptr) return true;
 
   L = luaL_newstate();
   if (L == nullptr) return false;
 
-  setupSandbox(themes_dir);
+  themes_dir_ = themes_dir;
+  user_themes_dir_ = user_themes_dir;
+
+  setupSandbox();
   injectApi();
 
   std::string user_path = buildSearchPath(user_themes_dir);
   std::string bundled_path = buildSearchPath(themes_dir);
+  shared_search_path_.clear();
+  if (!user_path.empty()) shared_search_path_ += user_path;
   if (!bundled_path.empty()) {
-    if (!user_path.empty()) user_path += ';';
-    user_path += bundled_path;
+    if (!shared_search_path_.empty()) shared_search_path_ += ';';
+    shared_search_path_ += bundled_path;
   }
 
-  if (!user_path.empty()) {
-    lua_getglobal(L, "package");
-    lua_pushstring(L, user_path.c_str());
-    lua_setfield(L, -2, "path");
-    lua_pop(L, 1);
+  if (!schema_source.empty() && !loadSchema(schema_source)) {
+    lua_close(L);
+    L = nullptr;
+    return false;
   }
+  if (!stdlib_source.empty() && !loadStdlib(stdlib_source)) {
+    lua_close(L);
+    L = nullptr;
+    return false;
+  }
+  if (stdlib_source.empty()) {
+    // Minimal fallback API (no normalization); kept for tools that only parse
+    // sound effects or YAML without loading full themes.
+    lua_pushcfunction(L, l_fallback_identity);
+    lua_setglobal(L, "style");
+    lua_pushcfunction(L, l_fallback_identity);
+    lua_setglobal(L, "theme");
+  }
+
+  applySearchPath(shared_search_path_);
   return true;
 }
 
@@ -75,7 +107,7 @@ void LuaThemeEngine::destroy() {
 // Sandbox setup
 // ---------------------------------------------------------------------------
 
-void LuaThemeEngine::setupSandbox(const std::string& themes_dir) {
+void LuaThemeEngine::setupSandbox() {
   luaL_openlibs(L);
 
   // --- Remove entire unsafe libraries ---
@@ -111,10 +143,43 @@ void LuaThemeEngine::setupSandbox(const std::string& themes_dir) {
   }
   lua_pop(L, 1);
 
+  // keep require and expose safe_require as a compatibility alias
   lua_getglobal(L, "require");
   lua_setglobal(L, "safe_require");
-  lua_pushnil(L);
-  lua_setglobal(L, "require");
+}
+
+bool LuaThemeEngine::loadSchema(const std::string& source) {
+  if (luaL_loadbuffer(L, source.data(), source.size(), "@theme_schema.lua") !=
+      LUA_OK) {
+    lua_pop(L, 1);
+    return false;
+  }
+  if (lua_pcall(L, 0, 1, 0) != LUA_OK) {
+    lua_pop(L, 1);
+    return false;
+  }
+  if (!lua_istable(L, -1)) {
+    lua_pop(L, 1);
+    return false;
+  }
+  lua_setglobal(L, "__lyra_schema");
+  return true;
+}
+
+bool LuaThemeEngine::loadStdlib(const std::string& source) {
+  if (luaL_loadbuffer(L, source.data(), source.size(), "@theme_stdlib.lua") !=
+      LUA_OK) {
+    lua_pop(L, 1);
+    return false;
+  }
+  if (lua_pcall(L, 0, 0, 0) != LUA_OK) {
+    lua_pop(L, 1);
+    return false;
+  }
+  lua_getglobal(L, "__lyra_normalize_theme");
+  bool has_normalize = lua_isfunction(L, -1);
+  lua_pop(L, 1);
+  return has_normalize;
 }
 
 // ---------------------------------------------------------------------------
@@ -122,29 +187,6 @@ void LuaThemeEngine::setupSandbox(const std::string& themes_dir) {
 // ---------------------------------------------------------------------------
 
 namespace {
-
-int l_identity(lua_State* L) {
-  luaL_checktype(L, 1, LUA_TTABLE);
-  return 1;
-}
-
-int l_scheme(lua_State* L) {
-  const char* id = luaL_checkstring(L, 1);
-  luaL_checktype(L, 2, LUA_TTABLE);
-  lua_newtable(L);
-  lua_pushstring(L, id);
-  lua_setfield(L, -2, "id");
-  lua_pushvalue(L, 2);
-  lua_setfield(L, -2, "colors");
-  return 1;
-}
-
-int l_pk(lua_State* L) {
-  luaL_checkstring(L, 1);
-  luaL_checktype(L, 2, LUA_TTABLE);
-  lua_pushvalue(L, 2);
-  return 1;
-}
 
 int l_merge(lua_State* L) {
   luaL_checktype(L, 1, LUA_TTABLE);
@@ -188,23 +230,25 @@ int l_insert(lua_State* L) {
   int pos = static_cast<int>(luaL_checkinteger(L, 2));
   luaL_checkany(L, 3);
 
-  int n = 0;
-  lua_pushnil(L);
-  while (lua_next(L, 1)) {
-    n++;
-    lua_pop(L, 1);
+  int n = static_cast<int>(lua_rawlen(L, 1));
+  if (n == 0) {
+    lua_pushnil(L);
+    while (lua_next(L, 1)) {
+      n++;
+      lua_pop(L, 1);
+    }
   }
 
   lua_newtable(L);
   for (int i = 1; i < pos && i <= n; i++) {
-    lua_geti(L, 1, i);
-    lua_seti(L, -2, i);
+    lua_rawgeti(L, 1, i);
+    lua_rawseti(L, -2, i);
   }
   lua_pushvalue(L, 3);
-  lua_seti(L, -2, pos);
+  lua_rawseti(L, -2, pos);
   for (int i = pos; i <= n; i++) {
-    lua_geti(L, 1, i);
-    lua_seti(L, -2, i + 1);
+    lua_rawgeti(L, 1, i);
+    lua_rawseti(L, -2, i + 1);
   }
   return 1;
 }
@@ -212,32 +256,6 @@ int l_insert(lua_State* L) {
 }  // namespace
 
 void LuaThemeEngine::injectApi() {
-  lua_pushcfunction(L, l_identity);
-  lua_setglobal(L, "style");
-  lua_pushcfunction(L, l_identity);
-  lua_setglobal(L, "theme");
-  lua_pushcfunction(L, l_identity);
-  lua_setglobal(L, "keyboard");
-  lua_pushcfunction(L, l_identity);
-  lua_setglobal(L, "row");
-  lua_pushcfunction(L, l_identity);
-  lua_setglobal(L, "key");
-  lua_pushcfunction(L, l_identity);
-  lua_setglobal(L, "fallback");
-  lua_pushcfunction(L, l_identity);
-  lua_setglobal(L, "toolbar");
-  lua_pushcfunction(L, l_identity);
-  lua_setglobal(L, "btn");
-  lua_pushcfunction(L, l_identity);
-  lua_setglobal(L, "bg");
-  lua_pushcfunction(L, l_identity);
-  lua_setglobal(L, "fg");
-  lua_pushcfunction(L, l_identity);
-  lua_setglobal(L, "liquid");
-  lua_pushcfunction(L, l_scheme);
-  lua_setglobal(L, "scheme");
-  lua_pushcfunction(L, l_pk);
-  lua_setglobal(L, "pk");
   lua_pushcfunction(L, l_merge);
   lua_setglobal(L, "merge");
   lua_pushcfunction(L, l_insert);
@@ -245,13 +263,16 @@ void LuaThemeEngine::injectApi() {
 }
 
 // ---------------------------------------------------------------------------
-// Search path builder (recursive walk of themes/lib/)
+// Search path builder
 // ---------------------------------------------------------------------------
 
 namespace {
 
 void collect_search_paths(const std::string& abs_dir,
                           std::vector<std::string>& paths) {
+  struct stat st;
+  if (stat(abs_dir.c_str(), &st) != 0 || !S_ISDIR(st.st_mode)) return;
+
   paths.push_back(abs_dir);
 
   DIR* d = opendir(abs_dir.c_str());
@@ -262,23 +283,16 @@ void collect_search_paths(const std::string& abs_dir,
     if (strcmp(entry->d_name, ".") == 0 || strcmp(entry->d_name, "..") == 0)
       continue;
     std::string full = abs_dir + "/" + entry->d_name;
-    struct stat st;
-    if (stat(full.c_str(), &st) != 0) continue;
-    if (S_ISDIR(st.st_mode)) {
+    struct stat child_st;
+    if (stat(full.c_str(), &child_st) != 0) continue;
+    if (S_ISDIR(child_st.st_mode)) {
       collect_search_paths(full, paths);
     }
   }
   closedir(d);
 }
 
-}  // namespace
-
-std::string LuaThemeEngine::buildSearchPath(const std::string& themes_dir) {
-  std::string lib_dir = themes_dir + "/lib";
-
-  std::vector<std::string> dirs;
-  collect_search_paths(lib_dir, dirs);
-
+std::string make_lua_path(const std::vector<std::string>& dirs) {
   std::string path;
   for (const auto& d : dirs) {
     if (!path.empty()) path += ';';
@@ -286,8 +300,58 @@ std::string LuaThemeEngine::buildSearchPath(const std::string& themes_dir) {
     path += ';';
     path += d + "/?/init.lua";
   }
-
   return path;
+}
+
+}  // namespace
+
+std::string LuaThemeEngine::buildSearchPath(const std::string& themes_dir) {
+  if (themes_dir.empty()) return std::string();
+  std::vector<std::string> dirs;
+  collect_search_paths(themes_dir + "/lib", dirs);
+  return make_lua_path(dirs);
+}
+
+std::string LuaThemeEngine::buildThemeSearchPath(
+    const std::string& theme_path) {
+  std::vector<std::string> dirs;
+
+  auto slash = theme_path.find_last_of('/');
+  std::string dir;
+  std::string filename;
+  if (slash == std::string::npos) {
+    dir = ".";
+    filename = theme_path;
+  } else {
+    dir = theme_path.substr(0, slash);
+    filename = theme_path.substr(slash + 1);
+  }
+
+  std::string candidate;
+  if (filename == "theme.lua") {
+    candidate = dir;
+  } else {
+    auto dot = filename.find_last_of('.');
+    std::string stem =
+        dot == std::string::npos ? filename : filename.substr(0, dot);
+    candidate = dir + "/" + stem;
+  }
+  collect_search_paths(candidate, dirs);
+  return make_lua_path(dirs);
+}
+
+void LuaThemeEngine::applySearchPath(const std::string& prefix) {
+  std::string full = prefix;
+  if (!shared_search_path_.empty()) {
+    if (!full.empty()) full += ';';
+    full += shared_search_path_;
+  }
+  lua_getglobal(L, "package");
+  if (lua_istable(L, -1)) {
+    lua_pushlstring(L, full.data(), full.size());
+    lua_setfield(L, -2, "path");
+  }
+  lua_pop(L, 1);
 }
 
 // ---------------------------------------------------------------------------
@@ -320,11 +384,60 @@ void reset_loaded_modules(lua_State* L) {
   lua_pop(L, 2);
 }
 
-std::string execute_loaded_chunk(lua_State* L, int status) {
+std::string collect_loaded_modules(lua_State* L) {
+  std::string modules;
+  lua_getglobal(L, "package");
+  if (lua_istable(L, -1)) {
+    lua_getfield(L, -1, "loaded");
+    if (lua_istable(L, -1)) {
+      modules = "\nloaded modules:";
+      lua_pushnil(L);
+      while (lua_next(L, -2)) {
+        modules += "\n  '";
+        if (lua_type(L, -2) == LUA_TSTRING) {
+          modules += lua_tostring(L, -2);
+        }
+        modules += "' -> ";
+        modules += lua_typename(L, lua_type(L, -1));
+        lua_pop(L, 1);
+      }
+    }
+    lua_pop(L, 1);
+  }
+  lua_pop(L, 1);
+  return modules;
+}
+
+bool read_structured_error(lua_State* L, std::string& stage,
+                           std::string& message, std::string& path) {
+  lua_getglobal(L, "__lyra_last_error");
+  if (!lua_istable(L, -1)) {
+    lua_pop(L, 1);
+    return false;
+  }
+  auto read_field = [&](const char* name, std::string& out) {
+    lua_getfield(L, -1, name);
+    if (lua_type(L, -1) == LUA_TSTRING) {
+      size_t len = 0;
+      const char* s = lua_tolstring(L, -1, &len);
+      out.assign(s, len);
+    }
+    lua_pop(L, 1);
+  };
+  read_field("stage", stage);
+  read_field("message", message);
+  read_field("path", path);
+  lua_pop(L, 1);
+  lua_pushnil(L);
+  lua_setglobal(L, "__lyra_last_error");
+  return true;
+}
+
+std::string execute_loaded_chunk(lua_State* L, int status, bool normalize) {
   if (status != LUA_OK) {
     std::string err = lua_tostring(L, -1);
     lua_pop(L, 1);
-    return "{\"error\":\"load: " + err + "\"}";
+    return make_error_json("load", err);
   }
 
   int func = lua_gettop(L);
@@ -334,72 +447,102 @@ std::string execute_loaded_chunk(lua_State* L, int status) {
   if (status != LUA_OK) {
     std::string trace = lua_tostring(L, -1);
     lua_pop(L, 1);
-
-    std::string modules;
-    lua_getglobal(L, "package");
-    if (lua_istable(L, -1)) {
-      lua_getfield(L, -1, "loaded");
-      if (lua_istable(L, -1)) {
-        modules = "\nloaded modules:";
-        lua_pushnil(L);
-        while (lua_next(L, -2)) {
-          modules += "\n  '";
-          if (lua_type(L, -2) == LUA_TSTRING) {
-            modules += lua_tostring(L, -2);
-          }
-          modules += "' -> ";
-          modules += lua_typename(L, lua_type(L, -1));
-          lua_pop(L, 1);
-        }
-      }
-      lua_pop(L, 1);
+    lua_remove(L, func);
+    std::string stage;
+    std::string message;
+    std::string path;
+    if (read_structured_error(L, stage, message, path)) {
+      return make_error_json(stage.empty() ? "exec" : stage, message, path);
     }
-    lua_pop(L, 1);
-
-    return "{\"error\":\"exec: " + trace + modules + "\"}";
+    return make_error_json("exec", trace + collect_loaded_modules(L));
   }
   lua_remove(L, func);
 
-  if (lua_gettop(L) < 1 || lua_isnil(L, -1)) {
+  if (lua_isnil(L, -1)) {
+    lua_pop(L, 1);
     return "{}";
   }
 
-  std::string json = lua_to_json(L, -1);
+  int root_index = lua_gettop(L);
+  if (normalize) {
+    lua_getglobal(L, "__lyra_normalize_theme");
+    if (lua_isfunction(L, -1)) {
+      lua_pushvalue(L, root_index);
+      if (lua_pcall(L, 1, 1, 0) != LUA_OK) {
+        std::string err = lua_tostring(L, -1);
+        lua_pop(L, 1);
+        lua_pop(L, 1);  // root
+        std::string stage;
+        std::string message;
+        std::string path;
+        if (read_structured_error(L, stage, message, path)) {
+          return make_error_json(stage.empty() ? "validate" : stage, message,
+                                 path);
+        }
+        return make_error_json("validate", err);
+      }
+      lua_replace(L, root_index);
+      root_index = lua_gettop(L);
+    } else {
+      lua_pop(L, 1);
+    }
+
+    LuaJsonError action_error;
+    if (!dedup_theme_actions(L, root_index, &action_error)) {
+      lua_pop(L, 1);
+      return make_error_json("validate", action_error.message,
+                             action_error.path);
+    }
+  }
+
+  LuaJsonOptions options;
+  std::string json;
+  LuaJsonError encode_error;
+  if (!lua_to_json(L, root_index, options, &json, &encode_error)) {
+    lua_pop(L, 1);
+    return make_error_json("encode", encode_error.message, encode_error.path);
+  }
   lua_pop(L, 1);
   return json;
 }
 
-std::string load_and_serialize(lua_State* L, const std::string& path) {
+std::string load_and_serialize(lua_State* L, const std::string& path,
+                               bool normalize) {
   reset_loaded_modules(L);
-  return execute_loaded_chunk(L, luaL_loadfile(L, path.c_str()));
+  return execute_loaded_chunk(L, luaL_loadfile(L, path.c_str()), normalize);
 }
 
 std::string load_bytes_and_serialize(lua_State* L, const std::string& source,
-                                     const std::string& chunk_name) {
+                                     const std::string& chunk_name,
+                                     bool normalize) {
   reset_loaded_modules(L);
   return execute_loaded_chunk(
-      L, luaL_loadbuffer(L, source.data(), source.size(), chunk_name.c_str()));
+      L, luaL_loadbuffer(L, source.data(), source.size(), chunk_name.c_str()),
+      normalize);
 }
 
 }  // namespace
 
 std::string LuaThemeEngine::loadTheme(const std::string& path) {
   std::lock_guard<std::mutex> lock(mutex_);
-  if (L == nullptr) return "{\"error\":\"not initialized\"}";
-  return load_and_serialize(L, path);
+  if (L == nullptr) return make_error_json("load", "not initialized");
+  applySearchPath(buildThemeSearchPath(path));
+  return load_and_serialize(L, path, true);
 }
 
 std::string LuaThemeEngine::loadThemeFromBytes(const std::string& source,
                                                const std::string& chunk_name) {
   std::lock_guard<std::mutex> lock(mutex_);
-  if (L == nullptr) return "{\"error\":\"not initialized\"}";
-  return load_bytes_and_serialize(L, source, chunk_name);
+  if (L == nullptr) return make_error_json("load", "not initialized");
+  applySearchPath(std::string());
+  return load_bytes_and_serialize(L, source, chunk_name, true);
 }
 
 std::string LuaThemeEngine::loadSoundEffect(const std::string& path) {
   std::lock_guard<std::mutex> lock(mutex_);
-  if (L == nullptr) return "{\"error\":\"not initialized\"}";
-  return load_and_serialize(L, path);
+  if (L == nullptr) return make_error_json("load", "not initialized");
+  applySearchPath(std::string());
+  return load_and_serialize(L, path, false);
 }
 
 // ---------------------------------------------------------------------------
@@ -427,9 +570,14 @@ std::string LuaThemeEngine::parseYaml(const std::string& path,
       current = current[remaining];
     }
 
-    return yaml_to_json(current);
+    std::string out;
+    LuaJsonError error;
+    if (!yaml_to_json(current, &out, &error)) {
+      return make_error_json("load", error.message, error.path);
+    }
+    return out;
   } catch (const YAML::Exception& e) {
-    return "{\"error\":\"yaml: " + std::string(e.what()) + "\"}";
+    return make_error_json("load", std::string(e.what()));
   }
 }
 
