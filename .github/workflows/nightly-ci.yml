@@ -29,6 +29,7 @@ jobs:
             qnn_variant: v79
     env:
       QNN_VARIANT: ${{ matrix.qnn_variant }}
+      GRADLE_OPTS: "-Dorg.gradle.internal.repository.max.retries=10 -Dorg.gradle.internal.repository.initial.backoff=2000"
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -107,7 +108,17 @@ jobs:
           EOF
 
       - name: Build LyraIME (${{ matrix.label }})
-        run: make release
+        run: |
+          for attempt in 1 2 3; do
+            if make release; then
+              exit 0
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              exit 1
+            fi
+            echo "Build failed (attempt $attempt), retrying after backoff..."
+            sleep $((attempt * 15))
+          done
 
       - name: Add JNI cache
         if: ${{ !steps.jni-cache.outputs.cache-hit }}

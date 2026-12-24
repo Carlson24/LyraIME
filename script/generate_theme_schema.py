@@ -115,6 +115,13 @@ def build_schema_lua(schema: dict[str, Any]) -> str:
     return HEADER + "\nreturn " + body + "\n"
 
 
+def _array_type(item: dict[str, Any], render) -> str:
+    rendered = render(item)
+    if "|" in rendered:
+        rendered = f"({rendered})"
+    return rendered + "[]"
+
+
 def lua_type(desc: dict[str, Any], level_lang: bool = True) -> str:
     if "doc_type" in desc:
         return desc["doc_type"]
@@ -126,7 +133,7 @@ def lua_type(desc: dict[str, Any], level_lang: bool = True) -> str:
     if t in ("string", "number", "integer", "boolean", "any"):
         return t
     if t == "array":
-        return lua_type(desc.get("item", {"type": "any"})) + "[]"
+        return _array_type(desc.get("item", {"type": "any"}), lua_type)
     if t == "map":
         return "table<string, " + lua_type(desc.get("values", {"type": "any"})) + ">"
     if t == "ActionValue":
@@ -136,7 +143,7 @@ def lua_type(desc: dict[str, Any], level_lang: bool = True) -> str:
     if t == "stringOrList":
         return "string|string[]"
     if t == "LiquidKeyItem":
-        return "string|LiquidKeyboardItem"
+        return "string|LiquidKeyItem"
     return "any"
 
 
@@ -149,7 +156,7 @@ def doc_type(desc: dict[str, Any]) -> str:
     if "enum" in desc:
         return " | ".join(("`" + v + "`") if v else "`\"\"`" for v in desc["enum"])
     if t == "array":
-        return doc_type(desc.get("item", {"type": "any"})) + "[]"
+        return _array_type(desc.get("item", {"type": "any"}), doc_type)
     if t == "map":
         return "map<string, " + doc_type(desc.get("values", {"type": "any"})) + ">"
     if t == "ActionValue":
@@ -159,7 +166,7 @@ def doc_type(desc: dict[str, Any]) -> str:
     if t == "stringOrList":
         return "string | string[]"
     if t == "LiquidKeyItem":
-        return "string | LiquidKeyboardItem"
+        return "string | LiquidKeyItem"
     return {
         "string": "string",
         "number": "number",
@@ -206,6 +213,8 @@ def build_dsl(schema: dict[str, Any]) -> str:
     lines.append("---@field align? string|string[]")
     lines.append("---@field valign? string|string[]")
     lines.append("")
+    lines.append("---@alias LabelSpec string | LabelSegment | LabelSegment[]")
+    lines.append("")
 
     color_roles = schema.get("color_roles", {})
     if color_roles:
@@ -236,81 +245,90 @@ def build_dsl(schema: dict[str, Any]) -> str:
 
     lines.append("---@param t Theme")
     lines.append("---@return Theme")
-    lines.append("function theme(t) end")
+    lines.append("function theme(t) return t end")
     lines.append("")
     lines.append("---@param t GeneralStyle")
     lines.append("---@return GeneralStyle")
-    lines.append("function style(t) end")
+    lines.append("function style(t) return t end")
     lines.append("")
     lines.append("---@param t TextKeyboard")
     lines.append("---@return TextKeyboard")
-    lines.append("function keyboard(t) end")
+    lines.append("function keyboard(t) return t end")
     lines.append("")
     lines.append("---@param t KeyboardRow")
     lines.append("---@return KeyboardRow")
-    lines.append("function row(t) end")
+    lines.append("function row(t) return t end")
     lines.append("")
     lines.append("---@param t TextKey")
     lines.append("---@return TextKey")
-    lines.append("function key(t) end")
+    lines.append("function key(t) return t end")
     lines.append("")
     lines.append("---@param t ActionSpec")
     lines.append("---@return ActionSpec")
-    lines.append("function action(t) end")
+    lines.append("function action(t) return t end")
     lines.append("")
     lines.append("---@param id string")
     lines.append("---@param t ColorScheme")
     lines.append("---@return ColorScheme")
-    lines.append("function scheme(id, t) end")
+    lines.append("function scheme(id, t)")
+    lines.append("  if id == nil then return t end")
+    lines.append("  return t")
+    lines.append("end")
     lines.append("")
     lines.append("---@param t Palette")
     lines.append("---@return Palette")
-    lines.append("function palette(t) end")
+    lines.append("function palette(t) return t end")
     lines.append("")
     lines.append("---@param t table<string, KeyStyle>")
     lines.append("---@return table<string, KeyStyle>")
-    lines.append("function key_styles(t) end")
+    lines.append("function key_styles(t) return t end")
     lines.append("")
     lines.append("---@param t ToolBar")
     lines.append("---@return ToolBar")
-    lines.append("function toolbar(t) end")
+    lines.append("function toolbar(t) return t end")
     lines.append("")
     lines.append("---@param t ToolBarButton")
     lines.append("---@return ToolBarButton")
-    lines.append("function btn(t) end")
+    lines.append("function btn(t) return t end")
     lines.append("")
     lines.append("---@param t ButtonBackground")
     lines.append("---@return ButtonBackground")
-    lines.append("function bg(t) end")
+    lines.append("function bg(t) return t end")
     lines.append("")
     lines.append("---@param t ButtonForeground")
     lines.append("---@return ButtonForeground")
-    lines.append("function fg(t) end")
+    lines.append("function fg(t) return t end")
     lines.append("")
     lines.append("---@param t LiquidKeyboard")
     lines.append("---@return LiquidKeyboard")
-    lines.append("function liquid(t) end")
+    lines.append("function liquid(t) return t end")
     lines.append("")
     lines.append("---@generic T")
     lines.append("---@param a T")
     lines.append("---@param b T")
     lines.append("---@return T")
-    lines.append("function merge(a, b) end")
+    lines.append("function merge(a, b)")
+    lines.append("  if b == nil then return a end")
+    lines.append("  return a")
+    lines.append("end")
     lines.append("")
     lines.append("---@generic T")
     lines.append("---@param t T[]")
     lines.append("---@param pos integer")
     lines.append("---@param val T")
     lines.append("---@return T[]")
-    lines.append("function insert(t, pos, val) end")
+    lines.append("function insert(t, pos, val)")
+    lines.append("  if pos == nil or val == nil then return t end")
+    lines.append("  return t")
+    lines.append("end")
     lines.append("")
     lines.append("---@param name string")
     lines.append("---@return any")
-    lines.append("function require(name) end")
+    lines.append("function require(name) return name end")
     lines.append("")
     lines.append("---@param name string")
     lines.append("---@return any")
-    lines.append("function safe_require(name) end")
+    lines.append("function safe_require(name) return name end")
     lines.append("")
     return "\n".join(lines)
 

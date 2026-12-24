@@ -39,6 +39,8 @@
 ---@field align? string|string[]
 ---@field valign? string|string[]
 
+---@alias LabelSpec string | LabelSegment | LabelSegment[]
+
 ---@class SchemeColors
 --- 配色方案语义颜色角色表（允许主题自定义/逐键扩展角色）
 ---@field text_color Color # 编码文字颜色（必须定义）
@@ -849,7 +851,7 @@
 ---@field hilited_key_text_color? string # 按下文字颜色覆盖
 ---@field hilited_key_back_color? string # 按下背景颜色覆盖
 ---@field hilited_key_symbol_color? string # 按下符号颜色覆盖
----@field popup? string|ActionSpec[] # 长按弹出按键列表
+---@field popup? (string|ActionSpec)[] # 长按弹出按键列表
 ---@field dynamic? string # 动态键盘输入目标
 
 ---@class TextKeyboard
@@ -898,7 +900,7 @@
 ---@field toggle? string # 切换的 Rime 开关
 ---@field commit? string # 直接上屏文本
 ---@field text? string # 模拟输入文本
----@field sequence? string|ActionSpec[] # 多步动作序列
+---@field sequence? (string|ActionSpec)[] # 多步动作序列
 ---@field label? string|LabelSegment|LabelSegment[] # 动作标签
 ---@field ascii_label? string|LabelSegment|LabelSegment[] # ASCII 模式标签
 ---@field popup_label? string # 弹出标签
@@ -976,7 +978,7 @@
 ---@field id? string # 分类 id
 ---@field type? "SINGLE"|"SYMBOL"|"TABS"|"HISTORY"|"VAR_LENGTH" # 分类类型
 ---@field name? string # 分类名称
----@field keys? string|LiquidKeyboardItem[] # 按键列表（字符串或对象）
+---@field keys? (string|LiquidKeyItem)[] # 按键列表（字符串或对象）
 
 ---@class LiquidKeyboard
 --- 液态键盘
@@ -987,78 +989,87 @@
 
 ---@param t Theme
 ---@return Theme
-function theme(t) end
+function theme(t) return t end
 
 ---@param t GeneralStyle
 ---@return GeneralStyle
-function style(t) end
+function style(t) return t end
 
 ---@param t TextKeyboard
 ---@return TextKeyboard
-function keyboard(t) end
+function keyboard(t) return t end
 
 ---@param t KeyboardRow
 ---@return KeyboardRow
-function row(t) end
+function row(t) return t end
 
 ---@param t TextKey
 ---@return TextKey
-function key(t) end
+function key(t) return t end
 
 ---@param t ActionSpec
 ---@return ActionSpec
-function action(t) end
+function action(t) return t end
 
 ---@param id string
 ---@param t ColorScheme
 ---@return ColorScheme
-function scheme(id, t) end
+function scheme(id, t)
+  if id == nil then return t end
+  return t
+end
 
 ---@param t Palette
 ---@return Palette
-function palette(t) end
+function palette(t) return t end
 
 ---@param t table<string, KeyStyle>
 ---@return table<string, KeyStyle>
-function key_styles(t) end
+function key_styles(t) return t end
 
 ---@param t ToolBar
 ---@return ToolBar
-function toolbar(t) end
+function toolbar(t) return t end
 
 ---@param t ToolBarButton
 ---@return ToolBarButton
-function btn(t) end
+function btn(t) return t end
 
 ---@param t ButtonBackground
 ---@return ButtonBackground
-function bg(t) end
+function bg(t) return t end
 
 ---@param t ButtonForeground
 ---@return ButtonForeground
-function fg(t) end
+function fg(t) return t end
 
 ---@param t LiquidKeyboard
 ---@return LiquidKeyboard
-function liquid(t) end
+function liquid(t) return t end
 
 ---@generic T
 ---@param a T
 ---@param b T
 ---@return T
-function merge(a, b) end
+function merge(a, b)
+  if b == nil then return a end
+  return a
+end
 
 ---@generic T
 ---@param t T[]
 ---@param pos integer
 ---@param val T
 ---@return T[]
-function insert(t, pos, val) end
+function insert(t, pos, val)
+  if pos == nil or val == nil then return t end
+  return t
+end
 
 ---@param name string
 ---@return any
-function require(name) end
+function require(name) return name end
 
 ---@param name string
 ---@return any
-function safe_require(name) end
+function safe_require(name) return name end
