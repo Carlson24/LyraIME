@@ -12,24 +12,31 @@ import java.io.File
 object ThemeFilesManager {
     private val namePattern = Regex("""name\s*=\s*"([^"]*)"""")
 
-    fun listThemes(dir: File): MutableList<ThemeItem> {
-        val files = dir.listFiles { _, name -> name.endsWith(".lua") } ?: return mutableListOf()
+    private fun themeItem(configId: String, file: File): ThemeItem {
+        val name = runCatching {
+            val text = file.readText()
+            namePattern.find(text)?.groupValues?.getOrNull(1) ?: configId
+        }.getOrElse { e ->
+            Timber.w("Failed to read theme name from ${file.absolutePath}: ${e.message}")
+            configId
+        }
+        return ThemeItem(configId, name)
+    }
 
-        return files
-            .sortedByDescending { it.lastModified() }
-            .mapNotNull { file ->
-                val configId = file.nameWithoutExtension
-                val name = runCatching {
-                    val text = file.readText()
-                    namePattern.find(text)?.groupValues?.getOrNull(1)
-                        ?: configId
-                }.getOrElse { e ->
-                    Timber.w("Failed to read theme name from ${file.absolutePath}: ${e.message}")
-                    configId
-                }
-                ThemeItem(configId, name)
+    fun listThemes(dir: File): MutableList<ThemeItem> {
+        val fileThemes = dir.listFiles { file -> file.isFile && file.name.endsWith(".lua") }
+            ?.sortedByDescending { it.lastModified() }
+            ?.map { file -> themeItem(file.nameWithoutExtension, file) }
+            .orEmpty()
+
+        val directoryThemes = dir.listFiles { file -> file.isDirectory }
+            ?.mapNotNull { subdir ->
+                val themeFile = subdir.resolve("theme.lua")
+                if (themeFile.isFile) themeItem(subdir.name, themeFile) else null
             }
-            .toMutableList()
+            .orEmpty()
+
+        return (fileThemes + directoryThemes).toMutableList()
     }
 
     fun listThemes(assets: AssetManager, dir: String): MutableList<ThemeItem> {
