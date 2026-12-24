@@ -21,6 +21,7 @@ OUTPUTS = {
     "dsl": ROOT / "doc/theme-dsl.lua",
     "defaults": ROOT / "doc/theme-defaults.md",
     "kotlin_fallbacks": ROOT / "app/src/main/java/com/osfans/trime/data/theme/ThemeBuiltinFallbacks.kt",
+    "kotlin_key_styles": ROOT / "app/src/main/java/com/osfans/trime/data/theme/ThemeBuiltinKeyStyles.kt",
 }
 
 HEADER = """-- SPDX-FileCopyrightText: 2015 - 2026 Rime community
@@ -87,12 +88,36 @@ def lua_value(value: Any, indent: int = 0) -> str:
     raise TypeError(f"unsupported schema value: {type(value)!r}")
 
 
+def expand_color_fallbacks(schema: dict[str, Any]) -> dict[str, str]:
+    fallbacks = dict(schema.get("fallback_colors", {}))
+    suffixes = schema.get("key_color_suffixes", [])
+    for key_id, parent in schema.get("key_color_styles", {}).items():
+        for suffix in suffixes:
+            target = suffix if parent == "default" else f"{parent}_{suffix}"
+            fallbacks[f"{key_id}_{suffix}"] = target
+    return fallbacks
+
+
+def key_color_role_lines(schema: dict[str, Any]) -> list[str]:
+    suffixes = schema.get("key_color_suffixes", [])
+    suffix_descriptions = schema.get("key_color_suffix_descriptions", {})
+    lines: list[str] = []
+    for key_id, parent in schema.get("key_color_styles", {}).items():
+        for suffix in suffixes:
+            target = suffix if parent == "default" else f"{parent}_{suffix}"
+            base_desc = suffix_descriptions.get(suffix, suffix)
+            lines.append(f"---@field {key_id}_{suffix}? Color # {key_id} 键{base_desc}（回退至 {target}）")
+    return lines
+
+
 def build_schema_lua(schema: dict[str, Any]) -> str:
     body = lua_value(schema)
     return HEADER + "\nreturn " + body + "\n"
 
 
 def lua_type(desc: dict[str, Any], level_lang: bool = True) -> str:
+    if "doc_type" in desc:
+        return desc["doc_type"]
     if "$shape" in desc:
         return desc["$shape"]
     t = desc.get("type", "any")
@@ -116,6 +141,8 @@ def lua_type(desc: dict[str, Any], level_lang: bool = True) -> str:
 
 
 def doc_type(desc: dict[str, Any]) -> str:
+    if "doc_type" in desc:
+        return desc["doc_type"]
     if "$shape" in desc:
         return desc["$shape"]
     t = desc.get("type", "any")
@@ -179,6 +206,16 @@ def build_dsl(schema: dict[str, Any]) -> str:
     lines.append("---@field align? string|string[]")
     lines.append("---@field valign? string|string[]")
     lines.append("")
+
+    color_roles = schema.get("color_roles", {})
+    if color_roles:
+        lines.append("---@class SchemeColors")
+        lines.append("--- 配色方案语义颜色角色表（允许主题自定义/逐键扩展角色）")
+        for name, description in color_roles.items():
+            opt = "" if name in ("text_color", "back_color") else "?"
+            lines.append(f"---@field {name}{opt} Color # {description}")
+        lines.extend(key_color_role_lines(schema))
+        lines.append("")
 
     shapes = schema.get("shapes", {})
     for name, shape in shapes.items():
@@ -330,6 +367,21 @@ def build_defaults(schema: dict[str, Any]) -> str:
                 f"| `{field}` | {doc_type(desc)} | {default_repr(desc)} | {description} |"
             )
         lines.append("")
+    color_roles = schema.get("color_roles", {})
+    if color_roles:
+        lines.append("## SchemeColors")
+        lines.append("")
+        lines.append("语义颜色角色表；`colors` 中允许额外自定义角色（例如逐键配色角色）。")
+        lines.append("")
+        lines.append("| 颜色键 | 说明 |")
+        lines.append("|---|---|")
+        for name, description in color_roles.items():
+            lines.append(f"| `{name}` | {description} |")
+        for line in key_color_role_lines(schema):
+            rest = line[len("---@field "):]
+            field, description = rest.split(" Color # ", 1)
+            lines.append(f"| `{field}` | {description} |")
+        lines.append("")
     return "\n".join(lines)
 
 
@@ -348,9 +400,34 @@ def build_kotlin_fallbacks(schema: dict[str, Any]) -> str:
         "internal object ThemeBuiltinFallbacks {",
         "    val colorFallbacks: Map<String, String> = mapOf(",
     ]
-    fallbacks = schema.get("fallback_colors", {})
+    fallbacks = expand_color_fallbacks(schema)
     for key in sorted(fallbacks.keys()):
         lines.append(f'        "{key}" to "{fallbacks[key]}",')
+    lines += [
+        "    )",
+        "}",
+        "",
+    ]
+    return "\n".join(lines)
+
+
+def build_kotlin_key_styles(schema: dict[str, Any]) -> str:
+    lines = [
+        "/*",
+        " * SPDX-FileCopyrightText: 2015 - 2026 Rime community",
+        " * SPDX-License-Identifier: GPL-3.0-or-later",
+        " *",
+        " * 本文件由 script/generate_theme_schema.py 根据 schema/theme-schema.json 自动生成。",
+        " * 请勿手动编辑；修改 schema 后运行 `./gradlew :app:generateThemeSchema`。",
+        " */",
+        "",
+        "package com.osfans.trime.data.theme",
+        "",
+        "internal object ThemeBuiltinKeyStyles {",
+        "    val parents: Map<String, String> = mapOf(",
+    ]
+    for key_id, parent in schema.get("key_color_styles", {}).items():
+        lines.append(f'        "{key_id}" to "{parent}",')
     lines += [
         "    )",
         "}",
@@ -371,6 +448,7 @@ def main() -> int:
         "dsl": build_dsl(schema),
         "defaults": build_defaults(schema),
         "kotlin_fallbacks": build_kotlin_fallbacks(schema),
+        "kotlin_key_styles": build_kotlin_key_styles(schema),
     }
 
     if args.check:

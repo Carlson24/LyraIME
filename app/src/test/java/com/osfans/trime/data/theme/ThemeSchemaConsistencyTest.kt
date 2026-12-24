@@ -28,6 +28,7 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.serializer
@@ -127,13 +128,33 @@ class ThemeSchemaConsistencyTest :
             Json.parseToJsonElement(generatedSchema.readText()) shouldBe Json.parseToJsonElement(schemaFile.readText())
 
             val fallbackObj = schema.getValue("fallback_colors").jsonObject
-            val fallbackSchema = buildMap<String, String> {
+            val expectedFallbacks = buildMap<String, String> {
                 for ((key, value) in fallbackObj) {
                     put(key, value.jsonPrimitive.contentOrNull.orEmpty())
                 }
+                val suffixes = schema.getValue("key_color_suffixes").jsonArray.map { it.jsonPrimitive.content }
+                for ((id, parentElem) in schema.getValue("key_color_styles").jsonObject) {
+                    val parent = parentElem.jsonPrimitive.content
+                    for (suffix in suffixes) {
+                        put(
+                            "${id}_$suffix",
+                            if (parent == "default") suffix else "${parent}_$suffix",
+                        )
+                    }
+                }
             }
-            ThemeBuiltinFallbacks.colorFallbacks shouldBe fallbackSchema
+            ThemeBuiltinFallbacks.colorFallbacks shouldBe expectedFallbacks
             ThemeBuiltinFallbacks.colorFallbacks shouldNotBe emptyMap<String, String>()
+
+            val expectedParents = schema.getValue("key_color_styles").jsonObject.mapValues {
+                it.value.jsonPrimitive.content
+            }
+            ThemeBuiltinKeyStyles.parents shouldBe expectedParents
+            expectedParents.size shouldBe 74
+            ThemeBuiltinFallbacks.colorFallbacks["q_key_back_color"] shouldBe "top_row_key_back_color"
+            ThemeBuiltinFallbacks.colorFallbacks["top_row_key_back_color"] shouldBe "mainkey_key_back_color"
+            ThemeBuiltinFallbacks.colorFallbacks["num0_key_text_color"] shouldBe "num_row_key_text_color"
+            ThemeBuiltinFallbacks.colorFallbacks["func_key_back_color"] shouldBe "key_back_color"
         }
 
         "generated LuaLS stubs document all schema shapes and new types" {
@@ -142,6 +163,16 @@ class ThemeSchemaConsistencyTest :
                 dsl.contains("---@class $shapeName") shouldBe true
             }
             dsl.contains("---@alias Palette table<string, string>") shouldBe true
+            dsl.contains("---@class SchemeColors") shouldBe true
+            dsl.contains("---@field back_color Color") shouldBe true
+            dsl.contains("---@field key_back_color? Color") shouldBe true
+            dsl.contains("---@field colors? SchemeColors") shouldBe true
+            dsl.contains("---@field palettes? Palettes") shouldBe true
+            dsl.contains("---@field q_key_back_color? Color") shouldBe true
+            dsl.contains("---@field func_key_back_color? Color") shouldBe true
+            dsl.contains("---@field enter_key_back_color? Color") shouldBe true
+            (dsl.contains("---@field light_scheme?") shouldBe false)
+            (dsl.contains("---@field dark_scheme?") shouldBe false)
             dsl.contains("function action(t) end") shouldBe true
             dsl.contains("function key(t) end") shouldBe true
         }

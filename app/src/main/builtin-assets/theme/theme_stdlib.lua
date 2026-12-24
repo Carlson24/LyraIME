@@ -11,6 +11,13 @@ if type(schema) ~= "table" or type(schema.shapes) ~= "table" then
 end
 local shapes = schema.shapes
 
+local builtin_key_style_parents = {}
+if type(schema.key_color_styles) == "table" then
+  for id, parent in pairs(schema.key_color_styles) do
+    builtin_key_style_parents[id] = parent
+  end
+end
+
 local function fail(path, message, hint)
   local detail = message
   if hint and hint ~= "" then
@@ -641,18 +648,38 @@ local function normalize_key_styles(value)
   return value
 end
 
+local function style_exists(key_styles, name)
+  if name == "default" then return true end
+  if type(key_styles) == "table" and key_styles[name] ~= nil then return true end
+  return builtin_key_style_parents[name] ~= nil
+end
+
+local function style_parent(key_styles, name)
+  if type(key_styles) == "table" and key_styles[name] ~= nil then
+    local style = key_styles[name]
+    if type(style) == "table" and type(style.extends) == "string" and style.extends ~= "" then
+      return style.extends
+    end
+    return nil
+  end
+  if name == "default" then return nil end
+  return builtin_key_style_parents[name]
+end
+
 local function check_key_style_refs(root)
   local key_styles = root.key_styles
+  local explicit_names = {}
   if type(key_styles) == "table" then
     for name, style in pairs(key_styles) do
+      explicit_names[#explicit_names + 1] = name
       if type(style) == "table" and type(style.extends) == "string" and style.extends ~= "" then
-        if key_styles[style.extends] == nil then
+        if not style_exists(key_styles, style.extends) then
           fail("key_styles." .. tostring(name) .. ".extends",
             "unknown key style '" .. style.extends .. "'")
         end
       end
     end
-    for name in pairs(key_styles) do
+    for _, name in ipairs(explicit_names) do
       local seen = {}
       local current = name
       while type(current) == "string" and current ~= "" do
@@ -661,19 +688,17 @@ local function check_key_style_refs(root)
             "key style inheritance cycle detected at '" .. current .. "'")
         end
         seen[current] = true
-        local style = key_styles[current]
-        if type(style) ~= "table" then break end
-        current = style.extends
+        local next_name = style_parent(key_styles, current)
+        if next_name == nil or next_name == "" then break end
+        current = next_name
       end
     end
   end
 
   local function check_key(key, path)
     if type(key) ~= "table" then return end
-    if type(key.style) == "string" and key.style ~= "" and key.style ~= "default" then
-      if type(key_styles) ~= "table" or key_styles[key.style] == nil then
-        fail(path .. ".style", "unknown key style '" .. key.style .. "'")
-      end
+    if type(key.style) == "string" and key.style ~= "" and not style_exists(key_styles, key.style) then
+      fail(path .. ".style", "unknown key style '" .. key.style .. "'")
     end
   end
   if type(root.preset_keyboards) == "table" then

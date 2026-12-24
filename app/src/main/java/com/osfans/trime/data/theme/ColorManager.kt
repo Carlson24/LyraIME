@@ -21,7 +21,6 @@ import androidx.core.math.MathUtils
 import com.caverock.androidsvg.SVG
 import com.osfans.trime.data.base.DataManager
 import com.osfans.trime.data.theme.model.ColorScheme
-import com.osfans.trime.data.theme.model.KeyStyle
 import com.osfans.trime.util.ColorUtils
 import com.osfans.trime.util.NinePatchBitmapFactory
 import com.osfans.trime.util.WeakHashSet
@@ -74,23 +73,6 @@ object ColorManager {
         }
 
     private val builtinFallbackColors get() = ThemeBuiltinFallbacks.colorFallbacks
-
-    private val defaultKeyColors =
-        ResolvedKeyColors(
-            back = "key_back_color",
-            text = "key_text_color",
-            symbol = "key_symbol_color",
-            border = "key_border_color",
-            pressedBack = "hilited_key_back_color",
-            pressedText = "hilited_key_text_color",
-            pressedSymbol = "hilited_key_symbol_color",
-            offBack = "off_key_back_color",
-            offText = "off_key_text_color",
-            offSymbol = "off_key_symbol_color",
-            onBack = "on_key_back_color",
-            onText = "on_key_text_color",
-            onSymbol = "on_key_symbol_color",
-        )
 
     private var bitmapCache: LruCache<String, Bitmap>? = null
     private var gradientDrawableCache: LruCache<Int, GradientDrawable>? = null
@@ -304,55 +286,15 @@ object ColorManager {
         return false
     }
 
-    private fun pickRole(
-        override: String,
-        base: String,
-    ): String = if (override.isNotEmpty() && isColorResolvable(override)) override else base
-
-    private fun mergeKeyStyle(
-        base: ResolvedKeyColors,
-        style: KeyStyle,
-    ): ResolvedKeyColors = base.copy(
-        back = pickRole(style.back, base.back),
-        text = pickRole(style.text, base.text),
-        symbol = pickRole(style.symbol, base.symbol),
-        border = pickRole(style.border, base.border),
-        pressedBack = pickRole(style.pressedBack, base.pressedBack),
-        pressedText = pickRole(style.pressedText, base.pressedText),
-        pressedSymbol = pickRole(style.pressedSymbol, base.pressedSymbol),
-        offBack = pickRole(style.offBack, base.offBack),
-        offText = pickRole(style.offText, base.offText),
-        offSymbol = pickRole(style.offSymbol, base.offSymbol),
-        onBack = pickRole(style.onBack, base.onBack),
-        onText = pickRole(style.onText, base.onText),
-        onSymbol = pickRole(style.onSymbol, base.onSymbol),
-    )
-
     fun resolveKeyStyle(styleName: String): ResolvedKeyColors {
         val cacheKey = styleName.ifEmpty { "default" }
         keyStyleCache[cacheKey]?.let { return it }
-
-        val keyStyles = theme.keyStyles
-        val chain = mutableListOf<KeyStyle>()
-        var currentName = cacheKey
-        val seen = mutableSetOf<String>()
-        while (true) {
-            if (!seen.add(currentName)) {
-                throw IllegalArgumentException("Key style inheritance cycle at '$currentName'")
-            }
-            val style = keyStyles[currentName] ?: break
-            chain.add(style)
-            currentName = style.extends
-            if (currentName.isEmpty()) break
-        }
-        if (chain.isEmpty() && cacheKey != "default") {
-            keyStyles["default"]?.let { chain.add(it) }
-        }
-
-        var result = defaultKeyColors
-        for (style in chain.reversed()) {
-            result = mergeKeyStyle(result, style)
-        }
+        val result = KeyStyleResolver.resolve(
+            cacheKey,
+            theme.keyStyles,
+            ThemeBuiltinKeyStyles.parents,
+            ::isColorResolvable,
+        )
         keyStyleCache[cacheKey] = result
         return result
     }

@@ -61,6 +61,14 @@ class ColorSchemeTest :
             theme.colorSchemes.single().palette shouldBe "latte"
         }
 
+        "scheme colors allow custom/theme-specific roles" {
+            val scheme = Theme.json.decodeFromString<ColorScheme>(
+                """{"id":"default","colors":{"back_color":"base","q_key_back_color":"red","func_key_back_color":"surface0"}}""",
+            )
+            scheme.colors["q_key_back_color"] shouldBe "red"
+            scheme.colors["func_key_back_color"] shouldBe "surface0"
+        }
+
         "legacy fallback_colors and colors special keys are rejected" {
             shouldThrow<Exception> {
                 Theme.json.decodeFromString<Theme>(
@@ -72,6 +80,42 @@ class ColorSchemeTest :
                     """{"name":"t","style":{},"preset_keys":{"a":{}}}""",
                 )
             }
+        }
+
+        "builtin per-key fallback chains resolve to global roles" {
+            val fallbacks = ThemeBuiltinFallbacks.colorFallbacks
+            fun chain(key: String): List<String> {
+                val result = mutableListOf(key)
+                var current = key
+                while (true) {
+                    current = fallbacks[current] ?: break
+                    result += current
+                }
+                return result
+            }
+            chain("q_key_back_color") shouldBe listOf(
+                "q_key_back_color",
+                "top_row_key_back_color",
+                "mainkey_key_back_color",
+                "key_back_color",
+                "back_color",
+            )
+            chain("num0_key_text_color") shouldBe listOf(
+                "num0_key_text_color",
+                "num_row_key_text_color",
+                "func_key_text_color",
+                "key_text_color",
+                "candidate_text_color",
+                "text_color",
+            )
+            chain("shift_hilited_key_back_color") shouldBe listOf(
+                "shift_hilited_key_back_color",
+                "func_hilited_key_back_color",
+                "hilited_key_back_color",
+                "hilited_candidate_back_color",
+                "hilited_back_color",
+                "back_color",
+            )
         }
 
         "builtin fallback chain is acyclic" {
