@@ -20,6 +20,7 @@ OUTPUTS = {
     "schema_json": ROOT / "app/src/main/builtin-assets/theme/theme_schema.json",
     "dsl": ROOT / "doc/theme-dsl.lua",
     "defaults": ROOT / "doc/theme-defaults.md",
+    "kotlin_fallbacks": ROOT / "app/src/main/java/com/osfans/trime/data/theme/ThemeBuiltinFallbacks.kt",
 }
 
 HEADER = """-- SPDX-FileCopyrightText: 2015 - 2026 Rime community
@@ -167,6 +168,8 @@ def build_dsl(schema: dict[str, Any]) -> str:
     lines.append("")
     lines.append("---@alias Color string")
     lines.append("---@alias KeyName string")
+    lines.append("---@alias Palette table<string, string>")
+    lines.append("---@alias Palettes table<string, Palette>")
     lines.append("")
     lines.append("---@class LabelSegment")
     lines.append("---@field text? string|string[]")
@@ -223,8 +226,8 @@ def build_dsl(schema: dict[str, Any]) -> str:
     lines.append("---@return ColorScheme")
     lines.append("function scheme(id, t) end")
     lines.append("")
-    lines.append("---@param t table<string, string>")
-    lines.append("---@return table<string, string>")
+    lines.append("---@param t Palette")
+    lines.append("---@return Palette")
     lines.append("function palette(t) end")
     lines.append("")
     lines.append("---@param t table<string, KeyStyle>")
@@ -330,6 +333,32 @@ def build_defaults(schema: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+def build_kotlin_fallbacks(schema: dict[str, Any]) -> str:
+    lines = [
+        "/*",
+        " * SPDX-FileCopyrightText: 2015 - 2026 Rime community",
+        " * SPDX-License-Identifier: GPL-3.0-or-later",
+        " *",
+        " * 本文件由 script/generate_theme_schema.py 根据 schema/theme-schema.json 自动生成。",
+        " * 请勿手动编辑；修改 schema 后运行 `./gradlew :app:generateThemeSchema`。",
+        " */",
+        "",
+        "package com.osfans.trime.data.theme",
+        "",
+        "internal object ThemeBuiltinFallbacks {",
+        "    val colorFallbacks: Map<String, String> = mapOf(",
+    ]
+    fallbacks = schema.get("fallback_colors", {})
+    for key in sorted(fallbacks.keys()):
+        lines.append(f'        "{key}" to "{fallbacks[key]}",')
+    lines += [
+        "    )",
+        "}",
+        "",
+    ]
+    return "\n".join(lines)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--check", action="store_true", help="verify generated outputs are up to date")
@@ -341,6 +370,7 @@ def main() -> int:
         "schema_json": json.dumps(schema, ensure_ascii=False, indent=2) + "\n",
         "dsl": build_dsl(schema),
         "defaults": build_defaults(schema),
+        "kotlin_fallbacks": build_kotlin_fallbacks(schema),
     }
 
     if args.check:

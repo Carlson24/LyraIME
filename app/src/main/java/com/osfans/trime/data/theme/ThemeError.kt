@@ -15,8 +15,19 @@ data class ParsedThemeError(
     val stage: String,
     val message: String,
     val path: String? = null,
+    val source: String? = null,
+    val line: Int = 0,
 ) {
-    fun format(): String = if (path.isNullOrEmpty()) message else "$path: $message"
+    fun format(): String {
+        val text = if (path.isNullOrEmpty()) message else "$path: $message"
+        val location = when {
+            !source.isNullOrBlank() && line > 0 -> "$source:$line"
+            !source.isNullOrBlank() -> source
+            line > 0 -> "line $line"
+            else -> null
+        }
+        return if (location == null) text else "$text ($location)"
+    }
 }
 
 private val errorJson = Json { ignoreUnknownKeys = true }
@@ -31,6 +42,8 @@ internal fun parseThemeError(raw: String?): ParsedThemeError? {
                 stage = (error["stage"] as? JsonPrimitive)?.contentOrNull ?: "exec",
                 message = (error["message"] as? JsonPrimitive)?.contentOrNull ?: text,
                 path = (error["path"] as? JsonPrimitive)?.contentOrNull,
+                source = (error["source"] as? JsonPrimitive)?.contentOrNull,
+                line = (error["line"] as? JsonPrimitive)?.contentOrNull?.toIntOrNull() ?: 0,
             )
 
             is JsonPrimitive -> ParsedThemeError(

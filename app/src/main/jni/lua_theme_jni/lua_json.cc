@@ -339,8 +339,8 @@ std::string lua_to_json(lua_State* L, int index,
 }
 
 std::string make_error_json(const std::string& stage,
-                            const std::string& message,
-                            const std::string& path) {
+                            const std::string& message, const std::string& path,
+                            const std::string& source, int line) {
   rapidjson::StringBuffer buffer;
   ErrorJsonWriter writer(buffer);
   writer.StartObject();
@@ -348,12 +348,21 @@ std::string make_error_json(const std::string& stage,
   writer.StartObject();
   writer.Key("stage");
   writer.String(stage.data(), static_cast<rapidjson::SizeType>(stage.size()));
+  if (line > 0) {
+    writer.Key("line");
+    writer.Int(line);
+  }
   writer.Key("message");
   writer.String(message.data(),
                 static_cast<rapidjson::SizeType>(message.size()));
   if (!path.empty()) {
     writer.Key("path");
     writer.String(path.data(), static_cast<rapidjson::SizeType>(path.size()));
+  }
+  if (!source.empty()) {
+    writer.Key("source");
+    writer.String(source.data(),
+                  static_cast<rapidjson::SizeType>(source.size()));
   }
   writer.EndObject();
   writer.EndObject();

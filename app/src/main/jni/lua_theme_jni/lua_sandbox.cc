@@ -408,6 +408,93 @@ std::string collect_loaded_modules(lua_State* L) {
   return modules;
 }
 
+struct LuaLocation {
+  std::string source;
+  int line = 0;
+};
+
+LuaLocation extract_lua_location(const std::string& trace) {
+  LuaLocation result;
+  auto parse_frame = [](const std::string& text) -> LuaLocation {
+    LuaLocation loc;
+    size_t pos = 0;
+    while (pos < text.size()) {
+      size_t end = text.find('\n', pos);
+      std::string line = text.substr(
+          pos, end == std::string::npos ? std::string::npos : end - pos);
+      size_t start = line.find_first_not_of(" \t");
+      if (start != std::string::npos) line.erase(0, start);
+      size_t in_pos = line.find(": in ");
+      if (in_pos != std::string::npos) {
+        size_t colon = line.rfind(':', in_pos - 1);
+        if (colon != std::string::npos) {
+          std::string number = line.substr(colon + 1, in_pos - colon - 1);
+          bool digits = !number.empty();
+          for (char c : number) {
+            if (c < '0' || c > '9') {
+              digits = false;
+              break;
+            }
+          }
+          std::string source = line.substr(0, colon);
+          bool internal =
+              source.find("theme_stdlib.lua") != std::string::npos ||
+              source.find("theme_schema.lua") != std::string::npos;
+          if (digits && !source.empty() && source != "[C]" && !internal &&
+              source.find('?') == std::string::npos) {
+            loc.source = source;
+            loc.line = std::stoi(number);
+            return loc;
+          }
+        }
+      }
+      if (end == std::string::npos) break;
+      pos = end + 1;
+    }
+    return loc;
+  };
+
+  LuaLocation frame = parse_frame(trace);
+  if (!frame.source.empty() && frame.line > 0) return frame;
+
+  // Fallback for load errors: "path/file.lua:12: message"
+  size_t pos = 0;
+  while (pos < trace.size()) {
+    size_t end = trace.find('\n', pos);
+    std::string line = trace.substr(
+        pos, end == std::string::npos ? std::string::npos : end - pos);
+    size_t start = line.find_first_not_of(" \t");
+    if (start != std::string::npos) line.erase(0, start);
+    size_t search = 0;
+    while (true) {
+      size_t colon = line.find(':', search);
+      if (colon == std::string::npos) break;
+      size_t digits_end = colon + 1;
+      while (digits_end < line.size() && line[digits_end] >= '0' &&
+             line[digits_end] <= '9') {
+        digits_end++;
+      }
+      if (digits_end > colon + 1 && digits_end < line.size() &&
+          line[digits_end] == ':') {
+        std::string source = line.substr(0, colon);
+        bool internal = source.find("theme_stdlib.lua") != std::string::npos ||
+                        source.find("theme_schema.lua") != std::string::npos;
+        if (source != "[C]" && !source.empty() && !internal &&
+            source.find('?') == std::string::npos) {
+          result.source = source;
+          result.line =
+              std::stoi(line.substr(colon + 1, digits_end - colon - 1));
+          return result;
+        }
+      }
+      search = colon + 1;
+    }
+    if (end == std::string::npos) break;
+    pos = end + 1;
+  }
+  return result;
+}
+
 bool read_structured_error(lua_State* L, std::string& stage,
                            std::string& message, std::string& path) {
   lua_getglobal(L, "__lyra_last_error");
@@ -437,7 +524,8 @@ std::string execute_loaded_chunk(lua_State* L, int status, bool normalize) {
   if (status != LUA_OK) {
     std::string err = lua_tostring(L, -1);
     lua_pop(L, 1);
-    return make_error_json("load", err);
+    LuaLocation loc = extract_lua_location(err);
+    return make_error_json("load", err, std::string(), loc.source, loc.line);
   }
 
   int func = lua_gettop(L);
@@ -448,13 +536,16 @@ std::string execute_loaded_chunk(lua_State* L, int status, bool normalize) {
     std::string trace = lua_tostring(L, -1);
     lua_pop(L, 1);
     lua_remove(L, func);
+    LuaLocation loc = extract_lua_location(trace);
     std::string stage;
     std::string message;
     std::string path;
     if (read_structured_error(L, stage, message, path)) {
-      return make_error_json(stage.empty() ? "exec" : stage, message, path);
+      return make_error_json(stage.empty() ? "exec" : stage, message, path,
+                             loc.source, loc.line);
     }
-    return make_error_json("exec", trace + collect_loaded_modules(L));
+    return make_error_json("exec", trace + collect_loaded_modules(L),
+                           std::string(), loc.source, loc.line);
   }
   lua_remove(L, func);
 
@@ -465,26 +556,34 @@ std::string execute_loaded_chunk(lua_State* L, int status, bool normalize) {
 
   int root_index = lua_gettop(L);
   if (normalize) {
+    lua_pushcfunction(L, traceback_handler);
+    int handler_index = lua_gettop(L);
     lua_getglobal(L, "__lyra_normalize_theme");
     if (lua_isfunction(L, -1)) {
       lua_pushvalue(L, root_index);
-      if (lua_pcall(L, 1, 1, 0) != LUA_OK) {
+      if (lua_pcall(L, 1, 1, handler_index) != LUA_OK) {
         std::string err = lua_tostring(L, -1);
         lua_pop(L, 1);
-        lua_pop(L, 1);  // root
+        lua_remove(L, handler_index);
+        LuaLocation loc = extract_lua_location(err);
         std::string stage;
         std::string message;
         std::string path;
         if (read_structured_error(L, stage, message, path)) {
+          lua_pop(L, 1);  // root
           return make_error_json(stage.empty() ? "validate" : stage, message,
-                                 path);
+                                 path, loc.source, loc.line);
         }
-        return make_error_json("validate", err);
+        lua_pop(L, 1);  // root
+        return make_error_json("validate", err, std::string(), loc.source,
+                               loc.line);
       }
+      lua_remove(L, handler_index);
       lua_replace(L, root_index);
       root_index = lua_gettop(L);
     } else {
       lua_pop(L, 1);
+      lua_pop(L, 1);  // handler
     }
 
     LuaJsonError action_error;

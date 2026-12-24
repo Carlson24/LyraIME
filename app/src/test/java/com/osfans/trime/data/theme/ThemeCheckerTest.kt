@@ -1,0 +1,124 @@
+/*
+ * SPDX-FileCopyrightText: 2015 - 2026 Rime community
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+package com.osfans.trime.data.theme
+
+import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.core.spec.style.StringSpec
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import java.io.File
+
+class ThemeCheckerTest :
+    StringSpec({
+        val repoRoot = File("..").canonicalFile
+        val schema = Json.parseToJsonElement(File(repoRoot, "schema/theme-schema.json").readText()).jsonObject
+
+        "structured Lua error includes path and source line" {
+            val raw =
+                """{"error":{"stage":"validate","message":"unknown field 'click'; use actions.click","path":"preset_keyboards.default.rows[0].keys[0].click","source":"themes/MyTheme.lua","line":42}}"""
+            val parsed = parseThemeError(raw)
+            parsed shouldBe ParsedThemeError(
+                stage = "validate",
+                message = "unknown field 'click'; use actions.click",
+                path = "preset_keyboards.default.rows[0].keys[0].click",
+                source = "themes/MyTheme.lua",
+                line = 42,
+            )
+            parsed!!.format() shouldContain "preset_keyboards.default.rows[0].keys[0].click"
+            parsed.format() shouldContain "themes/MyTheme.lua:42"
+        }
+
+        "plain exception falls back to readable message" {
+            val parsed = parseThemeError("not json")
+            parsed shouldBe null
+            val error = IllegalArgumentException("boom").toThemeError()
+            error.stage shouldBe "exec"
+            error.format() shouldBe "boom"
+        }
+
+        "schema validator accepts a valid theme" {
+            val root = Json.parseToJsonElement(
+                """
+                {
+                  "name": "Demo",
+                  "style": {
+                    "round_corner": { "all": 6 },
+                    "offset": { "text": { "x": 1, "y": 2 } },
+                    "shadow": { "radius": 0, "direction": ["right", "down"] },
+                    "border": { "width": 1 },
+                    "fonts": { "key": 19 }
+                  },
+                  "palettes": { "latte": { "base": "#eff1f5", "text": "#4c4f69" } },
+                  "appearance": { "light": "default" },
+                  "key_styles": { "default": { "back": "key_back_color" } },
+                  "preset_color_schemes": [
+                    {
+                      "id": "default", "name": "Default", "appearance": "light",
+                      "palette": "latte", "colors": { "back_color": "base" }
+                    }
+                  ],
+                  "preset_keyboards": {
+                    "default": {
+                      "rows": [
+                        { "keys": [ { "actions": { "click": "q", "long_click": { "send": "BackSpace" } } } ] }
+                      ]
+                    }
+                  }
+                }
+                """.trimIndent(),
+            ).jsonObject
+            ThemeSchemaValidator.validate(root, schema)
+        }
+
+        "schema validator rejects legacy fields with migration hints" {
+            val presetKeys = Json.parseToJsonElement(
+                """{"name":"t","preset_keys":{}}""",
+            ).jsonObject
+            val presetError = shouldThrow<IllegalArgumentException> {
+                ThemeSchemaValidator.validate(presetKeys, schema)
+            }
+            presetError.message.orEmpty() shouldContain "preset_keys"
+            presetError.message.orEmpty() shouldContain "action { ... }"
+
+            val oldKey = Json.parseToJsonElement(
+                """{"name":"t","preset_keyboards":{"default":{"rows":[{"keys":[{"click":"q"}]}]}}}""",
+            ).jsonObject
+            val keyError = shouldThrow<IllegalArgumentException> {
+                ThemeSchemaValidator.validate(oldKey, schema)
+            }
+            keyError.message.orEmpty() shouldContain "use actions.click"
+
+            val lazyKey = Json.parseToJsonElement(
+                """{"name":"t","preset_keyboards":{"default":{"rows":[{"keys":[{"lazy_double_click":"x"}]}]}}}""",
+            ).jsonObject
+            val lazyError = shouldThrow<IllegalArgumentException> {
+                ThemeSchemaValidator.validate(lazyKey, schema)
+            }
+            lazyError.message.orEmpty() shouldContain "lazy_double_click"
+        }
+
+        "schema validator reports type errors and paths" {
+            val invalid = Json.parseToJsonElement(
+                """{"name":"t","style":{"fonts":{"key":"not-a-number"}}}""",
+            ).jsonObject
+            val error = shouldThrow<IllegalArgumentException> {
+                ThemeSchemaValidator.validate(invalid, schema)
+            }
+            error.message.orEmpty() shouldContain "style.fonts.key"
+            error.message.orEmpty() shouldContain "expected number"
+
+            val badEnum = Json.parseToJsonElement(
+                """{"name":"t","style":{"comment_position":"WRONG"}}""",
+            ).jsonObject
+            val enumError = shouldThrow<IllegalArgumentException> {
+                ThemeSchemaValidator.validate(badEnum, schema)
+            }
+            enumError.message.orEmpty() shouldContain "comment_position"
+            enumError.message.orEmpty() shouldContain "invalid value"
+        }
+    })

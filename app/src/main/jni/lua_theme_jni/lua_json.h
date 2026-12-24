@@ -39,6 +39,8 @@ std::string lua_to_json(lua_State* L, int index,
 
 std::string make_error_json(const std::string& stage,
                             const std::string& message,
-                            const std::string& path = std::string());
+                            const std::string& path = std::string(),
+                            const std::string& source = std::string(),
+                            int line = 0);
 
 }  // namespace lua_theme

@@ -28,6 +28,8 @@
 
 ---@alias Color string
 ---@alias KeyName string
+---@alias Palette table<string, string>
+---@alias Palettes table<string, Palette>
 
 ---@class LabelSegment
 ---@field text? string|string[]
@@ -425,8 +427,8 @@ function action(t) end
 ---@return ColorScheme
 function scheme(id, t) end
 
----@param t table<string, string>
----@return table<string, string>
+---@param t Palette
+---@return Palette
 function palette(t) end
 
 ---@param t table<string, KeyStyle>

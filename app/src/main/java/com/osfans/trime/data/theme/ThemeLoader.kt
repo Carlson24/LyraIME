@@ -87,7 +87,7 @@ object ThemeLoader {
             ?: throw IllegalArgumentException("Theme '$id' root must be a JSON object")
     }
 
-    private fun parseParentIds(raw: JsonObject): List<String> {
+    internal fun parseParentIds(raw: JsonObject): List<String> {
         val extendsElement = raw["extends"] ?: return emptyList()
         return when (extendsElement) {
             is JsonPrimitive -> {
@@ -114,7 +114,7 @@ object ThemeLoader {
         }
     }
 
-    private fun mergeJson(base: JsonElement, override: JsonElement): JsonElement {
+    internal fun mergeJson(base: JsonElement, override: JsonElement): JsonElement {
         if (base is JsonObject && override is JsonObject) {
             val result = LinkedHashMap<String, JsonElement>(base)
             for ((key, value) in override) {

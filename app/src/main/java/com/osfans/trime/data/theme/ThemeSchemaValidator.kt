@@ -29,7 +29,13 @@ object ThemeSchemaValidator {
         schemaJson.parseToJsonElement(text).jsonObject
     }
 
-    private val shapes: JsonObject by lazy { schema.getValue("shapes").jsonObject }
+    fun validate(root: JsonObject) = SchemaValidator(schema).validate(root)
+
+    internal fun validate(root: JsonObject, schemaRoot: JsonObject) = SchemaValidator(schemaRoot).validate(root)
+}
+
+private class SchemaValidator(private val schema: JsonObject) {
+    private val shapes: JsonObject = schema.getValue("shapes").jsonObject
 
     fun validate(root: JsonObject) {
         val rootShape = schema["root"]?.jsonPrimitive?.contentOrNull ?: "Theme"

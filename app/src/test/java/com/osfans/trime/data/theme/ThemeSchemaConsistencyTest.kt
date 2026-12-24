@@ -1,0 +1,159 @@
+/*
+ * SPDX-FileCopyrightText: 2015 - 2026 Rime community
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+package com.osfans.trime.data.theme
+
+import com.osfans.trime.data.theme.model.ActionSpec
+import com.osfans.trime.data.theme.model.CandidatesTool
+import com.osfans.trime.data.theme.model.ColorScheme
+import com.osfans.trime.data.theme.model.GeneralStyle
+import com.osfans.trime.data.theme.model.KeyActions
+import com.osfans.trime.data.theme.model.KeyBorder
+import com.osfans.trime.data.theme.model.KeyFonts
+import com.osfans.trime.data.theme.model.KeyOffsets
+import com.osfans.trime.data.theme.model.KeyShadow
+import com.osfans.trime.data.theme.model.KeyStyle
+import com.osfans.trime.data.theme.model.LiquidKeyboard
+import com.osfans.trime.data.theme.model.OffsetPoint
+import com.osfans.trime.data.theme.model.RoundCorner
+import com.osfans.trime.data.theme.model.StateActions
+import com.osfans.trime.data.theme.model.SwipeActions
+import com.osfans.trime.data.theme.model.ThemeModelFields
+import com.osfans.trime.data.theme.model.ToolBar
+import io.kotest.core.spec.style.StringSpec
+import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.serializer
+import java.io.File
+
+class ThemeSchemaConsistencyTest :
+    StringSpec({
+        val repoRoot = File("..").canonicalFile
+        val schemaFile = File(repoRoot, "schema/theme-schema.json")
+        val schema = Json.parseToJsonElement(schemaFile.readText()).jsonObject
+        val shapes = schema.getValue("shapes").jsonObject
+
+        fun shapeFields(name: String): Set<String> = shapes.getValue(name).jsonObject.getValue("fields").jsonObject.keys
+
+        fun shapeDefault(shape: String, field: String): Float {
+            val value = shapes.getValue(shape).jsonObject.getValue("fields").jsonObject
+                .getValue(field).jsonObject.getValue("default").jsonPrimitive
+            return value.content.toFloat()
+        }
+
+        fun <T> descriptorFields(serializer: kotlinx.serialization.KSerializer<T>): Set<String> {
+            val d = serializer.descriptor
+            return (0 until d.elementsCount).map { d.getElementName(it).toSnakeCase() }.toSet()
+        }
+
+        fun assertModelMatchesShape(
+            shapeName: String,
+            actual: Set<String>,
+            allowedExtraSchemaFields: Set<String> = emptySet(),
+        ) {
+            val expected = shapeFields(shapeName) - allowedExtraSchemaFields
+            actual shouldContainExactlyInAnyOrder expected
+        }
+
+        "Kotlin model fields match schema shapes" {
+            assertModelMatchesShape("ActionSpec", descriptorFields(ActionSpec.serializer()))
+            assertModelMatchesShape("KeyActions", descriptorFields(KeyActions.serializer()))
+            assertModelMatchesShape("SwipeActions", descriptorFields(SwipeActions.serializer()))
+            assertModelMatchesShape("StateActions", descriptorFields(StateActions.serializer()))
+            assertModelMatchesShape("KeyStyle", descriptorFields(KeyStyle.serializer()))
+            assertModelMatchesShape("ColorScheme", descriptorFields(ColorScheme.serializer()))
+            assertModelMatchesShape("GeneralStyle", descriptorFields(GeneralStyle.serializer()))
+            assertModelMatchesShape("StyleFonts", descriptorFields(GeneralStyle.FontStyle.serializer()))
+            assertModelMatchesShape("EnterLabel", descriptorFields(GeneralStyle.EnterLabel.serializer()))
+            assertModelMatchesShape("Appearance", descriptorFields(Appearance.serializer()))
+            assertModelMatchesShape("Theme", descriptorFields(Theme.serializer()), allowedExtraSchemaFields = setOf("extends"))
+            assertModelMatchesShape("KeyOffsets", descriptorFields(KeyOffsets.serializer()))
+            assertModelMatchesShape("OffsetPoint", descriptorFields(OffsetPoint.serializer()))
+            assertModelMatchesShape("KeyRoundCorner", descriptorFields(RoundCorner.serializer()))
+            assertModelMatchesShape("KeyShadow", descriptorFields(KeyShadow.serializer()))
+            assertModelMatchesShape("KeyFonts", descriptorFields(KeyFonts.serializer()))
+            assertModelMatchesShape("KeyBorder", descriptorFields(KeyBorder.serializer()))
+            assertModelMatchesShape("ToolBar", descriptorFields(ToolBar.serializer()))
+            assertModelMatchesShape("ToolBarButton", descriptorFields(ToolBar.Button.serializer()))
+            assertModelMatchesShape("ButtonBackground", descriptorFields(ToolBar.Button.Background.serializer()))
+            assertModelMatchesShape("ButtonForeground", descriptorFields(ToolBar.Button.Foreground.serializer()))
+            assertModelMatchesShape("CandidatesTool", descriptorFields(CandidatesTool.serializer()))
+            assertModelMatchesShape("PopupAction", descriptorFields(CandidatesTool.PopupAction.serializer()))
+            assertModelMatchesShape("TypePopupConfig", descriptorFields(CandidatesTool.TypePopupConfig.serializer()))
+            assertModelMatchesShape("LiquidKeyboard", descriptorFields(LiquidKeyboard.serializer()))
+            assertModelMatchesShape("LiquidKeyboardEntry", descriptorFields(LiquidKeyboard.Keyboard.serializer()))
+            assertModelMatchesShape("LiquidKeyItem", descriptorFields(LiquidKeyboard.KeyItem.serializer()))
+        }
+
+        "custom TextKeyboard / TextKey field sets match schema" {
+            ThemeModelFields.textKeyboardAllowed shouldContainExactlyInAnyOrder shapeFields("TextKeyboard")
+            ThemeModelFields.textKeyAllowed shouldContainExactlyInAnyOrder shapeFields("TextKey")
+        }
+
+        "model defaults match schema defaults" {
+            val general = GeneralStyle()
+            general.roundCorner.all shouldBe shapeDefault("StyleRoundCorner", "all")
+            general.shadow.radius shouldBe shapeDefault("StyleShadow", "radius")
+            general.border.width shouldBe shapeDefault("StyleBorder", "width").toInt()
+            general.candidateViewHeight shouldBe shapeDefault("GeneralStyle", "candidate_view_height").toInt()
+            general.candidateCornerRadius shouldBe shapeDefault("GeneralStyle", "candidate_corner_radius")
+            general.commentHeight shouldBe shapeDefault("GeneralStyle", "comment_height").toInt()
+            general.sidebarRoundCorner shouldBe shapeDefault("GeneralStyle", "sidebar_round_corner")
+            general.fonts.key shouldBe shapeDefault("StyleFonts", "key")
+            general.fonts.keyLong shouldBe shapeDefault("StyleFonts", "key_long")
+            general.fonts.candidate shouldBe shapeDefault("StyleFonts", "candidate")
+            general.fonts.clipboardCategory shouldBe shapeDefault("StyleFonts", "clipboard_category")
+            general.fonts.sidebar shouldBe shapeDefault("StyleFonts", "sidebar")
+
+            RoundCorner().all shouldBe shapeDefault("KeyRoundCorner", "all")
+            KeyShadow().radius shouldBe shapeDefault("KeyShadow", "radius")
+            KeyBorder().width shouldBe shapeDefault("KeyBorder", "width").toInt()
+            KeyFonts().key shouldBe shapeDefault("KeyFonts", "key")
+            OffsetPoint().x shouldBe shapeDefault("OffsetPoint", "x")
+            ActionSpec().send shouldBe ""
+            ActionSpec().repeatable shouldBe false
+            Theme().name shouldBe ""
+        }
+
+        "generated schema assets and fallback table are in sync" {
+            val generatedSchema = File(repoRoot, "app/src/main/builtin-assets/theme/theme_schema.json")
+            Json.parseToJsonElement(generatedSchema.readText()) shouldBe Json.parseToJsonElement(schemaFile.readText())
+
+            val fallbackObj = schema.getValue("fallback_colors").jsonObject
+            val fallbackSchema = buildMap<String, String> {
+                for ((key, value) in fallbackObj) {
+                    put(key, value.jsonPrimitive.contentOrNull.orEmpty())
+                }
+            }
+            ThemeBuiltinFallbacks.colorFallbacks shouldBe fallbackSchema
+            ThemeBuiltinFallbacks.colorFallbacks shouldNotBe emptyMap<String, String>()
+        }
+
+        "generated LuaLS stubs document all schema shapes and new types" {
+            val dsl = File(repoRoot, "doc/theme-dsl.lua").readText()
+            for (shapeName in shapes.keys) {
+                dsl.contains("---@class $shapeName") shouldBe true
+            }
+            dsl.contains("---@alias Palette table<string, string>") shouldBe true
+            dsl.contains("function action(t) end") shouldBe true
+            dsl.contains("function key(t) end") shouldBe true
+        }
+    })
+
+private fun String.toSnakeCase(): String = buildString {
+    for ((index, ch) in this@toSnakeCase.withIndex()) {
+        if (ch.isUpperCase()) {
+            if (index > 0) append('_')
+            append(ch.lowercaseChar())
+        } else {
+            append(ch)
+        }
+    }
+}
