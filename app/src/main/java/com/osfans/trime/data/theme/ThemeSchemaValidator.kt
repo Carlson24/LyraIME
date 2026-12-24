@@ -259,8 +259,6 @@ private class SchemaValidator(private val schema: JsonObject) {
             element.content in setOf("true", "false") -> "boolean"
             else -> "number"
         }
-
-        else -> "value"
     }
 
     private fun joinKey(path: String, key: String): String = if (path.isEmpty()) key else "$path.$key"

@@ -26,7 +26,8 @@ import kotlin.concurrent.thread
  * cache of the merged/deduped JSON.
  */
 object ThemeLoader {
-    private const val CACHE_VERSION = "v3"
+    private const val CACHE_VERSION = 3
+    private const val CACHE_VERSION_KEY = "_cache_version"
 
     private fun userThemeFile(id: String): File? {
         val root = DataManager.themesDir.resolve("$id.lua")
@@ -50,7 +51,7 @@ object ThemeLoader {
 
     fun sourceStamp(id: String): Long = if (userThemeFile(id) != null) latestUserMtime() else -1L
 
-    private fun cacheFile(id: String): File = DataManager.themesDir.resolve("build/$CACHE_VERSION/$id.json")
+    private fun cacheFile(id: String): File = DataManager.themesDir.resolve("build/$id.json")
 
     fun invalidateCache(id: String) {
         cacheFile(id).delete()
@@ -59,17 +60,19 @@ object ThemeLoader {
     fun hasUserTheme(id: String): Boolean = userThemeFile(id) != null
 
     private fun readCachedJson(file: File): JsonObject? = runCatching {
-        themeJsonFormat.parseToJsonElement(file.readText()).jsonObject
+        val root = themeJsonFormat.parseToJsonElement(file.readText()).jsonObject
+        val version = (root[CACHE_VERSION_KEY] as? JsonPrimitive)?.contentOrNull?.toIntOrNull()
+        if (version != CACHE_VERSION) return@runCatching null
+        JsonObject(root.filterKeys { it != CACHE_VERSION_KEY })
     }.getOrNull()
 
     private fun writeCachedJson(file: File, json: JsonObject) {
-        if (!file.exists() || file.lastModified() < latestUserMtime()) {
-            val content = themeJsonFormat.encodeToString(JsonElement.serializer(), json)
-            thread(name = "theme-cache-write", priority = Thread.MIN_PRIORITY) {
-                ignoreErrors {
-                    file.parentFile?.mkdirs()
-                    file.writeText(content)
-                }
+        val cacheJson = JsonObject(json + (CACHE_VERSION_KEY to JsonPrimitive(CACHE_VERSION)))
+        val content = themeJsonFormat.encodeToString(JsonElement.serializer(), cacheJson)
+        thread(name = "theme-cache-write", priority = Thread.MIN_PRIORITY) {
+            ignoreErrors {
+                file.parentFile?.mkdirs()
+                file.writeText(content)
             }
         }
     }
@@ -146,7 +149,7 @@ object ThemeLoader {
 
         var merged: JsonObject = JsonObject(emptyMap())
         for (parentId in parentIds) {
-            checkCancelled?.invoke()
+            if (checkCancelled?.invoke() == true) throw CancellationException("Theme loading cancelled")
             if (userThemeFile(parentId) == null && !assetExists(parentId)) {
                 throw IllegalArgumentException("Theme '$id' extends unknown theme '$parentId'")
             }
