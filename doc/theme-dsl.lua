@@ -643,6 +643,7 @@
 ---@field tool_bar? ToolBar # 工具栏
 ---@field candidates_tool? CandidatesTool # 候选工具栏
 ---@field preset_keyboards? table<string, TextKeyboard> # 预设键盘布局表
+---@field keyboard_order? string[] # 选择布局对话框中的键盘顺序（布局 id 列表，未列出的布局追加在末尾）
 
 ---@class Appearance
 --- 主题默认亮/暗配色方案 id

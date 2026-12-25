@@ -87,9 +87,9 @@ object ThemeManager {
 
     private val themeCache = mutableMapOf<String, Pair<Long, Theme>>()
 
-    private val keyboardJsons = mutableMapOf<String, String>()
+    private val keyboardJsons = linkedMapOf<String, String>()
     private val keyboardCache = mutableMapOf<String, TextKeyboard>()
-    private val keyboardJsonStore = mutableMapOf<String, Map<String, String>>()
+    private val keyboardJsonStore = mutableMapOf<String, LinkedHashMap<String, String>>()
     val keyboardNames: List<String> get() = keyboardJsons.keys.toList()
 
     fun getKeyboard(name: String): TextKeyboard? {
@@ -149,20 +149,25 @@ object ThemeManager {
     private fun parseResolvedTheme(resolvedObj: JsonObject, id: String): Theme? = try {
         keyboardJsons.clear()
         keyboardCache.clear()
+        val decodedKeyboards = linkedMapOf<String, String>()
         val keyboardsObj = resolvedObj["preset_keyboards"] as? JsonObject
         if (keyboardsObj != null) {
             for ((name, kbElement) in keyboardsObj.toSortedMap()) {
-                keyboardJsons[name] = themeJsonFormat.encodeToString(JsonElement.serializer(), kbElement)
+                decodedKeyboards[name] = themeJsonFormat.encodeToString(JsonElement.serializer(), kbElement)
             }
         }
-        keyboardJsonStore[id] = keyboardJsons.toMap()
         val strippedObj = JsonObject(
             resolvedObj.toMutableMap().apply {
                 this["preset_keyboards"] = JsonObject(emptyMap())
             },
         )
-
-        Theme.json.decodeFromJsonElement<Theme>(strippedObj)
+        val theme = Theme.json.decodeFromJsonElement<Theme>(strippedObj)
+        val orderedNames = orderKeyboardNames(theme.keyboardOrder, decodedKeyboards.keys)
+        for (name in orderedNames) {
+            keyboardJsons[name] = decodedKeyboards.getValue(name)
+        }
+        keyboardJsonStore[id] = LinkedHashMap(keyboardJsons)
+        theme
     } catch (e: Exception) {
         Timber.e(e, "Failed to parse theme JSON for '$id'")
         null

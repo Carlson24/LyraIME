@@ -755,6 +755,24 @@ local function check_scheme_refs(root)
   end
 end
 
+local function check_keyboard_order_refs(root)
+  local order = root.keyboard_order
+  if type(order) ~= "table" then return end
+  local seen = {}
+  for i = 1, #order do
+    local id = order[i]
+    if type(id) == "string" then
+      if id == "" then
+        fail("keyboard_order[" .. (i - 1) .. "]", "keyboard id must not be empty")
+      end
+      if seen[id] then
+        fail("keyboard_order[" .. (i - 1) .. "]", "duplicate keyboard id '" .. id .. "'")
+      end
+      seen[id] = true
+    end
+  end
+end
+
 local function normalize_root(root)
   if type(root) ~= "table" then
     fail("", "theme must return a table, got " .. type_name(root))
@@ -798,10 +816,14 @@ local function normalize_root(root)
       mark_table(root.extends, "array")
     end
   end
+  if type(root.keyboard_order) == "table" then
+    mark_table(root.keyboard_order, "array")
+  end
 
   validate_shape(root, "Theme", "")
   check_key_style_refs(root)
   check_scheme_refs(root)
+  check_keyboard_order_refs(root)
   return root
 end
 

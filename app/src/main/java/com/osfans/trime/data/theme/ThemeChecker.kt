@@ -91,6 +91,13 @@ object ThemeChecker {
             return ThemeCheckResult(themeName, issues)
         }
 
+        findKeyboardOrderIssue(resolved)?.let { message ->
+            issues += ThemeCheckIssue(
+                stage = ThemeCheckStage.REFERENCE,
+                message = message,
+            )
+        }
+
         val keyboardsElement = resolved["preset_keyboards"]
         if (keyboardsElement != null && keyboardsElement !is JsonObject) {
             issues += ThemeCheckIssue(

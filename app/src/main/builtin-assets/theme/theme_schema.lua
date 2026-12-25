@@ -1727,6 +1727,13 @@ return {
             ["$shape"] = "KeyStyle"
           }
         },
+        ["keyboard_order"] = {
+          ["description"] = "选择布局对话框中的键盘顺序（布局 id 列表，未列出的布局追加在末尾）",
+          ["item"] = {
+            ["type"] = "string"
+          },
+          ["type"] = "array"
+        },
         ["liquid_keyboard"] = {
           ["$shape"] = "LiquidKeyboard",
           ["description"] = "液态键盘配置"

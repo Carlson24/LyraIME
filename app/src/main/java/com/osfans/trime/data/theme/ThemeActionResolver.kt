@@ -11,6 +11,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.decodeFromJsonElement
+import kotlinx.serialization.json.encodeToJsonElement
 
 /**
  * Expands the internal `action_defs` + `{ "$ref": "<id>" }` structure produced
@@ -62,8 +63,8 @@ object ThemeActionResolver {
                     ?: throw IllegalArgumentException("$path: unknown action reference '$id'")
                 val expanded = expandElement(def, defs, stack + id, "\$ref($id)")
                 // Validate the expanded definition against the strict ActionSpec serializer.
-                themeJsonFormat.decodeFromJsonElement(ActionSpec.serializer(), expanded)
-                expanded
+                val action = themeJsonFormat.decodeFromJsonElement(ActionSpec.serializer(), expanded)
+                themeJsonFormat.encodeToJsonElement(ActionSpec.serializer(), action)
             } else {
                 JsonObject(
                     element.mapValues { (key, value) ->

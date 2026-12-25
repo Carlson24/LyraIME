@@ -176,6 +176,13 @@
             "$shape": "TextKeyboard"
           },
           "description": "预设键盘布局表"
+        },
+        "keyboard_order": {
+          "type": "array",
+          "item": {
+            "type": "string"
+          },
+          "description": "选择布局对话框中的键盘顺序（布局 id 列表，未列出的布局追加在末尾）"
         }
       }
     },

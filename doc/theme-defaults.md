@@ -27,6 +27,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
 | `tool_bar` | ToolBar | — | 工具栏 |
 | `candidates_tool` | CandidatesTool | — | 候选工具栏 |
 | `preset_keyboards` | map<string, TextKeyboard> | `{}` | 预设键盘布局表 |
+| `keyboard_order` | string[] | `[]` | 选择布局对话框中的键盘顺序（布局 id 列表，未列出的布局追加在末尾） |
 
 ## Appearance
 
