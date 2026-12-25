@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 # if you want to add some new plugins, add them to librime_jni/rime_jni.cc too
-set(RIME_PLUGINS librime-lua librime-octagram librime-user-predict librime-calculator librime-ids-reverse librime-rewrite librime-disambiguation)
+set(RIME_PLUGINS librime-lua librime-octagram librime-user-predict librime-calculator librime-ids-reverse librime-rewrite librime-disambiguation librime-js)
 
 # symlink plugins
 foreach(plugin ${RIME_PLUGINS})
@@ -39,6 +39,9 @@ foreach(
   rime-calculator-objs
   rime-ids-reverse-objs
   rime-rewrite-objs
-  rime-disambiguation-objs)
+  rime-disambiguation-objs
+  rime-js-objs)
   target_link_libraries(${__objs} PRIVATE lyraime-reproducible-build)
 endforeach()
+
+target_link_libraries(qjs PRIVATE lyraime-reproducible-build)

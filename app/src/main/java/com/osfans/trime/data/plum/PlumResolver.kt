@@ -151,16 +151,23 @@ object PlumFileRules {
         val normalized = relativePath.replace('\\', '/').trimStart('/')
         if (normalized.isEmpty()) return false
         val parts = normalized.split('/')
-        if (parts.any { it.isEmpty() }) return false
+        if (parts.any { it.isEmpty() || it.startsWith(".") }) return false
         val name = parts.last()
-        if (name.startsWith(".")) return false
         if (parts.size == 1) {
+            if (name == "rime.js") return true
             if (name in ignoredTopLevel) return false
             if (name.endsWith(".custom.yaml") || name.endsWith(".recipe.yaml")) return false
             return name.endsWith(".yaml") || name.endsWith(".txt") || name.endsWith(".gram")
         }
-        if (parts.size != 2 || parts.first() != "opencc") return false
-        return name.endsWith(".json") || name.endsWith(".ocd") || name.endsWith(".txt")
+        return when (parts.first()) {
+            "js" -> parts.size >= 2 && name.endsWith(".js")
+
+            "opencc" ->
+                parts.size == 2 &&
+                    (name.endsWith(".json") || name.endsWith(".ocd") || name.endsWith(".txt"))
+
+            else -> false
+        }
     }
 
     fun listDataFiles(dir: File): List<String> {
@@ -174,6 +181,15 @@ object PlumFileRules {
             opencc.listFiles()?.forEach { file ->
                 val relative = "opencc/${file.name}"
                 if (file.isFile && isDataFile(relative)) result += relative
+            }
+        }
+        val js = File(dir, "js")
+        if (js.isDirectory) {
+            js.walkTopDown().forEach { file ->
+                if (file.isFile) {
+                    val relative = file.relativeTo(dir).invariantSeparatorsPath
+                    if (isDataFile(relative)) result += relative
+                }
             }
         }
         return result.toList()

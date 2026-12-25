@@ -24,6 +24,7 @@ extern void rime_require_module_calculator();
 extern void rime_require_module_ids_reverse();
 extern void rime_require_module_rewrite();
 extern void rime_require_module_disambiguation();
+extern void rime_require_module_js();
 // librime is compiled as a static library, we have to link modules explicitly
 static void declare_librime_module_dependencies() {
   rime_require_module_lua();
@@ -33,6 +34,7 @@ static void declare_librime_module_dependencies() {
   rime_require_module_ids_reverse();
   rime_require_module_rewrite();
   rime_require_module_disambiguation();
+  rime_require_module_js();
 }
 
 class Rime {

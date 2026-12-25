@@ -45,6 +45,9 @@
 [submodule "librime-disambiguation"]
 	path = app/src/main/jni/librime-plugins/librime-disambiguation
 	url = https://github.com/fxliang/librime-disambiguation.git
+[submodule "librime-js"]
+	path = app/src/main/jni/librime-plugins/librime-js
+	url = https://github.com/WhiredPlanck/librime-js-plugin.git
 [submodule "sherpa-onnx"]
 	path = app/src/main/jni/sherpa-onnx
 	url = https://github.com/k2-fsa/sherpa-onnx.git

@@ -196,12 +196,20 @@ class PlumCatalogTest :
             PlumFileRules.isDataFile("opencc/t2s.json") shouldBe true
             PlumFileRules.isDataFile("opencc/t2s.ocd2") shouldBe false
             PlumFileRules.isDataFile("opencc/t2s.ocd") shouldBe true
+            PlumFileRules.isDataFile("rime.js") shouldBe true
+            PlumFileRules.isDataFile("js/date_translator.js") shouldBe true
+            PlumFileRules.isDataFile("js/luna_pinyin/date_translator.js") shouldBe true
+            PlumFileRules.isDataFile("js/luna_pinyin/utils/date.js") shouldBe true
             PlumFileRules.isDataFile("luna_pinyin.custom.yaml") shouldBe false
             PlumFileRules.isDataFile("recipe.yaml") shouldBe false
             PlumFileRules.isDataFile("foo.recipe.yaml") shouldBe false
             PlumFileRules.isDataFile(".gitignore") shouldBe false
+            PlumFileRules.isDataFile("other.js") shouldBe false
             PlumFileRules.isDataFile("build/foo.yaml") shouldBe false
             PlumFileRules.isDataFile("nested/other.yaml") shouldBe false
+            PlumFileRules.isDataFile("js/readme.txt") shouldBe false
+            PlumFileRules.isDataFile("js/.hidden.js") shouldBe false
+            PlumFileRules.isDataFile("js/../escape.js") shouldBe false
         }
 
         "file sync installs, skips shared duplicates and reports local edits" {
@@ -258,10 +266,18 @@ class PlumCatalogTest :
                 File(dir, "opencc").mkdirs()
                 File(dir, "opencc/t2s.json").writeText("{}")
                 File(dir, "opencc/notes.md").writeText("e\n")
+                File(dir, "rime.js").writeText("export {};\n")
+                File(dir, "js/luna_pinyin/utils").mkdirs()
+                File(dir, "js/luna_pinyin/date_translator.js").writeText("export {};\n")
+                File(dir, "js/luna_pinyin/utils/date.js").writeText("export {};\n")
+                File(dir, "js/readme.txt").writeText("f\n")
                 PlumFileRules.listDataFiles(dir) shouldContainExactly listOf(
                     "default.yaml",
                     "essay.txt",
+                    "js/luna_pinyin/date_translator.js",
+                    "js/luna_pinyin/utils/date.js",
                     "opencc/t2s.json",
+                    "rime.js",
                 )
             } finally {
                 dir.deleteRecursively()
