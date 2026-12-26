@@ -84,6 +84,7 @@ class KeyView(
     private val richTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.LEFT
     }
+    private val fitPaint = Paint(Paint.ANTI_ALIAS_FLAG)
 
     private var cachedTextBoldTypeface: Typeface? = null
     private var cachedTextBoldBase: Typeface? = null
@@ -309,6 +310,130 @@ class KeyView(
         )
     }
 
+    private val textScale: Float
+        get() = keyboardView.textFitScale
+
+    private fun scaledSp(value: Float): Float = sp(value) * textScale
+
+    private fun resolveLabelSegments(): List<TextKeyboard.LabelSegment> = key.getLabelSegments()
+        .let { segs ->
+            if (segs.firstOrNull()?.text == "enter_labels") {
+                listOf(TextKeyboard.LabelSegment(text = keyboardView.labelEnter))
+            } else {
+                segs
+            }
+        }
+        .map { seg -> if (seg.text == SCHEMA_NAME) seg.copy(text = schemaDisplayName) else seg }
+
+    private fun baseLabelTextSize(segments: List<TextKeyboard.LabelSegment>): Float {
+        val plainText = segments.joinToString("") { it.text }
+        return sp(
+            key.keyTextSize.takeIf { it > 0 }
+                ?: if (plainText.length > 1) keyboardView.keyLongTextSize else keyboardView.keyTextSize,
+        )
+    }
+
+    private fun baseSymbolTextSize(isTop: Boolean): Float = sp(
+        if (isTop) {
+            key.symbolTextSize.takeIf { it > 0f } ?: keyboardView.symbolTextSize
+        } else {
+            key.hintTextSize.takeIf { it > 0f } ?: keyboardView.hintTextSize
+        },
+    )
+
+    private fun measureFitBlock(
+        segments: List<TextKeyboard.LabelSegment>,
+        baseTextSize: Float,
+        verticalAlign: TextKeyboard.VerticalAlign,
+        offsetX: Float,
+        offsetY: Float,
+    ): KeyTextFit.Block? {
+        if (segments.isEmpty() || segments.all { it.text.isEmpty() }) return null
+
+        val explicitAlignments = segments.filter { it.text.isNotEmpty() }
+            .mapNotNull { it.valign }
+            .distinct()
+        val effectiveAlign = explicitAlignments.singleOrNull() ?: verticalAlign
+
+        val baseTypeface = FontManager.getTypeface()
+        val boldTypeface by lazy { Typeface.create(baseTypeface, Typeface.BOLD) }
+        fitPaint.typeface = baseTypeface
+        fitPaint.textSize = baseTextSize
+        val fontMetrics = fitPaint.fontMetrics
+        val baseLineHeight = fontMetrics.descent - fontMetrics.ascent
+
+        val lines = segmentsToRichTextLines(segments)
+        var maxLineWidth = 0f
+        var totalHeight = 0f
+        for (line in lines) {
+            totalHeight += baseLineHeight * line.maxScale
+            var lineWidth = 0f
+            for (segment in line.segments) {
+                if (segment.text.startsWith("ic@")) {
+                    lineWidth += baseTextSize
+                } else {
+                    val segmentScale = segment.scale ?: 1f
+                    fitPaint.textSize = baseTextSize * segmentScale
+                    fitPaint.typeface = if (segment.bold) boldTypeface else baseTypeface
+                    lineWidth += fitPaint.measureText(segment.text)
+                }
+            }
+            if (lineWidth > maxLineWidth) maxLineWidth = lineWidth
+        }
+        return KeyTextFit.Block(
+            maxLineWidth = maxLineWidth,
+            height = totalHeight,
+            verticalAlign = effectiveAlign,
+            offsetX = sp(offsetX),
+            offsetY = sp(offsetY),
+        )
+    }
+
+    internal fun requiredTextScale(): Float {
+        val width = measuredWidth
+        val height = measuredHeight
+        if (width <= 0 || height <= 0) return 1f
+        val blocks = ArrayList<KeyTextFit.Block>(3)
+
+        val labelSegments = resolveLabelSegments()
+        if (labelSegments.isNotEmpty()) {
+            measureFitBlock(
+                labelSegments,
+                baseLabelTextSize(labelSegments),
+                TextKeyboard.VerticalAlign.CENTER,
+                key.keyTextOffsetX,
+                key.keyTextOffsetY,
+            )?.let { blocks.add(it) }
+        }
+        if (keyboardView.showKeySymbols && key.symbolLabel.isNotEmpty()) {
+            measureFitBlock(
+                key.symbolLabel,
+                baseSymbolTextSize(isTop = true),
+                TextKeyboard.VerticalAlign.TOP,
+                key.keySymbolOffsetX,
+                key.keySymbolOffsetY,
+            )?.let { blocks.add(it) }
+        }
+        if (keyboardView.showKeyHints && key.hint.isNotEmpty()) {
+            measureFitBlock(
+                key.hint,
+                baseSymbolTextSize(isTop = false),
+                TextKeyboard.VerticalAlign.BOTTOM,
+                key.keyHintOffsetX,
+                key.keyHintOffsetY,
+            )?.let { blocks.add(it) }
+        }
+        return KeyTextFit.requiredScale(
+            width = width,
+            height = height,
+            paddingLeft = paddingLeft,
+            paddingRight = paddingRight,
+            paddingTop = paddingTop,
+            paddingBottom = paddingBottom,
+            blocks = blocks,
+        )
+    }
+
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val totalWidth = key.width + key.extraWidthLeft + key.extraWidthRight
         val desiredWidth = totalWidth + paddingLeft + paddingRight
@@ -330,15 +455,7 @@ class KeyView(
 
         drawBackground(canvas, key)
 
-        val labelSegments = key.getLabelSegments()
-            .let { segs ->
-                if (segs.firstOrNull()?.text == "enter_labels") {
-                    listOf(TextKeyboard.LabelSegment(text = keyboardView.labelEnter))
-                } else {
-                    segs
-                }
-            }
-            .map { seg -> if (seg.text == SCHEMA_NAME) seg.copy(text = schemaDisplayName) else seg }
+        val labelSegments = resolveLabelSegments()
 
         if (labelSegments.isNotEmpty()) {
             drawLabelSegments(canvas, labelSegments)
@@ -359,13 +476,7 @@ class KeyView(
 
         val isTop = defaultVerticalAlign == TextKeyboard.VerticalAlign.TOP
         val textColor = key.getSymbolColor()
-        val textSize = sp(
-            if (isTop) {
-                key.symbolTextSize.takeIf { it > 0f } ?: keyboardView.symbolTextSize
-            } else {
-                key.hintTextSize.takeIf { it > 0f } ?: keyboardView.hintTextSize
-            },
-        )
+        val textSize = baseSymbolTextSize(isTop) * textScale
         val iconSize = textSize.toInt()
         val offsetX = if (isTop) key.keySymbolOffsetX else key.keyHintOffsetX
         val offsetY = if (isTop) key.keySymbolOffsetY else key.keyHintOffsetY
@@ -375,11 +486,7 @@ class KeyView(
 
     private fun drawLabelSegments(canvas: Canvas, segments: List<TextKeyboard.LabelSegment>) {
         val textColor = key.getTextColor()
-        val plainText = segments.joinToString("") { it.text }
-        val textSize = sp(
-            key.keyTextSize.takeIf { it > 0 }
-                ?: if (plainText.length > 1) keyboardView.keyLongTextSize else keyboardView.keyTextSize,
-        )
+        val textSize = baseLabelTextSize(segments) * textScale
         val iconSize = textSize.toInt()
 
         drawSegmentsImpl(
@@ -577,7 +684,7 @@ class KeyView(
 
         when (mode) {
             PositionMode.TOP -> {
-                var currentY = paddingTop - fontMetrics.top + sp(offsetY)
+                var currentY = paddingTop - fontMetrics.top + scaledSp(offsetY)
                 lines.forEach { line ->
                     val height = baseLineHeight * line.maxScale
                     linePositions.add(Pair(currentY, height))
@@ -586,7 +693,7 @@ class KeyView(
             }
 
             PositionMode.BOTTOM -> {
-                var currentY = height - paddingBottom - fontMetrics.bottom + sp(offsetY)
+                var currentY = height - paddingBottom - fontMetrics.bottom + scaledSp(offsetY)
                 for (i in lines.indices.reversed()) {
                     val line = lines[i]
                     val lineHeight = baseLineHeight * line.maxScale
@@ -600,7 +707,7 @@ class KeyView(
                 lines.map { baseLineHeight * it.maxScale }.sum().let { totalHeight ->
                     val centerY = (height - paddingTop - paddingBottom) / 2f + paddingTop
                     val adjustmentY = -(fontMetrics.ascent + fontMetrics.descent) / 2f
-                    var currentY = centerY + adjustmentY + sp(offsetY)
+                    var currentY = centerY + adjustmentY + scaledSp(offsetY)
                     currentY -= (totalHeight - baseLineHeight) / 2
 
                     lines.forEach { line ->
@@ -614,7 +721,7 @@ class KeyView(
             }
         }
 
-        val centerX = (width - paddingLeft - paddingRight) / 2f + paddingLeft + sp(offsetX)
+        val centerX = (width - paddingLeft - paddingRight) / 2f + paddingLeft + scaledSp(offsetX)
 
         return Pair(centerX, linePositions)
     }
@@ -738,8 +845,8 @@ class KeyView(
         val centerWidth = measureSegments(centerGroup)
         val rightWidth = measureSegments(rightGroup)
 
-        val paddedLeft = paddingLeft.toFloat() + sp(offsetX) + vRoundCornerInset
-        val paddedRight = (width - paddingRight).toFloat() + sp(offsetX) - vRoundCornerInset
+        val paddedLeft = paddingLeft.toFloat() + scaledSp(offsetX) + vRoundCornerInset
+        val paddedRight = (width - paddingRight).toFloat() + scaledSp(offsetX) - vRoundCornerInset
 
         val leftStart = paddedLeft
         val rightStart = paddedRight - rightWidth
@@ -764,20 +871,20 @@ class KeyView(
                     val cmdName = seg.text.replace("ic@", "cmd_")
                     val halfIcon = iconSize / 2f
                     val centerY = when (effectiveValign) {
-                        TextKeyboard.VerticalAlign.TOP -> paddingTop + vRoundCornerInset + iconSize / 2f + sp(offsetY)
+                        TextKeyboard.VerticalAlign.TOP -> paddingTop + vRoundCornerInset + iconSize / 2f + scaledSp(offsetY)
 
-                        TextKeyboard.VerticalAlign.BOTTOM -> height - paddingBottom - vRoundCornerInset - iconSize / 2f + sp(offsetY)
+                        TextKeyboard.VerticalAlign.BOTTOM -> height - paddingBottom - vRoundCornerInset - iconSize / 2f + scaledSp(offsetY)
 
                         TextKeyboard.VerticalAlign.JUSTIFY -> {
                             val top = paddingTop + vRoundCornerInset
                             val bottom = height - paddingBottom - vRoundCornerInset
                             val available = (bottom - top).coerceAtLeast(0f)
                             val portion = available / justifyCount
-                            top + portion * justifyIndex + portion / 2f + sp(offsetY)
+                            top + portion * justifyIndex + portion / 2f + scaledSp(offsetY)
                         }
 
                         TextKeyboard.VerticalAlign.CENTER ->
-                            (height - paddingTop - paddingBottom) / 2f + paddingTop + sp(offsetY)
+                            (height - paddingTop - paddingBottom) / 2f + paddingTop + scaledSp(offsetY)
                     }
                     if (effectiveValign == TextKeyboard.VerticalAlign.JUSTIFY) justifyIndex++
                     drawIconAt(canvas, cmdName, iconSize, textColor, currentX + halfIcon, centerY)
@@ -808,15 +915,15 @@ class KeyView(
                                 val portion = available / justifyCount
                                 val segHeight = sd - sa
                                 val centerY = top + portion * justifyIndex + (portion - segHeight) / 2f
-                                centerY - (sa + sd) / 2f + sp(offsetY)
+                                centerY - (sa + sd) / 2f + scaledSp(offsetY)
                             }
 
                             else -> y + (baseAscent + baseDescent - sa - sd) / 2
                         }
 
-                        TextKeyboard.VerticalAlign.TOP -> paddingTop + vRoundCornerInset - sa + sp(offsetY)
+                        TextKeyboard.VerticalAlign.TOP -> paddingTop + vRoundCornerInset - sa + scaledSp(offsetY)
 
-                        TextKeyboard.VerticalAlign.BOTTOM -> height - paddingBottom - vRoundCornerInset - sd + sp(offsetY)
+                        TextKeyboard.VerticalAlign.BOTTOM -> height - paddingBottom - vRoundCornerInset - sd + scaledSp(offsetY)
 
                         TextKeyboard.VerticalAlign.JUSTIFY -> {
                             val top = paddingTop + vRoundCornerInset
@@ -825,11 +932,11 @@ class KeyView(
                             val portion = available / justifyCount
                             val segHeight = sd - sa
                             val centerY = top + portion * justifyIndex + (portion - segHeight) / 2f
-                            centerY - (sa + sd) / 2f + sp(offsetY)
+                            centerY - (sa + sd) / 2f + scaledSp(offsetY)
                         }
 
                         TextKeyboard.VerticalAlign.CENTER ->
-                            (height - paddingTop - paddingBottom) / 2f + paddingTop - (sa + sd) / 2f + sp(offsetY)
+                            (height - paddingTop - paddingBottom) / 2f + paddingTop - (sa + sd) / 2f + scaledSp(offsetY)
                     }
 
                     if (seg.verticalAlign == TextKeyboard.VerticalAlign.JUSTIFY ||

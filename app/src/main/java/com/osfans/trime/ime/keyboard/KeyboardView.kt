@@ -42,6 +42,7 @@ class KeyboardView(
     private val keyboardActionListener: KeyboardActionListener,
     private val enterKeyDisplay: EnterKeyDisplayDelegate,
     private val sidebarController: SidebarInputController? = null,
+    private val autoFitTextEnabled: Boolean = false,
 ) : FrameLayout(context) {
 
     private val keys get() = keyboard.keys
@@ -55,7 +56,25 @@ class KeyboardView(
     internal val popupOnKeyPress by AppPrefs.defaultInstance().keyboard.popupOnKeyPress
 
     var showKeySymbols = true
+        set(value) {
+            if (field != value) {
+                field = value
+                requestLayout()
+                invalidate()
+            }
+        }
     var showKeyHints = true
+        set(value) {
+            if (field != value) {
+                field = value
+                requestLayout()
+                invalidate()
+            }
+        }
+
+    /** Uniform text scale calculated from the densest visible key content on this keyboard. */
+    internal var textFitScale = 1f
+        private set
 
     private var voiceOverlay: FrameLayout? = null
     private var voiceWave: WaveformView? = null
@@ -201,7 +220,24 @@ class KeyboardView(
             minOf(MeasureSpec.getSize(widthMeasureSpec), fullWidth)
 
         measureChildren(widthMeasureSpec, heightMeasureSpec)
+        updateTextFitScale()
         setMeasuredDimension(measuredWidth, keyboard.height + paddingTop + paddingBottom + bottomShadowExtent)
+    }
+
+    private fun updateTextFitScale() {
+        var scale = 1f
+        if (autoFitTextEnabled) {
+            children.forEach { child ->
+                if (child is KeyView) {
+                    scale = minOf(scale, child.requiredTextScale())
+                }
+            }
+        }
+        if (kotlin.math.abs(scale - textFitScale) > 0.0005f) {
+            textFitScale = scale
+            children.forEach { it.invalidate() }
+            invalidate()
+        }
     }
 
     val bottomShadowExtent: Int

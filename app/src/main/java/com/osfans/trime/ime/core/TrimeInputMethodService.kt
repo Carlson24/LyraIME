@@ -440,6 +440,7 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
         }
         if (orientationChanged) {
             inputDeviceManager.reapplyWindowMode(this)
+            inputView?.refreshForConfigurationChange()
             inputView?.updateInputBarVisibility()
             if (prefs.keyboard.autoFloatLandscape.getValue()) {
                 val isLandscape = newConfig.orientation == Configuration.ORIENTATION_LANDSCAPE

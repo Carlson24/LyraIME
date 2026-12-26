@@ -252,6 +252,7 @@ class InputView(
     private var floatingResizeStartWidth = 0
     private var floatingResizeStartHeight = 0
     private var floatingResizeStartTranslationX = 0f
+    private var floatingVerticalResizing = false
     private var lastResizeTouchX = 0f
     private var lastResizeTouchY = 0f
 
@@ -290,14 +291,10 @@ class InputView(
         return floatingWidthPx
     }
 
-    /** Natural (unscaled) height of the current keyboard view, matching KeyboardView#onMeasure. */
-    private fun naturalKeyboardHeightPx(): Int = runCatching {
-        val keyboard = KeyboardWindow.currentKeyboard
-        keyboard.height + (keyboardWindow.currentKeyboardView?.bottomShadowExtent ?: 0)
-    }.getOrDefault(0)
+    private fun currentShadowExtentPx(): Int = keyboardWindow.currentKeyboardView?.bottomShadowExtent ?: 0
 
     private val defaultKeyboardHeightPx: Int
-        get() = naturalKeyboardHeightPx().takeIf { it > 0 } ?: KeyboardHeightResolver.resolvePx(context)
+        get() = KeyboardHeightResolver.resolvePx(context) + currentShadowExtentPx()
 
     private fun resolveFloatingHeight(): Int {
         val stored = floatingHeightPx.takeIf { it > 0 } ?: run {
@@ -435,6 +432,7 @@ class InputView(
                     MotionEvent.ACTION_DOWN -> {
                         floatingResizeStartHeight = resolveFloatingHeight()
                         lastResizeTouchY = event.rawY
+                        floatingVerticalResizing = true
                         v.parent?.requestDisallowInterceptTouchEvent(true)
                         v.isPressed = true
                         true
@@ -444,13 +442,17 @@ class InputView(
                         val delta = (event.rawY - lastResizeTouchY).toInt()
                         floatingHeightPx =
                             (floatingResizeStartHeight + delta).coerceIn(minFloatingHeightPx, maxFloatingHeightPx)
-                        applyFloatingHeight()
+                        applyFloatingHeightPreview()
                         true
                     }
 
                     MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                         v.parent?.requestDisallowInterceptTouchEvent(false)
                         v.isPressed = false
+                        if (floatingVerticalResizing) {
+                            floatingVerticalResizing = false
+                            applyFloatingHeight()
+                        }
                         saveFloatingPosition(
                             keyboardView.translationX.toInt(),
                             keyboardView.translationY.toInt(),
@@ -1153,6 +1155,17 @@ class InputView(
         requestLayout()
     }
 
+    fun refreshForConfigurationChange() {
+        keyboardWindow.onConfigurationChanged()
+        if (isEffectiveFloating) {
+            applyFloatingLayout()
+        } else {
+            applyDockedLayout()
+            updateKeyboardSize()
+        }
+        requestLayout()
+    }
+
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
         // Layout params are only available once the view is attached, so the input view size and
@@ -1340,50 +1353,68 @@ class InputView(
     }
 
     /**
-     * Applies the keyboard window height and the keyboard scale for the current mode.
+     * Live preview while dragging the floating height handle. The real layout is rebuilt on touch
+     * up; during the drag a temporary vertical scale keeps the current keys visible without
+     * rebuilding every key on each move event.
+     */
+    private fun applyFloatingHeightPreview() {
+        val targetHeight = resolveFloatingHeight()
+        if (targetHeight <= 0) return
+        windowManager.view.updateLayoutParams {
+            if (height != targetHeight) height = targetHeight
+        }
+        val kv = keyboardWindow.currentKeyboardView ?: return
+        val naturalHeight = runCatching {
+            KeyboardWindow.currentKeyboard.height + kv.bottomShadowExtent
+        }.getOrDefault(0)
+        if (naturalHeight > 0) {
+            kv.scaleX = 1f
+            kv.scaleY = targetHeight.toFloat() / naturalHeight.toFloat()
+            kv.pivotY = 0f
+        }
+        keyboardView.invalidateOutline()
+        requestLayout()
+        updateHandlePosition()
+    }
+
+    /**
+     * Applies the keyboard window height for the current mode.
      *
-     * Docked mode uses the keyboard's natural height and leaves no transform behind; floating
-     * mode uses the user-resized height and scales the view to fit it. Both must be re-applied
-     * whenever the keyboard view changes, otherwise a height/scale cached from the other mode
-     * leaks into the docked keyboard.
+     * Docked mode uses the orientation-based keyboard height and leaves no transform behind.
+     * Floating mode lays the keys out at the actual card key-area height instead of stretching
+     * the landscape/portrait layout with scaleY. Both must be re-applied whenever the keyboard
+     * view changes, otherwise dimensions from the other mode leak into the current keyboard.
      */
     private fun applyKeyboardWindowMetrics() {
+        val shadowExtent = currentShadowExtentPx()
         val targetHeight =
             if (isEffectiveFloating) {
                 resolveFloatingHeight()
             } else {
-                defaultKeyboardHeightPx
+                KeyboardHeightResolver.resolvePx(context) + shadowExtent
             }
         if (targetHeight > 0) {
             windowManager.view.updateLayoutParams {
                 if (height != targetHeight) height = targetHeight
             }
         }
-        applyKeyboardViewScale()
+        val layoutHeight =
+            if (isEffectiveFloating) {
+                (targetHeight - shadowExtent).coerceAtLeast(1)
+            } else {
+                null
+            }
+        keyboardWindow.updateKeyboardLayoutHeight(layoutHeight)
+        keyboardWindow.currentKeyboardView?.let { kv ->
+            if (kv.scaleX != 1f) kv.scaleX = 1f
+            if (kv.scaleY != 1f) kv.scaleY = 1f
+            kv.pivotY = 0f
+        }
         keyboardView.invalidateOutline()
         requestLayout()
         if (isEffectiveFloating) {
             updateHandlePosition()
         }
-    }
-
-    private fun applyKeyboardViewScale() {
-        val kv = keyboardWindow.currentKeyboardView ?: return
-        val naturalHeight = naturalKeyboardHeightPx()
-        val targetHeight =
-            if (isEffectiveFloating) {
-                resolveFloatingHeight()
-            } else {
-                naturalHeight
-            }
-        kv.scaleX = 1f
-        kv.scaleY =
-            if (naturalHeight > 0 && targetHeight > 0) {
-                targetHeight.toFloat() / naturalHeight.toFloat()
-            } else {
-                1f
-            }
-        kv.pivotY = 0f
     }
 
     private fun updateFloatingHandlesVisibility() {

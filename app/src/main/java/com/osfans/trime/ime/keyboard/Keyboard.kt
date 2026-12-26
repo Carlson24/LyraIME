@@ -38,6 +38,7 @@ class Keyboard(
     private val context: Context,
     private val theme: Theme,
     private val selfConfig: TextKeyboard? = null,
+    layoutHeightPx: Int? = null,
 ) {
 
     /** 按鍵默認水平間距  */
@@ -218,7 +219,8 @@ class Keyboard(
         }
     }
 
-    val keyboardHeight: Int = KeyboardHeightResolver.resolvePx(context)
+    val keyboardHeight: Int =
+        layoutHeightPx?.takeIf { it > 0 } ?: KeyboardHeightResolver.resolvePx(context)
 
     private val expandKeypressArea: Boolean by AppPrefs.defaultInstance().keyboard.expandKeypressArea
 

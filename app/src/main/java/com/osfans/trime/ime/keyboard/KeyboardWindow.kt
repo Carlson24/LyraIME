@@ -120,6 +120,7 @@ class KeyboardWindow :
     private var manualKeyboardId = internalPrefs.manualKeyboardId.getValue()
     private val keyboardSourceMap = mutableMapOf<String, String>()
     private var currentKeyboardId = ""
+    private var keyboardLayoutHeightPx: Int? = null
     private var lastKeyboardId = ""
     private var lastLockKeyboardId = ""
     private var tempAsciiMode: Boolean? = null
@@ -260,7 +261,7 @@ class KeyboardWindow :
         val config = getKeyboardConfig(target)
         syncKeyXlit(config)
         SoundEffectManager.applyLayoutSoundTheme(config?.soundTheme.orEmpty())
-        val keyboard = currentKeyboard ?: Keyboard(context, theme, config)
+        val keyboard = currentKeyboard ?: Keyboard(context, theme, config, keyboardLayoutHeightPx)
 
         val newSidebarController =
             if (keyboard.isSidebarMode) {
@@ -286,6 +287,7 @@ class KeyboardWindow :
             keyboardActionListener,
             enterKeyDisplay,
             newSidebarController,
+            autoFitTextEnabled = keyboardLayoutHeightPx != null,
         )
 
         if (currentKeyboard == null) {
@@ -549,6 +551,30 @@ class KeyboardWindow :
             cachedKeyboards.remove(id)
         }
         attachKeyboard(id)
+    }
+
+    /**
+     * Overrides the height used to lay out key rows. Floating mode passes the actual card key-area
+     * height so the keys are not laid out with the orientation's docked height and then stretched.
+     * Pass null to fall back to the orientation-based docked height.
+     */
+    fun updateKeyboardLayoutHeight(heightPx: Int?) {
+        val normalized = heightPx?.takeIf { it > 0 }
+        if (normalized == keyboardLayoutHeightPx) return
+        keyboardLayoutHeightPx = normalized
+        refreshKeyboards(isAll = true)
+    }
+
+    /**
+     * Rebuilds cached keyboards after a configuration/orientation change. The cached keyboard
+     * instances hold dimensions computed for the previous orientation, so they must be discarded.
+     */
+    fun onConfigurationChanged() {
+        val width = keyboardView.width.takeIf { it > 0 } ?: KeyboardPending.containerWidth
+        KeyboardPending.lastIsPortrait = !context.resources.configuration.isLandscape()
+        KeyboardPending.containerWidth = width
+        KeyboardPending.allowedWidth = width
+        refreshKeyboards(isAll = true)
     }
 
     /** Releases resources owned by this window, including the Rime message handler. */
