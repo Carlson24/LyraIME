@@ -14,6 +14,7 @@ import androidx.room.withTransaction
 import com.osfans.trime.data.db.ClipboardHelper
 import com.osfans.trime.data.db.DatabaseBean
 import com.osfans.trime.data.prefs.AppPrefs
+import com.osfans.trime.data.prefs.PreferenceKeyMigrations
 import com.osfans.trime.data.stats.InputStatsRepository
 import com.osfans.trime.util.appContext
 import com.osfans.trime.util.defaultSharedPreferences
@@ -177,11 +178,18 @@ object BackupManager {
             throw Exception("Backup version ${backupData.version} is newer than current version ${BackupData.CURRENT_VERSION}")
         }
 
-        backupData.version < BackupData.CURRENT_VERSION -> {
-            backupData.copy(version = BackupData.CURRENT_VERSION)
+        else -> {
+            val migratedPreferences = backupData.preferences
+                ?.let(PreferenceKeyMigrations::remapBackupKeys)
+            if (backupData.version < BackupData.CURRENT_VERSION || migratedPreferences !== backupData.preferences) {
+                backupData.copy(
+                    version = BackupData.CURRENT_VERSION,
+                    preferences = migratedPreferences,
+                )
+            } else {
+                backupData
+            }
         }
-
-        else -> backupData
     }
 
     private fun JsonElement.sortKeys(): JsonElement = when (this) {

@@ -45,11 +45,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.osfans.trime.R
-import com.osfans.trime.data.grammar.GrammarModel
 import com.osfans.trime.data.packaging.SchemaPackageManager
 import com.osfans.trime.data.prefs.AppPrefs
-import com.osfans.trime.link.VoiceBackend
-import com.osfans.trime.link.VoiceModelManager
 import com.osfans.trime.ui.bench.BenchActivity
 import com.osfans.trime.ui.compose.components.HomePage
 import com.osfans.trime.ui.compose.components.SettingsList
@@ -58,7 +55,6 @@ import com.osfans.trime.ui.compose.prefs.rememberPreferenceValue
 import com.osfans.trime.ui.navigation.SettingsRoute
 import com.osfans.trime.ui.texteditor.FileBrowserActivity
 import com.osfans.trime.util.AppUtils
-import com.osfans.trime.util.InputMethodUtils
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.FloatingNavigationBar
 import top.yukonga.miuix.kmp.basic.Icon
@@ -66,7 +62,6 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.AccountsSync
-import top.yukonga.miuix.kmp.icon.symbol.AiWriting
 import top.yukonga.miuix.kmp.icon.symbol.Book
 import top.yukonga.miuix.kmp.icon.symbol.Copy
 import top.yukonga.miuix.kmp.icon.symbol.DigitalStatistics
@@ -204,34 +199,28 @@ private fun LazyListScope.homeTabContent(
         HomeTab.Input -> {
             settingsSection(key = "input") {
                 HomeRow(
-                    title = stringResource(R.string.virtual_keyboard),
+                    title = stringResource(R.string.input_keyboard_layout),
+                    summary = stringResource(R.string.input_keyboard_layout_summary),
                     icon = { Icon(rememberSymbolPainter(MiuixIcons.Symbol.Keyboard), null) },
-                    onClick = { onNavigate(SettingsRoute.Keyboard) },
+                    onClick = { onNavigate(SettingsRoute.InputKeyboard) },
                 )
                 HomeRow(
-                    title = stringResource(R.string.theme),
+                    title = stringResource(R.string.input_appearance),
+                    summary = stringResource(R.string.input_appearance_summary),
                     icon = { Icon(rememberSymbolPainter(MiuixIcons.Symbol.Theme), null) },
-                    onClick = { onNavigate(SettingsRoute.Theme) },
+                    onClick = { onNavigate(SettingsRoute.InputAppearance) },
                 )
                 HomeRow(
-                    title = stringResource(R.string.candidates_window),
+                    title = stringResource(R.string.input_candidates_preedit),
+                    summary = stringResource(R.string.input_candidates_preedit_summary),
                     icon = { Icon(rememberSymbolPainter(MiuixIcons.Symbol.ListView), null) },
-                    onClick = { onNavigate(SettingsRoute.Candidates) },
-                )
-                val selectedGrammarModel by AppPrefs.defaultInstance().grammar.selectedModel.rememberPreferenceValue()
-                HomeRow(
-                    title = stringResource(R.string.grammar_model_title),
-                    summary = GrammarModel.entries
-                        .firstOrNull { it.name == selectedGrammarModel }
-                        ?.let { stringResource(it.titleRes) },
-                    icon = { Icon(rememberSymbolPainter(MiuixIcons.Symbol.AiWriting), null) },
-                    onClick = { onNavigate(SettingsRoute.GrammarModel) },
+                    onClick = { onNavigate(SettingsRoute.InputCandidates) },
                 )
                 HomeRow(
-                    title = stringResource(R.string.voice_input),
-                    summary = currentVoiceInputSummary(context),
+                    title = stringResource(R.string.input_voice_grammar),
+                    summary = stringResource(R.string.input_voice_grammar_summary),
                     icon = { Icon(rememberSymbolPainter(MiuixIcons.Symbol.Mic), null) },
-                    onClick = { onNavigate(SettingsRoute.VoiceInput) },
+                    onClick = { onNavigate(SettingsRoute.InputVoiceGrammar) },
                 )
             }
         }
@@ -307,34 +296,6 @@ private fun LazyListScope.homeTabContent(
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun currentVoiceInputSummary(context: Context): String {
-    val prefs = AppPrefs.defaultInstance().voiceInput
-    val aidlEnabled by prefs.asrkbAidlVoiceInputEnabled.rememberPreferenceValue()
-    val preferredVoiceInput by prefs.preferredVoiceInput.rememberPreferenceValue()
-    val externalLabel = remember(preferredVoiceInput) {
-        InputMethodUtils.voiceInputMethods()
-            .firstOrNull { it.first.packageName == preferredVoiceInput }
-            ?.first?.loadLabel(context.packageManager)?.toString()
-    }
-    return when {
-        aidlEnabled -> stringResource(R.string.asrkb_aidl_voice_input)
-
-        preferredVoiceInput == InputMethodUtils.BUILTIN_VOICE_INPUT -> {
-            val backendLabel = when (VoiceModelManager.resolveActiveModelFiles()?.backend) {
-                VoiceBackend.QNN -> stringResource(R.string.voice_backend_qnn)
-                VoiceBackend.CPU -> stringResource(R.string.voice_backend_cpu)
-                null -> stringResource(R.string.voice_model_status_not_installed)
-            }
-            stringResource(R.string.voice_input_builtin_summary, backendLabel)
-        }
-
-        externalLabel != null -> externalLabel
-
-        else -> stringResource(R.string.no_voice_input_installed)
     }
 }
 

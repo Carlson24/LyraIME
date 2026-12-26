@@ -14,6 +14,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import com.osfans.trime.R
+import com.osfans.trime.data.grammar.GrammarModel
 import com.osfans.trime.data.prefs.AppPrefs
 import com.osfans.trime.data.theme.ColorManager
 import com.osfans.trime.data.theme.LayoutPackageItem
@@ -36,75 +37,213 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.AiWriting
 import top.yukonga.miuix.kmp.icon.symbol.ErrorCorrection
 import top.yukonga.miuix.kmp.icon.symbol.HapticIntensity
 import top.yukonga.miuix.kmp.icon.symbol.Keyboard
+import top.yukonga.miuix.kmp.icon.symbol.Mic
 import top.yukonga.miuix.kmp.icon.symbol.Notes
 import top.yukonga.miuix.kmp.icon.symbol.Theme
 import top.yukonga.miuix.kmp.icon.symbol.ThemeCategories
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 
+private val keyboardBehaviorKeys = setOf(
+    AppPrefs.Keyboard.LANDSCAPE_MODE,
+    AppPrefs.Keyboard.AUTO_FLOAT_LANDSCAPE,
+    AppPrefs.Keyboard.SPLIT_SPACE_PERCENT,
+    AppPrefs.Keyboard.HIDE_INPUT_BAR,
+    AppPrefs.Keyboard.AUTO_CAPS,
+    AppPrefs.Keyboard.RESET_ASCII_ON_FOCUS,
+    AppPrefs.Keyboard.ENTER_LABEL_MODE,
+    AppPrefs.Keyboard.LOCK_ON_APP_SWITCH,
+    AppPrefs.Keyboard.RESET_ASCII_ON_SWITCH,
+    AppPrefs.Keyboard.KEYBOARD_SHOW_NAVBAR,
+    AppPrefs.Keyboard.SPEAK_ON_KEYPRESS,
+    AppPrefs.Keyboard.SPEAK_ON_COMMIT,
+    AppPrefs.Keyboard.POPUP_ON_KEY_PRESS,
+    AppPrefs.Keyboard.EXPAND_KEYPRESS_AREA,
+    AppPrefs.Keyboard.SWIPE_TRAVEL,
+    AppPrefs.Keyboard.SWIPE_VELOCITY,
+    AppPrefs.Keyboard.LONG_PRESS_TIMEOUT,
+    AppPrefs.Keyboard.REPEAT_INTERVAL,
+    AppPrefs.Keyboard.DOUBLE_TAP_TIMEOUT,
+    AppPrefs.Keyboard.SLIDE_STEP_SIZE,
+)
+
+private val keyboardSizeKeys = setOf(
+    AppPrefs.Keyboard.KEYBOARD_SIDE_PADDING,
+    AppPrefs.Keyboard.KEYBOARD_SIDE_PADDING_LANDSCAPE,
+    AppPrefs.Keyboard.KEYBOARD_BOTTOM_PADDING,
+)
+
+private val sidebarAndLiquidKeys = setOf(
+    AppPrefs.Keyboard.SIDEBAR_WIDTH,
+    AppPrefs.Keyboard.SIDEBAR_POSITION,
+    AppPrefs.Keyboard.SIDEBAR_SPAN_ROWS,
+    AppPrefs.Keyboard.SIDEBAR_SHOW_ITEMS,
+    AppPrefs.Keyboard.SIDEBAR_TEXT_SIZE,
+    AppPrefs.Keyboard.SIDEBAR_SYMBOLS,
+    AppPrefs.Keyboard.SIDEBAR_ROUND_CORNER,
+    AppPrefs.Keyboard.LIQUID_COLUMNS,
+    AppPrefs.Keyboard.LIQUID_ROWS,
+    AppPrefs.Keyboard.LIQUID_BOTTOM_PADDING,
+)
+
+private val candidateBehaviorKeys = setOf(
+    AppPrefs.Candidates.MODE,
+    AppPrefs.Candidates.LAYOUT,
+    AppPrefs.Candidates.POSITION,
+    AppPrefs.Candidates.DISABLE_WINDOW_ON_LANDSCAPE,
+    AppPrefs.Candidates.REVERSE_VERTICAL,
+    AppPrefs.Candidates.HORIZONTAL_CANDIDATE_MODE,
+    AppPrefs.Candidates.MAX_SPAN_COUNT,
+)
+
+private val candidateWindowStyleKeys = setOf(
+    AppPrefs.Candidates.WINDOW_PADDING_VERTICAL,
+    AppPrefs.Candidates.WINDOW_PADDING_HORIZONTAL,
+    AppPrefs.Candidates.WINDOW_ITEM_PADDING_VERTICAL,
+    AppPrefs.Candidates.WINDOW_ITEM_PADDING_HORIZONTAL,
+    AppPrefs.Candidates.WINDOW_MIN_WIDTH,
+    AppPrefs.Candidates.WINDOW_CORNER_RADIUS,
+    AppPrefs.Candidates.WINDOW_BORDER,
+    AppPrefs.Candidates.WINDOW_SHADOW,
+    AppPrefs.Candidates.WINDOW_ALPHA,
+    AppPrefs.Candidates.WINDOW_LABEL_FONT_SIZE,
+    AppPrefs.Candidates.WINDOW_TEXT_FONT_SIZE,
+    AppPrefs.Candidates.WINDOW_COMMENT_FONT_SIZE,
+)
+
+private val candidateBarStyleKeys = setOf(
+    AppPrefs.Candidates.CANDIDATE_BAR_BORDER,
+    AppPrefs.Candidates.CANDIDATE_BAR_BORDER_ROUND,
+    AppPrefs.Candidates.CANDIDATE_BAR_PADDING,
+    AppPrefs.Candidates.CANDIDATE_BAR_SPACING,
+    AppPrefs.Candidates.CANDIDATE_BAR_TEXT_VERTICAL_BIAS,
+    AppPrefs.Candidates.CANDIDATE_BAR_HEIGHT,
+    AppPrefs.Candidates.CANDIDATE_ITEM_CORNER_RADIUS,
+    AppPrefs.Candidates.CANDIDATE_SHOW_LABEL,
+    AppPrefs.Candidates.CANDIDATE_COMMENT_HEIGHT,
+    AppPrefs.Candidates.CANDIDATE_COMMENT_POSITION,
+    AppPrefs.Candidates.CANDIDATE_COMMENT_VERTICAL_BIAS,
+)
+
 @Composable
-fun KeyboardSettingsScreen(
+fun InputKeyboardScreen(
     onBack: () -> Unit,
     onOpenKeyFeedback: () -> Unit,
-    onOpenToolbar: () -> Unit = {},
 ) {
     val keyboardPrefs = AppPrefs.defaultInstance().keyboard
+    val layoutPackage by keyboardPrefs.layoutPackage.rememberPreferenceValue()
+    var layoutPackages by remember { mutableStateOf<List<LayoutPackageItem>>(emptyList()) }
+    var showLayoutPackagePicker by remember { mutableStateOf(false) }
+    var showKeyboardOrderDialog by remember { mutableStateOf(false) }
 
-    SettingsPage(title = stringResource(R.string.virtual_keyboard), onBack = onBack) { padding ->
+    LaunchedEffect(Unit) {
+        layoutPackages = withContext(Dispatchers.IO) { LayoutPackageLoader.listLayoutPackages() }
+    }
+
+    val selectedLayoutPackageName = layoutPackages.firstOrNull { it.id == layoutPackage }?.name
+        ?: if (layoutPackage.isBlank()) stringResource(R.string.follow_theme) else layoutPackage
+    val layoutSectionTitle = stringResource(R.string.keyboard_layout_section)
+    val behaviorSectionTitle = stringResource(R.string.keyboard_behavior_section)
+    val sizeSectionTitle = stringResource(R.string.keyboard_size_section)
+    val sidebarLiquidSectionTitle = stringResource(R.string.sidebar_liquid_section)
+
+    SettingsPage(title = stringResource(R.string.input_keyboard_layout), onBack = onBack) { padding ->
         SettingsList(padding) {
+            settingsSection(
+                title = layoutSectionTitle,
+                key = "keyboard-layout",
+            ) {
+                ArrowPreference(
+                    title = stringResource(R.string.layout_package),
+                    summary = selectedLayoutPackageName,
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Keyboard) },
+                    onClick = { showLayoutPackagePicker = true },
+                    holdDownState = showLayoutPackagePicker,
+                )
+                ArrowPreference(
+                    title = stringResource(R.string.keyboard_order),
+                    summary = stringResource(R.string.keyboard_order_summary),
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Keyboard) },
+                    onClick = { showKeyboardOrderDialog = true },
+                    holdDownState = showKeyboardOrderDialog,
+                )
+                PreferenceRows(
+                    keyboardPrefs,
+                    includedKeys = setOf(AppPrefs.Keyboard.MANUAL_LAYOUT_MODE),
+                )
+            }
+            settingsSection(
+                title = behaviorSectionTitle,
+                key = "keyboard-behavior",
+            ) {
+                PreferenceRows(keyboardPrefs, includedKeys = keyboardBehaviorKeys)
+            }
+            settingsSection(
+                title = sizeSectionTitle,
+                key = "keyboard-size",
+            ) {
+                PreferenceRows(keyboardPrefs, includedKeys = keyboardSizeKeys)
+            }
+            settingsSection(
+                title = sidebarLiquidSectionTitle,
+                key = "sidebar-liquid",
+            ) {
+                PreferenceRows(keyboardPrefs, includedKeys = sidebarAndLiquidKeys)
+            }
             settingsSection(key = "keyboard-actions") {
                 ArrowPreference(
                     title = stringResource(R.string.key_feedback),
                     startAction = { DialogRowIcon(MiuixIcons.Symbol.HapticIntensity) },
                     onClick = onOpenKeyFeedback,
                 )
-                ArrowPreference(
-                    title = stringResource(R.string.toolbar_settings),
-                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Keyboard) },
-                    onClick = onOpenToolbar,
+            }
+        }
+    }
+
+    if (showKeyboardOrderDialog) {
+        KeyboardOrderDialog(onDismiss = { showKeyboardOrderDialog = false })
+    }
+
+    if (showLayoutPackagePicker) {
+        val followThemeLabel = stringResource(R.string.follow_theme)
+        val items = remember(layoutPackages, followThemeLabel) {
+            listOf(followThemeLabel) + layoutPackages.map { it.name }
+        }
+        SingleChoiceDialog(
+            title = stringResource(R.string.layout_package),
+            items = items,
+            selectedIndex = if (layoutPackage.isBlank()) {
+                0
+            } else {
+                layoutPackages.indexOfFirst { it.id == layoutPackage } + 1
+            },
+            onDismiss = { showLayoutPackagePicker = false },
+            onSelect = { index ->
+                keyboardPrefs.layoutPackage.setValue(
+                    if (index == 0) "" else layoutPackages.getOrNull(index - 1)?.id.orEmpty(),
                 )
-            }
-            settingsSection(key = "keyboard-prefs") {
-                PreferenceRows(keyboardPrefs)
-            }
-        }
+                showLayoutPackagePicker = false
+            },
+        )
     }
 }
 
 @Composable
-fun ToolbarSettingsScreen(onBack: () -> Unit) {
-    val prefs = AppPrefs.defaultInstance().toolbar
-
-    SettingsPage(title = stringResource(R.string.toolbar_settings), onBack = onBack) { padding ->
-        SettingsList(padding) {
-            settingsSection(key = "toolbar-prefs") {
-                PreferenceRows(prefs)
-            }
-        }
-    }
-}
-
-@Composable
-fun ThemeSettingsScreen(
+fun InputAppearanceScreen(
     onBack: () -> Unit,
     onOpenThemeFonts: () -> Unit,
-    onOpenPreedit: () -> Unit,
-    onOpenSyncInput: () -> Unit,
 ) {
     val prefs = ThemeManager.prefs
     val selectedTheme by prefs.selectedTheme.rememberPreferenceValue()
     val themeFontList by prefs.themeFontList.rememberPreferenceValue()
     val scope = rememberCoroutineScope()
-    val layoutPackage by prefs.layoutPackage.rememberPreferenceValue()
     var themes by remember { mutableStateOf<List<ThemeItem>>(emptyList()) }
-    var layoutPackages by remember { mutableStateOf<List<LayoutPackageItem>>(emptyList()) }
     var showThemePicker by remember { mutableStateOf(false) }
-    var showLayoutPackagePicker by remember { mutableStateOf(false) }
     var showCheckPicker by remember { mutableStateOf(false) }
     var showColorPicker by remember { mutableStateOf(false) }
-    var showKeyboardOrderDialog by remember { mutableStateOf(false) }
     var checkingTheme by remember { mutableStateOf<ThemeItem?>(null) }
     var checkingCancelling by remember { mutableStateOf(false) }
     var checkJob by remember { mutableStateOf<Job?>(null) }
@@ -112,21 +251,17 @@ fun ThemeSettingsScreen(
 
     LaunchedEffect(Unit) {
         themes = withContext(Dispatchers.IO) { ThemeManager.getAllThemes() }
-        layoutPackages = withContext(Dispatchers.IO) { LayoutPackageLoader.listLayoutPackages() }
     }
 
     val selectedThemeName = themes.firstOrNull { it.configId == selectedTheme }?.name ?: selectedTheme
-    val selectedLayoutPackageName = layoutPackages.firstOrNull { it.id == layoutPackage }?.name
-        ?: if (layoutPackage.isBlank()) stringResource(R.string.follow_theme) else layoutPackage
     val colorSchemes = ThemeManager.activeTheme.colorSchemes
     val activeColor = ColorManager.activeColorScheme
     val colorName = colorSchemes.firstOrNull { it.id == activeColor.id }?.colors?.get("name") ?: activeColor.id
-    val excludedPreferenceKeys = remember {
+    val appearanceSectionTitle = stringResource(R.string.appearance_section)
+    val appearancePreferenceKeys = remember {
         buildSet {
-            add(ThemePrefs.SELECTED_THEME)
-            add(ThemePrefs.LAYOUT_PACKAGE)
-            add(ThemePrefs.NORMAL_MODE_COLOR)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+            add(ThemePrefs.FOLLOW_SYSTEM_DAY_NIGHT)
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) {
                 add(ThemePrefs.NAVBAR_BACKGROUND)
             }
         }
@@ -154,7 +289,7 @@ fun ThemeSettingsScreen(
         }
     }
 
-    SettingsPage(title = stringResource(R.string.theme), onBack = onBack) { padding ->
+    SettingsPage(title = stringResource(R.string.input_appearance), onBack = onBack) { padding ->
         SettingsList(padding) {
             settingsSection(key = "theme-actions") {
                 ArrowPreference(
@@ -163,6 +298,13 @@ fun ThemeSettingsScreen(
                     startAction = { DialogRowIcon(MiuixIcons.Symbol.Theme) },
                     onClick = { showThemePicker = true },
                     holdDownState = showThemePicker,
+                )
+                ArrowPreference(
+                    title = stringResource(R.string.normal_mode_color),
+                    summary = colorName,
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.ThemeCategories) },
+                    onClick = { showColorPicker = true },
+                    holdDownState = showColorPicker,
                 )
                 val enabledFontCount = ThemeFontList.enabledFiles(themeFontList).size
                 ArrowPreference(
@@ -182,69 +324,14 @@ fun ThemeSettingsScreen(
                     onClick = { showCheckPicker = true },
                     holdDownState = showCheckPicker,
                 )
-                ArrowPreference(
-                    title = stringResource(R.string.normal_mode_color),
-                    summary = colorName,
-                    startAction = { DialogRowIcon(MiuixIcons.Symbol.ThemeCategories) },
-                    onClick = { showColorPicker = true },
-                    holdDownState = showColorPicker,
-                )
-                ArrowPreference(
-                    title = stringResource(R.string.keyboard_order),
-                    summary = stringResource(R.string.keyboard_order_summary),
-                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Keyboard) },
-                    onClick = { showKeyboardOrderDialog = true },
-                    holdDownState = showKeyboardOrderDialog,
-                )
-                ArrowPreference(
-                    title = stringResource(R.string.layout_package),
-                    summary = selectedLayoutPackageName,
-                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Keyboard) },
-                    onClick = { showLayoutPackagePicker = true },
-                    holdDownState = showLayoutPackagePicker,
-                )
-                ArrowPreference(
-                    title = stringResource(R.string.preedit_area),
-                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Notes) },
-                    onClick = onOpenPreedit,
-                )
-                ArrowPreference(
-                    title = stringResource(R.string.sync_input),
-                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Notes) },
-                    onClick = onOpenSyncInput,
-                )
             }
-            settingsSection(key = "theme-prefs") {
-                PreferenceRows(prefs, excludedKeys = excludedPreferenceKeys)
+            settingsSection(
+                title = appearanceSectionTitle,
+                key = "theme-appearance",
+            ) {
+                PreferenceRows(prefs, includedKeys = appearancePreferenceKeys)
             }
         }
-    }
-
-    if (showKeyboardOrderDialog) {
-        KeyboardOrderDialog(onDismiss = { showKeyboardOrderDialog = false })
-    }
-
-    if (showLayoutPackagePicker) {
-        val followThemeLabel = stringResource(R.string.follow_theme)
-        val items = remember(layoutPackages, followThemeLabel) {
-            listOf(followThemeLabel) + layoutPackages.map { it.name }
-        }
-        SingleChoiceDialog(
-            title = stringResource(R.string.layout_package),
-            items = items,
-            selectedIndex = if (layoutPackage.isBlank()) {
-                0
-            } else {
-                layoutPackages.indexOfFirst { it.id == layoutPackage } + 1
-            },
-            onDismiss = { showLayoutPackagePicker = false },
-            onSelect = { index ->
-                prefs.layoutPackage.setValue(
-                    if (index == 0) "" else layoutPackages.getOrNull(index - 1)?.id.orEmpty(),
-                )
-                showLayoutPackagePicker = false
-            },
-        )
     }
 
     if (showThemePicker) {
@@ -298,7 +385,6 @@ fun ThemeSettingsScreen(
                 checkingCancelling = true
                 checkJob?.cancel()
             },
-            cancelling = checkingCancelling,
         )
     }
 
@@ -307,5 +393,101 @@ fun ThemeSettingsScreen(
             result = result,
             onDismiss = { checkResult = null },
         )
+    }
+}
+
+@Composable
+fun InputCandidatesScreen(
+    onBack: () -> Unit,
+    onOpenToolbar: () -> Unit,
+    onOpenPreedit: () -> Unit,
+    onOpenSyncInput: () -> Unit,
+) {
+    val candidates = AppPrefs.defaultInstance().candidates
+    val barStyleTitle = stringResource(R.string.candidate_bar_style)
+    val windowStyleTitle = stringResource(R.string.candidate_window_style)
+    val behaviorTitle = stringResource(R.string.candidate_window_behavior)
+    SettingsPage(title = stringResource(R.string.input_candidates_preedit), onBack = onBack) { padding ->
+        SettingsList(padding) {
+            settingsSection(
+                title = behaviorTitle,
+                key = "candidate-behavior",
+            ) {
+                PreferenceRows(candidates, includedKeys = candidateBehaviorKeys)
+            }
+            settingsSection(
+                title = windowStyleTitle,
+                key = "candidate-window-style",
+            ) {
+                PreferenceRows(candidates, includedKeys = candidateWindowStyleKeys)
+            }
+            settingsSection(
+                title = barStyleTitle,
+                key = "candidate-bar-style",
+            ) {
+                PreferenceRows(candidates, includedKeys = candidateBarStyleKeys)
+            }
+            settingsSection(key = "candidate-links") {
+                ArrowPreference(
+                    title = stringResource(R.string.preedit_area),
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Notes) },
+                    onClick = onOpenPreedit,
+                )
+                ArrowPreference(
+                    title = stringResource(R.string.sync_input),
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Notes) },
+                    onClick = onOpenSyncInput,
+                )
+                ArrowPreference(
+                    title = stringResource(R.string.toolbar_settings),
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Keyboard) },
+                    onClick = onOpenToolbar,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun InputVoiceGrammarScreen(
+    onBack: () -> Unit,
+    onOpenVoiceInput: () -> Unit,
+    onOpenGrammarModel: () -> Unit,
+) {
+    val prefs = AppPrefs.defaultInstance()
+    val selectedGrammarModel by prefs.grammar.selectedModel.rememberPreferenceValue()
+    val grammarName = GrammarModel.entries
+        .firstOrNull { it.name == selectedGrammarModel }
+        ?.let { stringResource(it.titleRes) }
+
+    SettingsPage(title = stringResource(R.string.input_voice_grammar), onBack = onBack) { padding ->
+        SettingsList(padding) {
+            settingsSection(key = "voice-grammar") {
+                ArrowPreference(
+                    title = stringResource(R.string.voice_input),
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Mic) },
+                    onClick = onOpenVoiceInput,
+                )
+                ArrowPreference(
+                    title = stringResource(R.string.grammar_model_title),
+                    summary = grammarName,
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.AiWriting) },
+                    onClick = onOpenGrammarModel,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun ToolbarSettingsScreen(onBack: () -> Unit) {
+    val prefs = AppPrefs.defaultInstance().toolbar
+
+    SettingsPage(title = stringResource(R.string.toolbar_settings), onBack = onBack) { padding ->
+        SettingsList(padding) {
+            settingsSection(key = "toolbar-prefs") {
+                PreferenceRows(prefs)
+            }
+        }
     }
 }

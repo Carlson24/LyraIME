@@ -108,14 +108,13 @@ class KeyboardWindow :
 
     private val appPrefs = AppPrefs.defaultInstance()
     private val internalPrefs = appPrefs.internal
-    private val themePrefs = ThemeManager.prefs
-    private val manualLayoutModePref = themePrefs.manualLayoutMode
+    private val manualLayoutModePref = appPrefs.keyboard.manualLayoutMode
     private val manualLayoutMode: Boolean
         get() = manualLayoutModePref.getValue()
     private val expandKeypressAreaPref = appPrefs.keyboard.expandKeypressArea
     private val autoCaps by appPrefs.keyboard.autoCaps
     private val resetAsciiModeOnFocusChange by appPrefs.keyboard.resetAsciiModeOnFocusChange
-    private val showNavbar by appPrefs.advanced.keyboardShowNavbar
+    private val showNavbar by appPrefs.keyboard.keyboardShowNavbar
     private val presetKeyboardIds: List<String> = ThemeManager.keyboardNames
     private val presetKeyboardIdSet: Set<String> = presetKeyboardIds.toSet()
     private var initializeKeyboardId = internalPrefs.initializeKeyboardId.getValue()

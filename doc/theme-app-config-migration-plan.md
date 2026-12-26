@@ -6,7 +6,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
 
 # 主题配置迁入 App 迁移计划
 
-> 状态：阶段一、阶段二（侧栏/液态键盘/工具栏与候选菜单配置）、阶段三内部字段清理与阶段四布局包分离已完成并真机验证；后续可选优化为图形化动作编辑器与进一步清理主题内默认模板
+> 状态：阶段一、阶段二（侧栏/液态键盘/工具栏与候选菜单配置）、阶段三内部字段清理、阶段四布局包分离、阶段五 App 设置重组与偏好 key 命名迁移已完成并真机验证；后续可选优化为图形化动作编辑器与进一步清理主题内默认模板
 > 范围：主题 Lua DSL / Schema、Kotlin 模型与运行时、AppPrefs、设置页、外部主题迁移与真机验证
 > 相关文档：`doc/theme-refactor-plan.md`、`doc/theme-defaults.md`、`doc/theme-dsl.lua`
 
@@ -147,7 +147,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
 | 项目 | 内容 |
 |---|---|
 | 现在 | `Theme.keyboard_order`，默认 `[]`；`ThemeManager.parseResolvedTheme` 读取 `theme.keyboardOrder` |
-| 迁移后 | `ThemePrefs.keyboardOrder`，key `keyboard_order`，存储 JSON 字符串或自定义 `Serializable` 列表 |
+| 迁移后 | `AppPrefs.Keyboard.keyboardOrder`，key `keyboard_layout_order`，存储 JSON 字符串列表（阶段五重命名迁移） |
 | 默认值 | 空列表（自然布局顺序） |
 | Schema | 从 `Theme` shape 删除 `keyboard_order`；`Theme.migrations` 增加提示 |
 | 模型 | `Theme.kt` 删除 `keyboardOrder` |
@@ -403,7 +403,7 @@ AppPrefs 已设置的覆盖值
    - 设置导航 `ui/navigation/SettingsRoute.kt`、`SettingsNavHost.kt`、`HomeScreen` 入口
 6. 外部主题 `NekoCatppuccin/ui/toolbar.lua`、`ui/candidates.lua` 保留作为默认模板；真机验证 App 覆盖与恢复默认。
 
-当前实现说明：`AppPrefs.Toolbar` 保存 `toolbar_config_json` / `candidates_tool_config_json` 两个可选覆盖字段（留空跟随主题），通过 `ToolbarConfigResolver` 解析并合并主题样式；设置入口在「虚拟键盘 → 工具栏与候选菜单」。「跟随主题」与 JSON 覆盖已真机验证，后续可在此基础上提供图形化按钮/动作编辑界面。
+当前实现说明：`AppPrefs.Toolbar` 保存 `toolbar_config_json` / `toolbar_candidates_config_json` 两个可选覆盖字段（留空跟随主题），通过 `ToolbarConfigResolver` 解析并合并主题样式；设置入口在「输入 → 候选与预编辑 → 工具栏与候选菜单」。「跟随主题」与 JSON 覆盖已真机验证，后续可在此基础上提供图形化按钮/动作编辑界面。
 
 ### 5.3 液态键盘网格参数
 
@@ -454,7 +454,7 @@ AppPrefs 已设置的覆盖值
   - 入口返回 `layout_package { name = ..., keyboards = { ... } }`，使用新的 `LayoutPackage` Schema 校验；
   - 布局包可 `require` 包目录及子目录模块，也可 `require` `<layouts>/lib` 下的共享模块；
 - **共享模块**：外部主题的 `actions` 与布局几何常量放到 `<layouts>/lib/actions`、`<layouts>/lib/layout_metrics.lua`，主题与布局包共享；原生初始化通过 `nativeInit(layoutsDir, themesDir, ...)` 同时建立 `<layouts>/lib` 与 `<themes>/lib` 共享搜索路径；
-- **独立选择**：`ThemePrefs.layoutPackage`（key `layout_package`）留空跟随主题；设置页「键盘样式 → 键盘布局包」可在「跟随主题」与各布局包之间切换并即时刷新键盘；
+- **独立选择**：`AppPrefs.Keyboard.layoutPackage`（key `keyboard_layout_package`）留空跟随主题；设置页「输入 → 键盘与布局 → 键盘布局包」可在「跟随主题」与各布局包之间切换并即时刷新键盘；
 - **主题与布局分别缓存**：
   - 主题缓存：`<files>/themes/build/<id>.json`，`ThemeLoader.CACHE_VERSION = 5`，依赖 stamp 覆盖 `<themes>` 文件与 `<layouts>/lib` 共享模块；
   - 布局缓存：`<files>/layouts/build/<id>.json`，`LayoutPackageLoader.CACHE_VERSION = 1`，依赖 stamp 覆盖 `<layouts>/<id>` 与 `<layouts>/lib` 共享模块；
@@ -469,6 +469,22 @@ AppPrefs 已设置的覆盖值
 - **真机验证**：`NekoCatppuccin` 与 `Catppuccin` 布局包出现在选择列表并可切换；选择 `Catppuccin` 布局包时视觉主题仍保持 `NekoCatppuccin` 且键盘渲染切换；恢复「跟随主题」生效；`ThemeChecker` 检查 `NekoCatppuccin` 输出「加载正常，未发现问题」；`themes/build` 与 `layouts/build` 各自生成独立缓存；logcat 无主题/布局包加载错误。
 
 后续可选优化：工具栏/候选菜单默认模板与液态键盘数据仍保留在主题中（属于视觉默认模板）；图形化按钮/动作编辑器可在现有 JSON 覆盖层之上继续构建。
+
+### 6.3 阶段五：App 设置重组与偏好 key 命名迁移（已完成）
+
+- **导航结构**：保留底部 4 Tab（配置 / 输入 / 工具 / 设置）；输入 Tab 整理为 4 个分组子页：
+  - 键盘与布局：布局包、布局顺序、手动布局模式、键盘行为、尺寸/侧栏/液态键盘覆盖、按键反馈入口
+  - 外观与主题：主题、配色、字体、主题检查、跟随系统夜间模式/导航栏背景
+  - 候选与预编辑：候选窗行为、悬浮候选窗样式、候选栏样式、预编辑区、同步输入框、工具栏与候选菜单入口
+  - 语音与语法：语音输入、语法模型
+- **偏好归属与 key 命名**：
+  - 用户可见偏好统一按领域前缀命名：`general_*`、`key_feedback_*`、`voice_*`、`preedit_*`、`sync_input_*`、`keyboard_*`、`candidate_*`、`theme_*`、`toolbar_*`、`profile_*`、`clipboard_*` / `clipboard_sync_*`、`advanced_*`；
+  - 布局相关偏好迁入 `AppPrefs.Keyboard`（`keyboard_layout_package`、`keyboard_layout_order`、`keyboard_manual_layout_mode`）；
+  - 导航栏设置迁入 `AppPrefs.Keyboard`（`keyboard_show_navbar`）；横向候选模式/最大跨列数迁入 `AppPrefs.Candidates`；
+- **兼容迁移**：
+  - `PreferenceKeyMigrations` 在 `AppPrefs.initDefault` 前一次性迁移旧 key（保留类型，新 key 已存在时不覆盖，随后清理旧 key）；
+  - `BackupData.CURRENT_VERSION = 5`，`BackupManager.migrateBackup` 将旧备份 preference key 自动映射到新 key，再走校验恢复；
+- **验证**：真机升级旧 debug 偏好后 `keyboard_order`/`selected_theme` 成功迁移为 `keyboard_layout_order`/`theme_selected`，旧 key 清除且内部状态保留；输入 Tab 四个分组页面、布局包切换、主题/键盘加载及 `nihao` 输入正常，logcat 无崩溃。
 
 ---
 

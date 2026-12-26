@@ -129,7 +129,7 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
         prefs.keyboard.keyboardBottomPadding,
         prefs.advanced.ignoreSystemGestureInsets,
         prefs.advanced.customGestureInsetHeight,
-        prefs.advanced.keyboardShowNavbar,
+        prefs.keyboard.keyboardShowNavbar,
         prefs.keyboard.autoCaps,
         prefs.keyboard.resetAsciiModeOnFocusChange,
         prefs.keyboard.enterLabelMode,

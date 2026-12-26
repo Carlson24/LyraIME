@@ -39,9 +39,21 @@ sealed interface SettingsRoute : NavKey {
     @Serializable
     data object General : SettingsRoute
 
-    @SerialName("keyboard")
+    @SerialName("input_keyboard")
     @Serializable
-    data object Keyboard : SettingsRoute
+    data object InputKeyboard : SettingsRoute
+
+    @SerialName("input_appearance")
+    @Serializable
+    data object InputAppearance : SettingsRoute
+
+    @SerialName("input_candidates")
+    @Serializable
+    data object InputCandidates : SettingsRoute
+
+    @SerialName("input_voice_grammar")
+    @Serializable
+    data object InputVoiceGrammar : SettingsRoute
 
     @SerialName("toolbar")
     @Serializable
@@ -62,14 +74,6 @@ sealed interface SettingsRoute : NavKey {
     @SerialName("input_stats")
     @Serializable
     data object InputStats : SettingsRoute
-
-    @SerialName("candidates")
-    @Serializable
-    data object Candidates : SettingsRoute
-
-    @SerialName("theme")
-    @Serializable
-    data object Theme : SettingsRoute
 
     @SerialName("theme_fonts")
     @Serializable
@@ -123,11 +127,11 @@ fun NavigationRoute.toSettingsRoute(): SettingsRoute = when (this) {
     NavigationRoute.UserDict -> SettingsRoute.UserDict
     NavigationRoute.Profile -> SettingsRoute.Profile
     NavigationRoute.General -> SettingsRoute.General
-    NavigationRoute.VirtualKeyboard -> SettingsRoute.Keyboard
+    NavigationRoute.VirtualKeyboard -> SettingsRoute.InputKeyboard
     NavigationRoute.VoiceInput -> SettingsRoute.VoiceInput
     NavigationRoute.InputStats -> SettingsRoute.InputStats
-    NavigationRoute.CandidatesWindow -> SettingsRoute.Candidates
-    NavigationRoute.Theme -> SettingsRoute.Theme
+    NavigationRoute.CandidatesWindow -> SettingsRoute.InputCandidates
+    NavigationRoute.Theme -> SettingsRoute.InputAppearance
     NavigationRoute.Clipboard -> SettingsRoute.Clipboard
     NavigationRoute.Advanced -> SettingsRoute.Advanced
     NavigationRoute.Git -> SettingsRoute.Git

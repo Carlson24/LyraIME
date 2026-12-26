@@ -165,6 +165,7 @@ class AppPrefs(
         private var defaultInstance: AppPrefs? = null
 
         fun initDefault(sharedPreferences: SharedPreferences): AppPrefs {
+            PreferenceKeyMigrations.migrateLegacyKeys(sharedPreferences)
             val instance = AppPrefs(sharedPreferences)
             defaultInstance = instance
             sharedPreferences.registerOnSharedPreferenceChangeListener(
@@ -220,14 +221,14 @@ class AppPrefs(
         shared: SharedPreferences,
     ) : PreferenceDelegateOwner(shared, R.string.general) {
         companion object {
-            const val INLINE_PREEDIT_MODE = "inline_preedit_mode"
-            const val ASCII_SWITCH_TIPS = "ascii_switch_tips"
-            const val INLINE_SUGGESTIONS = "inline_suggestions"
-            const val PREFERRED_VOICE_INPUT = "preferred_voice_input"
+            const val INLINE_PREEDIT_MODE = "general_inline_preedit_mode"
+            const val ASCII_SWITCH_TIPS = "general_ascii_switch_tips"
+            const val INLINE_SUGGESTIONS = "general_inline_suggestions"
+            const val PREFERRED_VOICE_INPUT = "voice_preferred_input"
             const val TEST_INPUT_VISIBLE = "test_input_visible"
             const val TEST_INPUT_EXPANDED = "test_input_expanded"
-            const val HIDE_STATIC_SWITCHER = "hide_static_switcher"
-            const val INPUT_STATISTICS = "input_statistics"
+            const val HIDE_STATIC_SWITCHER = "general_hide_static_switcher"
+            const val INPUT_STATISTICS = "general_input_statistics"
         }
 
         val inlinePreeditMode = enum(
@@ -259,8 +260,8 @@ class AppPrefs(
         shared: SharedPreferences,
     ) : PreferenceDelegateOwner(shared, R.string.voice_input) {
         companion object {
-            const val ASRKB_AIDL_VOICE_INPUT = "asrkb_aidl_voice_input"
-            const val PREFERRED_VOICE_INPUT = "preferred_voice_input"
+            const val ASRKB_AIDL_VOICE_INPUT = "voice_aidl_enabled"
+            const val PREFERRED_VOICE_INPUT = "voice_preferred_input"
             const val VOICE_ANIMATION_STYLE = "voice_animation_style"
             const val VOICE_SENSITIVITY = "voice_sensitivity"
             const val VOICE_CHUNK_SIZE = "voice_chunk_size"
@@ -337,7 +338,7 @@ class AppPrefs(
         shared: SharedPreferences,
     ) : PreferenceDelegateOwner(shared, R.string.preedit_area) {
         companion object {
-            const val USE_SOFT_CURSOR = "use_soft_cursor"
+            const val USE_SOFT_CURSOR = "preedit_use_soft_cursor"
             const val PREEDIT_POSITION = "preedit_position"
             const val HORIZONTAL_PADDING = "preedit_horizontal_padding"
             const val TOP_END_RADIUS = "preedit_top_end_radius"
@@ -404,7 +405,7 @@ class AppPrefs(
         shared: SharedPreferences,
     ) : PreferenceDelegateOwner(shared, R.string.sync_input) {
         companion object {
-            const val FLOATING_SYNC_INPUT = "floating_sync_input"
+            const val FLOATING_SYNC_INPUT = "sync_input_floating"
             const val FONT_SIZE = "sync_input_font_size"
             const val ALPHA = "sync_input_alpha"
             const val CORNER_RADIUS = "sync_input_corner_radius"
@@ -475,15 +476,15 @@ class AppPrefs(
         shared: SharedPreferences,
     ) : PreferenceDelegateOwner(shared, R.string.key_feedback) {
         companion object {
-            const val SOUND_ON_KEYPRESS = "sound_on_keypress"
-            const val KEY_SOUND_VOLUME = "sound_volume"
-            const val USE_CUSTOM_SOUND_EFFECT = "custom_sound_effect_enabled"
-            const val CUSTOM_SOUND_EFFECT = "custom_sound_effect_name"
-            const val VIBRATE_ON_KEY_PRESS = "vibrate_on_key_press"
-            const val VIBRATE_ON_KEY_RELEASE = "vibrate_on_key_release"
-            const val VIBRATE_ON_KEY_REPEAT = "vibrate_on_key_repeat"
-            const val VIBRATION_DURATION = "vibration_duration"
-            const val VIBRATION_AMPLITUDE = "vibration_amplitude"
+            const val SOUND_ON_KEYPRESS = "key_feedback_sound_on_keypress"
+            const val KEY_SOUND_VOLUME = "key_feedback_sound_volume"
+            const val USE_CUSTOM_SOUND_EFFECT = "key_feedback_custom_sound_effect_enabled"
+            const val CUSTOM_SOUND_EFFECT = "key_feedback_custom_sound_effect_name"
+            const val VIBRATE_ON_KEY_PRESS = "key_feedback_vibrate_on_key_press"
+            const val VIBRATE_ON_KEY_RELEASE = "key_feedback_vibrate_on_key_release"
+            const val VIBRATE_ON_KEY_REPEAT = "key_feedback_vibrate_on_key_repeat"
+            const val VIBRATION_DURATION = "key_feedback_vibration_duration"
+            const val VIBRATION_AMPLITUDE = "key_feedback_vibration_amplitude"
         }
 
         val soundOnKeyPress = switch(
@@ -568,26 +569,28 @@ class AppPrefs(
             const val LANDSCAPE_MODE = "keyboard_landscape_mode"
             const val SPLIT_SPACE_PERCENT = "keyboard_split_space"
 
-            const val HIDE_INPUT_BAR = "hide_input_bar"
+            const val HIDE_INPUT_BAR = "keyboard_hide_input_bar"
 
-            const val SPEAK_ON_KEYPRESS = "speak_on_keypress"
-            const val SPEAK_ON_COMMIT = "speak_on_commit"
-            const val POPUP_ON_KEY_PRESS = "show_key_popup"
-            const val EXPAND_KEYPRESS_AREA = "expand_keypress_area"
-            const val SWIPE_TRAVEL = "key_swipe_travel"
-            const val SWIPE_VELOCITY = "key_swipe_velocity"
-            const val LONG_PRESS_TIMEOUT = "key_long_press_timeout"
-            const val REPEAT_INTERVAL = "key_repeat_interval"
-            const val DOUBLE_TAP_TIMEOUT = "key_double_tap_timeout"
-            const val SLIDE_STEP_SIZE = "key_slide_step_size"
+            const val SPEAK_ON_KEYPRESS = "keyboard_speak_on_keypress"
+            const val SPEAK_ON_COMMIT = "keyboard_speak_on_commit"
+            const val POPUP_ON_KEY_PRESS = "keyboard_show_key_popup"
+            const val EXPAND_KEYPRESS_AREA = "keyboard_expand_keypress_area"
+            const val SWIPE_TRAVEL = "keyboard_swipe_travel"
+            const val SWIPE_VELOCITY = "keyboard_swipe_velocity"
+            const val LONG_PRESS_TIMEOUT = "keyboard_long_press_timeout"
+            const val REPEAT_INTERVAL = "keyboard_repeat_interval"
+            const val DOUBLE_TAP_TIMEOUT = "keyboard_double_tap_timeout"
+            const val SLIDE_STEP_SIZE = "keyboard_slide_step_size"
 
             const val KEYBOARD_SIDE_PADDING = "keyboard_side_padding"
             const val KEYBOARD_SIDE_PADDING_LANDSCAPE = "keyboard_side_padding_landscape"
             const val KEYBOARD_BOTTOM_PADDING = "keyboard_bottom_padding"
 
-            const val MAX_SPAN_COUNT = "max_span_count"
-            const val HORIZONTAL_CANDIDATE_MODE = "horizontal_candidate_mode"
-            const val AUTO_FLOAT_LANDSCAPE = "auto_float_landscape"
+            const val AUTO_FLOAT_LANDSCAPE = "keyboard_auto_float_landscape"
+            const val LAYOUT_PACKAGE = "keyboard_layout_package"
+            const val KEYBOARD_ORDER = "keyboard_layout_order"
+            const val MANUAL_LAYOUT_MODE = "keyboard_manual_layout_mode"
+            const val KEYBOARD_SHOW_NAVBAR = "keyboard_show_navbar"
 
             const val AUTO_CAPS = "keyboard_auto_caps"
             const val RESET_ASCII_ON_FOCUS = "keyboard_reset_ascii_on_focus"
@@ -595,17 +598,17 @@ class AppPrefs(
             const val LOCK_ON_APP_SWITCH = "keyboard_lock_on_app_switch"
             const val RESET_ASCII_ON_SWITCH = "keyboard_reset_ascii_on_switch"
 
-            const val SIDEBAR_WIDTH = "sidebar_width_override"
-            const val SIDEBAR_POSITION = "sidebar_position_override"
-            const val SIDEBAR_SPAN_ROWS = "sidebar_span_rows_override"
-            const val SIDEBAR_SHOW_ITEMS = "sidebar_show_items_override"
-            const val SIDEBAR_TEXT_SIZE = "sidebar_text_size_override"
-            const val SIDEBAR_SYMBOLS = "sidebar_symbols_override"
-            const val SIDEBAR_ROUND_CORNER = "sidebar_round_corner_override"
+            const val SIDEBAR_WIDTH = "keyboard_sidebar_width"
+            const val SIDEBAR_POSITION = "keyboard_sidebar_position"
+            const val SIDEBAR_SPAN_ROWS = "keyboard_sidebar_span_rows"
+            const val SIDEBAR_SHOW_ITEMS = "keyboard_sidebar_show_items"
+            const val SIDEBAR_TEXT_SIZE = "keyboard_sidebar_text_size"
+            const val SIDEBAR_SYMBOLS = "keyboard_sidebar_symbols"
+            const val SIDEBAR_ROUND_CORNER = "keyboard_sidebar_round_corner"
 
-            const val LIQUID_COLUMNS = "liquid_columns_override"
-            const val LIQUID_ROWS = "liquid_rows_override"
-            const val LIQUID_BOTTOM_PADDING = "liquid_bottom_padding_override"
+            const val LIQUID_COLUMNS = "keyboard_liquid_columns"
+            const val LIQUID_ROWS = "keyboard_liquid_rows"
+            const val LIQUID_BOTTOM_PADDING = "keyboard_liquid_bottom_padding"
 
             const val FOLLOW_THEME_VALUE = -1
             const val FOLLOW_THEME_FLOAT_VALUE = -1f
@@ -740,22 +743,6 @@ class AppPrefs(
             100,
             "dp",
             icon = MiuixIcons.Symbol.Steps,
-        )
-
-        val horizontalCandidateMode = enum(
-            R.string.horizontal_candidate_style,
-            HORIZONTAL_CANDIDATE_MODE,
-            CompactCandidateMode.AUTO_FILL,
-            icon = MiuixIcons.Symbol.ListView,
-        )
-
-        val maxSpanCount = int(
-            R.string.max_span_count,
-            MAX_SPAN_COUNT,
-            5,
-            1,
-            10,
-            icon = MiuixIcons.Symbol.GridView,
         )
 
         val keyboardSidePadding = int(
@@ -922,17 +909,44 @@ class AppPrefs(
             useMinAsDefault = true,
             icon = MiuixIcons.Symbol.FitToScreen,
         )
+
+        val layoutPackage = string(
+            R.string.layout_package,
+            LAYOUT_PACKAGE,
+            "",
+            R.string.layout_package_summary,
+            icon = MiuixIcons.Symbol.Keyboard,
+        )
+
+        val keyboardOrder = string(KEYBOARD_ORDER, "")
+
+        val manualLayoutMode = switch(
+            R.string.manual_layout_mode,
+            MANUAL_LAYOUT_MODE,
+            false,
+            R.string.manual_layout_mode_summary,
+            icon = MiuixIcons.Symbol.Keyboard,
+        )
+
+        val keyboardShowNavbar = switch(
+            R.string.keyboard_show_navbar,
+            KEYBOARD_SHOW_NAVBAR,
+            false,
+            icon = MiuixIcons.Symbol.SwapSmallWindows,
+        )
     }
 
     class Candidates(
         shared: SharedPreferences,
     ) : PreferenceDelegateOwner(shared, R.string.candidates_window) {
         companion object {
-            const val MODE = "show_candidates_window"
-            const val LAYOUT = "candidates_layout"
-            const val POSITION = "candidates_window_position"
-            const val DISABLE_WINDOW_ON_LANDSCAPE = "disable_window_on_landscape"
-            const val REVERSE_VERTICAL = "reverse_vertical_candidates"
+            const val MODE = "candidate_mode"
+            const val LAYOUT = "candidate_layout"
+            const val POSITION = "candidate_position"
+            const val DISABLE_WINDOW_ON_LANDSCAPE = "candidate_disable_window_on_landscape"
+            const val REVERSE_VERTICAL = "candidate_reverse_vertical"
+            const val HORIZONTAL_CANDIDATE_MODE = "candidate_horizontal_mode"
+            const val MAX_SPAN_COUNT = "candidate_max_span_count"
             const val WINDOW_PADDING_VERTICAL = "candidate_window_padding_vertical"
             const val WINDOW_PADDING_HORIZONTAL = "candidate_window_padding_horizontal"
             const val WINDOW_ITEM_PADDING_VERTICAL = "candidate_window_item_padding_vertical"
@@ -1005,6 +1019,20 @@ class AppPrefs(
             REVERSE_VERTICAL,
             false,
             icon = MiuixIcons.Symbol.SwapSmallWindows,
+        )
+        val horizontalCandidateMode = enum(
+            R.string.horizontal_candidate_style,
+            HORIZONTAL_CANDIDATE_MODE,
+            CompactCandidateMode.AUTO_FILL,
+            icon = MiuixIcons.Symbol.ListView,
+        )
+        val maxSpanCount = int(
+            R.string.max_span_count,
+            MAX_SPAN_COUNT,
+            5,
+            1,
+            10,
+            icon = MiuixIcons.Symbol.GridView,
         )
         val windowPaddingVertical = int(
             R.string.candidate_window_padding_vertical,
@@ -1238,7 +1266,7 @@ class AppPrefs(
     ) : PreferenceDelegateOwner(shared, R.string.toolbar_settings) {
         companion object {
             const val TOOLBAR_CONFIG = "toolbar_config_json"
-            const val CANDIDATES_TOOL_CONFIG = "candidates_tool_config_json"
+            const val CANDIDATES_TOOL_CONFIG = "toolbar_candidates_config_json"
         }
 
         val toolbarConfig = editText(
@@ -1271,17 +1299,17 @@ class AppPrefs(
         companion object {
             const val ACTIVE_PACKAGE_ID = "profile_active_package_id"
             const val USER_DATA_DIR = "profile_user_data_dir"
-            const val PERIODIC_BACKGROUND_SYNC = "periodic_background_sync"
-            const val PERIODIC_BACKGROUND_SYNC_TIME = "periodic_background_sync_time"
+            const val PERIODIC_BACKGROUND_SYNC = "profile_periodic_background_sync"
+            const val PERIODIC_BACKGROUND_SYNC_TIME = "profile_periodic_background_sync_time"
             const val LAST_BACKGROUND_SYNC_STATUS = "last_background_sync_status"
             const val LAST_BACKGROUND_SYNC_TIME = "last_background_sync_time"
             const val LAST_SYNC_SETTINGS_HASH = "last_sync_settings_hash"
             const val LAST_SYNC_STATS_HASH = "last_sync_stats_hash"
-            const val WEBDAV_ENABLED = "webdav_enabled"
-            const val WEBDAV_URL = "webdav_url"
-            const val WEBDAV_USERNAME = "webdav_username"
-            const val WEBDAV_PASSWORD = "webdav_password"
-            const val WEBDAV_REMOTE_PATH = "webdav_remote_path"
+            const val WEBDAV_ENABLED = "profile_webdav_enabled"
+            const val WEBDAV_URL = "profile_webdav_url"
+            const val WEBDAV_USERNAME = "profile_webdav_username"
+            const val WEBDAV_PASSWORD = "profile_webdav_password"
+            const val WEBDAV_REMOTE_PATH = "profile_webdav_remote_path"
         }
 
         val userDataDir = string(USER_DATA_DIR, DataManager.defaultDataDir.path)
@@ -1311,9 +1339,9 @@ class AppPrefs(
 
         companion object {
             const val CLIPBOARD_LISTENING = "clipboard_listening"
-            const val CLIPBOARD_LIMIT = "clipboard_clipboard_limit"
-            const val CLIPBOARD_COMPARE_RULES = "clipboard_clipboard_compare"
-            const val CLIPBOARD_OUTPUT_RULES = "clipboard_clipboard_output"
+            const val CLIPBOARD_LIMIT = "clipboard_limit"
+            const val CLIPBOARD_COMPARE_RULES = "clipboard_compare"
+            const val CLIPBOARD_OUTPUT_RULES = "clipboard_output"
             const val CLIPBOARD_EXTRACT_RULES = "clipboard_extract_rules"
             const val CLIPBOARD_SUGGESTION = "clipboard_suggestion"
             const val CLIPBOARD_SUGGESTION_TIMEOUT = "clipboard_suggestion_timeout"
@@ -1321,22 +1349,22 @@ class AppPrefs(
             const val CLIPBOARD_SCREENSHOT_WATCH = "clipboard_screenshot_watch"
             const val CLIPBOARD_MASK_SENSITIVE = "clipboard_mask_sensitive"
             const val CLIPBOARD_SENSITIVE_KEYWORDS = "clipboard_sensitive_keywords"
-            const val SYNC_CLIPBOARD_ENABLED = "sync_clipboard_enabled"
-            const val SYNC_CLIPBOARD_SERVER_BASE = "sync_clipboard_server_base"
-            const val SYNC_CLIPBOARD_USERNAME = "sync_clipboard_username"
-            const val SYNC_CLIPBOARD_PASSWORD = "sync_clipboard_password"
-            const val SYNC_CLIPBOARD_AUTO_PULL = "sync_clipboard_auto_pull"
-            const val SYNC_CLIPBOARD_PULL_INTERVAL_SEC = "sync_clipboard_pull_interval_sec"
-            const val SYNC_CLIPBOARD_LAST_UPLOADED_HASH = "sync_clipboard_last_uploaded_hash"
-            const val SYNC_CLIPBOARD_LAST_FILE_NAME = "sync_clipboard_last_file_name"
-            const val SYNC_CLIPBOARD_SERVER_TYPE = "sync_clipboard_server_type"
-            const val SYNC_CLIPBOARD_S3_REGION = "sync_clipboard_s3_region"
-            const val SYNC_CLIPBOARD_S3_BUCKET = "sync_clipboard_s3_bucket"
-            const val SYNC_CLIPBOARD_S3_OBJECT_PREFIX = "sync_clipboard_s3_object_prefix"
-            const val SYNC_CLIPBOARD_S3_FORCE_PATH_STYLE = "sync_clipboard_s3_force_path_style"
-            const val SYNC_CLIPBOARD_SIGNALR_ENABLED = "sync_clipboard_signalr_enabled"
-            const val SYNC_CLIPBOARD_AUTO_DOWNLOAD_MAX_SIZE = "sync_clipboard_auto_download_max_size"
-            const val SYNC_CLIPBOARD_WEBDAV_REMOTE_PATH = "sync_clipboard_webdav_remote_path"
+            const val SYNC_CLIPBOARD_ENABLED = "clipboard_sync_enabled"
+            const val SYNC_CLIPBOARD_SERVER_BASE = "clipboard_sync_server_base"
+            const val SYNC_CLIPBOARD_USERNAME = "clipboard_sync_username"
+            const val SYNC_CLIPBOARD_PASSWORD = "clipboard_sync_password"
+            const val SYNC_CLIPBOARD_AUTO_PULL = "clipboard_sync_auto_pull"
+            const val SYNC_CLIPBOARD_PULL_INTERVAL_SEC = "clipboard_sync_pull_interval_sec"
+            const val SYNC_CLIPBOARD_LAST_UPLOADED_HASH = "clipboard_sync_last_uploaded_hash"
+            const val SYNC_CLIPBOARD_LAST_FILE_NAME = "clipboard_sync_last_file_name"
+            const val SYNC_CLIPBOARD_SERVER_TYPE = "clipboard_sync_server_type"
+            const val SYNC_CLIPBOARD_S3_REGION = "clipboard_sync_s3_region"
+            const val SYNC_CLIPBOARD_S3_BUCKET = "clipboard_sync_s3_bucket"
+            const val SYNC_CLIPBOARD_S3_OBJECT_PREFIX = "clipboard_sync_s3_object_prefix"
+            const val SYNC_CLIPBOARD_S3_FORCE_PATH_STYLE = "clipboard_sync_s3_force_path_style"
+            const val SYNC_CLIPBOARD_SIGNALR_ENABLED = "clipboard_sync_signalr_enabled"
+            const val SYNC_CLIPBOARD_AUTO_DOWNLOAD_MAX_SIZE = "clipboard_sync_auto_download_max_size"
+            const val SYNC_CLIPBOARD_WEBDAV_REMOTE_PATH = "clipboard_sync_webdav_remote_path"
         }
         val clipboardListening = switch(
             R.string.clipboard_listening,
@@ -1534,11 +1562,10 @@ class AppPrefs(
         shared: SharedPreferences,
     ) : PreferenceDelegateOwner(shared, R.string.advanced) {
         companion object {
-            const val UI_MODE = "ui_mode"
-            const val SHOW_APP_ICON = "show_app_icon"
-            const val IGNORE_SYSTEM_GESTURE_INSETS = "ignore_system_gesture_insets"
-            const val CUSTOM_GESTURE_INSET_HEIGHT = "custom_gesture_inset_height"
-            const val KEYBOARD_SHOW_NAVBAR = "keyboard_show_navbar"
+            const val UI_MODE = "advanced_ui_mode"
+            const val SHOW_APP_ICON = "advanced_show_app_icon"
+            const val IGNORE_SYSTEM_GESTURE_INSETS = "advanced_ignore_system_gesture_insets"
+            const val CUSTOM_GESTURE_INSET_HEIGHT = "advanced_custom_gesture_inset_height"
         }
 
         enum class UiMode(override val stringRes: Int) : PreferenceDelegateEnum {
@@ -1571,13 +1598,6 @@ class AppPrefs(
             defaultLabel = R.string.custom_gesture_inset_height_summary,
             enableUiOn = { !ignoreSystemGestureInsets.getValue() },
             icon = MiuixIcons.Symbol.Tune,
-        )
-
-        val keyboardShowNavbar = switch(
-            R.string.keyboard_show_navbar,
-            KEYBOARD_SHOW_NAVBAR,
-            false,
-            icon = MiuixIcons.Symbol.SwapSmallWindows,
         )
     }
 }

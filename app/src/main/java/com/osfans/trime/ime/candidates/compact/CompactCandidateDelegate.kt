@@ -45,10 +45,10 @@ class CompactCandidateDelegate : InputBroadcastReceiver {
     private val inputView: InputView by di.instance()
     val bar: InputBarDelegate by di.instance()
 
-    private val fillStyle by AppPrefs.defaultInstance().keyboard.horizontalCandidateMode
+    private val fillStyle by AppPrefs.defaultInstance().candidates.horizontalCandidateMode
 
     private val maxSpanCountPref by lazy {
-        AppPrefs.defaultInstance().keyboard.maxSpanCount
+        AppPrefs.defaultInstance().candidates.maxSpanCount
     }
 
     private fun getPageSize(): Int {

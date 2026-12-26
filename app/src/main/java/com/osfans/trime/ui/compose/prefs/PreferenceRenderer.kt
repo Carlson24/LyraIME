@@ -39,10 +39,13 @@ fun PreferenceRows(
     provider: PreferenceDelegateProvider,
     modifier: Modifier = Modifier,
     excludedKeys: Set<String> = emptySet(),
+    includedKeys: Set<String>? = null,
     rowOverrides: Map<String, @Composable () -> Unit> = emptyMap(),
 ) {
     val version = rememberPreferenceProviderVersion(provider)
-    val items = provider.preferenceDelegatesUi.filterNot { it.key in excludedKeys }
+    val items = provider.preferenceDelegatesUi.filter {
+        (includedKeys == null || it.key in includedKeys) && it.key !in excludedKeys
+    }
     Column(modifier = modifier.fillMaxWidth()) {
         items.forEachIndexed { index, ui ->
             if (index > 0) {

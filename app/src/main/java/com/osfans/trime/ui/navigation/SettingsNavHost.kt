@@ -10,16 +10,18 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import com.osfans.trime.ui.settings.AboutScreen
 import com.osfans.trime.ui.settings.AdvancedSettingsScreen
-import com.osfans.trime.ui.settings.CandidatesSettingsScreen
 import com.osfans.trime.ui.settings.ClipboardSettingsScreen
 import com.osfans.trime.ui.settings.CustomTasksSettingsScreen
 import com.osfans.trime.ui.settings.GeneralSettingsScreen
 import com.osfans.trime.ui.settings.GitSettingsScreen
 import com.osfans.trime.ui.settings.GrammarModelSettingsScreen
 import com.osfans.trime.ui.settings.HomeScreen
+import com.osfans.trime.ui.settings.InputAppearanceScreen
+import com.osfans.trime.ui.settings.InputCandidatesScreen
+import com.osfans.trime.ui.settings.InputKeyboardScreen
 import com.osfans.trime.ui.settings.InputStatsSettingsScreen
+import com.osfans.trime.ui.settings.InputVoiceGrammarScreen
 import com.osfans.trime.ui.settings.KeyFeedbackSettingsScreen
-import com.osfans.trime.ui.settings.KeyboardSettingsScreen
 import com.osfans.trime.ui.settings.LicenseSettingsScreen
 import com.osfans.trime.ui.settings.PackageListSettingsScreen
 import com.osfans.trime.ui.settings.PlumSettingsScreen
@@ -29,7 +31,6 @@ import com.osfans.trime.ui.settings.ResourceUsageScreen
 import com.osfans.trime.ui.settings.SchemaListSettingsScreen
 import com.osfans.trime.ui.settings.SyncInputSettingsScreen
 import com.osfans.trime.ui.settings.ThemeFontsScreen
-import com.osfans.trime.ui.settings.ThemeSettingsScreen
 import com.osfans.trime.ui.settings.ToolbarSettingsScreen
 import com.osfans.trime.ui.settings.UserDictSettingsScreen
 import com.osfans.trime.ui.settings.VoiceInputSettingsScreen
@@ -138,14 +139,31 @@ fun SettingsNavHost(
         entry<SettingsRoute.General>(swipeDismiss = swipeDismiss) {
             GeneralSettingsScreen(onBack = { nav.pop() })
         }
-        entry<SettingsRoute.Candidates>(swipeDismiss = swipeDismiss) {
-            CandidatesSettingsScreen(onBack = { nav.pop() })
-        }
-        entry<SettingsRoute.Keyboard>(swipeDismiss = swipeDismiss) {
-            KeyboardSettingsScreen(
+        entry<SettingsRoute.InputKeyboard>(swipeDismiss = swipeDismiss) {
+            InputKeyboardScreen(
                 onBack = { nav.pop() },
                 onOpenKeyFeedback = { nav.push(SettingsRoute.KeyFeedback) },
+            )
+        }
+        entry<SettingsRoute.InputAppearance>(swipeDismiss = swipeDismiss) {
+            InputAppearanceScreen(
+                onBack = { nav.pop() },
+                onOpenThemeFonts = { nav.push(SettingsRoute.ThemeFonts) },
+            )
+        }
+        entry<SettingsRoute.InputCandidates>(swipeDismiss = swipeDismiss) {
+            InputCandidatesScreen(
+                onBack = { nav.pop() },
                 onOpenToolbar = { nav.push(SettingsRoute.Toolbar) },
+                onOpenPreedit = { nav.push(SettingsRoute.Preedit) },
+                onOpenSyncInput = { nav.push(SettingsRoute.SyncInput) },
+            )
+        }
+        entry<SettingsRoute.InputVoiceGrammar>(swipeDismiss = swipeDismiss) {
+            InputVoiceGrammarScreen(
+                onBack = { nav.pop() },
+                onOpenVoiceInput = { nav.push(SettingsRoute.VoiceInput) },
+                onOpenGrammarModel = { nav.push(SettingsRoute.GrammarModel) },
             )
         }
         entry<SettingsRoute.Toolbar>(swipeDismiss = swipeDismiss) {
@@ -153,14 +171,6 @@ fun SettingsNavHost(
         }
         entry<SettingsRoute.KeyFeedback>(swipeDismiss = swipeDismiss) {
             KeyFeedbackSettingsScreen(onBack = { nav.pop() })
-        }
-        entry<SettingsRoute.Theme>(swipeDismiss = swipeDismiss) {
-            ThemeSettingsScreen(
-                onBack = { nav.pop() },
-                onOpenThemeFonts = { nav.push(SettingsRoute.ThemeFonts) },
-                onOpenPreedit = { nav.push(SettingsRoute.Preedit) },
-                onOpenSyncInput = { nav.push(SettingsRoute.SyncInput) },
-            )
         }
         entry<SettingsRoute.ThemeFonts>(swipeDismiss = swipeDismiss) {
             ThemeFontsScreen(onBack = { nav.pop() })

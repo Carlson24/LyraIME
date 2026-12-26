@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.osfans.trime.R
+import com.osfans.trime.data.prefs.AppPrefs
 import com.osfans.trime.data.theme.ThemeManager
 import com.osfans.trime.data.theme.encodeKeyboardOrder
 import top.yukonga.miuix.kmp.basic.Text
@@ -32,7 +33,7 @@ import top.yukonga.miuix.kmp.overlay.OverlayDialog
 fun KeyboardOrderDialog(
     onDismiss: () -> Unit,
 ) {
-    val prefs = ThemeManager.prefs
+    val prefs = AppPrefs.defaultInstance().keyboard
     val available = remember { ThemeManager.keyboardNames }
     val order = remember { mutableStateListOf(*available.toTypedArray()) }
     fun move(from: Int, to: Int) {

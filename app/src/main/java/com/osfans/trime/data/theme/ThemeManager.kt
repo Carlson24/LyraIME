@@ -71,21 +71,23 @@ object ThemeManager {
     }
 
     val prefs = AppPrefs.defaultInstance().registerProvider(::ThemePrefs)
+    private val keyboardPrefs = AppPrefs.defaultInstance().keyboard
 
     init {
         prefs.registerOnChangeListener { key ->
+            if (key == ThemePrefs.THEME_FONT_LIST) {
+                FontManager.resetCache()
+                if (::_activeTheme.isInitialized) fireChange()
+            }
+        }
+        keyboardPrefs.registerOnChangeListener { key ->
             when (key) {
-                ThemePrefs.THEME_FONT_LIST -> {
-                    FontManager.resetCache()
-                    if (::_activeTheme.isInitialized) fireChange()
-                }
-
-                ThemePrefs.THEME_KEYBOARD_ORDER -> {
+                AppPrefs.Keyboard.KEYBOARD_ORDER -> {
                     reorderKeyboardJsons()
                     if (::_activeTheme.isInitialized) fireChange()
                 }
 
-                ThemePrefs.LAYOUT_PACKAGE -> {
+                AppPrefs.Keyboard.LAYOUT_PACKAGE -> {
                     if (::_activeTheme.isInitialized) {
                         loadKeyboardsForTheme(activeThemeConfigId, _activeTheme)
                         fireChange()
@@ -117,7 +119,7 @@ object ThemeManager {
     private val keyboardJsons = linkedMapOf<String, String>()
     private val keyboardCache = mutableMapOf<String, TextKeyboard>()
     private val keyboardOrder: List<String>
-        get() = decodeKeyboardOrder(prefs.keyboardOrder.getValue())
+        get() = decodeKeyboardOrder(keyboardPrefs.keyboardOrder.getValue())
     val keyboardNames: List<String> get() = orderKeyboardNames(keyboardOrder, keyboardJsons.keys)
 
     var activeLayoutPackageId: String = ""
@@ -216,7 +218,7 @@ object ThemeManager {
     }
 
     private fun loadKeyboardsForTheme(themeId: String, theme: Theme) {
-        val requested = prefs.layoutPackage.getValue().trim()
+        val requested = keyboardPrefs.layoutPackage.getValue().trim()
             .ifBlank { theme.layoutPackage.trim() }
             .ifBlank { themeId }
         val loaded = loadLayoutPackageIntoState(requested)
