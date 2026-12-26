@@ -907,6 +907,75 @@ local function normalize_key_preset(item, path)
   return item
 end
 
+local DEFAULT_KEY_GROUP = "默认"
+
+local function normalize_key_group_name(value)
+  if type(value) ~= "string" then
+    return value
+  end
+  local trimmed = value:match("^%s*(.-)%s*$")
+  if trimmed == nil or trimmed == "" or trimmed == "default" then
+    return DEFAULT_KEY_GROUP
+  end
+  return trimmed
+end
+
+local function normalize_key_list_section(list, section)
+  local base_path = "key_list." .. section
+  if is_array(list) then
+    local result = {}
+    for i = 1, #list do
+      local item = normalize_key_preset(list[i], base_path .. "[" .. tostring(i - 1) .. "]")
+      if item.group == nil then
+        item.group = DEFAULT_KEY_GROUP
+      else
+        item.group = normalize_key_group_name(item.group)
+      end
+      result[i] = item
+    end
+    return result
+  end
+
+  local groups = {}
+  for key in pairs(list) do
+    if type(key) ~= "string" then
+      fail(base_path, "group name must be a string, got " .. type_name(key))
+    end
+    groups[#groups + 1] = {
+      key = key,
+      name = normalize_key_group_name(key),
+    }
+  end
+  table.sort(groups, function(a, b)
+    if a.name ~= b.name then
+      if a.name == DEFAULT_KEY_GROUP then return true end
+      if b.name == DEFAULT_KEY_GROUP then return false end
+      return a.name < b.name
+    end
+    return a.key < b.key
+  end)
+
+  local result = {}
+  local seen = {}
+  for _, entry in ipairs(groups) do
+    if seen[entry.name] then
+      fail(base_path, "duplicate group '" .. entry.name .. "'")
+    end
+    seen[entry.name] = true
+    local presets = list[entry.key]
+    local group_path = join_key(base_path, entry.key)
+    if type(presets) ~= "table" or not is_array(presets) then
+      fail(group_path, "expected array of KeyPreset, got " .. type_name(presets))
+    end
+    for i = 1, #presets do
+      local item = normalize_key_preset(presets[i], group_path .. "[" .. tostring(i - 1) .. "]")
+      item.group = entry.name
+      result[#result + 1] = item
+    end
+  end
+  return result
+end
+
 local function normalize_key_list(root)
   if type(root) ~= "table" then
     fail("", "key list must return a table, got " .. type_name(root))
@@ -915,10 +984,9 @@ local function normalize_key_list(root)
   for _, section in ipairs({ "toolbar", "candidate_bar", "candidate_popup" }) do
     local list = root[section]
     if type(list) == "table" then
-      mark_table(list, "array")
-      for i = 1, #list do
-        list[i] = normalize_key_preset(list[i], "key_list." .. section .. "[" .. tostring(i - 1) .. "]")
-      end
+      local result = normalize_key_list_section(list, section)
+      mark_table(result, "array")
+      root[section] = result
     end
   end
   validate_shape(root, "KeyList", "")

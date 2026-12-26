@@ -45,7 +45,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
 |---|---|---|---|
 | `id` | string | — | 预设按键唯一 id |
 | `name` | string | `""` | 界面显示名称 |
-| `group` | string | `""` | 预设分组 |
+| `group` | string | `""` | 预设分组（旧数组格式可用；新格式由分组表键提供，default/空值归一化为“默认”） |
 | `action` | string | ActionSpec | `""` | 按键动作 |
 | `long_press_action` | string | ActionSpec | `""` | 长按动作 |
 | `icon` | string | `""` | 前景图标或文本样式 |
@@ -59,9 +59,9 @@ SPDX-License-Identifier: GPL-3.0-or-later
 
 | 字段 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
-| `toolbar` | KeyPreset[] | `[]` | 顶部工具栏预设按键 |
-| `candidate_bar` | KeyPreset[] | `[]` | 候选工具栏预设按键 |
-| `candidate_popup` | KeyPreset[] | `[]` | 候选长按菜单预设 |
+| `toolbar` | KeyPreset[] | `[]` | 顶部工具栏预设按键；支持旧数组格式或组名映射 { ["组名"] = KeyPreset[] }，"default"/空键归一化为“默认”组 |
+| `candidate_bar` | KeyPreset[] | `[]` | 候选工具栏预设按键；支持旧数组格式或组名映射 { ["组名"] = KeyPreset[] }，"default"/空键归一化为“默认”组 |
+| `candidate_popup` | KeyPreset[] | `[]` | 候选长按菜单预设；支持旧数组格式或组名映射 { ["组名"] = KeyPreset[] }，"default"/空键归一化为“默认”组 |
 
 ## Appearance
 

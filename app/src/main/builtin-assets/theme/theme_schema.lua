@@ -782,7 +782,7 @@ return {
       ["fields"] = {
         ["candidate_bar"] = {
           ["default"] = {},
-          ["description"] = "候选工具栏预设按键",
+          ["description"] = "候选工具栏预设按键；支持旧数组格式或组名映射 { [\"组名\"] = KeyPreset[] }，\"default\"/空键归一化为“默认”组",
           ["item"] = {
             ["$shape"] = "KeyPreset"
           },
@@ -790,7 +790,7 @@ return {
         },
         ["candidate_popup"] = {
           ["default"] = {},
-          ["description"] = "候选长按菜单预设",
+          ["description"] = "候选长按菜单预设；支持旧数组格式或组名映射 { [\"组名\"] = KeyPreset[] }，\"default\"/空键归一化为“默认”组",
           ["item"] = {
             ["$shape"] = "KeyPreset"
           },
@@ -798,7 +798,7 @@ return {
         },
         ["toolbar"] = {
           ["default"] = {},
-          ["description"] = "顶部工具栏预设按键",
+          ["description"] = "顶部工具栏预设按键；支持旧数组格式或组名映射 { [\"组名\"] = KeyPreset[] }，\"default\"/空键归一化为“默认”组",
           ["item"] = {
             ["$shape"] = "KeyPreset"
           },
@@ -843,7 +843,7 @@ return {
         },
         ["group"] = {
           ["default"] = "",
-          ["description"] = "预设分组",
+          ["description"] = "预设分组（旧数组格式可用；新格式由分组表键提供，default/空值归一化为“默认”）",
           ["type"] = "string"
         },
         ["icon"] = {

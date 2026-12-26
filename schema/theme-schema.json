@@ -230,7 +230,7 @@
         "group": {
           "type": "string",
           "default": "",
-          "description": "预设分组"
+          "description": "预设分组（旧数组格式可用；新格式由分组表键提供，default/空值归一化为“默认”）"
         },
         "action": {
           "type": "ActionValue",
@@ -275,7 +275,7 @@
             "$shape": "KeyPreset"
           },
           "default": [],
-          "description": "顶部工具栏预设按键"
+          "description": "顶部工具栏预设按键；支持旧数组格式或组名映射 { [\"组名\"] = KeyPreset[] }，\"default\"/空键归一化为“默认”组"
         },
         "candidate_bar": {
           "type": "array",
@@ -283,7 +283,7 @@
             "$shape": "KeyPreset"
           },
           "default": [],
-          "description": "候选工具栏预设按键"
+          "description": "候选工具栏预设按键；支持旧数组格式或组名映射 { [\"组名\"] = KeyPreset[] }，\"default\"/空键归一化为“默认”组"
         },
         "candidate_popup": {
           "type": "array",
@@ -291,7 +291,7 @@
             "$shape": "KeyPreset"
           },
           "default": [],
-          "description": "候选长按菜单预设"
+          "description": "候选长按菜单预设；支持旧数组格式或组名映射 { [\"组名\"] = KeyPreset[] }，\"default\"/空键归一化为“默认”组"
         }
       }
     },

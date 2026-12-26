@@ -654,7 +654,7 @@
 --- 工具栏或候选菜单预设按键
 ---@field id string # 预设按键唯一 id
 ---@field name? string # 界面显示名称
----@field group? string # 预设分组
+---@field group? string # 预设分组（旧数组格式可用；新格式由分组表键提供，default/空值归一化为“默认”）
 ---@field action string|ActionSpec # 按键动作
 ---@field long_press_action? string|ActionSpec # 长按动作
 ---@field icon? string # 前景图标或文本样式
@@ -664,9 +664,9 @@
 
 ---@class KeyList
 --- 布局按键列表（独立于键盘布局）
----@field toolbar? KeyPreset[] # 顶部工具栏预设按键
----@field candidate_bar? KeyPreset[] # 候选工具栏预设按键
----@field candidate_popup? KeyPreset[] # 候选长按菜单预设
+---@field toolbar? KeyPreset[] # 顶部工具栏预设按键；支持旧数组格式或组名映射 { ["组名"] = KeyPreset[] }，"default"/空键归一化为“默认”组
+---@field candidate_bar? KeyPreset[] # 候选工具栏预设按键；支持旧数组格式或组名映射 { ["组名"] = KeyPreset[] }，"default"/空键归一化为“默认”组
+---@field candidate_popup? KeyPreset[] # 候选长按菜单预设；支持旧数组格式或组名映射 { ["组名"] = KeyPreset[] }，"default"/空键归一化为“默认”组
 
 ---@class Appearance
 --- 主题默认亮/暗配色方案 id
