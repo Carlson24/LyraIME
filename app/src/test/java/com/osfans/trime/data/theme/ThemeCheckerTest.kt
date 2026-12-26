@@ -100,6 +100,24 @@ class ThemeCheckerTest :
                 ThemeSchemaValidator.validate(lazyKey, schema)
             }
             lazyError.message.orEmpty() shouldContain "lazy_double_click"
+
+            val movedBehavior = Json.parseToJsonElement(
+                """{"name":"t","style":{"auto_caps":true}}""",
+            ).jsonObject
+            val behaviorError = shouldThrow<IllegalArgumentException> {
+                ThemeSchemaValidator.validate(movedBehavior, schema)
+            }
+            behaviorError.message.orEmpty() shouldContain "auto_caps"
+            behaviorError.message.orEmpty() shouldContain "app settings"
+
+            val movedKeyboardOrder = Json.parseToJsonElement(
+                """{"name":"t","keyboard_order":["default"]}""",
+            ).jsonObject
+            val orderError = shouldThrow<IllegalArgumentException> {
+                ThemeSchemaValidator.validate(movedKeyboardOrder, schema)
+            }
+            orderError.message.orEmpty() shouldContain "keyboard_order"
+            orderError.message.orEmpty() shouldContain "app settings"
         }
 
         "schema validator reports type errors and paths" {

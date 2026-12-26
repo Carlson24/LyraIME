@@ -1,17 +1,18 @@
 /*
  * SPDX-FileCopyrightText: 2015 - 2026 Rime community
+ *
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
 package com.osfans.trime.data.theme
 
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 
 /**
- * Applies the theme's `keyboard_order` preference to the available keyboard ids.
- * Configured ids come first in the authored order; unlisted ids keep their
+ * Applies the user's `keyboard_order` preference to the available keyboard ids.
+ * Configured ids come first in the configured order; unlisted ids keep their
  * default order. Unknown or duplicate entries are ignored defensively.
  */
 internal fun orderKeyboardNames(
@@ -28,22 +29,17 @@ internal fun orderKeyboardNames(
     return ordered.toList()
 }
 
-/** Returns a user-facing issue description for invalid `keyboard_order` entries, or null if valid. */
-internal fun findKeyboardOrderIssue(root: JsonObject): String? {
-    val orderElement = root["keyboard_order"] as? JsonArray ?: return null
-    val available = (root["preset_keyboards"] as? JsonObject)?.keys.orEmpty()
-    val seen = mutableSetOf<String>()
-    orderElement.forEachIndexed { index, element ->
-        val id = (element as? JsonPrimitive)?.takeIf { it.isString }?.content.orEmpty()
-        if (id.isEmpty()) {
-            return "keyboard_order[$index]: keyboard id must not be empty"
-        }
-        if (!seen.add(id)) {
-            return "keyboard_order[$index]: duplicate keyboard id '$id'"
-        }
-        if (id !in available) {
-            return "keyboard_order[$index]: unknown keyboard id '$id'"
-        }
-    }
-    return null
+private val keyboardOrderJson = Json
+
+internal fun decodeKeyboardOrder(raw: String): List<String> {
+    if (raw.isBlank()) return emptyList()
+    return runCatching { keyboardOrderJson.decodeFromString<List<String>>(raw) }
+        .getOrDefault(emptyList())
+        .filter { it.isNotBlank() }
+        .distinct()
+}
+
+internal fun encodeKeyboardOrder(order: List<String>): String {
+    if (order.isEmpty()) return ""
+    return keyboardOrderJson.encodeToString(order.filter { it.isNotBlank() }.distinct())
 }

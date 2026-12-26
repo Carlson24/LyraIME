@@ -6,6 +6,7 @@
 package com.osfans.trime.ime.broadcast
 
 import android.view.inputmethod.EditorInfo
+import com.osfans.trime.data.prefs.AppPrefs
 import com.osfans.trime.data.theme.Theme
 import com.osfans.trime.ime.dependency.InputDependencyManager
 import org.kodein.di.instance
@@ -26,7 +27,15 @@ class EnterKeyDisplayDelegate {
         CUSTOM_PREFERRED,
     }
 
-    val mode: Mode = runCatching { Mode.entries[theme.generalStyle.enterLabelMode] }.getOrDefault(Mode.ACTION_LABEL_NEVER)
+    private val enterLabelMode by AppPrefs.defaultInstance().keyboard.enterLabelMode
+
+    val mode: Mode
+        get() = when (enterLabelMode) {
+            AppPrefs.Keyboard.EnterLabelMode.ACTION_LABEL_NEVER -> Mode.ACTION_LABEL_NEVER
+            AppPrefs.Keyboard.EnterLabelMode.ACTION_LABEL_ONLY -> Mode.ACTION_LABEL_ONLY
+            AppPrefs.Keyboard.EnterLabelMode.ACTION_LABEL_PREFERRED -> Mode.ACTION_LABEL_PREFERRED
+            AppPrefs.Keyboard.EnterLabelMode.CUSTOM_PREFERRED -> Mode.CUSTOM_PREFERRED
+        }
 
     var keyLabel: String = DEFAULT_LABEL
         private set

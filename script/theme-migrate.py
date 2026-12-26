@@ -78,6 +78,25 @@ LEGACY_KEYS = (
     | set(CORNER_FIELDS)
     | {"lazy_double_click"}
 )
+MOVED_TO_APP_FIELDS = (
+    "keyboard_order",
+    "auto_caps",
+    "reset_ascii_mode_on_focus_change",
+    "enter_label_mode",
+    "lock",
+    "reset_ascii_mode",
+    "navbar",
+    "landscape_split_percent",
+)
+
+
+def remove_moved_app_fields(src: str) -> str:
+    """Remove fields that have been migrated to app preferences."""
+    fields = "|".join(re.escape(name) for name in MOVED_TO_APP_FIELDS)
+    pattern = re.compile(rf"^[ \t]*(?:{fields})[ \t]*=[ \t]*[^\n]*\n", re.MULTILINE)
+    return pattern.sub("", src)
+
+
 STYLE_FONT_RENAMES = {
     "candidate_size": "candidate",
     "candidate_label_size": "candidate_label",
@@ -662,6 +681,7 @@ def migrate_file(src: str, preset_names: set[str], require_prefix: str, path: Pa
     is_color_file = "colors" in path.parts
     is_preset_file = path.name == "keys.lua" and "A." in src and "local A = {}" in src
     if not is_color_file:
+        src = remove_moved_app_fields(src)
         src = rewrite_fonts_table(src)
         src = rewrite_table_fields(src, preset_names)
         src = rewrite_text_calls(src, preset_names)

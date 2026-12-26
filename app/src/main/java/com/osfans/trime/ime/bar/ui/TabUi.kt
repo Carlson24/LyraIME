@@ -10,6 +10,7 @@ import android.graphics.Typeface
 import android.view.View
 import androidx.core.view.isVisible
 import com.osfans.trime.R
+import com.osfans.trime.data.theme.CandidateStyleResolver
 import com.osfans.trime.data.theme.ColorManager
 import com.osfans.trime.data.theme.FontManager
 import com.osfans.trime.data.theme.Theme
@@ -57,7 +58,7 @@ class TabUi(
 
     private var external: View? = null
 
-    private val size = ctx.dp(theme.generalStyle.run { candidateViewHeight + commentHeight })
+    private val size = ctx.dp(CandidateStyleResolver.resolve(theme).let { it.viewHeight + it.commentHeight })
 
     override val root =
         constraintLayout {

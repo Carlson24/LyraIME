@@ -12,6 +12,7 @@ import androidx.core.view.updateLayoutParams
 import com.chad.library.adapter4.BaseQuickAdapter
 import com.google.android.flexbox.FlexboxLayoutManager
 import com.osfans.trime.core.CandidateProto
+import com.osfans.trime.data.theme.CandidateStyleResolver
 import com.osfans.trime.data.theme.Theme
 import com.osfans.trime.ime.candidates.CandidateItemUi
 import com.osfans.trime.ime.candidates.CandidateViewHolder
@@ -66,7 +67,7 @@ open class CompactCandidateViewAdapter(
     }
 
     private val showLabel by lazy {
-        theme.generalStyle.candidateLabel
+        CandidateStyleResolver.resolve(theme).showLabel
     }
 
     override fun onCreateViewHolder(

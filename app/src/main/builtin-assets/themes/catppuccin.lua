@@ -221,7 +221,6 @@ local base_keyboard = {
   name = "26键 · Catppuccin",
   author = "LyraIME",
   ascii_mode = false,
-  lock = true,
   rows = qwerty_rows
 }
 
@@ -285,7 +284,6 @@ return theme {
     popup_height = 0,
     popup_key_height = 0,
 
-    enter_label_mode = 0,
     enter_labels = {
       go = "前往",
       done = "完成",
@@ -297,9 +295,7 @@ return theme {
     },
 
     sidebar_round_corner = -1,
-    auto_caps = false,
-    background_folder = "backgrounds",
-    reset_ascii_mode_on_focus_change = false
+    background_folder = "backgrounds"
   },
 
   tool_bar = toolbar {
@@ -457,9 +453,7 @@ return theme {
 
     letter = keyboard(merge(base_keyboard, {
       name = "26键 (英文) · Catppuccin",
-      ascii_mode = true,
-      reset_ascii_mode = true,
-      lock = false
+      ascii_mode = true
     }))
   }
 }

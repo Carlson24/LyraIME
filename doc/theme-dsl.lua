@@ -643,7 +643,6 @@
 ---@field tool_bar? ToolBar # 工具栏
 ---@field candidates_tool? CandidatesTool # 候选工具栏
 ---@field preset_keyboards? table<string, TextKeyboard> # 预设键盘布局表
----@field keyboard_order? string[] # 选择布局对话框中的键盘顺序（布局 id 列表，未列出的布局追加在末尾）
 
 ---@class Appearance
 --- 主题默认亮/暗配色方案 id
@@ -773,7 +772,6 @@
 ---@field round_corner? StyleRoundCorner # 按键圆角
 ---@field shadow? StyleShadow # 按键阴影
 ---@field border? StyleBorder # 按键边框
----@field auto_caps? boolean # 自动句首大写
 ---@field candidate_border? integer # 候选边框宽度
 ---@field candidate_border_round? number # 候选边框圆角
 ---@field candidate_padding? integer # 候选项内边距
@@ -792,11 +790,9 @@
 ---@field popup_width? integer # 弹出气泡宽度
 ---@field popup_height? integer # 弹出气泡高度
 ---@field popup_key_height? integer # 弹出按键高度
----@field reset_ascii_mode_on_focus_change? boolean # 焦点变更时重置 ascii 模式
 ---@field content_padding? integer # 裁切边距
 ---@field vertical_gap? integer # 键盘行距
 ---@field background_folder? string # 背景图子目录
----@field enter_label_mode? integer # 回车键文本模式
 ---@field enter_labels? EnterLabel # 回车键文本映射
 ---@field sidebar_round_corner? number # 侧栏圆角（-1 跟随 round_corner）
 
@@ -869,16 +865,12 @@
 ---@field shadow? KeyboardShadow # 键盘级阴影
 ---@field border? KeyboardBorder # 键盘级边框
 ---@field ascii_mode? boolean # 默认 ASCII 模式
----@field reset_ascii_mode? boolean # 重置 ASCII 模式
 ---@field label_transform? string # 标签大小写转换：none/uppercase
----@field lock? boolean # 切换应用时锁定键盘
 ---@field ascii_keyboard? string # ASCII 模式切换的键盘 id
 ---@field landscape_keyboard? string # 横屏键盘 id
 ---@field key_xlit? string # 按键映射表
 ---@field sound_theme? string # 音效主题
----@field landscape_split_percent? integer # 横屏分体比例
 ---@field import_preset? string # 导入预设键盘
----@field navbar? boolean # 显示系统导航栏
 ---@field sidebar_mode? boolean # 侧栏模式
 ---@field sidebar_layout? any # 侧栏布局配置
 ---@field keyboard_padding_top? integer # 键盘顶部留白

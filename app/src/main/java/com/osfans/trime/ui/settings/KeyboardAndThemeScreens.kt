@@ -36,6 +36,7 @@ import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.ErrorCorrection
 import top.yukonga.miuix.kmp.icon.symbol.HapticIntensity
+import top.yukonga.miuix.kmp.icon.symbol.Keyboard
 import top.yukonga.miuix.kmp.icon.symbol.Notes
 import top.yukonga.miuix.kmp.icon.symbol.Theme
 import top.yukonga.miuix.kmp.icon.symbol.ThemeCategories
@@ -79,6 +80,7 @@ fun ThemeSettingsScreen(
     var showThemePicker by remember { mutableStateOf(false) }
     var showCheckPicker by remember { mutableStateOf(false) }
     var showColorPicker by remember { mutableStateOf(false) }
+    var showKeyboardOrderDialog by remember { mutableStateOf(false) }
     var checkingTheme by remember { mutableStateOf<ThemeItem?>(null) }
     var checkingCancelling by remember { mutableStateOf(false) }
     var checkJob by remember { mutableStateOf<Job?>(null) }
@@ -160,6 +162,13 @@ fun ThemeSettingsScreen(
                     holdDownState = showColorPicker,
                 )
                 ArrowPreference(
+                    title = stringResource(R.string.keyboard_order),
+                    summary = stringResource(R.string.keyboard_order_summary),
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Keyboard) },
+                    onClick = { showKeyboardOrderDialog = true },
+                    holdDownState = showKeyboardOrderDialog,
+                )
+                ArrowPreference(
                     title = stringResource(R.string.preedit_area),
                     startAction = { DialogRowIcon(MiuixIcons.Symbol.Notes) },
                     onClick = onOpenPreedit,
@@ -174,6 +183,10 @@ fun ThemeSettingsScreen(
                 PreferenceRows(prefs, excludedKeys = excludedPreferenceKeys)
             }
         }
+    }
+
+    if (showKeyboardOrderDialog) {
+        KeyboardOrderDialog(onDismiss = { showKeyboardOrderDialog = false })
     }
 
     if (showThemePicker) {

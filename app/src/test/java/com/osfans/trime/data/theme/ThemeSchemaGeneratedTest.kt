@@ -17,7 +17,6 @@ class ThemeSchemaGeneratedTest :
             val dsl = File(repoRoot, "doc/theme-dsl.lua").readText()
             dsl shouldContain "---@class ActionSpec"
             dsl shouldContain "---@class KeyActions"
-            dsl shouldContain "---@field keyboard_order? string[]"
             dsl shouldContain "function action(t) return t end"
             File(repoRoot, "app/src/main/builtin-assets/theme/theme_schema.lua").exists() shouldBe true
             File(repoRoot, "app/src/main/builtin-assets/theme/theme_stdlib.lua").exists() shouldBe true

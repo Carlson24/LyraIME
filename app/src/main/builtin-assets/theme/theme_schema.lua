@@ -607,11 +607,6 @@ return {
     ["GeneralStyle"] = {
       ["description"] = "全局样式",
       ["fields"] = {
-        ["auto_caps"] = {
-          ["default"] = false,
-          ["description"] = "自动句首大写",
-          ["type"] = "boolean"
-        },
         ["background_folder"] = {
           ["default"] = "backgrounds",
           ["description"] = "背景图子目录",
@@ -682,11 +677,6 @@ return {
           ["description"] = "裁切边距",
           ["type"] = "integer"
         },
-        ["enter_label_mode"] = {
-          ["default"] = 0,
-          ["description"] = "回车键文本模式",
-          ["type"] = "integer"
-        },
         ["enter_labels"] = {
           ["$shape"] = "EnterLabel",
           ["description"] = "回车键文本映射"
@@ -734,11 +724,6 @@ return {
           ["description"] = "弹出气泡宽度",
           ["type"] = "integer"
         },
-        ["reset_ascii_mode_on_focus_change"] = {
-          ["default"] = false,
-          ["description"] = "焦点变更时重置 ascii 模式",
-          ["type"] = "boolean"
-        },
         ["round_corner"] = {
           ["$shape"] = "StyleRoundCorner",
           ["description"] = "按键圆角"
@@ -759,6 +744,8 @@ return {
         }
       },
       ["migrations"] = {
+        ["auto_caps"] = "auto_caps has been moved to app settings; remove it from the theme",
+        ["enter_label_mode"] = "enter_label_mode has been moved to app settings; remove it from the theme",
         ["key_border"] = "use border.width",
         ["key_border_color"] = "use border.color",
         ["key_hint_offset_x"] = "use offset.hint.x",
@@ -771,6 +758,7 @@ return {
         ["key_symbol_offset_y"] = "use offset.symbol.y",
         ["key_text_offset_x"] = "use offset.text.x",
         ["key_text_offset_y"] = "use offset.text.y",
+        ["reset_ascii_mode_on_focus_change"] = "reset_ascii_mode_on_focus_change has been moved to app settings; remove it from the theme",
         ["round_corner_bottom_left"] = "cannot be set in style",
         ["round_corner_bottom_right"] = "cannot be set in style",
         ["round_corner_top_left"] = "cannot be set in style",
@@ -1582,34 +1570,14 @@ return {
           ["description"] = "横屏键盘 id",
           ["type"] = "string"
         },
-        ["landscape_split_percent"] = {
-          ["default"] = 0,
-          ["description"] = "横屏分体比例",
-          ["type"] = "integer"
-        },
-        ["lock"] = {
-          ["default"] = false,
-          ["description"] = "切换应用时锁定键盘",
-          ["type"] = "boolean"
-        },
         ["name"] = {
           ["default"] = "",
           ["description"] = "键盘名称",
           ["type"] = "string"
         },
-        ["navbar"] = {
-          ["default"] = false,
-          ["description"] = "显示系统导航栏",
-          ["type"] = "boolean"
-        },
         ["offset"] = {
           ["$shape"] = "KeyOffsets",
           ["description"] = "键盘级偏移"
-        },
-        ["reset_ascii_mode"] = {
-          ["default"] = false,
-          ["description"] = "重置 ASCII 模式",
-          ["type"] = "boolean"
         },
         ["round_corner"] = {
           ["$shape"] = "KeyboardRoundCorner",
@@ -1693,6 +1661,10 @@ return {
         ["key_symbol_offset_y"] = "use offset.symbol.y",
         ["key_text_offset_x"] = "use offset.text.x",
         ["key_text_offset_y"] = "use offset.text.y",
+        ["landscape_split_percent"] = "landscape_split_percent has been moved to app settings; remove it from the theme",
+        ["lock"] = "lock has been moved to app settings; remove it from the theme",
+        ["navbar"] = "navbar has been moved to app settings; remove it from the theme",
+        ["reset_ascii_mode"] = "reset_ascii_mode has been moved to app settings; remove it from the theme",
         ["round_corner_bottom_left"] = "cannot be set in keyboard",
         ["round_corner_bottom_right"] = "cannot be set in keyboard",
         ["round_corner_top_left"] = "cannot be set in keyboard",
@@ -1726,13 +1698,6 @@ return {
           ["values"] = {
             ["$shape"] = "KeyStyle"
           }
-        },
-        ["keyboard_order"] = {
-          ["description"] = "选择布局对话框中的键盘顺序（布局 id 列表，未列出的布局追加在末尾）",
-          ["item"] = {
-            ["type"] = "string"
-          },
-          ["type"] = "array"
         },
         ["liquid_keyboard"] = {
           ["$shape"] = "LiquidKeyboard",
@@ -1785,6 +1750,7 @@ return {
       ["migrations"] = {
         ["action_defs"] = "action_defs is generated internally and cannot be authored",
         ["fallback_colors"] = "fallback_colors has been removed; use palettes, scheme colors and key_styles instead",
+        ["keyboard_order"] = "keyboard_order has been moved to app settings; remove it from the theme",
         ["preset_keys"] = "preset_keys has been removed; define actions with action { ... } and Lua variables"
       },
       ["type"] = "object"

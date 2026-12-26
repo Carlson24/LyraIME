@@ -16,6 +16,7 @@ import com.osfans.trime.core.KeyModifiers
 import com.osfans.trime.core.RimeKeyEvent
 import com.osfans.trime.core.RimeKeyMapping
 import com.osfans.trime.daemon.launchOnReady
+import com.osfans.trime.data.theme.CandidateStyleResolver
 import com.osfans.trime.data.theme.KeyActionManager
 import com.osfans.trime.ime.candidates.CandidateViewHolder
 import com.osfans.trime.ime.candidates.unrolled.PagingCandidateViewAdapter
@@ -40,7 +41,7 @@ class FlexboxUnrolledCandidateWindow : BaseUnrolledCandidateWindow() {
             ): CandidateViewHolder = super.onCreateViewHolder(parent, viewType).apply {
                 itemView.apply {
                     minimumWidth = dp(40)
-                    val itemHeight = dp(theme.generalStyle.run { candidateViewHeight + commentHeight })
+                    val itemHeight = dp(CandidateStyleResolver.resolve(theme).let { it.viewHeight + it.commentHeight })
                     layoutParams =
                         FlexboxLayoutManager
                             .LayoutParams(wrapContent, itemHeight)

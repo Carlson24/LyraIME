@@ -1307,4 +1307,51 @@
     <string name="resource_detail_system">系统共享库与资源</string>
     <string name="resource_detail_other">其他文件映射</string>
     <string name="resource_detail_anonymous">匿名与未归类映射</string>
+
+    <!-- 从主题迁入的键盘行为 -->
+    <string name="keyboard_auto_caps">自动句首大写</string>
+    <string name="keyboard_reset_ascii_on_focus">焦点变更时重置 ASCII 模式</string>
+    <string name="keyboard_enter_label_mode">回车键标签模式</string>
+    <string name="enter_label_mode_never">使用自定义标签</string>
+    <string name="enter_label_mode_action_only">仅动作标签</string>
+    <string name="enter_label_mode_action_preferred">动作标签优先</string>
+    <string name="enter_label_mode_custom_preferred">自定义标签优先</string>
+    <string name="keyboard_lock_on_app_switch">切换应用时锁定键盘</string>
+    <string name="keyboard_reset_ascii_on_switch">切换键盘时重置 ASCII 模式</string>
+    <string name="keyboard_show_navbar">显示系统导航栏</string>
+    <string name="keyboard_order">键盘布局顺序</string>
+    <string name="keyboard_order_summary">调整布局选择器中的显示顺序</string>
+    <string name="keyboard_order_reset">恢复默认顺序</string>
+    <string name="follow_theme">跟随主题</string>
+    <string name="candidate_bar_style">候选栏样式</string>
+    <string name="candidate_bar_border">候选栏边框宽度</string>
+    <string name="candidate_bar_border_round">候选栏边框圆角</string>
+    <string name="candidate_bar_padding">候选栏内边距</string>
+    <string name="candidate_bar_spacing">候选栏间距</string>
+    <string name="candidate_bar_text_vertical_bias">候选文字垂直偏移</string>
+    <string name="candidate_bar_height">候选栏高度</string>
+    <string name="candidate_item_corner_radius">候选项圆角半径</string>
+    <string name="candidate_show_label">显示候选序号</string>
+    <string name="candidate_show_label_show">显示</string>
+    <string name="candidate_show_label_hide">隐藏</string>
+    <string name="candidate_comment_height">注释区高度</string>
+    <string name="candidate_comment_position">注释位置</string>
+    <string name="comment_position_right">右侧</string>
+    <string name="comment_position_top">上方</string>
+    <string name="comment_position_overlay">叠加</string>
+    <string name="candidate_comment_vertical_bias">注释垂直偏移</string>
+
+    <!-- 侧栏与液态键盘覆盖 -->
+    <string name="sidebar_width">侧栏宽度</string>
+    <string name="sidebar_position">侧栏位置</string>
+    <string name="sidebar_position_left">左侧</string>
+    <string name="sidebar_position_right">右侧</string>
+    <string name="sidebar_span_rows">侧栏跨行数</string>
+    <string name="sidebar_show_items">侧栏显示项数</string>
+    <string name="sidebar_text_size">侧栏字号</string>
+    <string name="sidebar_symbols">侧栏符号表（用 | 分隔）</string>
+    <string name="sidebar_round_corner">侧栏圆角</string>
+    <string name="liquid_columns">液态键盘列数</string>
+    <string name="liquid_rows">液态键盘行数</string>
+    <string name="liquid_bottom_padding">液态键盘底部边距</string>
 </resources>

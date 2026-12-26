@@ -18,6 +18,7 @@ import com.osfans.trime.core.RimeMessage
 import com.osfans.trime.daemon.RimeSession
 import com.osfans.trime.daemon.launchOnReady
 import com.osfans.trime.data.prefs.AppPrefs
+import com.osfans.trime.data.theme.CandidateStyleResolver
 import com.osfans.trime.data.theme.ColorManager
 import com.osfans.trime.data.theme.Theme
 import com.osfans.trime.ime.bar.InputBarDelegate
@@ -149,7 +150,7 @@ class CompactCandidateDelegate : InputBroadcastReceiver {
 
     private val separatorDrawable by lazy {
         ShapeDrawable(RectShape()).apply {
-            val spacing = theme.generalStyle.candidateSpacing
+            val spacing = CandidateStyleResolver.resolve(theme).spacing
             val intrinsicSize = max(spacing, context.dp(spacing)).toInt()
             intrinsicWidth = intrinsicSize
             intrinsicHeight = intrinsicSize

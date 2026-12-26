@@ -1308,4 +1308,51 @@
     <string name="resource_detail_system">System shared libraries and resources</string>
     <string name="resource_detail_other">Other file mappings</string>
     <string name="resource_detail_anonymous">Anonymous and unclassified mappings</string>
+
+    <!-- Keyboard behavior moved from theme -->
+    <string name="keyboard_auto_caps">Auto capitalize</string>
+    <string name="keyboard_reset_ascii_on_focus">Reset ASCII on focus change</string>
+    <string name="keyboard_enter_label_mode">Enter key label mode</string>
+    <string name="enter_label_mode_never">Custom labels</string>
+    <string name="enter_label_mode_action_only">Action label only</string>
+    <string name="enter_label_mode_action_preferred">Action label preferred</string>
+    <string name="enter_label_mode_custom_preferred">Custom labels preferred</string>
+    <string name="keyboard_lock_on_app_switch">Lock keyboard when switching apps</string>
+    <string name="keyboard_reset_ascii_on_switch">Reset ASCII when switching keyboards</string>
+    <string name="keyboard_show_navbar">Show system navigation bar</string>
+    <string name="keyboard_order">Keyboard layout order</string>
+    <string name="keyboard_order_summary">Reorder layouts shown in the layout picker</string>
+    <string name="keyboard_order_reset">Restore default order</string>
+    <string name="follow_theme">Follow theme</string>
+    <string name="candidate_bar_style">Candidate bar style</string>
+    <string name="candidate_bar_border">Candidate bar border width</string>
+    <string name="candidate_bar_border_round">Candidate bar border radius</string>
+    <string name="candidate_bar_padding">Candidate bar padding</string>
+    <string name="candidate_bar_spacing">Candidate bar spacing</string>
+    <string name="candidate_bar_text_vertical_bias">Candidate text vertical bias</string>
+    <string name="candidate_bar_height">Candidate bar height</string>
+    <string name="candidate_item_corner_radius">Candidate item corner radius</string>
+    <string name="candidate_show_label">Show candidate index</string>
+    <string name="candidate_show_label_show">Show</string>
+    <string name="candidate_show_label_hide">Hide</string>
+    <string name="candidate_comment_height">Comment area height</string>
+    <string name="candidate_comment_position">Comment position</string>
+    <string name="comment_position_right">Right</string>
+    <string name="comment_position_top">Top</string>
+    <string name="comment_position_overlay">Overlay</string>
+    <string name="candidate_comment_vertical_bias">Comment vertical bias</string>
+
+    <!-- Sidebar and liquid keyboard overrides -->
+    <string name="sidebar_width">Sidebar width</string>
+    <string name="sidebar_position">Sidebar position</string>
+    <string name="sidebar_position_left">Left</string>
+    <string name="sidebar_position_right">Right</string>
+    <string name="sidebar_span_rows">Sidebar span rows</string>
+    <string name="sidebar_show_items">Sidebar visible items</string>
+    <string name="sidebar_text_size">Sidebar font size</string>
+    <string name="sidebar_symbols">Sidebar symbols (separate with |)</string>
+    <string name="sidebar_round_corner">Sidebar corner radius</string>
+    <string name="liquid_columns">Liquid keyboard columns</string>
+    <string name="liquid_rows">Liquid keyboard rows</string>
+    <string name="liquid_bottom_padding">Liquid keyboard bottom padding</string>
 </resources>

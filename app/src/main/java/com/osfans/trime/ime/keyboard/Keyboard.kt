@@ -11,6 +11,8 @@ import android.os.Build
 import android.view.KeyEvent
 import android.view.WindowInsets
 import com.osfans.trime.data.prefs.AppPrefs
+import com.osfans.trime.data.theme.ResolvedSidebarStyle
+import com.osfans.trime.data.theme.SidebarStyleResolver
 import com.osfans.trime.data.theme.Theme
 import com.osfans.trime.data.theme.model.TextKeyboard
 import com.osfans.trime.ime.keyboard.KeyboardPrefs.isLandscapeMode
@@ -35,7 +37,7 @@ internal object KeyboardPending {
 class Keyboard(
     private val context: Context,
     private val theme: Theme,
-    selfConfig: TextKeyboard? = null,
+    private val selfConfig: TextKeyboard? = null,
 ) {
 
     /** 按鍵默認水平間距  */
@@ -145,16 +147,14 @@ class Keyboard(
 
     /** Keyboard default ascii mode  */
     val asciiMode = selfConfig?.asciiMode ?: false
-    val resetAsciiMode = selfConfig?.resetAsciiMode ?: true
+    val resetAsciiMode: Boolean
+        get() = AppPrefs.defaultInstance().keyboard.resetAsciiModeOnSwitch.getValue()
     var lastAsciiMode: Boolean = asciiMode
 
     val landscapeKeyboard: String? = selfConfig?.landscapeKeyboard
     private val preferredSplitPercent by AppPrefs.defaultInstance().keyboard.splitSpacePercent
-    private val landscapePercent =
-        intArrayOf(
-            selfConfig?.landscapeSplitPercent ?: 0,
-            preferredSplitPercent,
-        ).firstOrNull { it > 0 } ?: 0
+    private val landscapePercent: Int
+        get() = preferredSplitPercent.takeIf { it > 0 } ?: 0
 
     // Variables for pre-computing nearest keys.
     private var labelTransform = selfConfig?.labelTransform ?: TextKeyboard.LabelTransform.NONE
@@ -168,7 +168,8 @@ class Keyboard(
             val defaultWidth = (allowedWidth * 0.1f).toInt()
             return (defaultWidth * SEARCH_DISTANCE).pow(2).toInt()
         }
-    val isLock = selfConfig?.lock ?: false // 切換程序時記憶鍵盤
+    val isLock: Boolean
+        get() = AppPrefs.defaultInstance().keyboard.lockOnAppSwitch.getValue() // 切換程序時記憶鍵盤
     val isSidebarMode: Boolean = selfConfig?.sidebarMode ?: false
     val sidebarLayout: SidebarLayout =
         SidebarLayout.fromConfig(
@@ -178,21 +179,16 @@ class Keyboard(
         )
     val isDynamicMode: Boolean = selfConfig?.dynamicMode ?: false
     val dynamicOriginal: String = selfConfig?.dynamicOriginal?.takeIf { it.isNotEmpty() } ?: ".default"
-    val sidebarWidth: Float = selfConfig?.sidebarWidth ?: 0.15f
-    val sidebarPosition: String = selfConfig?.sidebarPosition ?: "left"
-    val sidebarSpanRows: Int = selfConfig?.sidebarSpanRows ?: 3
-    val sidebarShowItems: Int = selfConfig?.sidebarShowItems ?: 4
-    val sidebarSymbols: List<String> = selfConfig?.sidebarSymbols ?: emptyList()
-
-    val sidebarTextSize: Float =
-        selfConfig?.sidebarTextSize?.takeIf { it > 0f }
-            ?: theme.generalStyle.fonts.sidebar.takeIf { it > 0f }
-            ?: theme.generalStyle.fonts.key
+    private val resolvedSidebarStyle: ResolvedSidebarStyle
+        get() = SidebarStyleResolver.resolve(theme, selfConfig)
+    val sidebarWidth: Float get() = resolvedSidebarStyle.widthRatio
+    val sidebarPosition: String get() = resolvedSidebarStyle.position
+    val sidebarSpanRows: Int get() = resolvedSidebarStyle.spanRows
+    val sidebarShowItems: Int get() = resolvedSidebarStyle.showItems
+    val sidebarSymbols: List<String> get() = resolvedSidebarStyle.symbols
+    val sidebarTextSize: Float get() = resolvedSidebarStyle.textSize
     val sidebarRoundCorner: Float
-        get() {
-            val v = theme.generalStyle.sidebarRoundCorner
-            return if (v >= 0f) v else roundCorner
-        }
+        get() = resolvedSidebarStyle.roundCorner ?: roundCorner
 
     val asciiKeyboard: String? = selfConfig?.asciiKeyboard // 英文鍵盤
 

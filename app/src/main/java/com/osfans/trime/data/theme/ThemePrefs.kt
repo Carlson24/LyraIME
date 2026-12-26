@@ -77,6 +77,9 @@ class ThemePrefs(
     /** Global keyboard font fallback list, shared by all themes. */
     val themeFontList = string(THEME_FONT_LIST, "")
 
+    /** User-defined keyboard layout order, stored as a JSON string list. */
+    val keyboardOrder = string(THEME_KEYBOARD_ORDER, "")
+
     val manualLayoutMode =
         switch(
             R.string.manual_layout_mode,
@@ -92,6 +95,7 @@ class ThemePrefs(
         const val FOLLOW_SYSTEM_DAY_NIGHT = "follow_system_day_night"
         const val NAVBAR_BACKGROUND = "navbar_background"
         const val THEME_FONT_LIST = "theme_font_list"
+        const val THEME_KEYBOARD_ORDER = "keyboard_order"
         const val MANUAL_LAYOUT_MODE = "manual_layout_mode"
     }
 }

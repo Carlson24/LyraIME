@@ -15,6 +15,7 @@ import androidx.core.text.buildSpannedString
 import androidx.core.text.inSpans
 import com.osfans.trime.core.CandidateProto
 import com.osfans.trime.data.prefs.AppPrefs
+import com.osfans.trime.data.theme.CandidateStyleResolver
 import com.osfans.trime.data.theme.ColorManager
 import com.osfans.trime.data.theme.FontManager
 import com.osfans.trime.data.theme.Theme
@@ -77,7 +78,7 @@ class LabeledCandidateItemUi(
             GradientDrawable().apply {
                 if (highlighted) {
                     setColor(highlightCandidateBackColor)
-                    cornerRadius = ctx.dp(theme.generalStyle.candidateCornerRadius)
+                    cornerRadius = ctx.dp(CandidateStyleResolver.resolve(theme).itemCornerRadius)
                 } else {
                     setColor(Color.TRANSPARENT)
                 }

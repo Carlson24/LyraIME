@@ -1308,4 +1308,51 @@
     <string name="resource_detail_system">系統共享函式庫與資源</string>
     <string name="resource_detail_other">其他檔案映射</string>
     <string name="resource_detail_anonymous">匿名與未歸類映射</string>
+
+    <!-- 從主題遷入的鍵盤行為 -->
+    <string name="keyboard_auto_caps">自動句首大寫</string>
+    <string name="keyboard_reset_ascii_on_focus">焦點變更時重設 ASCII 模式</string>
+    <string name="keyboard_enter_label_mode">輸入鍵標籤模式</string>
+    <string name="enter_label_mode_never">使用自訂標籤</string>
+    <string name="enter_label_mode_action_only">僅動作標籤</string>
+    <string name="enter_label_mode_action_preferred">動作標籤優先</string>
+    <string name="enter_label_mode_custom_preferred">自訂標籤優先</string>
+    <string name="keyboard_lock_on_app_switch">切換應用程式時鎖定鍵盤</string>
+    <string name="keyboard_reset_ascii_on_switch">切換鍵盤時重設 ASCII 模式</string>
+    <string name="keyboard_show_navbar">顯示系統導覽列</string>
+    <string name="keyboard_order">鍵盤配置順序</string>
+    <string name="keyboard_order_summary">調整配置選擇器中的顯示順序</string>
+    <string name="keyboard_order_reset">恢復預設順序</string>
+    <string name="follow_theme">跟隨主題</string>
+    <string name="candidate_bar_style">候選列樣式</string>
+    <string name="candidate_bar_border">候選列邊框寬度</string>
+    <string name="candidate_bar_border_round">候選列邊框圓角</string>
+    <string name="candidate_bar_padding">候選列內邊距</string>
+    <string name="candidate_bar_spacing">候選列間距</string>
+    <string name="candidate_bar_text_vertical_bias">候選文字垂直偏移</string>
+    <string name="candidate_bar_height">候選列高度</string>
+    <string name="candidate_item_corner_radius">候選項圓角半徑</string>
+    <string name="candidate_show_label">顯示候選序號</string>
+    <string name="candidate_show_label_show">顯示</string>
+    <string name="candidate_show_label_hide">隱藏</string>
+    <string name="candidate_comment_height">註解區高度</string>
+    <string name="candidate_comment_position">註解位置</string>
+    <string name="comment_position_right">右側</string>
+    <string name="comment_position_top">上方</string>
+    <string name="comment_position_overlay">疊加</string>
+    <string name="candidate_comment_vertical_bias">註解垂直偏移</string>
+
+    <!-- 側欄與液態鍵盤覆寫 -->
+    <string name="sidebar_width">側欄寬度</string>
+    <string name="sidebar_position">側欄位置</string>
+    <string name="sidebar_position_left">左側</string>
+    <string name="sidebar_position_right">右側</string>
+    <string name="sidebar_span_rows">側欄跨列數</string>
+    <string name="sidebar_show_items">側欄顯示項數</string>
+    <string name="sidebar_text_size">側欄字號</string>
+    <string name="sidebar_symbols">側欄符號表（以 | 分隔）</string>
+    <string name="sidebar_round_corner">側欄圓角</string>
+    <string name="liquid_columns">液態鍵盤欄數</string>
+    <string name="liquid_rows">液態鍵盤列數</string>
+    <string name="liquid_bottom_padding">液態鍵盤底部邊距</string>
 </resources>

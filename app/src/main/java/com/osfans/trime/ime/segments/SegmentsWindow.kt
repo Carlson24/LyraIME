@@ -18,6 +18,7 @@ import com.google.android.flexbox.FlexboxLayoutManager
 import com.google.android.flexbox.JustifyContent
 import com.osfans.trime.R
 import com.osfans.trime.data.db.ClipboardHelper
+import com.osfans.trime.data.theme.CandidateStyleResolver
 import com.osfans.trime.data.theme.Theme
 import com.osfans.trime.ime.core.TrimeInputMethodService
 import com.osfans.trime.ime.keyboard.KeyboardWindow
@@ -119,7 +120,7 @@ class SegmentsWindow(private val source: String) : BoardWindow.BarBoardWindow() 
             alignItems = AlignItems.CENTER
             justifyContent = JustifyContent.SPACE_EVENLY
             val buttons = listOf(ui.selectButton, ui.copyButton, ui.starButton, ui.searchButton, ui.shareButton)
-            val size = theme.generalStyle.run { candidateViewHeight + commentHeight }
+            val size = CandidateStyleResolver.resolve(theme).let { it.viewHeight + it.commentHeight }
             buttons.forEach { button ->
                 val lParams = FlexboxLayout.LayoutParams(dp(size), dp(size))
                 addView(button, lParams)

@@ -23,6 +23,7 @@ import com.osfans.trime.R
 import com.osfans.trime.core.RimeMessage
 import com.osfans.trime.data.db.ClipboardHelper
 import com.osfans.trime.data.prefs.AppPrefs
+import com.osfans.trime.data.theme.CandidateStyleResolver
 import com.osfans.trime.data.theme.ColorManager
 import com.osfans.trime.data.theme.KeyActionManager
 import com.osfans.trime.data.theme.Theme
@@ -70,7 +71,8 @@ class InputBarDelegate : InputBroadcastReceiver {
     private val candidate: CompactCandidateDelegate by di.instance()
     private val keyboardWindow: KeyboardWindow by di.instance()
 
-    val themedHeight = theme.generalStyle.run { candidateViewHeight + commentHeight }
+    val themedHeight: Int
+        get() = CandidateStyleResolver.resolve(theme).let { it.viewHeight + it.commentHeight }
 
     private val prefs = AppPrefs.defaultInstance()
 
@@ -306,8 +308,8 @@ class InputBarDelegate : InputBroadcastReceiver {
                 ColorManager.getDecorDrawable(
                     "candidate_background",
                     "candidate_border_color",
-                    dp(theme.generalStyle.candidateBorder),
-                    dp(theme.generalStyle.candidateBorderRound),
+                    dp(CandidateStyleResolver.resolve(theme).border),
+                    dp(CandidateStyleResolver.resolve(theme).borderRound),
                 )
             add(alwaysUi.root, lParams(matchParent, matchParent))
             add(candidateUi.root, lParams(matchParent, matchParent))

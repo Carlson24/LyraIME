@@ -12,6 +12,7 @@ import com.google.android.flexbox.AlignItems
 import com.google.android.flexbox.FlexDirection
 import com.google.android.flexbox.FlexboxLayout
 import com.google.android.flexbox.JustifyContent
+import com.osfans.trime.data.theme.CandidateStyleResolver
 import com.osfans.trime.data.theme.Theme
 import com.osfans.trime.data.theme.model.ActionValue
 import com.osfans.trime.data.theme.model.ToolBar
@@ -33,7 +34,7 @@ class ButtonsBarUi(
 
     val firstButton: ToolButton?
 
-    private val defaultButtonSize = theme.generalStyle.run { candidateViewHeight + commentHeight }
+    private val defaultButtonSize = CandidateStyleResolver.resolve(theme).let { it.viewHeight + it.commentHeight }
 
     private fun toolButton(
         buttonConfig: ToolBar.Button?,

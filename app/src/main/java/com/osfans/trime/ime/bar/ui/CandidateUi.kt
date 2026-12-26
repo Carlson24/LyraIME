@@ -7,6 +7,7 @@ package com.osfans.trime.ime.bar.ui
 import android.content.Context
 import android.view.View
 import com.osfans.trime.R
+import com.osfans.trime.data.theme.CandidateStyleResolver
 import com.osfans.trime.data.theme.Theme
 import splitties.dimensions.dp
 import splitties.views.dsl.constraintlayout.before
@@ -41,7 +42,7 @@ class CandidateUi(
                 compatView,
                 lParams {
                     centerVertically()
-                    startOfParent(dp(theme.generalStyle.candidatePadding / 2))
+                    startOfParent(dp(CandidateStyleResolver.resolve(theme).padding / 2))
                     before(unrollButton)
                 },
             )

@@ -95,4 +95,18 @@ abstract class PreferenceDelegateUi<T>(
         icon: VariableSymbol? = null,
         enableUiOn: (() -> Boolean)? = null,
     ) : PreferenceDelegateUi<Int>(key, icon, enableUiOn)
+
+    class SeekBarFloat(
+        @StringRes val title: Int,
+        key: String,
+        val defaultValue: Float,
+        val min: Float,
+        val max: Float,
+        val unit: String = "",
+        val step: Float = 1f,
+        @StringRes val defaultLabel: Int? = null,
+        val useMinAsDefault: Boolean = false,
+        icon: VariableSymbol? = null,
+        enableUiOn: (() -> Boolean)? = null,
+    ) : PreferenceDelegateUi<Float>(key, icon, enableUiOn)
 }

@@ -121,7 +121,6 @@ class ThemeSchemaConsistencyTest :
             ActionSpec().send shouldBe ""
             ActionSpec().repeatable shouldBe false
             Theme().name shouldBe ""
-            Theme().keyboardOrder shouldBe emptyList()
         }
 
         "generated schema assets and fallback table are in sync" {
@@ -169,7 +168,8 @@ class ThemeSchemaConsistencyTest :
             dsl.contains("---@field key_back_color? Color") shouldBe true
             dsl.contains("---@field colors? SchemeColors") shouldBe true
             dsl.contains("---@field palettes? Palettes") shouldBe true
-            dsl.contains("---@field keyboard_order? string[]") shouldBe true
+            dsl.contains("---@field keyboard_order? string[]") shouldBe false
+            dsl.contains("---@field auto_caps? boolean") shouldBe false
             dsl.contains("---@field q_key_back_color? Color") shouldBe true
             dsl.contains("---@field func_key_back_color? Color") shouldBe true
             dsl.contains("---@field enter_key_back_color? Color") shouldBe true

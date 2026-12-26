@@ -8,6 +8,7 @@ package com.osfans.trime.ime.candidates.unrolled.nav
 import android.content.Context
 import android.view.View
 import android.widget.LinearLayout
+import com.osfans.trime.data.theme.CandidateStyleResolver
 import com.osfans.trime.data.theme.ColorManager
 import com.osfans.trime.data.theme.Theme
 import com.osfans.trime.data.theme.model.ActionValue
@@ -33,7 +34,8 @@ class CandidatesToolView(
             .takeIf { it.isNotEmpty() }
             ?: "candidate_separator_color"
         val separatorColor = ColorManager.getColor(separatorColorKey)
-        val separatorWidth = max(theme.generalStyle.candidateSpacing, dp(theme.generalStyle.candidateSpacing)).toInt()
+        val spacing = CandidateStyleResolver.resolve(theme).spacing
+        val separatorWidth = max(spacing, dp(spacing)).toInt()
 
         val separatorView = View(context).apply {
             setBackgroundColor(separatorColor)

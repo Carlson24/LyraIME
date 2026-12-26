@@ -8,6 +8,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import androidx.constraintlayout.widget.ConstraintLayout
 import com.osfans.trime.R
+import com.osfans.trime.data.theme.CandidateStyleResolver
 import com.osfans.trime.data.theme.ColorManager
 import com.osfans.trime.data.theme.Theme
 import com.osfans.trime.ime.candidates.unrolled.nav.CandidatesToolView
@@ -43,12 +44,13 @@ class UnrolledCandidateLayout(
     init {
         id = R.id.unrolled_candidate_view
         clipChildren = false
+        val candidateStyle = CandidateStyleResolver.resolve(theme)
         background =
             ColorManager.getDecorDrawable(
                 "candidate_background",
                 "candidate_border_color",
-                dp(theme.generalStyle.candidateBorder),
-                dp(theme.generalStyle.candidateBorderRound),
+                dp(candidateStyle.border),
+                dp(candidateStyle.borderRound),
             )
 
         if (navBar != null) {

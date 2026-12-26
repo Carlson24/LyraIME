@@ -113,6 +113,9 @@ class KeyboardWindow :
     private val manualLayoutMode: Boolean
         get() = manualLayoutModePref.getValue()
     private val expandKeypressAreaPref = appPrefs.keyboard.expandKeypressArea
+    private val autoCaps by appPrefs.keyboard.autoCaps
+    private val resetAsciiModeOnFocusChange by appPrefs.keyboard.resetAsciiModeOnFocusChange
+    private val showNavbar by appPrefs.advanced.keyboardShowNavbar
     private val presetKeyboardIds: List<String> = ThemeManager.keyboardNames
     private val presetKeyboardIdSet: Set<String> = presetKeyboardIds.toSet()
     private var initializeKeyboardId = internalPrefs.initializeKeyboardId.getValue()
@@ -320,9 +323,9 @@ class KeyboardWindow :
         view.let {
             keyboardView.apply {
                 removeAllViews()
-                if (config?.navbar == true) {
+                if (showNavbar) {
                     inputBarDelegate.navBar.attach(
-                        title = config.name,
+                        title = config?.name.orEmpty(),
                         onCloseClick = { service.requestHideSelf(0) },
                         onBackClick = { switchKeyboard(".previous") },
                     )
@@ -644,7 +647,7 @@ class KeyboardWindow :
                 }
                 tempAsciiMode = null
             } ?: currentKeyboard?.let {
-                if (theme.generalStyle.resetAsciiModeOnFocusChange) {
+                if (resetAsciiModeOnFocusChange) {
                     val targetMode = if (it.resetAsciiMode) it.asciiMode else it.lastAsciiMode
                     if (isAsciiMode != targetMode) {
                         service.postRimeJob { setRuntimeOption("ascii_mode", targetMode) }
@@ -657,7 +660,7 @@ class KeyboardWindow :
     private fun dispatchCapsState(setShift: (Boolean, Boolean) -> Unit) {
         val status = rime.run { statusCached }
         // TODO: 启用自动首句大写后，点击方向键时，保持Shift锁定状态功能将无法生效
-        if (theme.generalStyle.autoCaps && status.isAsciiMode && currentKeyboardView?.isCapsOn == false) {
+        if (autoCaps && status.isAsciiMode && currentKeyboardView?.isCapsOn == false) {
             setShift(false, cursorCapsMode != 0)
         }
     }
@@ -730,9 +733,9 @@ class KeyboardWindow :
             preserveSession = dynamicController?.isDynamicMode == true,
         )
         val config = getKeyboardConfig(currentKeyboardId)
-        if (config?.navbar == true) {
+        if (showNavbar) {
             inputBarDelegate.navBar.attach(
-                title = config.name,
+                title = config?.name.orEmpty(),
                 onCloseClick = { service.requestHideSelf(0) },
                 onBackClick = { switchKeyboard(".previous") },
             )

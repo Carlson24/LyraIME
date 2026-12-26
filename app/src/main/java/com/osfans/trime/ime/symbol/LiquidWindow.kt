@@ -13,6 +13,7 @@ import com.osfans.trime.R
 import com.osfans.trime.daemon.RimeSession
 import com.osfans.trime.daemon.launchOnReady
 import com.osfans.trime.data.SymbolHistory
+import com.osfans.trime.data.theme.LiquidStyleResolver
 import com.osfans.trime.data.theme.Theme
 import com.osfans.trime.data.theme.model.LiquidKeyboard
 import com.osfans.trime.ime.core.TrimeInputMethodService
@@ -73,11 +74,12 @@ class LiquidWindow :
         }
     }
 
+    private val liquidStyle get() = LiquidStyleResolver.resolve(theme)
     private val columns: Int
-        get() = theme.liquidKeyboard.columns.coerceAtLeast(1)
+        get() = liquidStyle.columns
 
     private val rows: Int
-        get() = theme.liquidKeyboard.rows.coerceAtLeast(1)
+        get() = liquidStyle.rows
 
     private val layoutManager by lazy {
         GridLayoutManager(context, columns)

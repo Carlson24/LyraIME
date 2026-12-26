@@ -73,10 +73,27 @@ object ThemeManager {
 
     init {
         prefs.registerOnChangeListener { key ->
-            if (key == ThemePrefs.THEME_FONT_LIST) {
-                FontManager.resetCache()
-                if (::_activeTheme.isInitialized) fireChange()
+            when (key) {
+                ThemePrefs.THEME_FONT_LIST -> {
+                    FontManager.resetCache()
+                    if (::_activeTheme.isInitialized) fireChange()
+                }
+
+                ThemePrefs.THEME_KEYBOARD_ORDER -> {
+                    reorderKeyboardJsons()
+                    if (::_activeTheme.isInitialized) fireChange()
+                }
             }
+        }
+    }
+
+    private fun reorderKeyboardJsons() {
+        if (keyboardJsons.isEmpty()) return
+        val orderedNames = orderKeyboardNames(keyboardOrder, keyboardJsons.keys)
+        val current = LinkedHashMap(keyboardJsons)
+        keyboardJsons.clear()
+        for (name in orderedNames) {
+            keyboardJsons[name] = current.getValue(name)
         }
     }
 
@@ -90,7 +107,9 @@ object ThemeManager {
     private val keyboardJsons = linkedMapOf<String, String>()
     private val keyboardCache = mutableMapOf<String, TextKeyboard>()
     private val keyboardJsonStore = mutableMapOf<String, LinkedHashMap<String, String>>()
-    val keyboardNames: List<String> get() = keyboardJsons.keys.toList()
+    private val keyboardOrder: List<String>
+        get() = decodeKeyboardOrder(prefs.keyboardOrder.getValue())
+    val keyboardNames: List<String> get() = orderKeyboardNames(keyboardOrder, keyboardJsons.keys)
 
     fun getKeyboard(name: String): TextKeyboard? {
         keyboardCache[name]?.let { return it }
@@ -162,7 +181,7 @@ object ThemeManager {
             },
         )
         val theme = Theme.json.decodeFromJsonElement<Theme>(strippedObj)
-        val orderedNames = orderKeyboardNames(theme.keyboardOrder, decodedKeyboards.keys)
+        val orderedNames = orderKeyboardNames(keyboardOrder, decodedKeyboards.keys)
         for (name in orderedNames) {
             keyboardJsons[name] = decodedKeyboards.getValue(name)
         }

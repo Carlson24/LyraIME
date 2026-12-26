@@ -7,6 +7,7 @@ package com.osfans.trime.ime.bar.ui
 
 import android.content.Context
 import android.view.View
+import com.osfans.trime.data.theme.CandidateStyleResolver
 import com.osfans.trime.data.theme.Theme
 import com.osfans.trime.data.theme.model.ToolBar
 import splitties.dimensions.dp
@@ -23,7 +24,7 @@ class KeyboardNavBar(
     private val onAttach: () -> Unit,
     private val onDetach: () -> Unit,
 ) {
-    private val size = context.dp(theme.generalStyle.run { candidateViewHeight + commentHeight })
+    private val size = context.dp(CandidateStyleResolver.resolve(theme).let { it.viewHeight + it.commentHeight })
 
     private var currentNavBarView: View? = null
 

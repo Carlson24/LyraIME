@@ -21,7 +21,6 @@ class GeneralStyleTest :
 
                 Then("it should not be null") {
                     generalStyle shouldNotBe null
-                    generalStyle.autoCaps shouldBe false
                     generalStyle.candidateViewHeight shouldBe 28
                     generalStyle.commentPosition shouldBe GeneralStyle.CommentPosition.RIGHT
                     generalStyle.enterLabel.go shouldBe "前往"
@@ -44,7 +43,6 @@ class GeneralStyleTest :
                 val generalStyle = Theme.json.decodeFromString<Theme>(json).generalStyle
 
                 Then("with default value without exception") {
-                    generalStyle.autoCaps shouldBe false
                     generalStyle.candidateBorder shouldBe 0
                     generalStyle.commentPosition shouldBe GeneralStyle.CommentPosition.RIGHT
                     generalStyle.enterLabel shouldNotBe null

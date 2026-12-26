@@ -10,7 +10,6 @@
       "label": 22,
       "symbol": 10
     },
-    "auto_caps": false,
     "candidate_border": 0,
     "candidate_border_round": 0,
     "candidate_padding": 5,
@@ -31,10 +30,8 @@
     "border": { "width": 1 },
     "keyboard_height": 250,
     "keyboard_height_land": 200,
-    "reset_ascii_mode_on_focus_change": false,
     "vertical_gap": 1,
     "background_folder": "/",
-    "enter_label_mode": 0,
     "enter_labels": {
       "go": "前往",
       "done": "完成",

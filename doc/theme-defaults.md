@@ -27,7 +27,6 @@ SPDX-License-Identifier: GPL-3.0-or-later
 | `tool_bar` | ToolBar | — | 工具栏 |
 | `candidates_tool` | CandidatesTool | — | 候选工具栏 |
 | `preset_keyboards` | map<string, TextKeyboard> | `{}` | 预设键盘布局表 |
-| `keyboard_order` | string[] | `[]` | 选择布局对话框中的键盘顺序（布局 id 列表，未列出的布局追加在末尾） |
 
 ## Appearance
 
@@ -229,7 +228,6 @@ SPDX-License-Identifier: GPL-3.0-or-later
 | `round_corner` | StyleRoundCorner | — | 按键圆角 |
 | `shadow` | StyleShadow | — | 按键阴影 |
 | `border` | StyleBorder | — | 按键边框 |
-| `auto_caps` | bool | `false` | 自动句首大写 |
 | `candidate_border` | int | `0` | 候选边框宽度 |
 | `candidate_border_round` | number | `0` | 候选边框圆角 |
 | `candidate_padding` | int | `0` | 候选项内边距 |
@@ -248,11 +246,9 @@ SPDX-License-Identifier: GPL-3.0-or-later
 | `popup_width` | int | `0` | 弹出气泡宽度 |
 | `popup_height` | int | `0` | 弹出气泡高度 |
 | `popup_key_height` | int | `0` | 弹出按键高度 |
-| `reset_ascii_mode_on_focus_change` | bool | `false` | 焦点变更时重置 ascii 模式 |
 | `content_padding` | int | `0` | 裁切边距 |
 | `vertical_gap` | int | `0` | 键盘行距 |
 | `background_folder` | string | `backgrounds` | 背景图子目录 |
-| `enter_label_mode` | int | `0` | 回车键文本模式 |
 | `enter_labels` | EnterLabel | — | 回车键文本映射 |
 | `sidebar_round_corner` | number | `-1` | 侧栏圆角（-1 跟随 round_corner） |
 
@@ -349,16 +345,12 @@ SPDX-License-Identifier: GPL-3.0-or-later
 | `shadow` | KeyboardShadow | — | 键盘级阴影 |
 | `border` | KeyboardBorder | — | 键盘级边框 |
 | `ascii_mode` | bool | `true` | 默认 ASCII 模式 |
-| `reset_ascii_mode` | bool | `false` | 重置 ASCII 模式 |
 | `label_transform` | string | — | 标签大小写转换：none/uppercase |
-| `lock` | bool | `false` | 切换应用时锁定键盘 |
 | `ascii_keyboard` | string | `""` | ASCII 模式切换的键盘 id |
 | `landscape_keyboard` | string | `""` | 横屏键盘 id |
 | `key_xlit` | string | `""` | 按键映射表 |
 | `sound_theme` | string | `""` | 音效主题 |
-| `landscape_split_percent` | int | `0` | 横屏分体比例 |
 | `import_preset` | string | `""` | 导入预设键盘 |
-| `navbar` | bool | `false` | 显示系统导航栏 |
 | `sidebar_mode` | bool | `false` | 侧栏模式 |
 | `sidebar_layout` | any | — | 侧栏布局配置 |
 | `keyboard_padding_top` | int | `0` | 键盘顶部留白 |

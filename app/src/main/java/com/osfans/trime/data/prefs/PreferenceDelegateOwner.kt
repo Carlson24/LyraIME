@@ -242,4 +242,38 @@ abstract class PreferenceDelegateOwner(
         ui.registerUi()
         return pref
     }
+
+    protected fun float(
+        @StringRes
+        title: Int,
+        key: String,
+        defaultValue: Float,
+        min: Float = 0f,
+        max: Float = Float.MAX_VALUE,
+        unit: String = "",
+        step: Float = 1f,
+        @StringRes
+        defaultLabel: Int? = null,
+        useMinAsDefault: Boolean = false,
+        icon: VariableSymbol? = null,
+        enableUiOn: (() -> Boolean)? = null,
+    ): PreferenceDelegate<Float> {
+        val pref = PreferenceDelegate(sharedPreferences, key, defaultValue)
+        val ui = PreferenceDelegateUi.SeekBarFloat(
+            title,
+            key,
+            defaultValue,
+            min,
+            max,
+            unit,
+            step,
+            defaultLabel,
+            useMinAsDefault,
+            icon,
+            enableUiOn,
+        )
+        pref.register()
+        ui.registerUi()
+        return pref
+    }
 }

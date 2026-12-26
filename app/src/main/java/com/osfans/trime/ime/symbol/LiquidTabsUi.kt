@@ -10,6 +10,7 @@ import android.graphics.drawable.GradientDrawable
 import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
 import com.chad.library.adapter4.BaseQuickAdapter
+import com.osfans.trime.data.theme.CandidateStyleResolver
 import com.osfans.trime.data.theme.ColorManager
 import com.osfans.trime.data.theme.FontManager
 import com.osfans.trime.data.theme.Theme
@@ -60,7 +61,7 @@ class LiquidTabsUi(
                     text,
                     lParams {
                         gravity = gravityCenter
-                        horizontalPadding = dp(theme.generalStyle.candidatePadding)
+                        horizontalPadding = dp(CandidateStyleResolver.resolve(theme).padding)
                     },
                 )
             }

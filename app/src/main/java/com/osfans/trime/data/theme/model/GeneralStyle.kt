@@ -14,7 +14,6 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class GeneralStyle(
     val fonts: FontStyle = FontStyle(),
-    val autoCaps: Boolean = false,
     val candidateBorder: Int = 0,
     val candidateBorderRound: Float = 0f,
     val candidatePadding: Int = 0,
@@ -37,11 +36,9 @@ data class GeneralStyle(
     val popupWidth: Int = 0,
     val popupHeight: Int = 0,
     val popupKeyHeight: Int = 0,
-    val resetAsciiModeOnFocusChange: Boolean = false,
     val contentPadding: Int = 0,
     val verticalGap: Int = 0,
     val backgroundFolder: String = "backgrounds",
-    val enterLabelMode: Int = 0,
     @SerialName("enter_labels")
     val customEnterLabel: EnterLabel? = null,
     val sidebarRoundCorner: Float = -1f,

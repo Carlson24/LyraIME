@@ -16,6 +16,7 @@ import android.widget.LinearLayout
 import com.osfans.trime.R
 import com.osfans.trime.data.prefs.AppPrefs
 import com.osfans.trime.data.theme.ColorManager
+import com.osfans.trime.data.theme.LiquidStyleResolver
 import com.osfans.trime.data.theme.Theme
 import com.osfans.trime.ime.keyboard.GestureFrame
 import com.osfans.trime.ime.keyboard.KeyboardPrefs.isLandscapeMode
@@ -46,7 +47,8 @@ class LiquidLayout(
         },
     )
 
-    private val bottomPadding = theme.liquidKeyboard.bottomPadding ?: 0
+    private val liquidStyle get() = LiquidStyleResolver.resolve(theme)
+    private val bottomPadding: Int get() = liquidStyle.bottomPadding
 
     private val verticalGapPx = context.dp(theme.generalStyle.verticalGap.coerceAtLeast(0))
 
@@ -71,7 +73,7 @@ class LiquidLayout(
             setPadding(0, contentPaddingPx, 0, contentPaddingPx)
             addItemDecoration(
                 LiquidGridDecoration(
-                    spanCount = theme.liquidKeyboard.columns,
+                    spanCount = liquidStyle.columns,
                     dividerSize = gridDividerSize,
                     dividerColor = ColorManager.getColor("liquid_keyboard_divider_color"),
                 ),

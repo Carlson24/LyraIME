@@ -65,16 +65,12 @@ data class TextKeyboard(
     val shadow: KeyShadow = KeyShadow(),
     val border: KeyBorder = KeyBorder(),
     val asciiMode: Boolean = true,
-    val resetAsciiMode: Boolean = false,
     val labelTransform: LabelTransform = LabelTransform.NONE,
-    val lock: Boolean = false,
     val asciiKeyboard: String = "",
     val landscapeKeyboard: String = "",
     val keyXlit: String = "",
     val soundTheme: String = "",
-    val landscapeSplitPercent: Int = 0,
     val importPreset: String = "",
-    val navbar: Boolean = false,
     val sidebarMode: Boolean = false,
     val sidebarLayout: String = "",
     val sidebarLayoutConfig: SidebarLayoutConfig? = null,
@@ -107,7 +103,6 @@ data class TextKeyboard(
         if (verticalGap != other.verticalGap) return false
         if (keyboardPaddingTop != other.keyboardPaddingTop) return false
         if (keyXlit != other.keyXlit) return false
-        if (landscapeSplitPercent != other.landscapeSplitPercent) return false
         if (offset != other.offset) return false
         if (roundCorner != other.roundCorner) return false
         if (shadow != other.shadow) return false
@@ -254,14 +249,18 @@ internal object ThemeModelFields {
         "round_corner_top_right" to "round_corner corners are only allowed on keys",
         "round_corner_bottom_left" to "round_corner corners are only allowed on keys",
         "round_corner_bottom_right" to "round_corner corners are only allowed on keys",
+        "reset_ascii_mode" to "reset_ascii_mode has been moved to app settings",
+        "lock" to "lock has been moved to app settings",
+        "landscape_split_percent" to "landscape_split_percent has been moved to app settings",
+        "navbar" to "navbar has been moved to app settings",
     )
 
     val textKeyboardAllowed = setOf(
         "name", "author", "keyboard_height", "keyboard_height_land", "auto_height_index",
         "horizontal_gap", "vertical_gap", "offset", "round_corner", "shadow", "border",
-        "ascii_mode", "reset_ascii_mode", "label_transform", "lock", "ascii_keyboard",
-        "landscape_keyboard", "key_xlit", "sound_theme", "landscape_split_percent",
-        "import_preset", "navbar", "sidebar_mode", "sidebar_layout", "keyboard_padding_top",
+        "ascii_mode", "label_transform", "ascii_keyboard",
+        "landscape_keyboard", "key_xlit", "sound_theme", "import_preset",
+        "sidebar_mode", "sidebar_layout", "keyboard_padding_top",
         "sidebar_width", "sidebar_position", "sidebar_span_rows", "sidebar_show_items",
         "sidebar_text_size", "sidebar_symbols", "dynamic_mode", "dynamic_original", "rows",
     )
@@ -490,16 +489,12 @@ internal object TextKeyboardSerializer : KSerializer<TextKeyboard> {
         map["shadow"] = themeJsonFormat.encodeToJsonElement(KeyShadow.serializer(), value.shadow)
         map["border"] = themeJsonFormat.encodeToJsonElement(KeyBorder.serializer(), value.border)
         map["ascii_mode"] = JsonPrimitive(value.asciiMode)
-        map["reset_ascii_mode"] = JsonPrimitive(value.resetAsciiMode)
         map["label_transform"] = JsonPrimitive(value.labelTransform.name.lowercase())
-        map["lock"] = JsonPrimitive(value.lock)
         map["ascii_keyboard"] = JsonPrimitive(value.asciiKeyboard)
         map["landscape_keyboard"] = JsonPrimitive(value.landscapeKeyboard)
         map["key_xlit"] = JsonPrimitive(value.keyXlit)
         map["sound_theme"] = JsonPrimitive(value.soundTheme)
-        map["landscape_split_percent"] = JsonPrimitive(value.landscapeSplitPercent)
         map["import_preset"] = JsonPrimitive(value.importPreset)
-        map["navbar"] = JsonPrimitive(value.navbar)
         map["sidebar_mode"] = JsonPrimitive(value.sidebarMode)
         map["sidebar_layout"] =
             value.sidebarLayoutConfig?.let { sidebarLayoutConfigToJson(it) }
@@ -593,18 +588,14 @@ internal object TextKeyboardSerializer : KSerializer<TextKeyboard> {
             border = obj["border"]?.let { themeJsonFormat.decodeFromJsonElement(KeyBorder.serializer(), it) }
                 ?: KeyBorder(),
             asciiMode = bool(obj, "ascii_mode", true),
-            resetAsciiMode = bool(obj, "reset_ascii_mode"),
             labelTransform = str(obj, "label_transform", "none").let {
                 TextKeyboard.LabelTransform.valueOf(it.uppercase())
             },
-            lock = bool(obj, "lock"),
             asciiKeyboard = str(obj, "ascii_keyboard"),
             landscapeKeyboard = str(obj, "landscape_keyboard"),
             keyXlit = str(obj, "key_xlit"),
             soundTheme = str(obj, "sound_theme"),
-            landscapeSplitPercent = int(obj, "landscape_split_percent"),
             importPreset = str(obj, "import_preset"),
-            navbar = bool(obj, "navbar"),
             sidebarMode = bool(obj, "sidebar_mode"),
             sidebarLayout = sidebarLayout,
             sidebarLayoutConfig = sidebarLayoutConfig,

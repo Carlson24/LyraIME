@@ -14,6 +14,7 @@ import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import com.osfans.trime.core.CandidateProto
+import com.osfans.trime.data.theme.CandidateStyleResolver
 import com.osfans.trime.data.theme.ColorManager
 import com.osfans.trime.data.theme.FontManager
 import com.osfans.trime.data.theme.Theme
@@ -66,9 +67,10 @@ class CandidateItemUi(
     private val hlLabelColor = ColorManager.getColor("hilited_label_color")
     private val hlBackColor = ColorManager.getColor("hilited_candidate_back_color")
 
-    private val commentPosition = theme.generalStyle.commentPosition
-    private val commentVerticalBias = theme.generalStyle.commentVerticalBias
-    private val candidateTextVerticalBias = theme.generalStyle.candidateTextVerticalBias
+    private val candidateStyle = CandidateStyleResolver.resolve(theme)
+    private val commentPosition = candidateStyle.commentPosition
+    private val commentVerticalBias = candidateStyle.commentVerticalBias
+    private val candidateTextVerticalBias = candidateStyle.textVerticalBias
 
     /**
      * the maximum width the item content is allowed to occupy, set by the hosting adapter.
@@ -111,7 +113,7 @@ class CandidateItemUi(
     private val content = constraintLayout {
         // allow the comment to extend beyond the text bounds in OVERLAY mode
         clipChildren = false
-        horizontalPadding = dp(theme.generalStyle.candidatePadding)
+        horizontalPadding = dp(candidateStyle.padding)
         when (commentPosition) {
             GeneralStyle.CommentPosition.RIGHT -> {
                 add(
@@ -238,7 +240,7 @@ class CandidateItemUi(
          */
         add(
             content,
-            lParams(wrapContent, dp(theme.generalStyle.candidateViewHeight)) {
+            lParams(wrapContent, dp(candidateStyle.viewHeight)) {
                 gravity = contentGravity
             },
         )
@@ -252,7 +254,7 @@ class CandidateItemUi(
         val tColor = if (highlighted) hlTextColor else textColor
         val cColor = if (highlighted) hlCommentColor else commentColor
         val lColor = if (highlighted) hlLabelColor else labelColor
-        val cornerRadius = ctx.dp(theme.generalStyle.candidateCornerRadius)
+        val cornerRadius = ctx.dp(candidateStyle.itemCornerRadius)
         val contentColor = if (highlighted) hlBackColor else Color.TRANSPARENT
 
         content.background = roundedRippleDrawable(hlBackColor, cornerRadius, contentColor)

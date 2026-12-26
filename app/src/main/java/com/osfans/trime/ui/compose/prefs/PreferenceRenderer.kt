@@ -71,6 +71,7 @@ private fun UiRow(
         is PreferenceDelegateUi.EditText -> EditTextRow(provider, ui, enabled)
         is PreferenceDelegateUi.EditTextInt -> EditTextIntRow(provider, ui, enabled)
         is PreferenceDelegateUi.SeekBarInt -> SeekBarRow(provider, ui, enabled)
+        is PreferenceDelegateUi.SeekBarFloat -> FloatSeekBarRow(provider, ui, enabled)
         is PreferenceDelegateUi.StringLike -> StringLikeRow(provider, ui, enabled)
         else -> Unit
     }
@@ -251,6 +252,44 @@ private fun SeekBarRow(
             delegate.setValue(rounded)
         },
         valueRange = ui.min.toFloat()..ui.max.toFloat(),
+        steps = (intervals - 1).coerceAtLeast(0),
+        enabled = enabled,
+    )
+}
+
+@Composable
+private fun FloatSeekBarRow(
+    provider: PreferenceDelegateProvider,
+    ui: PreferenceDelegateUi.SeekBarFloat,
+    enabled: Boolean,
+) {
+    val context = LocalContext.current
+    val delegate = provider.getPreferenceDelegate(ui.key) as? PreferenceDelegate<Float> ?: return
+    val value by delegate.rememberPreferenceValue()
+    var slider by remember(value) { mutableFloatStateOf(value) }
+    val step = ui.step.takeIf { it > 0f } ?: 1f
+    val displayValue =
+        (ui.min + ((slider - ui.min) / step).roundToInt() * step).coerceIn(ui.min, ui.max)
+    val base = if (ui.useMinAsDefault) ui.min else ui.defaultValue
+    val label = if (ui.defaultLabel != null && kotlin.math.abs(displayValue - base) < 0.001f) {
+        context.getString(ui.defaultLabel)
+    } else {
+        val formatted = if (step < 1f) "%.2f".format(displayValue) else displayValue.roundToInt().toString()
+        "$formatted${if (ui.unit.isBlank()) "" else " ${ui.unit}"}"
+    }
+    val intervals = ((ui.max - ui.min) / step).roundToInt().coerceAtLeast(0)
+    SliderPreference(
+        title = context.getString(ui.title),
+        valueText = label,
+        startAction = { ui.icon?.let { DialogRowIcon(it) } },
+        value = slider,
+        onValueChange = { slider = it },
+        onValueChangeFinished = {
+            val rounded = (ui.min + ((slider - ui.min) / step).roundToInt() * step).coerceIn(ui.min, ui.max)
+            slider = rounded
+            delegate.setValue(rounded)
+        },
+        valueRange = ui.min..ui.max,
         steps = (intervals - 1).coerceAtLeast(0),
         enabled = enabled,
     )

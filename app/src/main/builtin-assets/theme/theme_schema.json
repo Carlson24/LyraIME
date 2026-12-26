@@ -103,7 +103,8 @@
       "migrations": {
         "preset_keys": "preset_keys has been removed; define actions with action { ... } and Lua variables",
         "fallback_colors": "fallback_colors has been removed; use palettes, scheme colors and key_styles instead",
-        "action_defs": "action_defs is generated internally and cannot be authored"
+        "action_defs": "action_defs is generated internally and cannot be authored",
+        "keyboard_order": "keyboard_order has been moved to app settings; remove it from the theme"
       },
       "fields": {
         "name": {
@@ -176,13 +177,6 @@
             "$shape": "TextKeyboard"
           },
           "description": "预设键盘布局表"
-        },
-        "keyboard_order": {
-          "type": "array",
-          "item": {
-            "type": "string"
-          },
-          "description": "选择布局对话框中的键盘顺序（布局 id 列表，未列出的布局追加在末尾）"
         }
       }
     },
@@ -703,7 +697,10 @@
         "round_corner_top_left": "cannot be set in style",
         "round_corner_top_right": "cannot be set in style",
         "round_corner_bottom_left": "cannot be set in style",
-        "round_corner_bottom_right": "cannot be set in style"
+        "round_corner_bottom_right": "cannot be set in style",
+        "auto_caps": "auto_caps has been moved to app settings; remove it from the theme",
+        "reset_ascii_mode_on_focus_change": "reset_ascii_mode_on_focus_change has been moved to app settings; remove it from the theme",
+        "enter_label_mode": "enter_label_mode has been moved to app settings; remove it from the theme"
       },
       "fields": {
         "fonts": {
@@ -725,11 +722,6 @@
         "border": {
           "$shape": "StyleBorder",
           "description": "按键边框"
-        },
-        "auto_caps": {
-          "type": "boolean",
-          "default": false,
-          "description": "自动句首大写"
         },
         "candidate_border": {
           "type": "integer",
@@ -826,11 +818,6 @@
           "default": 0,
           "description": "弹出按键高度"
         },
-        "reset_ascii_mode_on_focus_change": {
-          "type": "boolean",
-          "default": false,
-          "description": "焦点变更时重置 ascii 模式"
-        },
         "content_padding": {
           "type": "integer",
           "default": 0,
@@ -845,11 +832,6 @@
           "type": "string",
           "default": "backgrounds",
           "description": "背景图子目录"
-        },
-        "enter_label_mode": {
-          "type": "integer",
-          "default": 0,
-          "description": "回车键文本模式"
         },
         "enter_labels": {
           "$shape": "EnterLabel",
@@ -1127,7 +1109,11 @@
         "round_corner_top_left": "cannot be set in keyboard",
         "round_corner_top_right": "cannot be set in keyboard",
         "round_corner_bottom_left": "cannot be set in keyboard",
-        "round_corner_bottom_right": "cannot be set in keyboard"
+        "round_corner_bottom_right": "cannot be set in keyboard",
+        "reset_ascii_mode": "reset_ascii_mode has been moved to app settings; remove it from the theme",
+        "lock": "lock has been moved to app settings; remove it from the theme",
+        "landscape_split_percent": "landscape_split_percent has been moved to app settings; remove it from the theme",
+        "navbar": "navbar has been moved to app settings; remove it from the theme"
       },
       "fields": {
         "name": {
@@ -1186,19 +1172,9 @@
           "default": true,
           "description": "默认 ASCII 模式"
         },
-        "reset_ascii_mode": {
-          "type": "boolean",
-          "default": false,
-          "description": "重置 ASCII 模式"
-        },
         "label_transform": {
           "type": "string",
           "description": "标签大小写转换：none/uppercase"
-        },
-        "lock": {
-          "type": "boolean",
-          "default": false,
-          "description": "切换应用时锁定键盘"
         },
         "ascii_keyboard": {
           "type": "string",
@@ -1220,20 +1196,10 @@
           "default": "",
           "description": "音效主题"
         },
-        "landscape_split_percent": {
-          "type": "integer",
-          "default": 0,
-          "description": "横屏分体比例"
-        },
         "import_preset": {
           "type": "string",
           "default": "",
           "description": "导入预设键盘"
-        },
-        "navbar": {
-          "type": "boolean",
-          "default": false,
-          "description": "显示系统导航栏"
         },
         "sidebar_mode": {
           "type": "boolean",

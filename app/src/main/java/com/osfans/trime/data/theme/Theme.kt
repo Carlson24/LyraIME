@@ -36,7 +36,6 @@ data class Theme(
     val generalStyle: GeneralStyle = GeneralStyle(),
     val liquidKeyboard: LiquidKeyboard = LiquidKeyboard(),
     val presetKeyboards: Map<String, TextKeyboard> = emptyMap(),
-    val keyboardOrder: List<String> = emptyList(),
     @SerialName("preset_color_schemes")
     val colorSchemes: List<ColorScheme> = emptyList(),
     val palettes: Map<String, Map<String, String>> = emptyMap(),
