@@ -495,29 +495,6 @@ bool process_tool_bars(lua_State* L, int root_index, DedupState& state) {
       return false;
     }
     lua_pop(L, 1);
-
-    lua_pushliteral(L, "popup");
-    lua_rawget(L, ct_index);
-    if (lua_istable(L, -1)) {
-      int popup_index = lua_absindex(L, -1);
-      mark_array(L, popup_index);
-      lua_Integer len = static_cast<lua_Integer>(lua_rawlen(L, popup_index));
-      for (lua_Integer i = 1; i <= len; ++i) {
-        lua_rawgeti(L, popup_index, i);
-        if (lua_istable(L, -1)) {
-          if (!process_field(
-                  L, -1, "action", root_index, state,
-                  "candidates_tool.popup[" + std::to_string(i - 1) + "]")) {
-            lua_pop(L, 1);
-            lua_pop(L, 1);
-            lua_pop(L, 1);
-            return false;
-          }
-        }
-        lua_pop(L, 1);
-      }
-    }
-    lua_pop(L, 1);
   }
   lua_pop(L, 1);
   return true;

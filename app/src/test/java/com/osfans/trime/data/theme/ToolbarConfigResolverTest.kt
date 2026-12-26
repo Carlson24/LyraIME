@@ -72,16 +72,12 @@ class ToolbarConfigResolverTest :
             ),
             candidatesTool = CandidatesTool(
                 navWidth = 41,
-                popupWidth = 65,
                 background = "back_color",
                 separatorColor = "back_color",
                 buttons = listOf(
                     ToolBar.Button(
                         foreground = ToolBar.Button.Foreground(normal = "text_color", fontSize = 14f, padding = 2),
                     ),
-                ),
-                popup = listOf(
-                    CandidatesTool.PopupAction(action = pinAction, label = "置顶"),
                 ),
             ),
         )
@@ -93,19 +89,29 @@ class ToolbarConfigResolverTest :
             resolved.backStyle shouldBe "ic@chevron-triple-left"
         }
 
-        "empty candidates selection derives default buttons and popup from key_list and theme" {
+        "empty candidates selection derives default buttons with empty popup menu" {
             val resolved = ToolbarConfigResolver.resolveCandidatesTool(theme, keyList, "")
             resolved shouldNotBe null
             val tool = resolved!!
             tool.navWidth shouldBe 41
-            tool.popupWidth shouldBe 65
             tool.buttons.map { it.action } shouldBe listOf(ActionValue.Direct("Up"))
             tool.buttons.single().foreground.style shouldBe "ic@arrow-up"
             tool.buttons.single().foreground.normal shouldBe "text_color"
             tool.buttons.single().foreground.fontSize shouldBe 14f
             tool.buttons.single().foreground.padding shouldBe 2
-            tool.popup.single().label shouldBe "置顶"
+            tool.popup shouldBe emptyList()
             tool.popupByType shouldBe emptyMap()
+        }
+
+        "candidate popup width uses type width or fixed default" {
+            ToolbarConfigResolver.DEFAULT_CANDIDATE_POPUP_WIDTH shouldBe 65
+            ToolbarConfigResolver.resolveCandidatePopupWidth(null) shouldBe 65
+            ToolbarConfigResolver.resolveCandidatePopupWidth(
+                com.osfans.trime.data.theme.model.ResolvedCandidatesTool.TypePopupConfig(popupWidth = 0),
+            ) shouldBe 65
+            ToolbarConfigResolver.resolveCandidatePopupWidth(
+                com.osfans.trime.data.theme.model.ResolvedCandidatesTool.TypePopupConfig(popupWidth = 120),
+            ) shouldBe 120
         }
 
         "toolbar selection resolves functional fields from presets and styles from theme" {
@@ -158,6 +164,8 @@ class ToolbarConfigResolverTest :
             resolved.popupByType["pinned"]?.popup?.map { it.label } shouldContainExactly listOf("取消置顶", "删除")
             resolved.popupByType["user_phrase"]?.popupWidth shouldBe 0
             resolved.popupByType["user_phrase"]?.popup shouldBe emptyList()
+            ToolbarConfigResolver.resolveCandidatePopupWidth(resolved.popupByType["pinned"]) shouldBe 100
+            ToolbarConfigResolver.resolveCandidatePopupWidth(resolved.popupByType["user_phrase"]) shouldBe 65
         }
 
         "legacy popup_by_type pref is ignored while keeping buttons and popup" {
@@ -195,6 +203,7 @@ class ToolbarConfigResolverTest :
 
             val candidates = ToolbarConfigResolver.resolveCandidatesTool(theme, keyList, "not-json")
             candidates!!.buttons.map { it.action } shouldBe listOf(ActionValue.Direct("Up"))
+            candidates.popup shouldBe emptyList()
             candidates.popupByType shouldBe emptyMap()
         }
     })

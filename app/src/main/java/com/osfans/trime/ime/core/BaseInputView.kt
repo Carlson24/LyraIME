@@ -89,7 +89,7 @@ abstract class BaseInputView(
         candidateActionMenu = null
         val tool = ToolbarConfigResolver.resolveCandidatesTool(theme)
         val typeConfig = tool?.popupByType?.get(type)
-        val popupWidthDp = typeConfig?.popupWidth?.takeIf { it > 0 } ?: (tool?.popupWidth ?: 0)
+        val popupWidthDp = ToolbarConfigResolver.resolveCandidatePopupWidth(typeConfig)
         val highlightColor = ColorManager.getColor("hilited_candidate_text_color")
         val density = resources.displayMetrics.density
         val textPaint =

@@ -280,7 +280,7 @@ fun ToolbarCandidatesEditorScreen(onBack: () -> Unit) {
     var selection by remember(ThemeManager.activeLayoutPackageId) {
         mutableStateOf(
             ToolbarConfigResolver.parseCandidatesSelection(prefs.candidatesSelectedKeys.getValue())
-                ?: ToolbarConfigResolver.deriveCandidatesSelection(ThemeManager.activeTheme, keyList),
+                ?: ToolbarConfigResolver.deriveCandidatesSelection(keyList),
         )
     }
     val items = keyList.candidateBar.map { it.toOrderedItem() }
@@ -313,7 +313,7 @@ fun ToolbarCandidatesEditorScreen(onBack: () -> Unit) {
                     text = resetLabel,
                     onClick = {
                         prefs.candidatesSelectedKeys.setValue("")
-                        selection = ToolbarConfigResolver.deriveCandidatesSelection(ThemeManager.activeTheme, keyList)
+                        selection = ToolbarConfigResolver.deriveCandidatesSelection(keyList)
                     },
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -326,7 +326,7 @@ private fun loadCandidatesSelection(
     prefs: AppPrefs.Toolbar,
     keyList: KeyList,
 ): CandidatesSelection = ToolbarConfigResolver.parseCandidatesSelection(prefs.candidatesSelectedKeys.getValue())
-    ?: ToolbarConfigResolver.deriveCandidatesSelection(ThemeManager.activeTheme, keyList)
+    ?: ToolbarConfigResolver.deriveCandidatesSelection(keyList)
 
 @Composable
 private fun rememberCandidatesSelectionState(
@@ -342,7 +342,7 @@ private fun rememberCandidatesSelectionState(
             if (key == null || key == delegate.key) {
                 val raw = sharedPreferences.getString(delegate.key, "").orEmpty()
                 state.value = ToolbarConfigResolver.parseCandidatesSelection(raw)
-                    ?: ToolbarConfigResolver.deriveCandidatesSelection(ThemeManager.activeTheme, keyList)
+                    ?: ToolbarConfigResolver.deriveCandidatesSelection(keyList)
             }
         }
         delegate.sharedPreferences.registerOnSharedPreferenceChangeListener(listener)
@@ -426,10 +426,7 @@ fun ToolbarPopupEditorScreen(
                     text = resetLabel,
                     onClick = {
                         prefs.candidatesSelectedKeys.setValue("")
-                        selectionState.value = ToolbarConfigResolver.deriveCandidatesSelection(
-                            ThemeManager.activeTheme,
-                            keyList,
-                        )
+                        selectionState.value = ToolbarConfigResolver.deriveCandidatesSelection(keyList)
                     },
                     modifier = Modifier.fillMaxWidth(),
                 )

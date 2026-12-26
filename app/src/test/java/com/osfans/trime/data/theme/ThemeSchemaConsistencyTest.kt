@@ -92,7 +92,6 @@ class ThemeSchemaConsistencyTest :
             assertModelMatchesShape("ButtonBackground", descriptorFields(ToolBar.Button.Background.serializer()))
             assertModelMatchesShape("ButtonForeground", descriptorFields(ToolBar.Button.Foreground.serializer()))
             assertModelMatchesShape("CandidatesTool", descriptorFields(CandidatesTool.serializer()))
-            assertModelMatchesShape("PopupAction", descriptorFields(CandidatesTool.PopupAction.serializer()))
             assertModelMatchesShape("LiquidKeyboardEntry", descriptorFields(LiquidKeyboard.Keyboard.serializer()))
             assertModelMatchesShape("LiquidKeyItem", descriptorFields(LiquidKeyboard.KeyItem.serializer()))
         }

@@ -944,22 +944,15 @@
 ---@field buttons? ToolBarButton[] # 按钮样式模板列表（动作/图标由布局包 key_list 提供）
 ---@field back_style? string # 返回按钮样式
 
----@class PopupAction
---- 候选长按菜单项
----@field action? string|ActionSpec # 菜单动作
----@field label? string # 菜单文本
-
 ---@class CandidatesTool
 --- 候选工具栏
 ---@field nav_width? integer # 侧边栏宽度
----@field popup_width? integer # 默认菜单宽度（类型菜单宽度在 App 配置）
 ---@field popup_text_size? number # 菜单字号
 ---@field popup_text_color? string # 菜单文字颜色
 ---@field popup_background_color? string # 菜单背景颜色
 ---@field background? string # 背景颜色
 ---@field separator_color? string # 分割线颜色
 ---@field buttons? ToolBarButton[] # 候选按钮样式模板列表（动作/图标由布局包 key_list 提供）
----@field popup? PopupAction[] # 默认菜单项列表
 
 ---@class LiquidKeyItem
 --- 液态键盘条目

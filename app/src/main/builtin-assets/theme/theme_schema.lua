@@ -481,14 +481,6 @@ return {
           ["description"] = "侧边栏宽度",
           ["type"] = "integer"
         },
-        ["popup"] = {
-          ["default"] = {},
-          ["description"] = "默认菜单项列表",
-          ["item"] = {
-            ["$shape"] = "PopupAction"
-          },
-          ["type"] = "array"
-        },
         ["popup_background_color"] = {
           ["default"] = "",
           ["description"] = "菜单背景颜色",
@@ -504,11 +496,6 @@ return {
           ["description"] = "菜单字号",
           ["type"] = "number"
         },
-        ["popup_width"] = {
-          ["default"] = 0,
-          ["description"] = "默认菜单宽度（类型菜单宽度在 App 配置）",
-          ["type"] = "integer"
-        },
         ["separator_color"] = {
           ["default"] = "",
           ["description"] = "分割线颜色",
@@ -516,7 +503,9 @@ return {
         }
       },
       ["migrations"] = {
-        ["popup_by_type"] = "popup_by_type has been moved to app settings; configure candidate types in the app and remove it from the theme"
+        ["popup"] = "popup has been moved to app settings; configure the candidate long-press menu in the app and remove it from the theme",
+        ["popup_by_type"] = "popup_by_type has been moved to app settings; configure candidate types in the app and remove it from the theme",
+        ["popup_width"] = "popup_width has been moved to app as a fixed default; remove it from the theme"
       },
       ["type"] = "object"
     },
@@ -1171,21 +1160,6 @@ return {
           ["default"] = 0,
           ["description"] = "垂直偏移",
           ["type"] = "number"
-        }
-      },
-      ["type"] = "object"
-    },
-    ["PopupAction"] = {
-      ["description"] = "候选长按菜单项",
-      ["fields"] = {
-        ["action"] = {
-          ["description"] = "菜单动作",
-          ["type"] = "ActionValue"
-        },
-        ["label"] = {
-          ["default"] = "",
-          ["description"] = "菜单文本",
-          ["type"] = "string"
         }
       },
       ["type"] = "object"

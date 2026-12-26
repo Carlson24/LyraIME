@@ -191,6 +191,24 @@ class ThemeCheckerTest :
             layoutHeightError.message.orEmpty() shouldContain "keyboard_height"
             layoutHeightError.message.orEmpty() shouldContain "percentage"
 
+            val movedPopup = Json.parseToJsonElement(
+                """{"name":"t","candidates_tool":{"popup":[{"action":"Control+t","label":"置顶"}]}}""",
+            ).jsonObject
+            val popupError = shouldThrow<IllegalArgumentException> {
+                ThemeSchemaValidator.validate(movedPopup, schema)
+            }
+            popupError.message.orEmpty() shouldContain "candidates_tool.popup"
+            popupError.message.orEmpty() shouldContain "app settings"
+
+            val movedPopupWidth = Json.parseToJsonElement(
+                """{"name":"t","candidates_tool":{"popup_width":65}}""",
+            ).jsonObject
+            val popupWidthError = shouldThrow<IllegalArgumentException> {
+                ThemeSchemaValidator.validate(movedPopupWidth, schema)
+            }
+            popupWidthError.message.orEmpty() shouldContain "candidates_tool.popup_width"
+            popupWidthError.message.orEmpty() shouldContain "fixed default"
+
             val movedPopupByType = Json.parseToJsonElement(
                 """{"name":"t","candidates_tool":{"popup_by_type":{"pinned":{"popup":[]}}}}""",
             ).jsonObject

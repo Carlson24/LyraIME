@@ -7,7 +7,6 @@ package com.osfans.trime.data.theme
 
 import com.osfans.trime.data.prefs.AppPrefs
 import com.osfans.trime.data.theme.model.ActionValue
-import com.osfans.trime.data.theme.model.CandidatesTool
 import com.osfans.trime.data.theme.model.KeyList
 import com.osfans.trime.data.theme.model.KeyPreset
 import com.osfans.trime.data.theme.model.ResolvedCandidatesTool
@@ -45,6 +44,8 @@ data class CandidatesSelection(
 )
 
 object ToolbarConfigResolver {
+    const val DEFAULT_CANDIDATE_POPUP_WIDTH = 65
+
     fun parseToolbarSelection(raw: String): ToolbarSelection? = raw.trim().takeIf { it.isNotEmpty() }?.let {
         runCatching { selectionJson.decodeFromString<ToolbarSelection>(it) }
             .onFailure { e -> Timber.w(e, "Invalid toolbar selection JSON, falling back to default toolbar") }
@@ -63,26 +64,13 @@ object ToolbarConfigResolver {
 
     fun defaultToolbarSelection(): ToolbarSelection = ToolbarSelection()
 
-    fun deriveCandidatesSelection(
-        theme: Theme,
-        keyList: KeyList,
-    ): CandidatesSelection {
-        val base = theme.candidatesTool
-        fun findPopupId(
-            action: ActionValue?,
-            label: String,
-        ): String? {
-            if (action == null) return null
-            val candidates = keyList.candidatePopup.filter { it.action == action }
-            return candidates.firstOrNull { it.label == label || it.name == label }?.id
-                ?: candidates.firstOrNull()?.id
-        }
-        return CandidatesSelection(
-            buttons = keyList.candidateBar.filter { it.default }.map { it.id },
-            popup = base?.popup?.mapNotNull { findPopupId(it.action, it.label) }.orEmpty(),
-            popupTypes = emptyList(),
-        )
-    }
+    fun deriveCandidatesSelection(keyList: KeyList): CandidatesSelection = CandidatesSelection(
+        buttons = keyList.candidateBar.filter { it.default }.map { it.id },
+        popup = emptyList(),
+        popupTypes = emptyList(),
+    )
+
+    fun resolveCandidatePopupWidth(typeConfig: ResolvedCandidatesTool.TypePopupConfig?): Int = typeConfig?.popupWidth?.takeIf { it > 0 } ?: DEFAULT_CANDIDATE_POPUP_WIDTH
 
     fun resolveToolBar(
         theme: Theme,
@@ -134,7 +122,7 @@ object ToolbarConfigResolver {
     ): ResolvedCandidatesTool? {
         val base = theme.candidatesTool
         val selection = parseCandidatesSelection(rawSelection)
-            ?: deriveCandidatesSelection(theme, keyList)
+            ?: deriveCandidatesSelection(keyList)
         val buttonPresets = keyList.candidateBar.associateBy { it.id }
         val popupPresets = keyList.candidatePopup.associateBy { it.id }
         val defaultButtonTemplate = base?.buttons?.firstOrNull() ?: ToolBar.Button()
@@ -170,7 +158,6 @@ object ToolbarConfigResolver {
         if (base == null && buttons.isEmpty() && popup.isEmpty() && popupByType.isEmpty()) return null
         return ResolvedCandidatesTool(
             navWidth = base?.navWidth ?: 44,
-            popupWidth = base?.popupWidth ?: 0,
             popupTextSize = base?.popupTextSize ?: 0f,
             popupTextColor = base?.popupTextColor.orEmpty(),
             popupBackgroundColor = base?.popupBackgroundColor.orEmpty(),
@@ -194,13 +181,13 @@ object ToolbarConfigResolver {
     private fun resolvePopup(
         ids: List<String>,
         presets: Map<String, KeyPreset>,
-    ): List<CandidatesTool.PopupAction> = ids.mapNotNull { id ->
+    ): List<ResolvedCandidatesTool.PopupAction> = ids.mapNotNull { id ->
         val preset = presets[id]
         if (preset == null) {
             Timber.w("Unknown candidate popup preset key '$id', skipping")
             null
         } else {
-            CandidatesTool.PopupAction(
+            ResolvedCandidatesTool.PopupAction(
                 action = preset.action,
                 label = preset.label.ifBlank { preset.name },
             )

@@ -1543,21 +1543,6 @@
         }
       }
     },
-    "PopupAction": {
-      "type": "object",
-      "description": "候选长按菜单项",
-      "fields": {
-        "action": {
-          "type": "ActionValue",
-          "description": "菜单动作"
-        },
-        "label": {
-          "type": "string",
-          "default": "",
-          "description": "菜单文本"
-        }
-      }
-    },
     "CandidatesTool": {
       "type": "object",
       "description": "候选工具栏",
@@ -1566,11 +1551,6 @@
           "type": "integer",
           "default": 44,
           "description": "侧边栏宽度"
-        },
-        "popup_width": {
-          "type": "integer",
-          "default": 0,
-          "description": "默认菜单宽度（类型菜单宽度在 App 配置）"
         },
         "popup_text_size": {
           "type": "number",
@@ -1604,18 +1584,12 @@
           },
           "default": [],
           "description": "候选按钮样式模板列表（动作/图标由布局包 key_list 提供）"
-        },
-        "popup": {
-          "type": "array",
-          "item": {
-            "$shape": "PopupAction"
-          },
-          "default": [],
-          "description": "默认菜单项列表"
         }
       },
       "migrations": {
-        "popup_by_type": "popup_by_type has been moved to app settings; configure candidate types in the app and remove it from the theme"
+        "popup_by_type": "popup_by_type has been moved to app settings; configure candidate types in the app and remove it from the theme",
+        "popup": "popup has been moved to app settings; configure the candidate long-press menu in the app and remove it from the theme",
+        "popup_width": "popup_width has been moved to app as a fixed default; remove it from the theme"
       }
     },
     "LiquidKeyItem": {

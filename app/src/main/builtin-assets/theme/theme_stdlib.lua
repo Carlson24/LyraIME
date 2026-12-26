@@ -564,13 +564,6 @@ local function normalize_toolbar(value)
   return value
 end
 
-local function normalize_popup_action(value)
-  if type(value) ~= "table" then return value end
-  mark_table(value, "object")
-  if value.action ~= nil then value.action = normalize_action_value(value.action) end
-  return value
-end
-
 local function normalize_candidates_tool(value)
   if type(value) ~= "table" then return value end
   mark_table(value, "object")
@@ -578,12 +571,6 @@ local function normalize_candidates_tool(value)
     mark_table(value.buttons, "array")
     for i = 1, #value.buttons do
       value.buttons[i] = normalize_button(value.buttons[i])
-    end
-  end
-  if type(value.popup) == "table" then
-    mark_table(value.popup, "array")
-    for i = 1, #value.popup do
-      value.popup[i] = normalize_popup_action(value.popup[i])
     end
   end
   return value
