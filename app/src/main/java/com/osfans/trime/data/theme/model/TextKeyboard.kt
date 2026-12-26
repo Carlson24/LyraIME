@@ -70,7 +70,6 @@ data class TextKeyboard(
     val landscapeKeyboard: String = "",
     val keyXlit: String = "",
     val soundTheme: String = "",
-    val importPreset: String = "",
     val sidebarMode: Boolean = false,
     val sidebarLayout: String = "",
     val sidebarLayoutConfig: SidebarLayoutConfig? = null,
@@ -81,10 +80,11 @@ data class TextKeyboard(
     val sidebarShowItems: Int = 4,
     val sidebarTextSize: Float = 0f,
     val sidebarSymbols: List<String> = emptyList(),
-    val dynamicMode: Boolean = false,
-    val dynamicOriginal: String = "",
     val rows: List<KeyboardRow> = emptyList(),
 ) : Parcelable {
+    val hasDynamicKeys: Boolean
+        get() = rows.any { row -> row.keys.any { it.dynamic.isNotEmpty() } }
+
     init {
         KeyXlitMapping.validate(keyXlit)
         require(
@@ -111,7 +111,6 @@ data class TextKeyboard(
         if (sidebarLayout != other.sidebarLayout) return false
         if (sidebarLayoutConfig != other.sidebarLayoutConfig) return false
         if (sidebarTextSize != other.sidebarTextSize) return false
-        if (dynamicMode != other.dynamicMode) return false
         if (rows.size != other.rows.size) return false
         for (i in rows.indices) {
             val r1 = rows[i]
@@ -253,16 +252,19 @@ internal object ThemeModelFields {
         "lock" to "lock has been moved to app settings",
         "landscape_split_percent" to "landscape_split_percent has been moved to app settings",
         "navbar" to "navbar has been moved to app settings",
+        "import_preset" to "import_preset has been removed",
+        "dynamic_mode" to "dynamic_mode has been removed",
+        "dynamic_original" to "dynamic_original has been removed",
     )
 
     val textKeyboardAllowed = setOf(
         "name", "author", "keyboard_height", "keyboard_height_land", "auto_height_index",
         "horizontal_gap", "vertical_gap", "offset", "round_corner", "shadow", "border",
         "ascii_mode", "label_transform", "ascii_keyboard",
-        "landscape_keyboard", "key_xlit", "sound_theme", "import_preset",
+        "landscape_keyboard", "key_xlit", "sound_theme",
         "sidebar_mode", "sidebar_layout", "keyboard_padding_top",
         "sidebar_width", "sidebar_position", "sidebar_span_rows", "sidebar_show_items",
-        "sidebar_text_size", "sidebar_symbols", "dynamic_mode", "dynamic_original", "rows",
+        "sidebar_text_size", "sidebar_symbols", "rows",
     )
 
     fun checkAllowedKeys(
@@ -494,7 +496,6 @@ internal object TextKeyboardSerializer : KSerializer<TextKeyboard> {
         map["landscape_keyboard"] = JsonPrimitive(value.landscapeKeyboard)
         map["key_xlit"] = JsonPrimitive(value.keyXlit)
         map["sound_theme"] = JsonPrimitive(value.soundTheme)
-        map["import_preset"] = JsonPrimitive(value.importPreset)
         map["sidebar_mode"] = JsonPrimitive(value.sidebarMode)
         map["sidebar_layout"] =
             value.sidebarLayoutConfig?.let { sidebarLayoutConfigToJson(it) }
@@ -506,8 +507,6 @@ internal object TextKeyboardSerializer : KSerializer<TextKeyboard> {
         map["sidebar_show_items"] = JsonPrimitive(value.sidebarShowItems)
         map["sidebar_text_size"] = JsonPrimitive(value.sidebarTextSize)
         map["sidebar_symbols"] = JsonArray(value.sidebarSymbols.map { JsonPrimitive(it) })
-        map["dynamic_mode"] = JsonPrimitive(value.dynamicMode)
-        map["dynamic_original"] = JsonPrimitive(value.dynamicOriginal)
         map["rows"] = JsonArray(
             value.rows.map { row ->
                 JsonObject(
@@ -595,7 +594,6 @@ internal object TextKeyboardSerializer : KSerializer<TextKeyboard> {
             landscapeKeyboard = str(obj, "landscape_keyboard"),
             keyXlit = str(obj, "key_xlit"),
             soundTheme = str(obj, "sound_theme"),
-            importPreset = str(obj, "import_preset"),
             sidebarMode = bool(obj, "sidebar_mode"),
             sidebarLayout = sidebarLayout,
             sidebarLayoutConfig = sidebarLayoutConfig,
@@ -606,8 +604,6 @@ internal object TextKeyboardSerializer : KSerializer<TextKeyboard> {
             sidebarShowItems = int(obj, "sidebar_show_items", 4),
             sidebarTextSize = flt(obj, "sidebar_text_size"),
             sidebarSymbols = strList(obj, "sidebar_symbols"),
-            dynamicMode = bool(obj, "dynamic_mode"),
-            dynamicOriginal = str(obj, "dynamic_original"),
             rows = rows,
         )
     }

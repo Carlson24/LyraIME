@@ -15,6 +15,17 @@ import kotlinx.serialization.encodeToString
 
 class TextKeyboardStructureTest :
     StringSpec({
+        "dynamic bindings mark a keyboard as dynamic" {
+            val dynamic = Theme.json.decodeFromString<TextKeyboard>(
+                """{"rows":[{"keys":[{"dynamic":"lssp_two_b1_bzy"}]}]}""",
+            )
+            dynamic.hasDynamicKeys shouldBe true
+            val normal = Theme.json.decodeFromString<TextKeyboard>(
+                """{"rows":[{"keys":[{"actions":{"click":"q"}}]}]}""",
+            )
+            normal.hasDynamicKeys shouldBe false
+        }
+
         "nested actions and geometry decode" {
             val json =
                 """

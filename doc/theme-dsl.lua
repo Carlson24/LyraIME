@@ -870,7 +870,6 @@
 ---@field landscape_keyboard? string # 横屏键盘 id
 ---@field key_xlit? string # 按键映射表
 ---@field sound_theme? string # 音效主题
----@field import_preset? string # 导入预设键盘
 ---@field sidebar_mode? boolean # 侧栏模式
 ---@field sidebar_layout? any # 侧栏布局配置
 ---@field keyboard_padding_top? integer # 键盘顶部留白
@@ -880,8 +879,6 @@
 ---@field sidebar_show_items? integer # 侧栏显示项数
 ---@field sidebar_text_size? number # 侧栏字号
 ---@field sidebar_symbols? string[] # 侧栏符号表
----@field dynamic_mode? boolean # 动态键盘模式
----@field dynamic_original? string # 动态键盘原始键盘 id
 ---@field rows? KeyboardRow[] # 键盘行列表
 
 ---@class ActionSpec

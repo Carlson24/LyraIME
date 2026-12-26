@@ -350,7 +350,6 @@ SPDX-License-Identifier: GPL-3.0-or-later
 | `landscape_keyboard` | string | `""` | 横屏键盘 id |
 | `key_xlit` | string | `""` | 按键映射表 |
 | `sound_theme` | string | `""` | 音效主题 |
-| `import_preset` | string | `""` | 导入预设键盘 |
 | `sidebar_mode` | bool | `false` | 侧栏模式 |
 | `sidebar_layout` | any | — | 侧栏布局配置 |
 | `keyboard_padding_top` | int | `0` | 键盘顶部留白 |
@@ -360,8 +359,6 @@ SPDX-License-Identifier: GPL-3.0-or-later
 | `sidebar_show_items` | int | `4` | 侧栏显示项数 |
 | `sidebar_text_size` | number | `0` | 侧栏字号 |
 | `sidebar_symbols` | string[] | `[]` | 侧栏符号表 |
-| `dynamic_mode` | bool | `false` | 动态键盘模式 |
-| `dynamic_original` | string | `""` | 动态键盘原始键盘 id |
 | `rows` | KeyboardRow[] | `[]` | 键盘行列表 |
 
 ## ActionSpec

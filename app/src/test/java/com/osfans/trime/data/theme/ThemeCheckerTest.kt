@@ -118,6 +118,15 @@ class ThemeCheckerTest :
             }
             orderError.message.orEmpty() shouldContain "keyboard_order"
             orderError.message.orEmpty() shouldContain "app settings"
+
+            val removedDynamic = Json.parseToJsonElement(
+                """{"name":"t","preset_keyboards":{"default":{"dynamic_mode":true,"import_preset":"x"}}}""",
+            ).jsonObject
+            val dynamicError = shouldThrow<IllegalArgumentException> {
+                ThemeSchemaValidator.validate(removedDynamic, schema)
+            }
+            dynamicError.message.orEmpty() shouldContain "dynamic_mode"
+            dynamicError.message.orEmpty() shouldContain "dynamic bindings"
         }
 
         "schema validator reports type errors and paths" {

@@ -1521,25 +1521,10 @@ return {
           ["$shape"] = "KeyboardBorder",
           ["description"] = "键盘级边框"
         },
-        ["dynamic_mode"] = {
-          ["default"] = false,
-          ["description"] = "动态键盘模式",
-          ["type"] = "boolean"
-        },
-        ["dynamic_original"] = {
-          ["default"] = "",
-          ["description"] = "动态键盘原始键盘 id",
-          ["type"] = "string"
-        },
         ["horizontal_gap"] = {
           ["default"] = 0,
           ["description"] = "键水平间距",
           ["type"] = "integer"
-        },
-        ["import_preset"] = {
-          ["default"] = "",
-          ["description"] = "导入预设键盘",
-          ["type"] = "string"
         },
         ["key_xlit"] = {
           ["default"] = "",
@@ -1649,6 +1634,9 @@ return {
         }
       },
       ["migrations"] = {
+        ["dynamic_mode"] = "dynamic_mode has been removed; dynamic layouts are detected from keys with dynamic bindings",
+        ["dynamic_original"] = "dynamic_original has been removed; the active layout is used as the dynamic original",
+        ["import_preset"] = "import_preset has been removed and is no longer supported",
         ["key_border"] = "use border.width",
         ["key_border_color"] = "use border.color",
         ["key_hint_offset_x"] = "use offset.hint.x",

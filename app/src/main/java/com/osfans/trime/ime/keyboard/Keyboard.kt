@@ -177,8 +177,6 @@ class Keyboard(
             selfConfig?.sidebarLayoutConfig,
             selfConfig?.keyXlit,
         )
-    val isDynamicMode: Boolean = selfConfig?.dynamicMode ?: false
-    val dynamicOriginal: String = selfConfig?.dynamicOriginal?.takeIf { it.isNotEmpty() } ?: ".default"
     private val resolvedSidebarStyle: ResolvedSidebarStyle
         get() = SidebarStyleResolver.resolve(theme, selfConfig)
     val sidebarWidth: Float get() = resolvedSidebarStyle.widthRatio

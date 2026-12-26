@@ -6,7 +6,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
 
 # 主题配置迁入 App 迁移计划
 
-> 状态：阶段一已完成并真机验证；阶段二已完成侧栏、液态键盘网格与工具栏/候选菜单配置覆盖（JSON 配置编辑，图形化编辑器待后续迭代）；阶段三待实施
+> 状态：阶段一、阶段二（侧栏/液态键盘/工具栏与候选菜单配置）与阶段三内部字段清理已完成并真机验证；布局包与视觉主题分离作为长期架构项保留
 > 范围：主题 Lua DSL / Schema、Kotlin 模型与运行时、AppPrefs、设置页、外部主题迁移与真机验证
 > 相关文档：`doc/theme-refactor-plan.md`、`doc/theme-defaults.md`、`doc/theme-dsl.lua`
 

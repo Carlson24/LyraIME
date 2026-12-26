@@ -184,14 +184,7 @@ class KeyboardWindow :
         return keyboardView
     }
 
-    private fun selectKeyboardConfig(name: String): TextKeyboard? {
-        val config = ThemeManager.getKeyboard(name) ?: ThemeManager.getKeyboard("default")
-        val importPreset = config?.importPreset
-        if (!importPreset.isNullOrEmpty()) {
-            return selectKeyboardConfig(importPreset)
-        }
-        return config
-    }
+    private fun selectKeyboardConfig(name: String): TextKeyboard? = ThemeManager.getKeyboard(name) ?: ThemeManager.getKeyboard("default")
 
     fun currentKeyXlit(): String = getKeyboardConfig(currentKeyboardId)?.keyXlit.orEmpty()
 
@@ -221,9 +214,10 @@ class KeyboardWindow :
                 }
             }
         if (!preserveSession) {
+            val dynamic = config?.hasDynamicKeys == true
             controller.configure(
-                config?.dynamicOriginal?.takeIf { it.isNotEmpty() } ?: ".default",
-                config?.dynamicMode ?: false,
+                if (dynamic && currentKeyboardId.isNotEmpty()) currentKeyboardId else ".default",
+                dynamic,
             )
             if (BuildConfig.DEBUG) {
                 Timber.d(

@@ -20,18 +20,17 @@ object KeyboardPickerDialog {
         afterConfirm: (suspend () -> Unit)? = null,
         onSelectKeyboard: (String) -> Unit = {},
     ): AlertDialog {
-        val visibleIds = linkedSetOf<String>()
-        for (id in ThemeManager.keyboardNames) {
-            val kb = ThemeManager.getKeyboard(id) ?: continue
-            if (kb.dynamicMode) {
-                if (kb.dynamicOriginal.isNotEmpty()) {
-                    visibleIds.add(kb.dynamicOriginal)
-                }
-            } else {
-                visibleIds.add(id)
-            }
-        }
-        val ids = visibleIds.toList()
+        val allIds = ThemeManager.keyboardNames
+        val dynamicTargets =
+            allIds
+                .asSequence()
+                .mapNotNull { ThemeManager.getKeyboard(it) }
+                .flatMap { it.rows.asSequence() }
+                .flatMap { it.keys.asSequence() }
+                .map { it.dynamic }
+                .filter { it.isNotEmpty() && it != ".original" }
+                .toSet()
+        val ids = allIds.filterNot { it in dynamicTargets }
         val items = ids.map { ThemeManager.getKeyboard(it)?.name ?: it }.toTypedArray()
         return context.pickSingle(
             scope = scope,
