@@ -70,7 +70,12 @@ object ToolbarConfigResolver {
         popupTypes = emptyList(),
     )
 
-    fun resolveCandidatePopupWidth(typeConfig: ResolvedCandidatesTool.TypePopupConfig?): Int = typeConfig?.popupWidth?.takeIf { it > 0 } ?: DEFAULT_CANDIDATE_POPUP_WIDTH
+    fun resolveCandidatePopupWidth(
+        typeConfig: ResolvedCandidatesTool.TypePopupConfig?,
+        defaultWidth: Int = DEFAULT_CANDIDATE_POPUP_WIDTH,
+    ): Int = typeConfig?.popupWidth?.takeIf { it > 0 }
+        ?: defaultWidth.takeIf { it > 0 }
+        ?: DEFAULT_CANDIDATE_POPUP_WIDTH
 
     fun resolveToolBar(
         theme: Theme,

@@ -9,6 +9,7 @@ import com.osfans.trime.data.theme.model.ActionValue
 import com.osfans.trime.data.theme.model.CandidatesTool
 import com.osfans.trime.data.theme.model.KeyList
 import com.osfans.trime.data.theme.model.KeyPreset
+import com.osfans.trime.data.theme.model.ResolvedCandidatesTool
 import com.osfans.trime.data.theme.model.ToolBar
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.collections.shouldContainExactly
@@ -103,15 +104,16 @@ class ToolbarConfigResolverTest :
             tool.popupByType shouldBe emptyMap()
         }
 
-        "candidate popup width uses type width or fixed default" {
+        "candidate popup width uses type width or configured default" {
+            val emptyType = ResolvedCandidatesTool.TypePopupConfig(popupWidth = 0)
+            val customType = ResolvedCandidatesTool.TypePopupConfig(popupWidth = 120)
             ToolbarConfigResolver.DEFAULT_CANDIDATE_POPUP_WIDTH shouldBe 65
             ToolbarConfigResolver.resolveCandidatePopupWidth(null) shouldBe 65
-            ToolbarConfigResolver.resolveCandidatePopupWidth(
-                com.osfans.trime.data.theme.model.ResolvedCandidatesTool.TypePopupConfig(popupWidth = 0),
-            ) shouldBe 65
-            ToolbarConfigResolver.resolveCandidatePopupWidth(
-                com.osfans.trime.data.theme.model.ResolvedCandidatesTool.TypePopupConfig(popupWidth = 120),
-            ) shouldBe 120
+            ToolbarConfigResolver.resolveCandidatePopupWidth(null, defaultWidth = 90) shouldBe 90
+            ToolbarConfigResolver.resolveCandidatePopupWidth(emptyType) shouldBe 65
+            ToolbarConfigResolver.resolveCandidatePopupWidth(emptyType, defaultWidth = 90) shouldBe 90
+            ToolbarConfigResolver.resolveCandidatePopupWidth(customType, defaultWidth = 90) shouldBe 120
+            ToolbarConfigResolver.resolveCandidatePopupWidth(null, defaultWidth = 0) shouldBe 65
         }
 
         "toolbar selection resolves functional fields from presets and styles from theme" {

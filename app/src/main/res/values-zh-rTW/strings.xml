@@ -1423,6 +1423,7 @@
     <string name="toolbar_no_presets">目前佈局包未定義按鍵列表</string>
     <string name="toolbar_selected_empty">尚未啟用任何預設按鍵</string>
     <string name="toolbar_default_popup">預設選單</string>
+    <string name="toolbar_popup_default_width">預設選單寬度</string>
     <string name="liquid_categories_title">液態鍵盤分類</string>
     <string name="liquid_categories_summary">目前佈局包：%1$s</string>
     <string name="liquid_categories_enabled">已啟用分類</string>
@@ -1442,8 +1443,10 @@
     <string name="toolbar_popup_type_width">選單寬度</string>
     <string name="toolbar_popup_type_width_value">%1$d dp</string>
     <string name="toolbar_popup_type_width_follow_default">跟隨預設</string>
+    <string name="toolbar_popup_type_width_follow_default_value">跟隨預設（%1$d dp）</string>
     <string name="toolbar_popup_type_delete">刪除類型</string>
     <string name="toolbar_popup_type_summary">%1$d 項 · %2$s</string>
     <string name="toolbar_popup_type_delete_confirm">刪除候選類型「%1$s」？</string>
     <string name="toolbar_popup_type_missing">候選類型不存在</string>
+    <string name="toolbar_popup_type_page_title">%1$s 類型候選</string>
 </resources>

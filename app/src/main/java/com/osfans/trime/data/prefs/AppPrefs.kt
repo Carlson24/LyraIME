@@ -13,6 +13,7 @@ import com.osfans.trime.R
 import com.osfans.trime.data.base.DataManager
 import com.osfans.trime.data.clipboard.SyncClipboardPrefs
 import com.osfans.trime.data.packaging.BUILTIN_PACKAGE_ID
+import com.osfans.trime.data.theme.ToolbarConfigResolver
 import com.osfans.trime.ime.candidates.compact.CompactCandidateMode
 import com.osfans.trime.ime.candidates.popup.PopupCandidatesLayout
 import com.osfans.trime.ime.candidates.popup.PopupCandidatesMode
@@ -1179,10 +1180,22 @@ class AppPrefs(
         companion object {
             const val SELECTED_KEYS = "toolbar_selected_keys"
             const val CANDIDATES_SELECTED_KEYS = "toolbar_candidates_selected_keys"
+            const val CANDIDATE_POPUP_WIDTH = "toolbar_candidate_popup_width"
+            const val CANDIDATE_POPUP_WIDTH_MIN = 20
+            const val CANDIDATE_POPUP_WIDTH_MAX = 200
         }
 
         val selectedKeys = string(SELECTED_KEYS, "")
         val candidatesSelectedKeys = string(CANDIDATES_SELECTED_KEYS, "")
+        val candidatePopupWidth = int(
+            R.string.toolbar_popup_default_width,
+            CANDIDATE_POPUP_WIDTH,
+            ToolbarConfigResolver.DEFAULT_CANDIDATE_POPUP_WIDTH,
+            CANDIDATE_POPUP_WIDTH_MIN,
+            CANDIDATE_POPUP_WIDTH_MAX,
+            "dp",
+            icon = MiuixIcons.Symbol.Notes,
+        )
     }
 
     /**

@@ -10,6 +10,7 @@ import androidx.compose.animation.animateBounds
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -49,7 +50,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.state.ToggleableState
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.osfans.trime.R
@@ -67,6 +67,7 @@ import com.osfans.trime.ui.compose.components.SettingsList
 import com.osfans.trime.ui.compose.components.SettingsPage
 import com.osfans.trime.ui.compose.components.SettingsRowDivider
 import com.osfans.trime.ui.compose.components.settingsSection
+import com.osfans.trime.ui.compose.prefs.PreferenceRows
 import kotlinx.coroutines.launch
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
@@ -83,8 +84,10 @@ import top.yukonga.miuix.kmp.icon.symbol.Notes
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.RadioButtonPreference
+import top.yukonga.miuix.kmp.preference.SliderPreference
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import kotlin.math.roundToInt
 
 private data class OrderedItem(
     val id: String,
@@ -389,6 +392,12 @@ fun ToolbarPopupEditorScreen(
 
     SettingsPage(title = pageTitle, onBack = onBack) { padding ->
         SettingsList(padding) {
+            settingsSection(key = "candidate-popup-default-width") {
+                PreferenceRows(
+                    prefs,
+                    includedKeys = setOf(AppPrefs.Toolbar.CANDIDATE_POPUP_WIDTH),
+                )
+            }
             orderedSelectionSections(
                 keyPrefix = "candidate-popup-default",
                 enabledTitle = defaultPopupTitle,
@@ -426,6 +435,7 @@ fun ToolbarPopupEditorScreen(
                     text = resetLabel,
                     onClick = {
                         prefs.candidatesSelectedKeys.setValue("")
+                        prefs.candidatePopupWidth.setValue(ToolbarConfigResolver.DEFAULT_CANDIDATE_POPUP_WIDTH)
                         selectionState.value = ToolbarConfigResolver.deriveCandidatesSelection(keyList)
                     },
                     modifier = Modifier.fillMaxWidth(),
@@ -468,7 +478,7 @@ fun ToolbarPopupTypeScreen(
     var selection by selectionState
     val entry = selection.popupTypes.firstOrNull { it.type == type }
     val items = keyList.candidatePopup.map { it.toOrderedItem() }
-    var showWidthDialog by remember { mutableStateOf(false) }
+    val pageTitle = stringResource(R.string.toolbar_popup_type_page_title, type)
     var showDeleteDialog by remember { mutableStateOf(false) }
 
     fun persist(next: CandidatesSelection) {
@@ -478,7 +488,7 @@ fun ToolbarPopupTypeScreen(
 
     if (entry == null) {
         val missingText = stringResource(R.string.toolbar_popup_type_missing)
-        SettingsPage(title = type, onBack = onBack) { padding ->
+        SettingsPage(title = pageTitle, onBack = onBack) { padding ->
             SettingsList(padding) {
                 settingsSection(key = "candidate-popup-type-missing") {
                     Text(
@@ -494,10 +504,19 @@ fun ToolbarPopupTypeScreen(
 
     val widthTitle = stringResource(R.string.toolbar_popup_type_width)
     val widthFollowDefault = stringResource(R.string.toolbar_popup_type_width_follow_default)
-    val widthSummary = if (entry.popupWidth > 0) {
-        stringResource(R.string.toolbar_popup_type_width_value, entry.popupWidth)
+    val defaultPopupWidth = prefs.candidatePopupWidth.getValue()
+    val initialWidth = entry.popupWidth.takeIf { it > 0 } ?: defaultPopupWidth
+    var sliderWidth by remember(entry.type, entry.popupWidth, defaultPopupWidth) {
+        mutableFloatStateOf(initialWidth.toFloat())
+    }
+    val displayWidth = sliderWidth.roundToInt().coerceIn(
+        AppPrefs.Toolbar.CANDIDATE_POPUP_WIDTH_MIN,
+        AppPrefs.Toolbar.CANDIDATE_POPUP_WIDTH_MAX,
+    )
+    val widthValueText = if (entry.popupWidth <= 0 && sliderWidth == defaultPopupWidth.toFloat()) {
+        stringResource(R.string.toolbar_popup_type_width_follow_default_value, defaultPopupWidth)
     } else {
-        widthFollowDefault
+        stringResource(R.string.toolbar_popup_type_width_value, displayWidth)
     }
     val deleteLabel = stringResource(R.string.toolbar_popup_type_delete)
     val deleteConfirmMessage = stringResource(R.string.toolbar_popup_type_delete_confirm, entry.type)
@@ -506,14 +525,43 @@ fun ToolbarPopupTypeScreen(
     val noPresets = stringResource(R.string.toolbar_no_presets)
     val selectedEmpty = stringResource(R.string.toolbar_selected_empty)
 
-    SettingsPage(title = entry.type, onBack = onBack) { padding ->
+    SettingsPage(title = pageTitle, onBack = onBack) { padding ->
         SettingsList(padding) {
             settingsSection(key = "candidate-popup-type-settings") {
-                ArrowPreference(
+                SliderPreference(
                     title = widthTitle,
-                    summary = widthSummary,
-                    onClick = { showWidthDialog = true },
+                    valueText = widthValueText,
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Notes) },
+                    value = sliderWidth,
+                    onValueChange = { sliderWidth = it },
+                    onValueChangeFinished = {
+                        val rounded = sliderWidth.roundToInt().coerceIn(
+                            AppPrefs.Toolbar.CANDIDATE_POPUP_WIDTH_MIN,
+                            AppPrefs.Toolbar.CANDIDATE_POPUP_WIDTH_MAX,
+                        )
+                        sliderWidth = rounded.toFloat()
+                        val updated = selection.popupTypes.map {
+                            if (it.type == entry.type) it.copy(popupWidth = rounded) else it
+                        }
+                        persist(selection.copy(popupTypes = updated))
+                    },
+                    valueRange = AppPrefs.Toolbar.CANDIDATE_POPUP_WIDTH_MIN.toFloat()..AppPrefs.Toolbar.CANDIDATE_POPUP_WIDTH_MAX.toFloat(),
+                    steps = AppPrefs.Toolbar.CANDIDATE_POPUP_WIDTH_MAX -
+                        AppPrefs.Toolbar.CANDIDATE_POPUP_WIDTH_MIN - 1,
                 )
+                if (entry.popupWidth > 0) {
+                    TextButton(
+                        text = widthFollowDefault,
+                        onClick = {
+                            sliderWidth = defaultPopupWidth.toFloat()
+                            val updated = selection.popupTypes.map {
+                                if (it.type == entry.type) it.copy(popupWidth = 0) else it
+                            }
+                            persist(selection.copy(popupTypes = updated))
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
             }
             orderedSelectionSections(
                 keyPrefix = "candidate-popup-type-${entry.type}",
@@ -540,22 +588,6 @@ fun ToolbarPopupTypeScreen(
         }
     }
 
-    if (showWidthDialog) {
-        TextInputDialog(
-            title = widthTitle,
-            initial = entry.popupWidth.takeIf { it > 0 }?.toString().orEmpty(),
-            keyboardType = KeyboardType.Number,
-            onDismiss = { showWidthDialog = false },
-            onConfirm = { raw ->
-                val width = raw.trim().toIntOrNull()?.coerceAtLeast(0) ?: 0
-                val updated = selection.popupTypes.map {
-                    if (it.type == entry.type) it.copy(popupWidth = width) else it
-                }
-                persist(selection.copy(popupTypes = updated))
-                showWidthDialog = false
-            },
-        )
-    }
     if (showDeleteDialog) {
         ConfirmDialog(
             title = deleteLabel,
@@ -824,12 +856,15 @@ private fun PresetRow(
     modifier: Modifier = Modifier,
 ) {
     Row(
-        modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(onClick = onToggle)
+            .padding(horizontal = 12.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Checkbox(
             state = if (checked) ToggleableState.On else ToggleableState.Off,
-            onClick = onToggle,
+            onClick = null,
         )
         val iconState = rememberPresetIconState(item.icon, item.optionIcons)
         if (iconState.selectedToken != null) {

@@ -1423,6 +1423,7 @@
     <string name="toolbar_no_presets">No key list is defined for the current layout package</string>
     <string name="toolbar_selected_empty">No preset keys enabled</string>
     <string name="toolbar_default_popup">Default menu</string>
+    <string name="toolbar_popup_default_width">Default menu width</string>
     <string name="liquid_categories_title">Liquid keyboard categories</string>
     <string name="liquid_categories_summary">Layout package: %1$s</string>
     <string name="liquid_categories_enabled">Enabled categories</string>
@@ -1442,8 +1443,10 @@
     <string name="toolbar_popup_type_width">Menu width</string>
     <string name="toolbar_popup_type_width_value">%1$d dp</string>
     <string name="toolbar_popup_type_width_follow_default">Follow default</string>
+    <string name="toolbar_popup_type_width_follow_default_value">Follow default (%1$d dp)</string>
     <string name="toolbar_popup_type_delete">Delete type</string>
     <string name="toolbar_popup_type_summary">%1$d items · %2$s</string>
     <string name="toolbar_popup_type_delete_confirm">Delete candidate type "%1$s"?</string>
     <string name="toolbar_popup_type_missing">Candidate type not found</string>
+    <string name="toolbar_popup_type_page_title">%1$s candidate type</string>
 </resources>

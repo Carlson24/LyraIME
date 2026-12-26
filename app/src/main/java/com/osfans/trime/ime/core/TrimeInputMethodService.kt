@@ -154,6 +154,7 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
         prefs.keyboard.liquidCategoryOrder,
         prefs.toolbar.selectedKeys,
         prefs.toolbar.candidatesSelectedKeys,
+        prefs.toolbar.candidatePopupWidth,
     )
 
     @Keep

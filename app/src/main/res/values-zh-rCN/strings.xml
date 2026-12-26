@@ -1422,6 +1422,7 @@
     <string name="toolbar_no_presets">当前布局包未定义按键列表</string>
     <string name="toolbar_selected_empty">尚未启用任何预设按键</string>
     <string name="toolbar_default_popup">默认菜单</string>
+    <string name="toolbar_popup_default_width">默认菜单宽度</string>
     <string name="liquid_categories_title">液态键盘分类</string>
     <string name="liquid_categories_summary">当前布局包：%1$s</string>
     <string name="liquid_categories_enabled">已启用分类</string>
@@ -1441,8 +1442,10 @@
     <string name="toolbar_popup_type_width">菜单宽度</string>
     <string name="toolbar_popup_type_width_value">%1$d dp</string>
     <string name="toolbar_popup_type_width_follow_default">跟随默认</string>
+    <string name="toolbar_popup_type_width_follow_default_value">跟随默认（%1$d dp）</string>
     <string name="toolbar_popup_type_delete">删除类型</string>
     <string name="toolbar_popup_type_summary">%1$d 项 · %2$s</string>
     <string name="toolbar_popup_type_delete_confirm">删除候选类型“%1$s”？</string>
     <string name="toolbar_popup_type_missing">候选类型不存在</string>
+    <string name="toolbar_popup_type_page_title">%1$s 类型候选</string>
 </resources>
