@@ -10,14 +10,6 @@
       "label": 22,
       "symbol": 10
     },
-    "candidate_border": 0,
-    "candidate_border_round": 0,
-    "candidate_padding": 5,
-    "candidate_spacing": 0.5,
-    "candidate_view_height": 28,
-    "comment_height": 12,
-    "comment_position": "RIGHT",
-    "candidate_label": true,
     "horizontal_gap": 1,
     "offset": {
       "text": { "x": 1, "y": 2 },

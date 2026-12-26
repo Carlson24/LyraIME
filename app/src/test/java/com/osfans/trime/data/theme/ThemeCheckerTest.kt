@@ -61,8 +61,7 @@ class ThemeCheckerTest :
                       "id": "default", "name": "Default", "appearance": "light",
                       "palette": "latte", "colors": { "back_color": "base" }
                     }
-                  ],
-                  "layout_package": "catppuccin"
+                  ]
                 }
                 """.trimIndent(),
             ).jsonObject
@@ -157,13 +156,37 @@ class ThemeCheckerTest :
             packageMigrationError.message.orEmpty() shouldContain "use 'keyboards'"
 
             val movedLiquidKeyboards = Json.parseToJsonElement(
-                """{"name":"t","liquid_keyboard":{"keyboards":[]}}""",
+                """{"name":"t","liquid_keyboard":{"columns":6}}""",
             ).jsonObject
             val liquidError = shouldThrow<IllegalArgumentException> {
                 ThemeSchemaValidator.validate(movedLiquidKeyboards, schema)
             }
-            liquidError.message.orEmpty() shouldContain "liquid_keyboards.lua"
-            liquidError.message.orEmpty() shouldContain "keyboards"
+            liquidError.message.orEmpty() shouldContain "liquid_keyboard"
+            liquidError.message.orEmpty() shouldContain "app settings"
+
+            val movedLayoutPackage = Json.parseToJsonElement(
+                """{"name":"t","layout_package":"catppuccin"}""",
+            ).jsonObject
+            val layoutError = shouldThrow<IllegalArgumentException> {
+                ThemeSchemaValidator.validate(movedLayoutPackage, schema)
+            }
+            layoutError.message.orEmpty() shouldContain "layout_package"
+            layoutError.message.orEmpty() shouldContain "app settings"
+
+            val movedCandidateFields = Json.parseToJsonElement(
+                """{"name":"t","style":{"candidate_view_height":28,"comment_position":"RIGHT","sidebar_round_corner":-1}}""",
+            ).jsonObject
+            val candidateError = shouldThrow<IllegalArgumentException> {
+                ThemeSchemaValidator.validate(movedCandidateFields, schema)
+            }
+            candidateError.message.orEmpty() shouldContain "app settings"
+            val sidebarRoundError = shouldThrow<IllegalArgumentException> {
+                ThemeSchemaValidator.validate(
+                    Json.parseToJsonElement("""{"name":"t","style":{"sidebar_round_corner":-1}}""").jsonObject,
+                    schema,
+                )
+            }
+            sidebarRoundError.message.orEmpty() shouldContain "layout packages"
 
             val keyList = Json.parseToJsonElement(
                 """
@@ -197,12 +220,12 @@ class ThemeCheckerTest :
             error.message.orEmpty() shouldContain "expected number"
 
             val badEnum = Json.parseToJsonElement(
-                """{"name":"t","style":{"comment_position":"WRONG"}}""",
+                """{"name":"t","preset_color_schemes":[{"id":"x","appearance":"WRONG","colors":{"back_color":"#000","text_color":"#fff"}}]}""",
             ).jsonObject
             val enumError = shouldThrow<IllegalArgumentException> {
                 ThemeSchemaValidator.validate(badEnum, schema)
             }
-            enumError.message.orEmpty() shouldContain "comment_position"
+            enumError.message.orEmpty() shouldContain "appearance"
             enumError.message.orEmpty() shouldContain "invalid value"
         }
     })

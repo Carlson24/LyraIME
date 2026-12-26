@@ -20,9 +20,9 @@ import timber.log.Timber
 import java.io.File
 import kotlin.concurrent.thread
 
-/** Loads `<layouts>/<id>/key_list.lua` independently from the keyboard layout package. */
+/** Loads `<themes>/layouts/<id>/key_list.lua` independently from the keyboard layout package. */
 object KeyListLoader {
-    private const val ASSET_DIR = "layouts"
+    private const val ASSET_DIR = "themes/layouts"
     private const val CACHE_VERSION = 1
     private const val CACHE_VERSION_KEY = "_cache_version"
 

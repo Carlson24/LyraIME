@@ -106,18 +106,7 @@ return theme {
       press = { x = 0, y = 0 }
     },
 
-    candidate_view_height = 28,
-    candidate_padding = 5,
-    candidate_spacing = 0.0,
-    candidate_text_vertical_bias = 1.0,
-    candidate_border = 0,
-    candidate_border_round = 0,
-    candidate_corner_radius = 5,
 
-    comment_height = 12,
-    comment_vertical_bias = 0.0,
-    comment_position = "RIGHT",
-    candidate_label = false,
 
     popup_bottom_margin = 0,
     popup_width = 0,
@@ -134,7 +123,6 @@ return theme {
       default = "Enter"
     },
 
-    sidebar_round_corner = -1,
     background_folder = "backgrounds"
   },
 

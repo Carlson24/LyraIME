@@ -772,7 +772,6 @@ local function normalize_root(root)
   end
 
   if root.style ~= nil then root.style = normalize_style(root.style) end
-  if root.liquid_keyboard ~= nil then root.liquid_keyboard = normalize_liquid(root.liquid_keyboard) end
   if root.tool_bar ~= nil then root.tool_bar = normalize_toolbar(root.tool_bar) end
   if root.candidates_tool ~= nil then root.candidates_tool = normalize_candidates_tool(root.candidates_tool) end
   if root.palettes ~= nil then root.palettes = normalize_palettes(root.palettes) end

@@ -5,6 +5,7 @@
 package com.osfans.trime.ui.settings
 
 import android.os.Build
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -12,6 +13,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.osfans.trime.R
 import com.osfans.trime.data.grammar.GrammarModel
@@ -36,6 +38,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.AiWriting
 import top.yukonga.miuix.kmp.icon.symbol.ErrorCorrection
@@ -76,16 +79,6 @@ private val keyboardSizeKeys = setOf(
     AppPrefs.Keyboard.KEYBOARD_SIDE_PADDING,
     AppPrefs.Keyboard.KEYBOARD_SIDE_PADDING_LANDSCAPE,
     AppPrefs.Keyboard.KEYBOARD_BOTTOM_PADDING,
-)
-
-private val sidebarKeys = setOf(
-    AppPrefs.Keyboard.SIDEBAR_WIDTH,
-    AppPrefs.Keyboard.SIDEBAR_POSITION,
-    AppPrefs.Keyboard.SIDEBAR_SPAN_ROWS,
-    AppPrefs.Keyboard.SIDEBAR_SHOW_ITEMS,
-    AppPrefs.Keyboard.SIDEBAR_TEXT_SIZE,
-    AppPrefs.Keyboard.SIDEBAR_SYMBOLS,
-    AppPrefs.Keyboard.SIDEBAR_ROUND_CORNER,
 )
 
 private val liquidKeys = setOf(
@@ -139,7 +132,6 @@ fun InputKeyboardScreen(
     onOpenLayout: () -> Unit,
     onOpenBehavior: () -> Unit,
     onOpenSize: () -> Unit,
-    onOpenSidebar: () -> Unit,
     onOpenLiquid: () -> Unit,
     onOpenKeyFeedback: () -> Unit,
 ) {
@@ -151,8 +143,9 @@ fun InputKeyboardScreen(
         layoutPackages = withContext(Dispatchers.IO) { LayoutPackageLoader.listLayoutPackages() }
     }
 
-    val selectedLayoutPackageName = layoutPackages.firstOrNull { it.id == layoutPackage }?.name
-        ?: if (layoutPackage.isBlank()) stringResource(R.string.follow_theme) else layoutPackage
+    val effectiveLayoutPackage = layoutPackage.ifBlank { AppPrefs.Keyboard.DEFAULT_LAYOUT_PACKAGE }
+    val selectedLayoutPackageName = layoutPackages.firstOrNull { it.id == effectiveLayoutPackage }?.name
+        ?: effectiveLayoutPackage
 
     SettingsPage(title = stringResource(R.string.input_keyboard_layout), onBack = onBack) { padding ->
         SettingsList(padding) {
@@ -174,12 +167,6 @@ fun InputKeyboardScreen(
                     summary = stringResource(R.string.keyboard_size_summary),
                     startAction = { DialogRowIcon(MiuixIcons.Symbol.Notes) },
                     onClick = onOpenSize,
-                )
-                ArrowPreference(
-                    title = stringResource(R.string.sidebar_override_page),
-                    summary = stringResource(R.string.sidebar_override_summary),
-                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Keyboard) },
-                    onClick = onOpenSidebar,
                 )
                 ArrowPreference(
                     title = stringResource(R.string.liquid_override_page),
@@ -212,8 +199,9 @@ fun InputKeyboardLayoutScreen(onBack: () -> Unit) {
         layoutPackages = withContext(Dispatchers.IO) { LayoutPackageLoader.listLayoutPackages() }
     }
 
-    val selectedLayoutPackageName = layoutPackages.firstOrNull { it.id == layoutPackage }?.name
-        ?: if (layoutPackage.isBlank()) stringResource(R.string.follow_theme) else layoutPackage
+    val effectiveLayoutPackage = layoutPackage.ifBlank { AppPrefs.Keyboard.DEFAULT_LAYOUT_PACKAGE }
+    val selectedLayoutPackageName = layoutPackages.firstOrNull { it.id == effectiveLayoutPackage }?.name
+        ?: effectiveLayoutPackage
     val layoutSectionTitle = stringResource(R.string.keyboard_layout_section)
 
     SettingsPage(title = stringResource(R.string.keyboard_layout_page), onBack = onBack) { padding ->
@@ -249,23 +237,17 @@ fun InputKeyboardLayoutScreen(onBack: () -> Unit) {
     }
 
     if (showLayoutPackagePicker) {
-        val followThemeLabel = stringResource(R.string.follow_theme)
-        val items = remember(layoutPackages, followThemeLabel) {
-            listOf(followThemeLabel) + layoutPackages.map { it.name }
-        }
+        val items = remember(layoutPackages) { layoutPackages.map { it.name } }
+        val selectedIndex = layoutPackages.indexOfFirst {
+            it.id == layoutPackage.ifBlank { AppPrefs.Keyboard.DEFAULT_LAYOUT_PACKAGE }
+        }.coerceAtLeast(0)
         SingleChoiceDialog(
             title = stringResource(R.string.layout_package),
             items = items,
-            selectedIndex = if (layoutPackage.isBlank()) {
-                0
-            } else {
-                layoutPackages.indexOfFirst { it.id == layoutPackage } + 1
-            },
+            selectedIndex = selectedIndex,
             onDismiss = { showLayoutPackagePicker = false },
             onSelect = { index ->
-                keyboardPrefs.layoutPackage.setValue(
-                    if (index == 0) "" else layoutPackages.getOrNull(index - 1)?.id.orEmpty(),
-                )
+                layoutPackages.getOrNull(index)?.id?.let { keyboardPrefs.layoutPackage.setValue(it) }
                 showLayoutPackagePicker = false
             },
         )
@@ -297,28 +279,16 @@ fun InputKeyboardSizeScreen(onBack: () -> Unit) {
 }
 
 @Composable
-fun InputKeyboardSidebarScreen(onBack: () -> Unit) {
-    val keyboardPrefs = AppPrefs.defaultInstance().keyboard
-    SettingsPage(title = stringResource(R.string.sidebar_override_page), onBack = onBack) { padding ->
-        SettingsList(padding) {
-            settingsSection(key = "sidebar-override") {
-                PreferenceRows(keyboardPrefs, includedKeys = sidebarKeys)
-            }
-        }
-    }
-}
-
-@Composable
 fun InputKeyboardLiquidScreen(
     onBack: () -> Unit,
     onOpenCategories: () -> Unit,
 ) {
     val keyboardPrefs = AppPrefs.defaultInstance().keyboard
-    val followTheme = stringResource(R.string.follow_theme)
-    val layoutName = ThemeManager.activeLayoutPackageId.ifBlank { followTheme }
+    val layoutName = ThemeManager.activeLayoutPackageId.ifBlank { AppPrefs.Keyboard.DEFAULT_LAYOUT_PACKAGE }
     val categoriesTitle = stringResource(R.string.liquid_categories_title)
     val categoriesSummary = stringResource(R.string.liquid_categories_summary, layoutName)
     val pageTitle = stringResource(R.string.liquid_override_page)
+    val resetLabel = stringResource(R.string.restore_default_values)
     SettingsPage(title = pageTitle, onBack = onBack) { padding ->
         SettingsList(padding) {
             settingsSection(title = categoriesTitle, key = "liquid-categories-entry") {
@@ -331,6 +301,17 @@ fun InputKeyboardLiquidScreen(
             }
             settingsSection(key = "liquid-override") {
                 PreferenceRows(keyboardPrefs, includedKeys = liquidKeys)
+            }
+            settingsSection(key = "liquid-override-reset") {
+                TextButton(
+                    text = resetLabel,
+                    onClick = {
+                        keyboardPrefs.liquidColumns.setValue(6)
+                        keyboardPrefs.liquidRows.setValue(5)
+                        keyboardPrefs.liquidBottomPadding.setValue(10)
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
         }
     }
@@ -582,10 +563,32 @@ fun InputCandidatesWindowStyleScreen(onBack: () -> Unit) {
 @Composable
 fun InputCandidatesBarStyleScreen(onBack: () -> Unit) {
     val candidates = AppPrefs.defaultInstance().candidates
+    val resetLabel = stringResource(R.string.restore_default_values)
     SettingsPage(title = stringResource(R.string.candidate_bar_style), onBack = onBack) { padding ->
         SettingsList(padding) {
             settingsSection(key = "candidate-bar-style") {
                 PreferenceRows(candidates, includedKeys = candidateBarStyleKeys)
+            }
+            settingsSection(key = "candidate-bar-style-reset") {
+                TextButton(
+                    text = resetLabel,
+                    onClick = {
+                        candidates.candidateBarBorder.setValue(0)
+                        candidates.candidateBarBorderRound.setValue(0f)
+                        candidates.candidateBarPadding.setValue(0)
+                        candidates.candidateBarSpacing.setValue(0f)
+                        candidates.candidateBarTextVerticalBias.setValue(1f)
+                        candidates.candidateBarHeight.setValue(28)
+                        candidates.candidateItemCornerRadius.setValue(5f)
+                        candidates.candidateShowLabel.setValue(AppPrefs.Candidates.CandidateShowLabel.HIDE)
+                        candidates.candidateCommentHeight.setValue(12)
+                        candidates.candidateCommentPosition.setValue(
+                            AppPrefs.Candidates.CandidateCommentPosition.RIGHT,
+                        )
+                        candidates.candidateCommentVerticalBias.setValue(0f)
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
         }
     }

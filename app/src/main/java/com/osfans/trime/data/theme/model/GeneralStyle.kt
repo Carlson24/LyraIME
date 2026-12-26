@@ -14,17 +14,6 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class GeneralStyle(
     val fonts: FontStyle = FontStyle(),
-    val candidateBorder: Int = 0,
-    val candidateBorderRound: Float = 0f,
-    val candidatePadding: Int = 0,
-    val candidateSpacing: Float = 0f,
-    val candidateTextVerticalBias: Float = 1f,
-    val candidateViewHeight: Int = 28,
-    val candidateCornerRadius: Float = 5f,
-    val commentHeight: Int = 12,
-    val commentPosition: CommentPosition = CommentPosition.RIGHT,
-    val candidateLabel: Boolean = false,
-    val commentVerticalBias: Float = 0f,
     val horizontalGap: Int = 0,
     val offset: KeyOffsets = KeyOffsets(),
     val roundCorner: RoundCorner = RoundCorner(all = 0f),
@@ -41,7 +30,6 @@ data class GeneralStyle(
     val backgroundFolder: String = "backgrounds",
     @SerialName("enter_labels")
     val customEnterLabel: EnterLabel? = null,
-    val sidebarRoundCorner: Float = -1f,
 ) : Parcelable {
     init {
         require(

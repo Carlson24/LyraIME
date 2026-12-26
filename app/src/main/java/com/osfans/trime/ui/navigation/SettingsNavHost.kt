@@ -30,7 +30,6 @@ import com.osfans.trime.ui.settings.InputKeyboardBehaviorScreen
 import com.osfans.trime.ui.settings.InputKeyboardLayoutScreen
 import com.osfans.trime.ui.settings.InputKeyboardLiquidScreen
 import com.osfans.trime.ui.settings.InputKeyboardScreen
-import com.osfans.trime.ui.settings.InputKeyboardSidebarScreen
 import com.osfans.trime.ui.settings.InputKeyboardSizeScreen
 import com.osfans.trime.ui.settings.InputLiquidCategoriesScreen
 import com.osfans.trime.ui.settings.InputStatsSettingsScreen
@@ -164,7 +163,6 @@ fun SettingsNavHost(
                 onOpenLayout = { nav.push(SettingsRoute.InputKeyboardLayout) },
                 onOpenBehavior = { nav.push(SettingsRoute.InputKeyboardBehavior) },
                 onOpenSize = { nav.push(SettingsRoute.InputKeyboardSize) },
-                onOpenSidebar = { nav.push(SettingsRoute.InputKeyboardSidebar) },
                 onOpenLiquid = { nav.push(SettingsRoute.InputKeyboardLiquid) },
                 onOpenKeyFeedback = { nav.push(SettingsRoute.KeyFeedback) },
             )
@@ -177,9 +175,6 @@ fun SettingsNavHost(
         }
         entry<SettingsRoute.InputKeyboardSize>(swipeDismiss = swipeDismiss) {
             InputKeyboardSizeScreen(onBack = { nav.pop() })
-        }
-        entry<SettingsRoute.InputKeyboardSidebar>(swipeDismiss = swipeDismiss) {
-            InputKeyboardSidebarScreen(onBack = { nav.pop() })
         }
         entry<SettingsRoute.InputKeyboardLiquid>(swipeDismiss = swipeDismiss) {
             InputKeyboardLiquidScreen(

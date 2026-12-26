@@ -74,7 +74,7 @@ class LiquidWindow :
         }
     }
 
-    private val liquidStyle get() = LiquidStyleResolver.resolve(theme)
+    private val liquidStyle get() = LiquidStyleResolver.resolve()
     private val columns: Int
         get() = liquidStyle.columns
 

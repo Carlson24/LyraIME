@@ -22,7 +22,6 @@
    btn(t) / bg(t) / fg(t) 声明工具栏按钮及其背景/前景
    key_list(t)         声明布局包按键列表预设
    liquid_keyboards(t) 声明液态键盘分类列表
-   liquid(t)           声明液态键盘
    merge(a, b)         深度合并两个表
    insert(t, pos, val) 在数组指定位置插入值
    require(name)       加载主题相对模块（safe_require 为兼容别名）
@@ -636,9 +635,7 @@
 ---@field version? string # 主题版本
 ---@field author? string # 主题作者
 ---@field extends? string|string[] # 继承的父主题 id，可为字符串或字符串列表
----@field layout_package? string # 默认布局包 id；为空时使用主题 id
 ---@field style? GeneralStyle # 全局样式
----@field liquid_keyboard? LiquidKeyboard # 液态键盘配置
 ---@field preset_color_schemes? ColorScheme[] # 配色方案列表
 ---@field palettes? Palettes # 调色板表：palette 名 → 颜色 token → 颜色值
 ---@field appearance? Appearance # 默认亮/暗配色方案
@@ -798,17 +795,6 @@
 ---@field round_corner? StyleRoundCorner # 按键圆角
 ---@field shadow? StyleShadow # 按键阴影
 ---@field border? StyleBorder # 按键边框
----@field candidate_border? integer # 候选边框宽度
----@field candidate_border_round? number # 候选边框圆角
----@field candidate_padding? integer # 候选项内边距
----@field candidate_spacing? number # 候选间距
----@field candidate_text_vertical_bias? number # 候选文字垂直偏移
----@field candidate_view_height? integer # 候选区高度
----@field candidate_corner_radius? number # 候选项圆角半径
----@field comment_height? integer # 编码注释区高度
----@field comment_position? "RIGHT"|"TOP"|"OVERLAY" # 编码注释位置
----@field candidate_label? boolean # 显示候选序号
----@field comment_vertical_bias? number # 注释垂直偏移
 ---@field horizontal_gap? integer # 键水平间距
 ---@field keyboard_height? integer # 竖屏键盘高度
 ---@field keyboard_height_land? integer # 横屏键盘高度
@@ -820,7 +806,6 @@
 ---@field vertical_gap? integer # 键盘行距
 ---@field background_folder? string # 背景图子目录
 ---@field enter_labels? EnterLabel # 回车键文本映射
----@field sidebar_round_corner? number # 侧栏圆角（-1 跟随 round_corner）
 
 ---@class KeyboardRow
 --- 键盘行
@@ -906,6 +891,7 @@
 ---@field sidebar_text_size? number # 侧栏字号
 ---@field sidebar_symbols? string[] # 侧栏符号表
 ---@field rows? KeyboardRow[] # 键盘行列表
+---@field sidebar_round_corner? number # 侧栏圆角（-1 跟随全局圆角）
 
 ---@class ActionSpec
 --- 动作定义
@@ -996,12 +982,6 @@
 ---@field name? string # 分类名称
 ---@field keys? (string|LiquidKeyItem)[] # 按键列表（字符串或对象）
 
----@class LiquidKeyboard
---- 液态键盘
----@field columns? integer # 列数
----@field rows? integer # 行数
----@field bottom_padding? integer # 底部内边距
-
 ---@param t Theme
 ---@return Theme
 function theme(t) return t end
@@ -1061,10 +1041,6 @@ function bg(t) return t end
 ---@param t ButtonForeground
 ---@return ButtonForeground
 function fg(t) return t end
-
----@param t LiquidKeyboard
----@return LiquidKeyboard
-function liquid(t) return t end
 
 ---@param t KeyList
 ---@return KeyList

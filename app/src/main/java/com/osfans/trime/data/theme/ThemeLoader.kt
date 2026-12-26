@@ -26,7 +26,7 @@ import kotlin.concurrent.thread
  * cache of the merged/deduped JSON.
  */
 object ThemeLoader {
-    private const val CACHE_VERSION = 5
+    private const val CACHE_VERSION = 6
     private const val CACHE_VERSION_KEY = "_cache_version"
 
     private fun userThemeFile(id: String): File? {
@@ -44,8 +44,9 @@ object ThemeLoader {
     private fun latestUserMtime(): Long {
         val dir = DataManager.themesDir
         val buildDir = dir.resolve("build")
+        val layoutsDir = DataManager.layoutsDir
         val themeMtime = dir.walkTopDown()
-            .filter { it.isFile && !it.startsWith(buildDir) }
+            .filter { it.isFile && !it.startsWith(buildDir) && !it.startsWith(layoutsDir) }
             .maxOfOrNull { it.lastModified() } ?: 0L
         return maxOf(themeMtime, LayoutPackageLoader.sharedLibMtime())
     }

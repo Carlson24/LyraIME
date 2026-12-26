@@ -32,8 +32,8 @@ data class LoadedLayoutPackage(
 )
 
 object LayoutPackageLoader {
-    private const val ASSET_DIR = "layouts"
-    private const val CACHE_VERSION = 1
+    private const val ASSET_DIR = "themes/layouts"
+    private const val CACHE_VERSION = 2
     private const val CACHE_VERSION_KEY = "_cache_version"
     private val namePattern = Regex("""layout_package\s*\{[\s\S]*?name\s*=\s*"([^"]*)"""")
 
@@ -48,7 +48,7 @@ object LayoutPackageLoader {
 
     fun hasLayoutPackage(id: String): Boolean = userPackageFile(id) != null || hasAssetPackage(id)
 
-    /** Latest modification time of shared Lua modules under `<layouts>/lib`. */
+    /** Latest modification time of shared Lua modules under `<themes>/layouts/lib`. */
     fun sharedLibMtime(): Long {
         val libDir = DataManager.layoutsDir.resolve("lib")
         if (!libDir.isDirectory) return 0L

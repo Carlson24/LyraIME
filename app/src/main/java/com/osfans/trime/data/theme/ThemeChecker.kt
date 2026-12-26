@@ -5,6 +5,7 @@
 
 package com.osfans.trime.data.theme
 
+import com.osfans.trime.data.prefs.AppPrefs
 import com.osfans.trime.util.appContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.JsonObject
@@ -96,9 +97,9 @@ object ThemeChecker {
                 issues += ThemeCheckIssue(ThemeCheckStage.THEME, message = e.toThemeError().format())
             }
 
-        val layoutPackageId = resolved["layout_package"]?.let { element ->
-            runCatching { element.jsonPrimitive.content }.getOrNull()
-        }?.takeIf { it.isNotBlank() } ?: configId
+        val layoutPackageId = AppPrefs.defaultInstance().keyboard.layoutPackage.getValue()
+            .trim()
+            .ifBlank { DEFAULT_LAYOUT_PACKAGE_ID }
         if (!LayoutPackageLoader.hasLayoutPackage(layoutPackageId)) {
             issues += ThemeCheckIssue(
                 stage = ThemeCheckStage.KEYBOARD,

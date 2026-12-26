@@ -598,27 +598,12 @@ class AppPrefs(
             const val LOCK_ON_APP_SWITCH = "keyboard_lock_on_app_switch"
             const val RESET_ASCII_ON_SWITCH = "keyboard_reset_ascii_on_switch"
 
-            const val SIDEBAR_WIDTH = "keyboard_sidebar_width"
-            const val SIDEBAR_POSITION = "keyboard_sidebar_position"
-            const val SIDEBAR_SPAN_ROWS = "keyboard_sidebar_span_rows"
-            const val SIDEBAR_SHOW_ITEMS = "keyboard_sidebar_show_items"
-            const val SIDEBAR_TEXT_SIZE = "keyboard_sidebar_text_size"
-            const val SIDEBAR_SYMBOLS = "keyboard_sidebar_symbols"
-            const val SIDEBAR_ROUND_CORNER = "keyboard_sidebar_round_corner"
-
             const val LIQUID_COLUMNS = "keyboard_liquid_columns"
             const val LIQUID_ROWS = "keyboard_liquid_rows"
             const val LIQUID_BOTTOM_PADDING = "keyboard_liquid_bottom_padding"
             const val LIQUID_CATEGORY_ORDER = "keyboard_liquid_category_order"
 
-            const val FOLLOW_THEME_VALUE = -1
-            const val FOLLOW_THEME_FLOAT_VALUE = -1f
-        }
-
-        enum class SidebarPosition(override val stringRes: Int) : PreferenceDelegateEnum {
-            FOLLOW_THEME(R.string.follow_theme),
-            LEFT(R.string.sidebar_position_left),
-            RIGHT(R.string.sidebar_position_right),
+            const val DEFAULT_LAYOUT_PACKAGE = "catppuccin"
         }
 
         enum class LandscapeMode(override val stringRes: Int) : PreferenceDelegateEnum {
@@ -811,113 +796,36 @@ class AppPrefs(
             icon = MiuixIcons.Symbol.Refresh,
         )
 
-        val sidebarWidth = int(
-            R.string.sidebar_width,
-            SIDEBAR_WIDTH,
-            FOLLOW_THEME_VALUE,
-            FOLLOW_THEME_VALUE,
-            60,
-            "%",
-            defaultLabel = R.string.follow_theme,
-            useMinAsDefault = true,
-            icon = MiuixIcons.Symbol.Tune,
-        )
-        val sidebarPosition = enum(
-            R.string.sidebar_position,
-            SIDEBAR_POSITION,
-            SidebarPosition.FOLLOW_THEME,
-            icon = MiuixIcons.Symbol.Location,
-        )
-        val sidebarSpanRows = int(
-            R.string.sidebar_span_rows,
-            SIDEBAR_SPAN_ROWS,
-            FOLLOW_THEME_VALUE,
-            FOLLOW_THEME_VALUE,
-            10,
-            defaultLabel = R.string.follow_theme,
-            useMinAsDefault = true,
-            icon = MiuixIcons.Symbol.GridView,
-        )
-        val sidebarShowItems = int(
-            R.string.sidebar_show_items,
-            SIDEBAR_SHOW_ITEMS,
-            FOLLOW_THEME_VALUE,
-            FOLLOW_THEME_VALUE,
-            20,
-            defaultLabel = R.string.follow_theme,
-            useMinAsDefault = true,
-            icon = MiuixIcons.Symbol.GridView,
-        )
-        val sidebarTextSize = float(
-            R.string.sidebar_text_size,
-            SIDEBAR_TEXT_SIZE,
-            FOLLOW_THEME_FLOAT_VALUE,
-            FOLLOW_THEME_FLOAT_VALUE,
-            48f,
-            "sp",
-            1f,
-            R.string.follow_theme,
-            true,
-            MiuixIcons.Symbol.Notes,
-        )
-        val sidebarSymbols = editText(
-            R.string.sidebar_symbols,
-            SIDEBAR_SYMBOLS,
-            "",
-            icon = MiuixIcons.Symbol.Edit,
-        )
-        val sidebarRoundCorner = float(
-            R.string.sidebar_round_corner,
-            SIDEBAR_ROUND_CORNER,
-            FOLLOW_THEME_FLOAT_VALUE,
-            FOLLOW_THEME_FLOAT_VALUE,
-            32f,
-            "dp",
-            1f,
-            R.string.follow_theme,
-            true,
-            MiuixIcons.Symbol.Tune,
-        )
-
         val liquidColumns = int(
             R.string.liquid_columns,
             LIQUID_COLUMNS,
-            FOLLOW_THEME_VALUE,
-            FOLLOW_THEME_VALUE,
+            6,
+            1,
             12,
-            defaultLabel = R.string.follow_theme,
-            useMinAsDefault = true,
             icon = MiuixIcons.Symbol.GridView,
         )
         val liquidRows = int(
             R.string.liquid_rows,
             LIQUID_ROWS,
-            FOLLOW_THEME_VALUE,
-            FOLLOW_THEME_VALUE,
+            5,
+            1,
             10,
-            defaultLabel = R.string.follow_theme,
-            useMinAsDefault = true,
             icon = MiuixIcons.Symbol.GridView,
         )
         val liquidBottomPadding = int(
             R.string.liquid_bottom_padding,
             LIQUID_BOTTOM_PADDING,
-            FOLLOW_THEME_VALUE,
-            FOLLOW_THEME_VALUE,
+            10,
+            0,
             64,
             "dp",
-            defaultLabel = R.string.follow_theme,
-            useMinAsDefault = true,
             icon = MiuixIcons.Symbol.FitToScreen,
         )
         val liquidCategoryOrder = string(LIQUID_CATEGORY_ORDER, "")
 
         val layoutPackage = string(
-            R.string.layout_package,
             LAYOUT_PACKAGE,
-            "",
-            R.string.layout_package_summary,
-            icon = MiuixIcons.Symbol.Keyboard,
+            DEFAULT_LAYOUT_PACKAGE,
         )
 
         val keyboardOrder = string(KEYBOARD_ORDER, "")
@@ -973,20 +881,14 @@ class AppPrefs(
             const val CANDIDATE_COMMENT_HEIGHT = "candidate_comment_height"
             const val CANDIDATE_COMMENT_POSITION = "candidate_comment_position"
             const val CANDIDATE_COMMENT_VERTICAL_BIAS = "candidate_comment_vertical_bias"
-
-            /** Sentinel used by optional candidate style overrides to follow theme defaults. */
-            const val FOLLOW_THEME_VALUE = -1
-            const val FOLLOW_THEME_FLOAT_VALUE = -1f
         }
 
         enum class CandidateShowLabel(override val stringRes: Int) : PreferenceDelegateEnum {
-            FOLLOW_THEME(R.string.follow_theme),
-            SHOW(R.string.candidate_show_label_show),
             HIDE(R.string.candidate_show_label_hide),
+            SHOW(R.string.candidate_show_label_show),
         }
 
         enum class CandidateCommentPosition(override val stringRes: Int) : PreferenceDelegateEnum {
-            FOLLOW_THEME(R.string.follow_theme),
             RIGHT(R.string.comment_position_right),
             TOP(R.string.comment_position_top),
             OVERLAY(R.string.comment_position_overlay),
@@ -1148,118 +1050,100 @@ class AppPrefs(
         val candidateBarBorder = int(
             R.string.candidate_bar_border,
             CANDIDATE_BAR_BORDER,
-            FOLLOW_THEME_VALUE,
-            FOLLOW_THEME_VALUE,
+            0,
+            0,
             16,
             "dp",
-            defaultLabel = R.string.follow_theme,
-            useMinAsDefault = true,
             icon = MiuixIcons.Symbol.Tune,
         )
         val candidateBarBorderRound = float(
             R.string.candidate_bar_border_round,
             CANDIDATE_BAR_BORDER_ROUND,
-            FOLLOW_THEME_FLOAT_VALUE,
-            FOLLOW_THEME_FLOAT_VALUE,
+            0f,
+            0f,
             32f,
             "dp",
             1f,
-            R.string.follow_theme,
-            true,
-            MiuixIcons.Symbol.Tune,
+            icon = MiuixIcons.Symbol.Tune,
         )
         val candidateBarPadding = int(
             R.string.candidate_bar_padding,
             CANDIDATE_BAR_PADDING,
-            FOLLOW_THEME_VALUE,
-            FOLLOW_THEME_VALUE,
+            0,
+            0,
             32,
             "dp",
-            defaultLabel = R.string.follow_theme,
-            useMinAsDefault = true,
             icon = MiuixIcons.Symbol.FitToScreen,
         )
         val candidateBarSpacing = float(
             R.string.candidate_bar_spacing,
             CANDIDATE_BAR_SPACING,
-            FOLLOW_THEME_FLOAT_VALUE,
-            FOLLOW_THEME_FLOAT_VALUE,
+            0f,
+            0f,
             32f,
             "dp",
             1f,
-            R.string.follow_theme,
-            true,
-            MiuixIcons.Symbol.Tune,
+            icon = MiuixIcons.Symbol.Tune,
         )
         val candidateBarTextVerticalBias = float(
             R.string.candidate_bar_text_vertical_bias,
             CANDIDATE_BAR_TEXT_VERTICAL_BIAS,
-            FOLLOW_THEME_FLOAT_VALUE,
-            FOLLOW_THEME_FLOAT_VALUE,
+            1f,
+            0f,
             2f,
             "",
             0.05f,
-            R.string.follow_theme,
-            true,
-            MiuixIcons.Symbol.Tune,
+            icon = MiuixIcons.Symbol.Tune,
         )
         val candidateBarHeight = int(
             R.string.candidate_bar_height,
             CANDIDATE_BAR_HEIGHT,
-            FOLLOW_THEME_VALUE,
-            FOLLOW_THEME_VALUE,
+            28,
+            16,
             80,
             "dp",
-            defaultLabel = R.string.follow_theme,
-            useMinAsDefault = true,
             icon = MiuixIcons.Symbol.Notes,
         )
         val candidateItemCornerRadius = float(
             R.string.candidate_item_corner_radius,
             CANDIDATE_ITEM_CORNER_RADIUS,
-            FOLLOW_THEME_FLOAT_VALUE,
-            FOLLOW_THEME_FLOAT_VALUE,
+            5f,
+            0f,
             32f,
             "dp",
             1f,
-            R.string.follow_theme,
-            true,
-            MiuixIcons.Symbol.Tune,
+            icon = MiuixIcons.Symbol.Tune,
         )
         val candidateShowLabel = enum(
             R.string.candidate_show_label,
             CANDIDATE_SHOW_LABEL,
-            CandidateShowLabel.FOLLOW_THEME,
+            CandidateShowLabel.HIDE,
             icon = MiuixIcons.Symbol.ListView,
         )
         val candidateCommentHeight = int(
             R.string.candidate_comment_height,
             CANDIDATE_COMMENT_HEIGHT,
-            FOLLOW_THEME_VALUE,
-            FOLLOW_THEME_VALUE,
+            12,
+            0,
             60,
             "dp",
-            defaultLabel = R.string.follow_theme,
-            useMinAsDefault = true,
             icon = MiuixIcons.Symbol.Notes,
         )
         val candidateCommentPosition = enum(
             R.string.candidate_comment_position,
             CANDIDATE_COMMENT_POSITION,
-            CandidateCommentPosition.FOLLOW_THEME,
+            CandidateCommentPosition.RIGHT,
             icon = MiuixIcons.Symbol.Location,
         )
         val candidateCommentVerticalBias = float(
             R.string.candidate_comment_vertical_bias,
             CANDIDATE_COMMENT_VERTICAL_BIAS,
-            FOLLOW_THEME_FLOAT_VALUE,
-            FOLLOW_THEME_FLOAT_VALUE,
+            0f,
+            -1f,
             1f,
             "",
             0.05f,
-            R.string.follow_theme,
-            true,
-            MiuixIcons.Symbol.Tune,
+            icon = MiuixIcons.Symbol.Tune,
         )
     }
 

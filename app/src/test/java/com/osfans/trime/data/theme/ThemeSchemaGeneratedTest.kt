@@ -34,13 +34,13 @@ class ThemeSchemaGeneratedTest :
             (theme.contains("lazy_double_click")) shouldBe false
 
             val layoutPackage =
-                File(repoRoot, "app/src/main/builtin-assets/layouts/catppuccin/layouts.lua").readText()
+                File(repoRoot, "app/src/main/builtin-assets/themes/layouts/catppuccin/layouts.lua").readText()
             layoutPackage shouldContain "layout_package"
             layoutPackage shouldContain "action {"
             layoutPackage shouldContain "keyboards"
 
             val dsl = File(repoRoot, "doc/theme-dsl.lua").readText()
-            val keyList = File(repoRoot, "app/src/main/builtin-assets/layouts/catppuccin/key_list.lua").readText()
+            val keyList = File(repoRoot, "app/src/main/builtin-assets/themes/layouts/catppuccin/key_list.lua").readText()
             keyList shouldContain "key_list"
             keyList shouldContain "toolbar"
             keyList shouldContain "candidate_popup"

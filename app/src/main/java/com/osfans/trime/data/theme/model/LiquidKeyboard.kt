@@ -20,13 +20,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.decodeFromJsonElement
 
-@Parcelize
-@Serializable
-data class LiquidKeyboard(
-    val columns: Int = 6,
-    val rows: Int = 5,
-    val bottomPadding: Int? = null,
-) : Parcelable {
+object LiquidKeyboard {
     @Parcelize
     @Serializable
     data class Keyboard(

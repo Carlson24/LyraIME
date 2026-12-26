@@ -1434,4 +1434,5 @@
     <string name="liquid_categories_selected_empty">尚未启用任何分类</string>
     <string name="selection_available_empty">全部项目均已启用</string>
     <string name="toolbar_switch_icon">切换图标</string>
+    <string name="restore_default_values">恢复默认值</string>
 </resources>

@@ -245,8 +245,7 @@ object ThemeManager {
 
     private fun loadKeyboardsForTheme(themeId: String, theme: Theme) {
         val requested = keyboardPrefs.layoutPackage.getValue().trim()
-            .ifBlank { theme.layoutPackage.trim() }
-            .ifBlank { themeId }
+            .ifBlank { DEFAULT_LAYOUT_PACKAGE_ID }
         val loaded = loadLayoutPackageIntoState(requested)
             ?: if (requested != DEFAULT_LAYOUT_PACKAGE_ID) {
                 loadLayoutPackageIntoState(DEFAULT_LAYOUT_PACKAGE_ID)
@@ -317,7 +316,7 @@ object ThemeManager {
         try {
             val stdlib = appContext.assets.open("theme/theme_stdlib.lua").use { it.readBytes().decodeToString() }
             val schema = appContext.assets.open("theme/theme_schema.lua").use { it.readBytes().decodeToString() }
-            // Shared Lua search path includes both <layouts>/lib and <themes>/lib.
+            // Shared Lua search path includes <themes>/layouts/lib and <themes>/lib.
             LuaThemeBridge.nativeInit(DataManager.layoutsDir.absolutePath, DataManager.themesDir.absolutePath, stdlib, schema)
             Timber.d("nativeInit succeeded")
         } catch (e: Throwable) {

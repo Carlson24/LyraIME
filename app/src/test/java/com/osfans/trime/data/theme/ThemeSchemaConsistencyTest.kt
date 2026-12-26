@@ -94,7 +94,6 @@ class ThemeSchemaConsistencyTest :
             assertModelMatchesShape("CandidatesTool", descriptorFields(CandidatesTool.serializer()))
             assertModelMatchesShape("PopupAction", descriptorFields(CandidatesTool.PopupAction.serializer()))
             assertModelMatchesShape("TypePopupConfig", descriptorFields(CandidatesTool.TypePopupConfig.serializer()))
-            assertModelMatchesShape("LiquidKeyboard", descriptorFields(LiquidKeyboard.serializer()))
             assertModelMatchesShape("LiquidKeyboardEntry", descriptorFields(LiquidKeyboard.Keyboard.serializer()))
             assertModelMatchesShape("LiquidKeyItem", descriptorFields(LiquidKeyboard.KeyItem.serializer()))
         }
@@ -109,10 +108,6 @@ class ThemeSchemaConsistencyTest :
             general.roundCorner.all shouldBe shapeDefault("StyleRoundCorner", "all")
             general.shadow.radius shouldBe shapeDefault("StyleShadow", "radius")
             general.border.width shouldBe shapeDefault("StyleBorder", "width").toInt()
-            general.candidateViewHeight shouldBe shapeDefault("GeneralStyle", "candidate_view_height").toInt()
-            general.candidateCornerRadius shouldBe shapeDefault("GeneralStyle", "candidate_corner_radius")
-            general.commentHeight shouldBe shapeDefault("GeneralStyle", "comment_height").toInt()
-            general.sidebarRoundCorner shouldBe shapeDefault("GeneralStyle", "sidebar_round_corner")
             general.fonts.key shouldBe shapeDefault("StyleFonts", "key")
             general.fonts.keyLong shouldBe shapeDefault("StyleFonts", "key_long")
             general.fonts.candidate shouldBe shapeDefault("StyleFonts", "candidate")
@@ -126,6 +121,8 @@ class ThemeSchemaConsistencyTest :
             OffsetPoint().x shouldBe shapeDefault("OffsetPoint", "x")
             ActionSpec().send shouldBe ""
             ActionSpec().repeatable shouldBe false
+            com.osfans.trime.data.theme.model.TextKeyboard().sidebarRoundCorner shouldBe
+                shapeDefault("TextKeyboard", "sidebar_round_corner")
             Theme().name shouldBe ""
         }
 

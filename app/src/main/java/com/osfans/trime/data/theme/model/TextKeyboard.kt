@@ -80,6 +80,7 @@ data class TextKeyboard(
     val sidebarShowItems: Int = 4,
     val sidebarTextSize: Float = 0f,
     val sidebarSymbols: List<String> = emptyList(),
+    val sidebarRoundCorner: Float = -1f,
     val rows: List<KeyboardRow> = emptyList(),
 ) : Parcelable {
     val hasDynamicKeys: Boolean
@@ -111,6 +112,7 @@ data class TextKeyboard(
         if (sidebarLayout != other.sidebarLayout) return false
         if (sidebarLayoutConfig != other.sidebarLayoutConfig) return false
         if (sidebarTextSize != other.sidebarTextSize) return false
+        if (sidebarRoundCorner != other.sidebarRoundCorner) return false
         if (rows.size != other.rows.size) return false
         for (i in rows.indices) {
             val r1 = rows[i]
@@ -264,7 +266,7 @@ internal object ThemeModelFields {
         "landscape_keyboard", "key_xlit", "sound_theme",
         "sidebar_mode", "sidebar_layout", "keyboard_padding_top",
         "sidebar_width", "sidebar_position", "sidebar_span_rows", "sidebar_show_items",
-        "sidebar_text_size", "sidebar_symbols", "rows",
+        "sidebar_text_size", "sidebar_symbols", "sidebar_round_corner", "rows",
     )
 
     fun checkAllowedKeys(
@@ -507,6 +509,7 @@ internal object TextKeyboardSerializer : KSerializer<TextKeyboard> {
         map["sidebar_show_items"] = JsonPrimitive(value.sidebarShowItems)
         map["sidebar_text_size"] = JsonPrimitive(value.sidebarTextSize)
         map["sidebar_symbols"] = JsonArray(value.sidebarSymbols.map { JsonPrimitive(it) })
+        map["sidebar_round_corner"] = JsonPrimitive(value.sidebarRoundCorner)
         map["rows"] = JsonArray(
             value.rows.map { row ->
                 JsonObject(
@@ -604,6 +607,7 @@ internal object TextKeyboardSerializer : KSerializer<TextKeyboard> {
             sidebarShowItems = int(obj, "sidebar_show_items", 4),
             sidebarTextSize = flt(obj, "sidebar_text_size"),
             sidebarSymbols = strList(obj, "sidebar_symbols"),
+            sidebarRoundCorner = flt(obj, "sidebar_round_corner", -1f),
             rows = rows,
         )
     }

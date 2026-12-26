@@ -67,10 +67,6 @@ sealed interface SettingsRoute : NavKey {
     @Serializable
     data object InputKeyboardSize : SettingsRoute
 
-    @SerialName("input_keyboard_sidebar")
-    @Serializable
-    data object InputKeyboardSidebar : SettingsRoute
-
     @SerialName("input_keyboard_liquid")
     @Serializable
     data object InputKeyboardLiquid : SettingsRoute

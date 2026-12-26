@@ -29,7 +29,7 @@ object ThemeFilesManager {
             ?.map { file -> themeItem(file.nameWithoutExtension, file) }
             .orEmpty()
 
-        val directoryThemes = dir.listFiles { file -> file.isDirectory }
+        val directoryThemes = dir.listFiles { file -> file.isDirectory && file.name != "layouts" }
             ?.mapNotNull { subdir ->
                 val themeFile = subdir.resolve("theme.lua")
                 if (themeFile.isFile) themeItem(subdir.name, themeFile) else null

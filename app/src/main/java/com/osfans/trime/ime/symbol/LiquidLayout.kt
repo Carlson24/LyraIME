@@ -47,7 +47,7 @@ class LiquidLayout(
         },
     )
 
-    private val liquidStyle get() = LiquidStyleResolver.resolve(theme)
+    private val liquidStyle get() = LiquidStyleResolver.resolve()
     private val bottomPadding: Int get() = liquidStyle.bottomPadding
 
     private val verticalGapPx = context.dp(theme.generalStyle.verticalGap.coerceAtLeast(0))

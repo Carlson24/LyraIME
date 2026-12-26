@@ -67,8 +67,57 @@ object DataManager {
 
     val themesDir = File(externalFilesDir, "themes").also { it.mkdirs() }
 
-    /** Standalone keyboard layout packages and shared Lua modules under `<externalFilesDir>/layouts`. */
-    val layoutsDir = File(externalFilesDir, "layouts").also { it.mkdirs() }
+    /** Keyboard layout packages and shared Lua modules under `<externalFilesDir>/themes/layouts`. */
+    val layoutsDir = File(themesDir, "layouts")
+
+    init {
+        migrateLegacyLayoutsDir()
+        layoutsDir.mkdirs()
+    }
+
+    private fun migrateLegacyLayoutsDir() {
+        val legacy = File(externalFilesDir, "layouts")
+        if (legacy.canonicalPath == layoutsDir.canonicalPath || !legacy.exists()) return
+        runCatching {
+            mergeDirectory(legacy, layoutsDir)
+            legacy.deleteRecursively()
+            Timber.i("Migrated legacy layouts directory into %s", layoutsDir.absolutePath)
+        }.onFailure { Timber.w(it, "Failed to migrate legacy layouts directory") }
+    }
+
+    private fun mergeDirectory(source: File, target: File) {
+        if (!source.isDirectory) return
+        if (!target.exists()) {
+            if (!source.renameTo(target)) {
+                source.copyRecursively(target, overwrite = false)
+                source.deleteRecursively()
+            }
+            return
+        }
+        target.mkdirs()
+        source.listFiles()?.forEach { child ->
+            val dest = File(target, child.name)
+            when {
+                !dest.exists() -> {
+                    if (!child.renameTo(dest)) {
+                        child.copyRecursively(dest, overwrite = false)
+                        child.deleteRecursively()
+                    }
+                }
+
+                child.isDirectory && dest.isDirectory -> mergeDirectory(child, dest)
+
+                child.isFile && dest.isFile -> {
+                    dest.delete()
+                    if (!child.renameTo(dest)) {
+                        child.copyTo(dest, overwrite = true)
+                        child.delete()
+                    }
+                }
+            }
+        }
+        source.delete()
+    }
 
     /**
      * Shared custom font directory, fixed at `<externalFilesDir>/fonts`.

@@ -18,9 +18,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
 | `version` | string | `""` | 主题版本 |
 | `author` | string | `""` | 主题作者 |
 | `extends` | string | string[] | — | 继承的父主题 id，可为字符串或字符串列表 |
-| `layout_package` | string | `""` | 默认布局包 id；为空时使用主题 id |
 | `style` | GeneralStyle | — | 全局样式 |
-| `liquid_keyboard` | LiquidKeyboard | — | 液态键盘配置 |
 | `preset_color_schemes` | ColorScheme[] | `[]` | 配色方案列表 |
 | `palettes` | Palettes | `{}` | 调色板表：palette 名 → 颜色 token → 颜色值 |
 | `appearance` | Appearance | — | 默认亮/暗配色方案 |
@@ -264,17 +262,6 @@ SPDX-License-Identifier: GPL-3.0-or-later
 | `round_corner` | StyleRoundCorner | — | 按键圆角 |
 | `shadow` | StyleShadow | — | 按键阴影 |
 | `border` | StyleBorder | — | 按键边框 |
-| `candidate_border` | int | `0` | 候选边框宽度 |
-| `candidate_border_round` | number | `0` | 候选边框圆角 |
-| `candidate_padding` | int | `0` | 候选项内边距 |
-| `candidate_spacing` | number | `0` | 候选间距 |
-| `candidate_text_vertical_bias` | number | `1` | 候选文字垂直偏移 |
-| `candidate_view_height` | int | `28` | 候选区高度 |
-| `candidate_corner_radius` | number | `5` | 候选项圆角半径 |
-| `comment_height` | int | `12` | 编码注释区高度 |
-| `comment_position` | `RIGHT` | `TOP` | `OVERLAY` | `RIGHT` | 编码注释位置 |
-| `candidate_label` | bool | `false` | 显示候选序号 |
-| `comment_vertical_bias` | number | `0` | 注释垂直偏移 |
 | `horizontal_gap` | int | `0` | 键水平间距 |
 | `keyboard_height` | int | `0` | 竖屏键盘高度 |
 | `keyboard_height_land` | int | `0` | 横屏键盘高度 |
@@ -286,7 +273,6 @@ SPDX-License-Identifier: GPL-3.0-or-later
 | `vertical_gap` | int | `0` | 键盘行距 |
 | `background_folder` | string | `backgrounds` | 背景图子目录 |
 | `enter_labels` | EnterLabel | — | 回车键文本映射 |
-| `sidebar_round_corner` | number | `-1` | 侧栏圆角（-1 跟随 round_corner） |
 
 ## KeyboardRow
 
@@ -396,6 +382,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
 | `sidebar_text_size` | number | `0` | 侧栏字号 |
 | `sidebar_symbols` | string[] | `[]` | 侧栏符号表 |
 | `rows` | KeyboardRow[] | `[]` | 键盘行列表 |
+| `sidebar_round_corner` | number | `-1` | 侧栏圆角（-1 跟随全局圆角） |
 
 ## ActionSpec
 
@@ -525,16 +512,6 @@ SPDX-License-Identifier: GPL-3.0-or-later
 | `type` | `SINGLE` | `SYMBOL` | `TABS` | `HISTORY` | `VAR_LENGTH` | — | 分类类型 |
 | `name` | string | `""` | 分类名称 |
 | `keys` | (string | LiquidKeyItem)[] | `[]` | 按键列表（字符串或对象） |
-
-## LiquidKeyboard
-
-液态键盘
-
-| 字段 | 类型 | 默认值 | 说明 |
-|---|---|---|---|
-| `columns` | int | `6` | 列数 |
-| `rows` | int | `5` | 行数 |
-| `bottom_padding` | int | — | 底部内边距 |
 
 ## SchemeColors
 

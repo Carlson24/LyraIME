@@ -89,7 +89,6 @@ return {
       "btn",
       "bg",
       "fg",
-      "liquid",
       "merge",
       "insert",
       "layout_package",
@@ -620,62 +619,6 @@ return {
           ["$shape"] = "StyleBorder",
           ["description"] = "按键边框"
         },
-        ["candidate_border"] = {
-          ["default"] = 0,
-          ["description"] = "候选边框宽度",
-          ["type"] = "integer"
-        },
-        ["candidate_border_round"] = {
-          ["default"] = 0,
-          ["description"] = "候选边框圆角",
-          ["type"] = "number"
-        },
-        ["candidate_corner_radius"] = {
-          ["default"] = 5,
-          ["description"] = "候选项圆角半径",
-          ["type"] = "number"
-        },
-        ["candidate_label"] = {
-          ["default"] = false,
-          ["description"] = "显示候选序号",
-          ["type"] = "boolean"
-        },
-        ["candidate_padding"] = {
-          ["default"] = 0,
-          ["description"] = "候选项内边距",
-          ["type"] = "integer"
-        },
-        ["candidate_spacing"] = {
-          ["default"] = 0,
-          ["description"] = "候选间距",
-          ["type"] = "number"
-        },
-        ["candidate_text_vertical_bias"] = {
-          ["default"] = 1,
-          ["description"] = "候选文字垂直偏移",
-          ["type"] = "number"
-        },
-        ["candidate_view_height"] = {
-          ["default"] = 28,
-          ["description"] = "候选区高度",
-          ["type"] = "integer"
-        },
-        ["comment_height"] = {
-          ["default"] = 12,
-          ["description"] = "编码注释区高度",
-          ["type"] = "integer"
-        },
-        ["comment_position"] = {
-          ["default"] = "RIGHT",
-          ["description"] = "编码注释位置",
-          ["enum"] = { "RIGHT", "TOP", "OVERLAY" },
-          ["type"] = "string"
-        },
-        ["comment_vertical_bias"] = {
-          ["default"] = 0,
-          ["description"] = "注释垂直偏移",
-          ["type"] = "number"
-        },
         ["content_padding"] = {
           ["default"] = 0,
           ["description"] = "裁切边距",
@@ -736,11 +679,6 @@ return {
           ["$shape"] = "StyleShadow",
           ["description"] = "按键阴影"
         },
-        ["sidebar_round_corner"] = {
-          ["default"] = -1,
-          ["description"] = "侧栏圆角（-1 跟随 round_corner）",
-          ["type"] = "number"
-        },
         ["vertical_gap"] = {
           ["default"] = 0,
           ["description"] = "键盘行距",
@@ -749,6 +687,17 @@ return {
       },
       ["migrations"] = {
         ["auto_caps"] = "auto_caps has been moved to app settings; remove it from the theme",
+        ["candidate_border"] = "this candidate/comment setting has been moved to app settings; remove it from the theme",
+        ["candidate_border_round"] = "this candidate/comment setting has been moved to app settings; remove it from the theme",
+        ["candidate_corner_radius"] = "this candidate/comment setting has been moved to app settings; remove it from the theme",
+        ["candidate_label"] = "this candidate/comment setting has been moved to app settings; remove it from the theme",
+        ["candidate_padding"] = "this candidate/comment setting has been moved to app settings; remove it from the theme",
+        ["candidate_spacing"] = "this candidate/comment setting has been moved to app settings; remove it from the theme",
+        ["candidate_text_vertical_bias"] = "this candidate/comment setting has been moved to app settings; remove it from the theme",
+        ["candidate_view_height"] = "this candidate/comment setting has been moved to app settings; remove it from the theme",
+        ["comment_height"] = "this candidate/comment setting has been moved to app settings; remove it from the theme",
+        ["comment_position"] = "this candidate/comment setting has been moved to app settings; remove it from the theme",
+        ["comment_vertical_bias"] = "this candidate/comment setting has been moved to app settings; remove it from the theme",
         ["enter_label_mode"] = "enter_label_mode has been moved to app settings; remove it from the theme",
         ["key_border"] = "use border.width",
         ["key_border_color"] = "use border.color",
@@ -767,7 +716,8 @@ return {
         ["round_corner_bottom_right"] = "cannot be set in style",
         ["round_corner_top_left"] = "cannot be set in style",
         ["round_corner_top_right"] = "cannot be set in style",
-        ["shadow_radius"] = "use shadow.radius"
+        ["shadow_radius"] = "use shadow.radius",
+        ["sidebar_round_corner"] = "sidebar_round_corner has been moved to layout packages; remove it from the theme"
       },
       ["type"] = "object"
     },
@@ -1185,29 +1135,6 @@ return {
           ["description"] = "文本",
           ["type"] = "string"
         }
-      },
-      ["type"] = "object"
-    },
-    ["LiquidKeyboard"] = {
-      ["description"] = "液态键盘",
-      ["fields"] = {
-        ["bottom_padding"] = {
-          ["description"] = "底部内边距",
-          ["type"] = "integer"
-        },
-        ["columns"] = {
-          ["default"] = 6,
-          ["description"] = "列数",
-          ["type"] = "integer"
-        },
-        ["rows"] = {
-          ["default"] = 5,
-          ["description"] = "行数",
-          ["type"] = "integer"
-        }
-      },
-      ["migrations"] = {
-        ["keyboards"] = "liquid keyboard categories have been moved to layouts/<id>/liquid_keyboards.lua; remove keyboards from the theme"
       },
       ["type"] = "object"
     },
@@ -1703,6 +1630,11 @@ return {
           ["description"] = "侧栏位置：left/right",
           ["type"] = "string"
         },
+        ["sidebar_round_corner"] = {
+          ["default"] = -1,
+          ["description"] = "侧栏圆角（-1 跟随全局圆角）",
+          ["type"] = "number"
+        },
         ["sidebar_show_items"] = {
           ["default"] = 4,
           ["description"] = "侧栏显示项数",
@@ -1796,15 +1728,6 @@ return {
             ["$shape"] = "KeyStyle"
           }
         },
-        ["layout_package"] = {
-          ["default"] = "",
-          ["description"] = "默认布局包 id；为空时使用主题 id",
-          ["type"] = "string"
-        },
-        ["liquid_keyboard"] = {
-          ["$shape"] = "LiquidKeyboard",
-          ["description"] = "液态键盘配置"
-        },
         ["name"] = {
           ["default"] = "",
           ["description"] = "主题名称",
@@ -1846,6 +1769,8 @@ return {
         ["action_defs"] = "action_defs is generated internally and cannot be authored",
         ["fallback_colors"] = "fallback_colors has been removed; use palettes, scheme colors and key_styles instead",
         ["keyboard_order"] = "keyboard_order has been moved to app settings; remove it from the theme",
+        ["layout_package"] = "layout_package has been moved to app settings; select a layout package in the app and remove it from the theme",
+        ["liquid_keyboard"] = "liquid_keyboard settings have been moved to app settings; remove it from the theme",
         ["preset_keyboards"] = "preset_keyboards has been moved to layout packages; migrate it to themes/layouts/<id>/layouts.lua and remove it from the theme",
         ["preset_keys"] = "preset_keys has been removed; define actions with action { ... } and Lua variables"
       },

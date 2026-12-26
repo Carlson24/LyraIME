@@ -1435,4 +1435,5 @@
     <string name="liquid_categories_selected_empty">No categories enabled</string>
     <string name="selection_available_empty">All items are already enabled</string>
     <string name="toolbar_switch_icon">Switch icon</string>
+    <string name="restore_default_values">Restore defaults</string>
 </resources>

@@ -4,7 +4,6 @@
 
 package com.osfans.trime.data.theme
 
-import com.osfans.trime.data.theme.model.GeneralStyle
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.shouldBe
@@ -21,8 +20,6 @@ class GeneralStyleTest :
 
                 Then("it should not be null") {
                     generalStyle shouldNotBe null
-                    generalStyle.candidateViewHeight shouldBe 28
-                    generalStyle.commentPosition shouldBe GeneralStyle.CommentPosition.RIGHT
                     generalStyle.enterLabel.go shouldBe "前往"
                     generalStyle.shadow.radius shouldBe 4f
                     generalStyle.shadow.direction shouldBe listOf("down", "right")
@@ -43,8 +40,6 @@ class GeneralStyleTest :
                 val generalStyle = Theme.json.decodeFromString<Theme>(json).generalStyle
 
                 Then("with default value without exception") {
-                    generalStyle.candidateBorder shouldBe 0
-                    generalStyle.commentPosition shouldBe GeneralStyle.CommentPosition.RIGHT
                     generalStyle.enterLabel shouldNotBe null
                     generalStyle.enterLabel.go shouldBe "go"
                     generalStyle.roundCorner.all shouldBe 0f

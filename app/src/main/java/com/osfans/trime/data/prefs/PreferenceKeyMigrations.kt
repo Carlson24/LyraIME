@@ -50,13 +50,6 @@ object PreferenceKeyMigrations {
         "key_double_tap_timeout" to "keyboard_double_tap_timeout",
         "key_slide_step_size" to "keyboard_slide_step_size",
         "auto_float_landscape" to "keyboard_auto_float_landscape",
-        "sidebar_width_override" to "keyboard_sidebar_width",
-        "sidebar_position_override" to "keyboard_sidebar_position",
-        "sidebar_span_rows_override" to "keyboard_sidebar_span_rows",
-        "sidebar_show_items_override" to "keyboard_sidebar_show_items",
-        "sidebar_text_size_override" to "keyboard_sidebar_text_size",
-        "sidebar_symbols_override" to "keyboard_sidebar_symbols",
-        "sidebar_round_corner_override" to "keyboard_sidebar_round_corner",
         "liquid_columns_override" to "keyboard_liquid_columns",
         "liquid_rows_override" to "keyboard_liquid_rows",
         "liquid_bottom_padding_override" to "keyboard_liquid_bottom_padding",
@@ -125,10 +118,44 @@ object PreferenceKeyMigrations {
         return result
     }
 
+    private val obsoleteKeys = setOf(
+        "keyboard_sidebar_width",
+        "keyboard_sidebar_position",
+        "keyboard_sidebar_span_rows",
+        "keyboard_sidebar_show_items",
+        "keyboard_sidebar_text_size",
+        "keyboard_sidebar_symbols",
+        "keyboard_sidebar_round_corner",
+        "sidebar_width_override",
+        "sidebar_position_override",
+        "sidebar_span_rows_override",
+        "sidebar_show_items_override",
+        "sidebar_text_size_override",
+        "sidebar_symbols_override",
+        "sidebar_round_corner_override",
+    )
+
+    private val intDefaults = mapOf(
+        "candidate_bar_border" to 0,
+        "candidate_bar_padding" to 0,
+        "candidate_bar_height" to 28,
+        "candidate_comment_height" to 12,
+        "keyboard_liquid_columns" to 6,
+        "keyboard_liquid_rows" to 5,
+        "keyboard_liquid_bottom_padding" to 10,
+    )
+
+    private val floatDefaults = mapOf(
+        "candidate_bar_border_round" to 0f,
+        "candidate_bar_spacing" to 0f,
+        "candidate_bar_text_vertical_bias" to 1f,
+        "candidate_item_corner_radius" to 5f,
+        "candidate_comment_vertical_bias" to 0f,
+    )
+
     fun migrateLegacyKeys(sharedPreferences: SharedPreferences) {
         val all = sharedPreferences.all
         val pending = renamedKeys.entries.filter { (oldKey, _) -> oldKey in all }
-        if (pending.isEmpty()) return
         var migrated = 0
         sharedPreferences.edit(commit = true) {
             for ((oldKey, newKey) in pending) {
@@ -145,7 +172,25 @@ object PreferenceKeyMigrations {
                 }
                 remove(oldKey)
             }
+            obsoleteKeys.forEach { remove(it) }
+
+            intDefaults.forEach { (key, default) ->
+                val value = all[key] as? Int
+                if (value != null && value < 0) putInt(key, default)
+            }
+            floatDefaults.forEach { (key, default) ->
+                val value = all[key] as? Float
+                if (value != null && value < 0f) putFloat(key, default)
+            }
+            if (all["candidate_show_label"] == "FOLLOW_THEME") remove("candidate_show_label")
+            if (all["candidate_comment_position"] == "FOLLOW_THEME") remove("candidate_comment_position")
+            val layoutPackage = all["keyboard_layout_package"] as? String
+            if (layoutPackage != null && layoutPackage.isBlank()) {
+                putString("keyboard_layout_package", "catppuccin")
+            }
         }
-        Timber.i("Migrated %d legacy preference keys", migrated)
+        if (migrated > 0) {
+            Timber.i("Migrated %d legacy preference keys", migrated)
+        }
     }
 }
