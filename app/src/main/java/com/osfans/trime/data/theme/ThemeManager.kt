@@ -316,7 +316,7 @@ object ThemeManager {
         try {
             val stdlib = appContext.assets.open("theme/theme_stdlib.lua").use { it.readBytes().decodeToString() }
             val schema = appContext.assets.open("theme/theme_schema.lua").use { it.readBytes().decodeToString() }
-            // Shared Lua search path includes <themes>/layouts/lib and <themes>/lib.
+            // Shared Lua search path includes <themes>/lib and <themes>/layouts/lib.
             LuaThemeBridge.nativeInit(DataManager.layoutsDir.absolutePath, DataManager.themesDir.absolutePath, stdlib, schema)
             Timber.d("nativeInit succeeded")
         } catch (e: Throwable) {

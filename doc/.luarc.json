@@ -26,6 +26,7 @@
   "diagnostics.workspaceEvent": "OnSave",
   "diagnostics.globals": [
     "theme",
+    "layout_package",
     "style",
     "keyboard",
     "row",
@@ -38,10 +39,11 @@
     "btn",
     "bg",
     "fg",
-    "liquid",
     "merge",
     "insert",
-    "safe_require"
+    "safe_require",
+    "key_list",
+    "liquid_keyboards"
   ],
   "diagnostics.disable": ["redundant-return"],
   "hint.enable": true,

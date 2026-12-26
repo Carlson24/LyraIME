@@ -31,6 +31,13 @@ data class LoadedLayoutPackage(
     val keyboards: Map<String, String>,
 )
 
+internal fun latestSharedLibMtime(dirs: List<File>): Long = dirs
+    .asSequence()
+    .filter { it.isDirectory }
+    .flatMap { it.walkTopDown().asSequence() }
+    .filter { it.isFile }
+    .maxOfOrNull { it.lastModified() } ?: 0L
+
 object LayoutPackageLoader {
     private const val ASSET_DIR = "themes/layouts"
     private const val CACHE_VERSION = 3
@@ -48,14 +55,13 @@ object LayoutPackageLoader {
 
     fun hasLayoutPackage(id: String): Boolean = userPackageFile(id) != null || hasAssetPackage(id)
 
-    /** Latest modification time of shared Lua modules under `<themes>/layouts/lib`. */
-    fun sharedLibMtime(): Long {
-        val libDir = DataManager.layoutsDir.resolve("lib")
-        if (!libDir.isDirectory) return 0L
-        return libDir.walkTopDown()
-            .filter { it.isFile }
-            .maxOfOrNull { it.lastModified() } ?: 0L
-    }
+    /** Latest modification time of shared Lua modules under `<themes>/lib` and `<themes>/layouts/lib`. */
+    fun sharedLibMtime(): Long = latestSharedLibMtime(
+        listOf(
+            DataManager.themesDir.resolve("lib"),
+            DataManager.layoutsDir.resolve("lib"),
+        ),
+    )
 
     fun sourceStamp(id: String): Long {
         userPackageDir(id)?.let { dir ->
