@@ -176,6 +176,7 @@ fun ToolbarTopEditorScreen(onBack: () -> Unit) {
                                 PresetIconPreview(
                                     icon = primaryItem.icon,
                                     optionIcons = primaryItem.optionIcons,
+                                    showSwitchButton = false,
                                 )
                             }
                         } else {
@@ -192,8 +193,8 @@ fun ToolbarTopEditorScreen(onBack: () -> Unit) {
                 availableEmpty = noPresets,
                 selectedEmpty = selectedEmpty,
                 items = items,
-                selected = selection.buttons,
-                onChange = { persist(selection.copy(buttons = it)) },
+                selected = selection.buttons.asReversed(),
+                onChange = { persist(selection.copy(buttons = it.asReversed())) },
             )
             settingsSection(key = "toolbar-top-reset") {
                 TextButton(
@@ -240,7 +241,11 @@ fun ToolbarTopEditorScreen(onBack: () -> Unit) {
                                 contentAlignment = Alignment.Center,
                             ) {
                                 if (item.icon.isNotBlank() || item.optionIcons.isNotEmpty()) {
-                                    PresetIconPreview(icon = item.icon, optionIcons = item.optionIcons)
+                                    PresetIconPreview(
+                                        icon = item.icon,
+                                        optionIcons = item.optionIcons,
+                                        showSwitchButton = false,
+                                    )
                                 } else {
                                     DialogRowIcon(MiuixIcons.Symbol.Keyboard)
                                 }
