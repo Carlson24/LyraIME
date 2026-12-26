@@ -317,7 +317,7 @@ class KeyboardWindow :
                 removeAllViews()
                 if (config?.navbar == true) {
                     inputBarDelegate.navBar.attach(
-                        title = config?.name.orEmpty(),
+                        title = config.name,
                         onCloseClick = { service.requestHideSelf(0) },
                         onBackClick = { switchKeyboard(".previous") },
                     )
@@ -727,7 +727,7 @@ class KeyboardWindow :
         val config = getKeyboardConfig(currentKeyboardId)
         if (config?.navbar == true) {
             inputBarDelegate.navBar.attach(
-                title = config?.name.orEmpty(),
+                title = config.name,
                 onCloseClick = { service.requestHideSelf(0) },
                 onBackClick = { switchKeyboard(".previous") },
             )

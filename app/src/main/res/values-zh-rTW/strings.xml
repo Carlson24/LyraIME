@@ -1415,7 +1415,8 @@
     <string name="toolbar_candidates_editor_summary">候選頁導覽按鈕的啟用與順序</string>
     <string name="toolbar_popup_editor">候選長按選單</string>
     <string name="toolbar_popup_editor_summary">預設與自訂候選類型選單項目</string>
-    <string name="toolbar_enabled_title">已啟用</string>
+    <string name="toolbar_enabled_title">工具列圖示（從上到下對應從左到右）</string>
+    <string name="candidate_toolbar_enabled_title">已啟用（從上到下）</string>
     <string name="toolbar_presets_title">可用預設按鍵</string>
     <string name="toolbar_follow_theme">跟隨主題</string>
     <string name="toolbar_reset_follow_theme">恢復跟隨主題</string>

@@ -1414,7 +1414,8 @@
     <string name="toolbar_candidates_editor_summary">候选页导航按钮的启用和顺序</string>
     <string name="toolbar_popup_editor">候选长按菜单</string>
     <string name="toolbar_popup_editor_summary">默认与自定义候选类型菜单项</string>
-    <string name="toolbar_enabled_title">已启用</string>
+    <string name="toolbar_enabled_title">工具栏图标（从上到下对应从左到右）</string>
+    <string name="candidate_toolbar_enabled_title">已启用（从上到下）</string>
     <string name="toolbar_presets_title">可用预设按键</string>
     <string name="toolbar_follow_theme">跟随主题</string>
     <string name="toolbar_reset_follow_theme">恢复跟随主题</string>

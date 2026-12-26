@@ -293,7 +293,7 @@ fun ToolbarCandidatesEditorScreen(onBack: () -> Unit) {
         prefs.candidatesSelectedKeys.setValue(ToolbarConfigResolver.encodeCandidatesSelection(next))
     }
     val pageTitle = stringResource(R.string.toolbar_candidates_editor)
-    val enabledTitle = stringResource(R.string.toolbar_enabled_title)
+    val enabledTitle = stringResource(R.string.candidate_toolbar_enabled_title)
     val availableTitle = stringResource(R.string.toolbar_presets_title)
     val noPresets = stringResource(R.string.toolbar_no_presets)
     val selectedEmpty = stringResource(R.string.toolbar_selected_empty)

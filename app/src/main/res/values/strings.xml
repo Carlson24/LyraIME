@@ -1415,7 +1415,8 @@
     <string name="toolbar_candidates_editor_summary">Candidate page navigation buttons and order</string>
     <string name="toolbar_popup_editor">Candidate long-press menu</string>
     <string name="toolbar_popup_editor_summary">Default and custom candidate type menu items</string>
-    <string name="toolbar_enabled_title">Enabled</string>
+    <string name="toolbar_enabled_title">Toolbar icons (top to bottom matches left to right)</string>
+    <string name="candidate_toolbar_enabled_title">Enabled (top to bottom)</string>
     <string name="toolbar_presets_title">Available preset keys</string>
     <string name="toolbar_follow_theme">Follow theme</string>
     <string name="toolbar_reset_follow_theme">Restore theme default</string>
