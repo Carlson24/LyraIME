@@ -72,8 +72,64 @@ import java.io.File
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
 
+enum class ProfileSection {
+    SYNC,
+    BACKUP,
+    MAINTENANCE,
+}
+
 @Composable
-fun ProfileSettingsScreen(onBack: () -> Unit) {
+fun ProfileSettingsScreen(
+    onBack: () -> Unit,
+    onOpenSync: () -> Unit,
+    onOpenBackup: () -> Unit,
+    onOpenMaintenance: () -> Unit,
+) {
+    val context = LocalContext.current
+    val storageTitle = stringResource(R.string.storage)
+    SettingsPage(title = stringResource(R.string.profile_and_synchronization), onBack = onBack) { padding ->
+        SettingsList(padding) {
+            settingsSection(title = storageTitle) {
+                ArrowPreference(
+                    title = stringResource(R.string.user_data_dir),
+                    summary = DataManager.userDataBaseDir.absolutePath,
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Folder) },
+                    onClick = {
+                        if (!context.openFolderInDocumentsUi(DataManager.userDataBaseDir)) {
+                            Toast.makeText(context, R.string.file_manager_unavailable, Toast.LENGTH_SHORT).show()
+                        }
+                    },
+                )
+            }
+            settingsSection(key = "profile-links") {
+                ArrowPreference(
+                    title = stringResource(R.string.profile_sync_settings),
+                    summary = stringResource(R.string.profile_sync_settings_summary),
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Refresh) },
+                    onClick = onOpenSync,
+                )
+                ArrowPreference(
+                    title = stringResource(R.string.profile_backup_restore),
+                    summary = stringResource(R.string.profile_backup_restore_summary),
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Backup) },
+                    onClick = onOpenBackup,
+                )
+                ArrowPreference(
+                    title = stringResource(R.string.profile_reset_maintenance),
+                    summary = stringResource(R.string.profile_reset_maintenance_summary),
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Reset) },
+                    onClick = onOpenMaintenance,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun ProfileSectionScreen(
+    section: ProfileSection,
+    onBack: () -> Unit,
+) {
     val context = LocalContext.current
     val owner = context as ComponentActivity
     val viewModel: MainViewModel = viewModel(viewModelStoreOwner = owner)
@@ -268,159 +324,156 @@ fun ProfileSettingsScreen(onBack: () -> Unit) {
         }
     }
 
-    val storageTitle = stringResource(R.string.storage)
     val syncTitle = stringResource(R.string.synchronization)
     val maintenanceTitle = stringResource(R.string.maintenance)
     val backupTitle = stringResource(R.string.backup_and_restore)
+    val pageTitle = when (section) {
+        ProfileSection.SYNC -> stringResource(R.string.profile_sync_settings)
+        ProfileSection.BACKUP -> stringResource(R.string.profile_backup_restore)
+        ProfileSection.MAINTENANCE -> stringResource(R.string.profile_reset_maintenance)
+    }
 
-    SettingsPage(title = stringResource(R.string.profile_and_synchronization), onBack = onBack) { padding ->
+    SettingsPage(title = pageTitle, onBack = onBack) { padding ->
         SettingsList(padding) {
-            settingsSection(title = storageTitle) {
-                ArrowPreference(
-                    title = stringResource(R.string.user_data_dir),
-                    summary = DataManager.userDataBaseDir.absolutePath,
-                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Folder) },
-                    onClick = {
-                        if (!context.openFolderInDocumentsUi(DataManager.userDataBaseDir)) {
-                            toast(context.getString(R.string.file_manager_unavailable))
-                        }
-                    },
-                )
-            }
-            settingsSection(title = syncTitle) {
-                ArrowPreference(
-                    title = stringResource(R.string.sync_user_data_immediately),
-                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Refresh) },
-                    onClick = { triggerFullSync() },
-                )
-                SwitchPreference(
-                    title = stringResource(R.string.periodic_background_sync),
-                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Schedule) },
-                    summary = if (periodicSync) {
-                        val time = if (lastSyncTime != 0L) {
-                            com.osfans.trime.util.customFormatTimeInDefault("yyyy-MM-dd HH:mm", lastSyncTime)
-                        } else {
-                            "N/A"
-                        }
-                        val status = if (lastSyncTime != 0L) {
-                            context.getString(if (lastSyncStatus) R.string.success else R.string.failure)
-                        } else {
-                            "N/A"
-                        }
-                        context.getString(R.string.periodic_background_sync_status, time, status)
-                    } else {
-                        null
-                    },
-                    checked = periodicSync,
-                    onCheckedChange = {
-                        prefs.periodicBackgroundSync.setValue(it)
-                        BackgroundSyncWork.scheduleNext(context)
-                        if (it) triggerFullSync()
-                    },
-                )
-                ArrowPreference(
-                    title = stringResource(R.string.periodic_background_sync_time),
-                    summary = syncTime,
-                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Schedule) },
-                    enabled = periodicSync,
-                    onClick = { showTimePicker = true },
-                )
-                SwitchPreference(
-                    title = stringResource(R.string.webdav_enabled),
-                    summary = stringResource(R.string.webdav_sync_hint),
-                    startAction = { DialogRowIcon(MiuixIcons.Symbol.CloudFill) },
-                    checked = webdavEnabled,
-                    onCheckedChange = { prefs.webdavEnabled.setValue(it) },
-                )
-                WebdavTextRow(
-                    title = stringResource(R.string.webdav_url),
-                    value = webdavUrl,
-                    symbol = MiuixIcons.Symbol.Link,
-                    enabled = webdavEnabled,
-                    onEdit = { editing = TextEditTarget.WebdavUrl },
-                )
-                WebdavTextRow(
-                    title = stringResource(R.string.webdav_username),
-                    value = webdavUsername,
-                    symbol = MiuixIcons.Symbol.Profile,
-                    enabled = webdavEnabled,
-                    onEdit = { editing = TextEditTarget.WebdavUsername },
-                )
-                WebdavTextRow(
-                    title = stringResource(R.string.webdav_password),
-                    value = webdavPassword,
-                    symbol = MiuixIcons.Symbol.Lock,
-                    enabled = webdavEnabled,
-                    password = true,
-                    onEdit = { editing = TextEditTarget.WebdavPassword },
-                )
-                WebdavTextRow(
-                    title = stringResource(R.string.webdav_remote_path),
-                    value = webdavRemotePath,
-                    symbol = MiuixIcons.Symbol.Folder,
-                    enabled = webdavEnabled,
-                    onEdit = { editing = TextEditTarget.WebdavRemotePath },
-                )
-                ArrowPreference(
-                    title = stringResource(R.string.webdav_test_connection),
-                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Wlan) },
-                    enabled = webdavEnabled,
-                    onClick = {
-                        if (webdavUrl.isEmpty()) {
-                            toast(context.getString(R.string.webdav_invalid_url))
-                        } else {
-                            runLoadingTask(context.getString(R.string.webdav_test_connection)) {
-                                val result = withContext(Dispatchers.IO) { WebDavSync.testConnection() }
-                                if (loadingCancelFlag.get()) return@runLoadingTask
-                                toast(
-                                    result.fold(
-                                        onSuccess = { context.getString(R.string.webdav_test_success) },
-                                        onFailure = { context.getString(R.string.webdav_test_failure, it.message) },
-                                    ),
-                                )
+            if (section == ProfileSection.SYNC) {
+                settingsSection(title = syncTitle) {
+                    ArrowPreference(
+                        title = stringResource(R.string.sync_user_data_immediately),
+                        startAction = { DialogRowIcon(MiuixIcons.Symbol.Refresh) },
+                        onClick = { triggerFullSync() },
+                    )
+                    SwitchPreference(
+                        title = stringResource(R.string.periodic_background_sync),
+                        startAction = { DialogRowIcon(MiuixIcons.Symbol.Schedule) },
+                        summary = if (periodicSync) {
+                            val time = if (lastSyncTime != 0L) {
+                                com.osfans.trime.util.customFormatTimeInDefault("yyyy-MM-dd HH:mm", lastSyncTime)
+                            } else {
+                                "N/A"
                             }
-                        }
-                    },
-                )
-                ArrowPreference(
-                    title = stringResource(R.string.webdav_sync_now),
-                    summary = stringResource(R.string.webdav_sync_hint),
-                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Refresh) },
-                    enabled = webdavEnabled,
-                    onClick = {
-                        if (webdavUrl.isEmpty()) {
-                            toast(context.getString(R.string.webdav_invalid_url))
+                            val status = if (lastSyncTime != 0L) {
+                                context.getString(if (lastSyncStatus) R.string.success else R.string.failure)
+                            } else {
+                                "N/A"
+                            }
+                            context.getString(R.string.periodic_background_sync_status, time, status)
                         } else {
-                            showSyncDirection = true
-                        }
-                    },
-                )
+                            null
+                        },
+                        checked = periodicSync,
+                        onCheckedChange = {
+                            prefs.periodicBackgroundSync.setValue(it)
+                            BackgroundSyncWork.scheduleNext(context)
+                            if (it) triggerFullSync()
+                        },
+                    )
+                    ArrowPreference(
+                        title = stringResource(R.string.periodic_background_sync_time),
+                        summary = syncTime,
+                        startAction = { DialogRowIcon(MiuixIcons.Symbol.Schedule) },
+                        enabled = periodicSync,
+                        onClick = { showTimePicker = true },
+                    )
+                    SwitchPreference(
+                        title = stringResource(R.string.webdav_enabled),
+                        summary = stringResource(R.string.webdav_sync_hint),
+                        startAction = { DialogRowIcon(MiuixIcons.Symbol.CloudFill) },
+                        checked = webdavEnabled,
+                        onCheckedChange = { prefs.webdavEnabled.setValue(it) },
+                    )
+                    WebdavTextRow(
+                        title = stringResource(R.string.webdav_url),
+                        value = webdavUrl,
+                        symbol = MiuixIcons.Symbol.Link,
+                        enabled = webdavEnabled,
+                        onEdit = { editing = TextEditTarget.WebdavUrl },
+                    )
+                    WebdavTextRow(
+                        title = stringResource(R.string.webdav_username),
+                        value = webdavUsername,
+                        symbol = MiuixIcons.Symbol.Profile,
+                        enabled = webdavEnabled,
+                        onEdit = { editing = TextEditTarget.WebdavUsername },
+                    )
+                    WebdavTextRow(
+                        title = stringResource(R.string.webdav_password),
+                        value = webdavPassword,
+                        symbol = MiuixIcons.Symbol.Lock,
+                        enabled = webdavEnabled,
+                        password = true,
+                        onEdit = { editing = TextEditTarget.WebdavPassword },
+                    )
+                    WebdavTextRow(
+                        title = stringResource(R.string.webdav_remote_path),
+                        value = webdavRemotePath,
+                        symbol = MiuixIcons.Symbol.Folder,
+                        enabled = webdavEnabled,
+                        onEdit = { editing = TextEditTarget.WebdavRemotePath },
+                    )
+                    ArrowPreference(
+                        title = stringResource(R.string.webdav_test_connection),
+                        startAction = { DialogRowIcon(MiuixIcons.Symbol.Wlan) },
+                        enabled = webdavEnabled,
+                        onClick = {
+                            if (webdavUrl.isEmpty()) {
+                                toast(context.getString(R.string.webdav_invalid_url))
+                            } else {
+                                runLoadingTask(context.getString(R.string.webdav_test_connection)) {
+                                    val result = withContext(Dispatchers.IO) { WebDavSync.testConnection() }
+                                    if (loadingCancelFlag.get()) return@runLoadingTask
+                                    toast(
+                                        result.fold(
+                                            onSuccess = { context.getString(R.string.webdav_test_success) },
+                                            onFailure = { context.getString(R.string.webdav_test_failure, it.message) },
+                                        ),
+                                    )
+                                }
+                            }
+                        },
+                    )
+                    ArrowPreference(
+                        title = stringResource(R.string.webdav_sync_now),
+                        summary = stringResource(R.string.webdav_sync_hint),
+                        startAction = { DialogRowIcon(MiuixIcons.Symbol.Refresh) },
+                        enabled = webdavEnabled,
+                        onClick = {
+                            if (webdavUrl.isEmpty()) {
+                                toast(context.getString(R.string.webdav_invalid_url))
+                            } else {
+                                showSyncDirection = true
+                            }
+                        },
+                    )
+                }
             }
-            settingsSection(title = maintenanceTitle) {
-                ArrowPreference(
-                    title = stringResource(R.string.reset),
-                    summary = stringResource(R.string.reset_hint),
-                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Reset) },
-                    onClick = { showReset = true },
-                )
+            if (section == ProfileSection.MAINTENANCE) {
+                settingsSection(title = maintenanceTitle) {
+                    ArrowPreference(
+                        title = stringResource(R.string.reset),
+                        summary = stringResource(R.string.reset_hint),
+                        startAction = { DialogRowIcon(MiuixIcons.Symbol.Reset) },
+                        onClick = { showReset = true },
+                    )
+                }
             }
-            settingsSection(title = backupTitle) {
-                ArrowPreference(
-                    title = stringResource(R.string.backup),
-                    summary = stringResource(R.string.backup_hint),
-                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Backup) },
-                    onClick = { showBackupSelect = true },
-                )
-                ArrowPreference(
-                    title = stringResource(R.string.restore),
-                    summary = stringResource(R.string.restore_hint),
-                    startAction = { DialogRowIcon(MiuixIcons.Symbol.BackupData) },
-                    onClick = { restoreLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
-                )
+            if (section == ProfileSection.BACKUP) {
+                settingsSection(title = backupTitle) {
+                    ArrowPreference(
+                        title = stringResource(R.string.backup),
+                        summary = stringResource(R.string.backup_hint),
+                        startAction = { DialogRowIcon(MiuixIcons.Symbol.Backup) },
+                        onClick = { showBackupSelect = true },
+                    )
+                    ArrowPreference(
+                        title = stringResource(R.string.restore),
+                        summary = stringResource(R.string.restore_hint),
+                        startAction = { DialogRowIcon(MiuixIcons.Symbol.BackupData) },
+                        onClick = { restoreLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
+                    )
+                }
             }
         }
     }
-
     editing?.let { target ->
         val title = when (target) {
             TextEditTarget.WebdavUrl -> stringResource(R.string.webdav_url)

@@ -141,8 +141,58 @@ import java.util.concurrent.atomic.AtomicReference
 private const val MAX_OPENPGP_KEY_BYTES = 2 * 1024 * 1024
 private const val PARENT_DIR_LABEL = ".."
 
+enum class GitSettingsSection(val titleRes: Int) {
+    REPO(R.string.git_section_repo),
+    HISTORY(R.string.git_section_history),
+    CREDENTIALS(R.string.git_section_credentials),
+    ADVANCED(R.string.git_section_advanced),
+}
+
 @Composable
-fun GitSettingsScreen(onBack: () -> Unit) {
+fun GitHubScreen(
+    onBack: () -> Unit,
+    onOpenRepo: () -> Unit,
+    onOpenHistory: () -> Unit,
+    onOpenCredentials: () -> Unit,
+    onOpenAdvanced: () -> Unit,
+) {
+    SettingsPage(title = stringResource(R.string.git_title), onBack = onBack) { padding ->
+        SettingsList(padding) {
+            settingsSection(key = "git-sections") {
+                ArrowPreference(
+                    title = stringResource(R.string.git_section_repo),
+                    summary = stringResource(R.string.git_section_repo_summary),
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Folder) },
+                    onClick = onOpenRepo,
+                )
+                ArrowPreference(
+                    title = stringResource(R.string.git_section_history),
+                    summary = stringResource(R.string.git_section_history_summary),
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Recent) },
+                    onClick = onOpenHistory,
+                )
+                ArrowPreference(
+                    title = stringResource(R.string.git_section_credentials),
+                    summary = stringResource(R.string.git_section_credentials_summary),
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Lock) },
+                    onClick = onOpenCredentials,
+                )
+                ArrowPreference(
+                    title = stringResource(R.string.git_section_advanced),
+                    summary = stringResource(R.string.git_section_advanced_summary),
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Rocket) },
+                    onClick = onOpenAdvanced,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun GitSectionScreen(
+    section: GitSettingsSection,
+    onBack: () -> Unit,
+) {
     val context = LocalContext.current
     val owner = context as ComponentActivity
     val viewModel: MainViewModel = viewModel(viewModelStoreOwner = owner)
@@ -538,284 +588,303 @@ fun GitSettingsScreen(onBack: () -> Unit) {
         }
     }
 
-    SettingsPage(title = stringResource(R.string.git_title), onBack = onBack, actions = {
-        IconButton(onClick = { showPathDialog = true }) {
-            Icon(
-                painter = rememberSymbolPainter(MiuixIcons.Symbol.Folder),
-                contentDescription = stringResource(R.string.git_select_repo),
-                modifier = Modifier.size(20.dp),
-            )
+    val pageTitle = stringResource(section.titleRes)
+    SettingsPage(title = pageTitle, onBack = onBack, actions = {
+        if (section == GitSettingsSection.REPO) {
+            IconButton(onClick = { showPathDialog = true }) {
+                Icon(
+                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Folder),
+                    contentDescription = stringResource(R.string.git_select_repo),
+                    modifier = Modifier.size(20.dp),
+                )
+            }
         }
     }) { padding ->
         SettingsList(padding) {
-            settingsSection(key = "git-repo") {
-                ArrowPreference(
-                    title = stringResource(R.string.git_select_repo),
-                    summary = AppPathDisplay.label(context, repoDir),
-                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Folder) },
-                    onClick = { showPathDialog = true },
-                )
-                ArrowPreference(
-                    title = stringResource(R.string.git_select_package),
-                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Layers) },
-                    onClick = { showPackagePicker = true },
-                )
-                if (st == null) {
-                    SettingsInfoRow(title = stringResource(R.string.git_operation_running))
-                } else if (!st.isRepository) {
+            if (section == GitSettingsSection.REPO) {
+                settingsSection(key = "git-repo") {
                     ArrowPreference(
-                        title = stringResource(R.string.git_init),
-                        summary = stringResource(R.string.git_not_repo),
-                        startAction = { DialogRowIcon(MiuixIcons.Symbol.Add) },
-                        onClick = {
-                            runGit(
-                                label = R.string.git_init,
-                                onSuccess = { toast(R.string.git_init_success) },
-                            ) {
-                                GitManager.init(repoDir, "master", null)
-                            }
-                        },
+                        title = stringResource(R.string.git_select_repo),
+                        summary = AppPathDisplay.label(context, repoDir),
+                        startAction = { DialogRowIcon(MiuixIcons.Symbol.Folder) },
+                        onClick = { showPathDialog = true },
                     )
                     ArrowPreference(
-                        title = stringResource(R.string.git_clone),
-                        startAction = { DialogRowIcon(MiuixIcons.Symbol.Download) },
-                        onClick = { showCloneDialog = true },
+                        title = stringResource(R.string.git_select_package),
+                        startAction = { DialogRowIcon(MiuixIcons.Symbol.Layers) },
+                        onClick = { showPackagePicker = true },
                     )
-                } else {
-                    SettingsInfoRow(
-                        title = context.getString(R.string.git_branch, st.branch ?: context.getString(R.string.git_detached)),
-                        summary = context.getString(R.string.git_sync_status, st.ahead, st.behind),
-                    )
-                    SettingsInfoRow(
-                        title = context.getString(
-                            R.string.git_changes_status,
-                            st.staged,
-                            st.modified,
-                            st.untracked,
-                        ),
-                        summary = if (st.conflicting > 0) {
-                            context.getString(R.string.git_conflicts_status, st.conflicting)
-                        } else {
-                            st.headSummary
-                        },
-                    )
-                    st.error?.let { SettingsInfoRow(title = context.getString(R.string.git_status_error, it)) }
-                    ArrowPreference(
-                        title = stringResource(R.string.git_fetch),
-                        startAction = { DialogRowIcon(MiuixIcons.Symbol.Refresh) },
-                        onClick = {
-                            runGit(
-                                label = R.string.git_fetch,
-                                onSuccess = { toast(R.string.git_fetch_done) },
-                            ) { monitor ->
-                                GitManager.fetch(repoDir, credentialsFor(currentUrl), sshFactory(), monitor)
-                            }
-                        },
-                    )
-                    ArrowPreference(
-                        title = stringResource(R.string.git_pull),
-                        startAction = { DialogRowIcon(MiuixIcons.Symbol.Download) },
-                        onClick = { showPullDialog = true },
-                    )
-                    ArrowPreference(
-                        title = stringResource(R.string.git_commit),
-                        summary = if (changes.isEmpty()) {
-                            stringResource(R.string.git_clean)
-                        } else {
-                            context.getString(R.string.git_changes_status, st.staged, st.modified, st.untracked)
-                        },
-                        startAction = { DialogRowIcon(MiuixIcons.Symbol.Save) },
-                        onClick = {
-                            if (changes.isEmpty()) toast(R.string.git_commit_nothing) else showCommitDialog = true
-                        },
-                    )
-                    ArrowPreference(
-                        title = stringResource(R.string.git_push),
-                        startAction = { DialogRowIcon(MiuixIcons.Symbol.UploadCloud) },
-                        onClick = {
-                            runGit(
-                                label = R.string.git_push,
-                                onSuccess = { toast(R.string.git_pushed) },
-                            ) { monitor ->
-                                val result = GitManager.push(repoDir, credentialsFor(currentUrl), sshFactory(), monitor)
-                                if (!result.successful) {
-                                    val fallback = when (result.failureReason) {
-                                        GitFailureReason.DETACHED_HEAD -> context.getString(R.string.git_detached_head)
-                                        null -> context.getString(R.string.git_push_failed)
-                                    }
-                                    error(result.message ?: fallback)
-                                }
-                            }
-                        },
-                    )
-                }
-            }
-
-            if (st?.isRepository == true) {
-                settingsSection(
-                    title = stageTitle,
-                    key = "workspace",
-                    collapsible = true,
-                    expanded = workspaceExpanded,
-                    onToggle = { workspaceExpanded = !workspaceExpanded },
-                ) {
-                    if (changes.isEmpty()) {
-                        SettingsInfoRow(title = stringResource(R.string.git_clean))
-                    }
-                    changes.forEach { change ->
+                    if (st == null) {
+                        SettingsInfoRow(title = stringResource(R.string.git_operation_running))
+                    } else if (!st.isRepository) {
                         ArrowPreference(
-                            title = change.path,
-                            summary = change.kind.name,
-                            startAction = { DialogRowIcon(MiuixIcons.Symbol.File) },
-                            endActions = {
-                                if (change.staged) {
-                                    SmallIcon(MiuixIcons.Symbol.Remove1) {
-                                        runGit(R.string.git_stage) {
-                                            GitManager.unstage(repoDir, listOf(change.path))
+                            title = stringResource(R.string.git_init),
+                            summary = stringResource(R.string.git_not_repo),
+                            startAction = { DialogRowIcon(MiuixIcons.Symbol.Add) },
+                            onClick = {
+                                runGit(
+                                    label = R.string.git_init,
+                                    onSuccess = { toast(R.string.git_init_success) },
+                                ) {
+                                    GitManager.init(repoDir, "master", null)
+                                }
+                            },
+                        )
+                        ArrowPreference(
+                            title = stringResource(R.string.git_clone),
+                            startAction = { DialogRowIcon(MiuixIcons.Symbol.Download) },
+                            onClick = { showCloneDialog = true },
+                        )
+                    } else {
+                        SettingsInfoRow(
+                            title = context.getString(R.string.git_branch, st.branch ?: context.getString(R.string.git_detached)),
+                            summary = context.getString(R.string.git_sync_status, st.ahead, st.behind),
+                        )
+                        SettingsInfoRow(
+                            title = context.getString(
+                                R.string.git_changes_status,
+                                st.staged,
+                                st.modified,
+                                st.untracked,
+                            ),
+                            summary = if (st.conflicting > 0) {
+                                context.getString(R.string.git_conflicts_status, st.conflicting)
+                            } else {
+                                st.headSummary
+                            },
+                        )
+                        st.error?.let { SettingsInfoRow(title = context.getString(R.string.git_status_error, it)) }
+                        ArrowPreference(
+                            title = stringResource(R.string.git_fetch),
+                            startAction = { DialogRowIcon(MiuixIcons.Symbol.Refresh) },
+                            onClick = {
+                                runGit(
+                                    label = R.string.git_fetch,
+                                    onSuccess = { toast(R.string.git_fetch_done) },
+                                ) { monitor ->
+                                    GitManager.fetch(repoDir, credentialsFor(currentUrl), sshFactory(), monitor)
+                                }
+                            },
+                        )
+                        ArrowPreference(
+                            title = stringResource(R.string.git_pull),
+                            startAction = { DialogRowIcon(MiuixIcons.Symbol.Download) },
+                            onClick = { showPullDialog = true },
+                        )
+                        ArrowPreference(
+                            title = stringResource(R.string.git_commit),
+                            summary = if (changes.isEmpty()) {
+                                stringResource(R.string.git_clean)
+                            } else {
+                                context.getString(R.string.git_changes_status, st.staged, st.modified, st.untracked)
+                            },
+                            startAction = { DialogRowIcon(MiuixIcons.Symbol.Save) },
+                            onClick = {
+                                if (changes.isEmpty()) toast(R.string.git_commit_nothing) else showCommitDialog = true
+                            },
+                        )
+                        ArrowPreference(
+                            title = stringResource(R.string.git_push),
+                            startAction = { DialogRowIcon(MiuixIcons.Symbol.UploadCloud) },
+                            onClick = {
+                                runGit(
+                                    label = R.string.git_push,
+                                    onSuccess = { toast(R.string.git_pushed) },
+                                ) { monitor ->
+                                    val result = GitManager.push(repoDir, credentialsFor(currentUrl), sshFactory(), monitor)
+                                    if (!result.successful) {
+                                        val fallback = when (result.failureReason) {
+                                            GitFailureReason.DETACHED_HEAD -> context.getString(R.string.git_detached_head)
+                                            null -> context.getString(R.string.git_push_failed)
                                         }
-                                    }
-                                } else {
-                                    SmallIcon(MiuixIcons.Symbol.Play) {
-                                        runGit(
-                                            label = R.string.git_stage,
-                                            onSuccess = { toast(R.string.git_staged_done) },
-                                        ) {
-                                            GitManager.stage(repoDir, listOf(change.path))
-                                        }
-                                    }
-                                    SmallIcon(MiuixIcons.Symbol.Delete) {
-                                        discardTargets = listOf(change.path)
+                                        error(result.message ?: fallback)
                                     }
                                 }
                             },
                         )
                     }
                 }
+            }
+            if (section != GitSettingsSection.REPO && st?.isRepository != true) {
+                settingsSection(key = "git-section-status") {
+                    SettingsInfoRow(
+                        title = stringResource(
+                            if (st == null) R.string.git_operation_running else R.string.git_not_repo,
+                        ),
+                    )
+                }
+            }
 
-                settingsSection(title = historyTitle) {
-                    ArrowPreference(
-                        title = stringResource(R.string.git_history_title),
-                        startAction = { DialogRowIcon(MiuixIcons.Symbol.Recent) },
-                        onClick = {
-                            scope.launch {
-                                history = withContext(Dispatchers.IO) { GitManager.log(repoDir, 50) }
-                                if (history.isEmpty()) {
-                                    toast(R.string.git_history_empty)
-                                } else {
-                                    showHistoryDialog = true
+            if (st?.isRepository == true) {
+                if (section == GitSettingsSection.REPO) {
+                    settingsSection(
+                        title = stageTitle,
+                        key = "workspace",
+                        collapsible = true,
+                        expanded = workspaceExpanded,
+                        onToggle = { workspaceExpanded = !workspaceExpanded },
+                    ) {
+                        if (changes.isEmpty()) {
+                            SettingsInfoRow(title = stringResource(R.string.git_clean))
+                        }
+                        changes.forEach { change ->
+                            ArrowPreference(
+                                title = change.path,
+                                summary = change.kind.name,
+                                startAction = { DialogRowIcon(MiuixIcons.Symbol.File) },
+                                endActions = {
+                                    if (change.staged) {
+                                        SmallIcon(MiuixIcons.Symbol.Remove1) {
+                                            runGit(R.string.git_stage) {
+                                                GitManager.unstage(repoDir, listOf(change.path))
+                                            }
+                                        }
+                                    } else {
+                                        SmallIcon(MiuixIcons.Symbol.Play) {
+                                            runGit(
+                                                label = R.string.git_stage,
+                                                onSuccess = { toast(R.string.git_staged_done) },
+                                            ) {
+                                                GitManager.stage(repoDir, listOf(change.path))
+                                            }
+                                        }
+                                        SmallIcon(MiuixIcons.Symbol.Delete) {
+                                            discardTargets = listOf(change.path)
+                                        }
+                                    }
+                                },
+                            )
+                        }
+                    }
+                }
+                if (section == GitSettingsSection.HISTORY) {
+                    settingsSection(title = historyTitle) {
+                        ArrowPreference(
+                            title = stringResource(R.string.git_history_title),
+                            startAction = { DialogRowIcon(MiuixIcons.Symbol.Recent) },
+                            onClick = {
+                                scope.launch {
+                                    history = withContext(Dispatchers.IO) { GitManager.log(repoDir, 50) }
+                                    if (history.isEmpty()) {
+                                        toast(R.string.git_history_empty)
+                                    } else {
+                                        showHistoryDialog = true
+                                    }
                                 }
-                            }
-                        },
-                    )
-                    ArrowPreference(
-                        title = stringResource(R.string.git_branches),
-                        startAction = { DialogRowIcon(MiuixIcons.Symbol.Merge) },
-                        onClick = {
-                            scope.launch {
-                                branches = withContext(Dispatchers.IO) { GitManager.branches(repoDir) }
-                                if (branches.isEmpty()) toast(R.string.git_branch_empty) else showBranchesDialog = true
-                            }
-                        },
-                    )
-                    ArrowPreference(
-                        title = stringResource(R.string.git_branch_new),
-                        startAction = { DialogRowIcon(MiuixIcons.Symbol.Add) },
-                        onClick = { showNewBranchDialog = true },
-                    )
-                    ArrowPreference(
-                        title = stringResource(R.string.git_remote_address),
-                        summary = currentUrl,
-                        startAction = { DialogRowIcon(MiuixIcons.Symbol.Link) },
-                        onClick = { showRemoteDialog = true },
-                    )
+                            },
+                        )
+                        ArrowPreference(
+                            title = stringResource(R.string.git_branches),
+                            startAction = { DialogRowIcon(MiuixIcons.Symbol.Merge) },
+                            onClick = {
+                                scope.launch {
+                                    branches = withContext(Dispatchers.IO) { GitManager.branches(repoDir) }
+                                    if (branches.isEmpty()) toast(R.string.git_branch_empty) else showBranchesDialog = true
+                                }
+                            },
+                        )
+                        ArrowPreference(
+                            title = stringResource(R.string.git_branch_new),
+                            startAction = { DialogRowIcon(MiuixIcons.Symbol.Add) },
+                            onClick = { showNewBranchDialog = true },
+                        )
+                        ArrowPreference(
+                            title = stringResource(R.string.git_remote_address),
+                            summary = currentUrl,
+                            startAction = { DialogRowIcon(MiuixIcons.Symbol.Link) },
+                            onClick = { showRemoteDialog = true },
+                        )
+                    }
                 }
-
-                settingsSection(title = credentialsTitle) {
-                    ArrowPreference(
-                        title = stringResource(R.string.git_https_credentials),
-                        summary = host ?: stringResource(R.string.git_https_not_applicable),
-                        startAction = { DialogRowIcon(MiuixIcons.Symbol.Lock) },
-                        enabled = host != null,
-                        onClick = { showHttpsDialog = true },
-                    )
-                    ArrowPreference(
-                        title = stringResource(R.string.git_ssh_credentials),
-                        summary = sshKeySummary(sshKeyInfo),
-                        startAction = { DialogRowIcon(MiuixIcons.Symbol.Key) },
-                        onClick = { showSshDialog = true },
-                    )
-                    ArrowPreference(
-                        title = stringResource(R.string.git_openpgp_signing),
-                        summary = openPgpKeySummary(openPgpKey),
-                        startAction = { DialogRowIcon(MiuixIcons.Symbol.AuthenticityCheck) },
-                        onClick = { showOpenPgpDialog = true },
-                    )
-                    ArrowPreference(
-                        title = stringResource(R.string.git_credentials_clear),
-                        titleColor = BasicComponentDefaults.titleColor(color = MiuixTheme.colorScheme.error),
-                        startAction = {
-                            DialogRowIcon(MiuixIcons.Symbol.Delete, tint = MiuixTheme.colorScheme.error)
-                        },
-                        onClick = { showClearCredentials = true },
-                    )
+                if (section == GitSettingsSection.CREDENTIALS) {
+                    settingsSection(title = credentialsTitle) {
+                        ArrowPreference(
+                            title = stringResource(R.string.git_https_credentials),
+                            summary = host ?: stringResource(R.string.git_https_not_applicable),
+                            startAction = { DialogRowIcon(MiuixIcons.Symbol.Lock) },
+                            enabled = host != null,
+                            onClick = { showHttpsDialog = true },
+                        )
+                        ArrowPreference(
+                            title = stringResource(R.string.git_ssh_credentials),
+                            summary = sshKeySummary(sshKeyInfo),
+                            startAction = { DialogRowIcon(MiuixIcons.Symbol.Key) },
+                            onClick = { showSshDialog = true },
+                        )
+                        ArrowPreference(
+                            title = stringResource(R.string.git_openpgp_signing),
+                            summary = openPgpKeySummary(openPgpKey),
+                            startAction = { DialogRowIcon(MiuixIcons.Symbol.AuthenticityCheck) },
+                            onClick = { showOpenPgpDialog = true },
+                        )
+                        ArrowPreference(
+                            title = stringResource(R.string.git_credentials_clear),
+                            titleColor = BasicComponentDefaults.titleColor(color = MiuixTheme.colorScheme.error),
+                            startAction = {
+                                DialogRowIcon(MiuixIcons.Symbol.Delete, tint = MiuixTheme.colorScheme.error)
+                            },
+                            onClick = { showClearCredentials = true },
+                        )
+                    }
                 }
-
-                settingsSection(title = advancedTitle) {
-                    ArrowPreference(
-                        title = stringResource(R.string.git_author_name),
-                        summary = authorName,
-                        startAction = { DialogRowIcon(MiuixIcons.Symbol.Profile) },
-                        onClick = { editAuthorName = true },
-                    )
-                    ArrowPreference(
-                        title = stringResource(R.string.git_author_email),
-                        summary = authorEmail,
-                        startAction = { DialogRowIcon(MiuixIcons.Symbol.Email) },
-                        onClick = { editAuthorEmail = true },
-                    )
-                    SwitchPreference(
-                        title = stringResource(R.string.git_auto_deploy),
-                        startAction = { DialogRowIcon(MiuixIcons.Symbol.Refresh) },
-                        checked = prefs.autoDeploy,
-                        onCheckedChange = { prefs.autoDeploy = it },
-                    )
-                    ArrowPreference(
-                        title = stringResource(R.string.git_add_gitignore),
-                        startAction = { DialogRowIcon(MiuixIcons.Symbol.Blocklist) },
-                        onClick = { showGitignoreConfirm = true },
-                    )
-                    ArrowPreference(
-                        title = stringResource(R.string.git_discard_all),
-                        startAction = { DialogRowIcon(MiuixIcons.Symbol.Undo) },
-                        onClick = {
-                            if (changes.none { it.kind != GitChangeKind.UNTRACKED }) {
-                                toast(R.string.git_clean)
-                            } else {
-                                showDiscardAllConfirm = true
-                            }
-                        },
-                    )
-                    ArrowPreference(
-                        title = stringResource(R.string.git_clean_untracked),
-                        startAction = { DialogRowIcon(MiuixIcons.Symbol.Delete) },
-                        onClick = { showCleanConfirm = true },
-                    )
-                    ArrowPreference(
-                        title = stringResource(R.string.git_deploy_now),
-                        startAction = { DialogRowIcon(MiuixIcons.Symbol.Rocket) },
-                        onClick = {
-                            viewModel.rime.launchOnReady { it.deploy() }
-                            toast(R.string.git_deployed)
-                        },
-                    )
-                    ArrowPreference(
-                        title = stringResource(R.string.git_remove_repo),
-                        titleColor = BasicComponentDefaults.titleColor(color = MiuixTheme.colorScheme.error),
-                        startAction = {
-                            DialogRowIcon(MiuixIcons.Symbol.Delete, tint = MiuixTheme.colorScheme.error)
-                        },
-                        onClick = { showRemoveRepoConfirm = true },
-                    )
+                if (section == GitSettingsSection.ADVANCED) {
+                    settingsSection(title = advancedTitle) {
+                        ArrowPreference(
+                            title = stringResource(R.string.git_author_name),
+                            summary = authorName,
+                            startAction = { DialogRowIcon(MiuixIcons.Symbol.Profile) },
+                            onClick = { editAuthorName = true },
+                        )
+                        ArrowPreference(
+                            title = stringResource(R.string.git_author_email),
+                            summary = authorEmail,
+                            startAction = { DialogRowIcon(MiuixIcons.Symbol.Email) },
+                            onClick = { editAuthorEmail = true },
+                        )
+                        SwitchPreference(
+                            title = stringResource(R.string.git_auto_deploy),
+                            startAction = { DialogRowIcon(MiuixIcons.Symbol.Refresh) },
+                            checked = prefs.autoDeploy,
+                            onCheckedChange = { prefs.autoDeploy = it },
+                        )
+                        ArrowPreference(
+                            title = stringResource(R.string.git_add_gitignore),
+                            startAction = { DialogRowIcon(MiuixIcons.Symbol.Blocklist) },
+                            onClick = { showGitignoreConfirm = true },
+                        )
+                        ArrowPreference(
+                            title = stringResource(R.string.git_discard_all),
+                            startAction = { DialogRowIcon(MiuixIcons.Symbol.Undo) },
+                            onClick = {
+                                if (changes.none { it.kind != GitChangeKind.UNTRACKED }) {
+                                    toast(R.string.git_clean)
+                                } else {
+                                    showDiscardAllConfirm = true
+                                }
+                            },
+                        )
+                        ArrowPreference(
+                            title = stringResource(R.string.git_clean_untracked),
+                            startAction = { DialogRowIcon(MiuixIcons.Symbol.Delete) },
+                            onClick = { showCleanConfirm = true },
+                        )
+                        ArrowPreference(
+                            title = stringResource(R.string.git_deploy_now),
+                            startAction = { DialogRowIcon(MiuixIcons.Symbol.Rocket) },
+                            onClick = {
+                                viewModel.rime.launchOnReady { it.deploy() }
+                                toast(R.string.git_deployed)
+                            },
+                        )
+                        ArrowPreference(
+                            title = stringResource(R.string.git_remove_repo),
+                            titleColor = BasicComponentDefaults.titleColor(color = MiuixTheme.colorScheme.error),
+                            startAction = {
+                                DialogRowIcon(MiuixIcons.Symbol.Delete, tint = MiuixTheme.colorScheme.error)
+                            },
+                            onClick = { showRemoveRepoConfirm = true },
+                        )
+                    }
                 }
             }
         }

@@ -35,6 +35,18 @@ sealed interface SettingsRoute : NavKey {
     @Serializable
     data object Profile : SettingsRoute
 
+    @SerialName("profile_sync")
+    @Serializable
+    data object ProfileSync : SettingsRoute
+
+    @SerialName("profile_backup")
+    @Serializable
+    data object ProfileBackup : SettingsRoute
+
+    @SerialName("profile_maintenance")
+    @Serializable
+    data object ProfileMaintenance : SettingsRoute
+
     @SerialName("general")
     @Serializable
     data object General : SettingsRoute
@@ -43,6 +55,26 @@ sealed interface SettingsRoute : NavKey {
     @Serializable
     data object InputKeyboard : SettingsRoute
 
+    @SerialName("input_keyboard_layout")
+    @Serializable
+    data object InputKeyboardLayout : SettingsRoute
+
+    @SerialName("input_keyboard_behavior")
+    @Serializable
+    data object InputKeyboardBehavior : SettingsRoute
+
+    @SerialName("input_keyboard_size")
+    @Serializable
+    data object InputKeyboardSize : SettingsRoute
+
+    @SerialName("input_keyboard_sidebar")
+    @Serializable
+    data object InputKeyboardSidebar : SettingsRoute
+
+    @SerialName("input_keyboard_liquid")
+    @Serializable
+    data object InputKeyboardLiquid : SettingsRoute
+
     @SerialName("input_appearance")
     @Serializable
     data object InputAppearance : SettingsRoute
@@ -50,6 +82,18 @@ sealed interface SettingsRoute : NavKey {
     @SerialName("input_candidates")
     @Serializable
     data object InputCandidates : SettingsRoute
+
+    @SerialName("input_candidates_behavior")
+    @Serializable
+    data object InputCandidatesBehavior : SettingsRoute
+
+    @SerialName("input_candidates_window_style")
+    @Serializable
+    data object InputCandidatesWindowStyle : SettingsRoute
+
+    @SerialName("input_candidates_bar_style")
+    @Serializable
+    data object InputCandidatesBarStyle : SettingsRoute
 
     @SerialName("input_voice_grammar")
     @Serializable
@@ -91,6 +135,18 @@ sealed interface SettingsRoute : NavKey {
     @Serializable
     data object Clipboard : SettingsRoute
 
+    @SerialName("clipboard_basic")
+    @Serializable
+    data object ClipboardBasic : SettingsRoute
+
+    @SerialName("clipboard_rules")
+    @Serializable
+    data object ClipboardRules : SettingsRoute
+
+    @SerialName("clipboard_sync")
+    @Serializable
+    data object ClipboardSync : SettingsRoute
+
     @SerialName("advanced")
     @Serializable
     data object Advanced : SettingsRoute
@@ -102,6 +158,22 @@ sealed interface SettingsRoute : NavKey {
     @SerialName("git")
     @Serializable
     data object Git : SettingsRoute
+
+    @SerialName("git_repo")
+    @Serializable
+    data object GitRepo : SettingsRoute
+
+    @SerialName("git_history")
+    @Serializable
+    data object GitHistory : SettingsRoute
+
+    @SerialName("git_credentials")
+    @Serializable
+    data object GitCredentials : SettingsRoute
+
+    @SerialName("git_advanced")
+    @Serializable
+    data object GitAdvanced : SettingsRoute
 
     @SerialName("custom_tasks")
     @Serializable

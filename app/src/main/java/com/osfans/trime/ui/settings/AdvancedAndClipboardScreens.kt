@@ -17,11 +17,17 @@ import androidx.compose.ui.res.stringResource
 import com.osfans.trime.BuildConfig
 import com.osfans.trime.R
 import com.osfans.trime.data.prefs.AppPrefs
+import com.osfans.trime.ui.compose.components.DialogRowIcon
 import com.osfans.trime.ui.compose.components.SettingsList
 import com.osfans.trime.ui.compose.components.SettingsPage
 import com.osfans.trime.ui.compose.components.settingsSection
 import com.osfans.trime.ui.compose.prefs.PreferenceRows
 import com.osfans.trime.ui.compose.prefs.rememberPreferenceValue
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.CloudFill
+import top.yukonga.miuix.kmp.icon.symbol.Copy
+import top.yukonga.miuix.kmp.icon.symbol.Filter
+import top.yukonga.miuix.kmp.preference.ArrowPreference
 
 @Composable
 fun AdvancedSettingsScreen(onBack: () -> Unit) {
@@ -66,8 +72,69 @@ fun AdvancedSettingsScreen(onBack: () -> Unit) {
     }
 }
 
+private val clipboardBasicKeys = setOf(
+    AppPrefs.Clipboard.CLIPBOARD_LISTENING,
+    AppPrefs.Clipboard.CLIPBOARD_LIMIT,
+    AppPrefs.Clipboard.CLIPBOARD_SUGGESTION,
+    AppPrefs.Clipboard.CLIPBOARD_SUGGESTION_TIMEOUT,
+    AppPrefs.Clipboard.CLIPBOARD_RETURN_AFTER_PASTE,
+    AppPrefs.Clipboard.CLIPBOARD_SCREENSHOT_WATCH,
+)
+
+private val clipboardRulesKeys = setOf(
+    AppPrefs.Clipboard.CLIPBOARD_COMPARE_RULES,
+    AppPrefs.Clipboard.CLIPBOARD_OUTPUT_RULES,
+    AppPrefs.Clipboard.CLIPBOARD_EXTRACT_RULES,
+    AppPrefs.Clipboard.CLIPBOARD_MASK_SENSITIVE,
+    AppPrefs.Clipboard.CLIPBOARD_SENSITIVE_KEYWORDS,
+)
+
+private val clipboardSyncKeys = setOf(
+    AppPrefs.Clipboard.SYNC_CLIPBOARD_ENABLED,
+    AppPrefs.Clipboard.SYNC_CLIPBOARD_SERVER_TYPE,
+    AppPrefs.Clipboard.SYNC_CLIPBOARD_SERVER_BASE,
+    AppPrefs.Clipboard.SYNC_CLIPBOARD_USERNAME,
+    AppPrefs.Clipboard.SYNC_CLIPBOARD_PASSWORD,
+    AppPrefs.Clipboard.SYNC_CLIPBOARD_WEBDAV_REMOTE_PATH,
+    AppPrefs.Clipboard.SYNC_CLIPBOARD_AUTO_PULL,
+    AppPrefs.Clipboard.SYNC_CLIPBOARD_PULL_INTERVAL_SEC,
+)
+
 @Composable
-fun ClipboardSettingsScreen(onBack: () -> Unit) {
+fun ClipboardSettingsScreen(
+    onBack: () -> Unit,
+    onOpenBasic: () -> Unit,
+    onOpenRules: () -> Unit,
+    onOpenSync: () -> Unit,
+) {
+    SettingsPage(title = stringResource(R.string.clipboard), onBack = onBack) { padding ->
+        SettingsList(padding) {
+            settingsSection(key = "clipboard-links") {
+                ArrowPreference(
+                    title = stringResource(R.string.clipboard_basic_settings),
+                    summary = stringResource(R.string.clipboard_basic_summary),
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Copy) },
+                    onClick = onOpenBasic,
+                )
+                ArrowPreference(
+                    title = stringResource(R.string.clipboard_rules_privacy),
+                    summary = stringResource(R.string.clipboard_rules_summary),
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Filter) },
+                    onClick = onOpenRules,
+                )
+                ArrowPreference(
+                    title = stringResource(R.string.clipboard_sync_settings),
+                    summary = stringResource(R.string.clipboard_sync_summary),
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.CloudFill) },
+                    onClick = onOpenSync,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun ClipboardBasicSettingsScreen(onBack: () -> Unit) {
     val prefs = AppPrefs.defaultInstance().clipboard
     val context = LocalContext.current
     val screenshotWatch by prefs.clipboardScreenshotWatch.rememberPreferenceValue()
@@ -84,10 +151,34 @@ fun ClipboardSettingsScreen(onBack: () -> Unit) {
         }
     }
 
-    SettingsPage(title = stringResource(R.string.clipboard), onBack = onBack) { padding ->
+    SettingsPage(title = stringResource(R.string.clipboard_basic_settings), onBack = onBack) { padding ->
         SettingsList(padding) {
-            settingsSection(key = "clipboard") {
-                PreferenceRows(prefs)
+            settingsSection(key = "clipboard-basic") {
+                PreferenceRows(prefs, includedKeys = clipboardBasicKeys)
+            }
+        }
+    }
+}
+
+@Composable
+fun ClipboardRulesSettingsScreen(onBack: () -> Unit) {
+    val prefs = AppPrefs.defaultInstance().clipboard
+    SettingsPage(title = stringResource(R.string.clipboard_rules_privacy), onBack = onBack) { padding ->
+        SettingsList(padding) {
+            settingsSection(key = "clipboard-rules") {
+                PreferenceRows(prefs, includedKeys = clipboardRulesKeys)
+            }
+        }
+    }
+}
+
+@Composable
+fun ClipboardSyncSettingsScreen(onBack: () -> Unit) {
+    val prefs = AppPrefs.defaultInstance().clipboard
+    SettingsPage(title = stringResource(R.string.clipboard_sync_settings), onBack = onBack) { padding ->
+        SettingsList(padding) {
+            settingsSection(key = "clipboard-sync") {
+                PreferenceRows(prefs, includedKeys = clipboardSyncKeys)
             }
         }
     }

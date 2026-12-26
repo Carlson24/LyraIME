@@ -10,15 +10,28 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import com.osfans.trime.ui.settings.AboutScreen
 import com.osfans.trime.ui.settings.AdvancedSettingsScreen
+import com.osfans.trime.ui.settings.ClipboardBasicSettingsScreen
+import com.osfans.trime.ui.settings.ClipboardRulesSettingsScreen
 import com.osfans.trime.ui.settings.ClipboardSettingsScreen
+import com.osfans.trime.ui.settings.ClipboardSyncSettingsScreen
 import com.osfans.trime.ui.settings.CustomTasksSettingsScreen
 import com.osfans.trime.ui.settings.GeneralSettingsScreen
-import com.osfans.trime.ui.settings.GitSettingsScreen
+import com.osfans.trime.ui.settings.GitHubScreen
+import com.osfans.trime.ui.settings.GitSectionScreen
+import com.osfans.trime.ui.settings.GitSettingsSection
 import com.osfans.trime.ui.settings.GrammarModelSettingsScreen
 import com.osfans.trime.ui.settings.HomeScreen
 import com.osfans.trime.ui.settings.InputAppearanceScreen
+import com.osfans.trime.ui.settings.InputCandidatesBarStyleScreen
+import com.osfans.trime.ui.settings.InputCandidatesBehaviorScreen
 import com.osfans.trime.ui.settings.InputCandidatesScreen
+import com.osfans.trime.ui.settings.InputCandidatesWindowStyleScreen
+import com.osfans.trime.ui.settings.InputKeyboardBehaviorScreen
+import com.osfans.trime.ui.settings.InputKeyboardLayoutScreen
+import com.osfans.trime.ui.settings.InputKeyboardLiquidScreen
 import com.osfans.trime.ui.settings.InputKeyboardScreen
+import com.osfans.trime.ui.settings.InputKeyboardSidebarScreen
+import com.osfans.trime.ui.settings.InputKeyboardSizeScreen
 import com.osfans.trime.ui.settings.InputStatsSettingsScreen
 import com.osfans.trime.ui.settings.InputVoiceGrammarScreen
 import com.osfans.trime.ui.settings.KeyFeedbackSettingsScreen
@@ -26,6 +39,8 @@ import com.osfans.trime.ui.settings.LicenseSettingsScreen
 import com.osfans.trime.ui.settings.PackageListSettingsScreen
 import com.osfans.trime.ui.settings.PlumSettingsScreen
 import com.osfans.trime.ui.settings.PreeditSettingsScreen
+import com.osfans.trime.ui.settings.ProfileSection
+import com.osfans.trime.ui.settings.ProfileSectionScreen
 import com.osfans.trime.ui.settings.ProfileSettingsScreen
 import com.osfans.trime.ui.settings.ResourceUsageScreen
 import com.osfans.trime.ui.settings.SchemaListSettingsScreen
@@ -142,8 +157,28 @@ fun SettingsNavHost(
         entry<SettingsRoute.InputKeyboard>(swipeDismiss = swipeDismiss) {
             InputKeyboardScreen(
                 onBack = { nav.pop() },
+                onOpenLayout = { nav.push(SettingsRoute.InputKeyboardLayout) },
+                onOpenBehavior = { nav.push(SettingsRoute.InputKeyboardBehavior) },
+                onOpenSize = { nav.push(SettingsRoute.InputKeyboardSize) },
+                onOpenSidebar = { nav.push(SettingsRoute.InputKeyboardSidebar) },
+                onOpenLiquid = { nav.push(SettingsRoute.InputKeyboardLiquid) },
                 onOpenKeyFeedback = { nav.push(SettingsRoute.KeyFeedback) },
             )
+        }
+        entry<SettingsRoute.InputKeyboardLayout>(swipeDismiss = swipeDismiss) {
+            InputKeyboardLayoutScreen(onBack = { nav.pop() })
+        }
+        entry<SettingsRoute.InputKeyboardBehavior>(swipeDismiss = swipeDismiss) {
+            InputKeyboardBehaviorScreen(onBack = { nav.pop() })
+        }
+        entry<SettingsRoute.InputKeyboardSize>(swipeDismiss = swipeDismiss) {
+            InputKeyboardSizeScreen(onBack = { nav.pop() })
+        }
+        entry<SettingsRoute.InputKeyboardSidebar>(swipeDismiss = swipeDismiss) {
+            InputKeyboardSidebarScreen(onBack = { nav.pop() })
+        }
+        entry<SettingsRoute.InputKeyboardLiquid>(swipeDismiss = swipeDismiss) {
+            InputKeyboardLiquidScreen(onBack = { nav.pop() })
         }
         entry<SettingsRoute.InputAppearance>(swipeDismiss = swipeDismiss) {
             InputAppearanceScreen(
@@ -154,10 +189,22 @@ fun SettingsNavHost(
         entry<SettingsRoute.InputCandidates>(swipeDismiss = swipeDismiss) {
             InputCandidatesScreen(
                 onBack = { nav.pop() },
+                onOpenBehavior = { nav.push(SettingsRoute.InputCandidatesBehavior) },
+                onOpenWindowStyle = { nav.push(SettingsRoute.InputCandidatesWindowStyle) },
+                onOpenBarStyle = { nav.push(SettingsRoute.InputCandidatesBarStyle) },
                 onOpenToolbar = { nav.push(SettingsRoute.Toolbar) },
                 onOpenPreedit = { nav.push(SettingsRoute.Preedit) },
                 onOpenSyncInput = { nav.push(SettingsRoute.SyncInput) },
             )
+        }
+        entry<SettingsRoute.InputCandidatesBehavior>(swipeDismiss = swipeDismiss) {
+            InputCandidatesBehaviorScreen(onBack = { nav.pop() })
+        }
+        entry<SettingsRoute.InputCandidatesWindowStyle>(swipeDismiss = swipeDismiss) {
+            InputCandidatesWindowStyleScreen(onBack = { nav.pop() })
+        }
+        entry<SettingsRoute.InputCandidatesBarStyle>(swipeDismiss = swipeDismiss) {
+            InputCandidatesBarStyleScreen(onBack = { nav.pop() })
         }
         entry<SettingsRoute.InputVoiceGrammar>(swipeDismiss = swipeDismiss) {
             InputVoiceGrammarScreen(
@@ -182,7 +229,21 @@ fun SettingsNavHost(
             SyncInputSettingsScreen(onBack = { nav.pop() })
         }
         entry<SettingsRoute.Clipboard>(swipeDismiss = swipeDismiss) {
-            ClipboardSettingsScreen(onBack = { nav.pop() })
+            ClipboardSettingsScreen(
+                onBack = { nav.pop() },
+                onOpenBasic = { nav.push(SettingsRoute.ClipboardBasic) },
+                onOpenRules = { nav.push(SettingsRoute.ClipboardRules) },
+                onOpenSync = { nav.push(SettingsRoute.ClipboardSync) },
+            )
+        }
+        entry<SettingsRoute.ClipboardBasic>(swipeDismiss = swipeDismiss) {
+            ClipboardBasicSettingsScreen(onBack = { nav.pop() })
+        }
+        entry<SettingsRoute.ClipboardRules>(swipeDismiss = swipeDismiss) {
+            ClipboardRulesSettingsScreen(onBack = { nav.pop() })
+        }
+        entry<SettingsRoute.ClipboardSync>(swipeDismiss = swipeDismiss) {
+            ClipboardSyncSettingsScreen(onBack = { nav.pop() })
         }
         entry<SettingsRoute.Advanced>(swipeDismiss = swipeDismiss) {
             AdvancedSettingsScreen(onBack = { nav.pop() })
@@ -203,7 +264,21 @@ fun SettingsNavHost(
             GrammarModelSettingsScreen(onBack = { nav.pop() })
         }
         entry<SettingsRoute.Profile>(swipeDismiss = swipeDismiss) {
-            ProfileSettingsScreen(onBack = { nav.pop() })
+            ProfileSettingsScreen(
+                onBack = { nav.pop() },
+                onOpenSync = { nav.push(SettingsRoute.ProfileSync) },
+                onOpenBackup = { nav.push(SettingsRoute.ProfileBackup) },
+                onOpenMaintenance = { nav.push(SettingsRoute.ProfileMaintenance) },
+            )
+        }
+        entry<SettingsRoute.ProfileSync>(swipeDismiss = swipeDismiss) {
+            ProfileSectionScreen(section = ProfileSection.SYNC, onBack = { nav.pop() })
+        }
+        entry<SettingsRoute.ProfileBackup>(swipeDismiss = swipeDismiss) {
+            ProfileSectionScreen(section = ProfileSection.BACKUP, onBack = { nav.pop() })
+        }
+        entry<SettingsRoute.ProfileMaintenance>(swipeDismiss = swipeDismiss) {
+            ProfileSectionScreen(section = ProfileSection.MAINTENANCE, onBack = { nav.pop() })
         }
         entry<SettingsRoute.InputStats>(swipeDismiss = swipeDismiss) {
             InputStatsSettingsScreen(onBack = { nav.pop() })
@@ -224,7 +299,25 @@ fun SettingsNavHost(
             UserDictSettingsScreen(onBack = { nav.pop() })
         }
         entry<SettingsRoute.Git>(swipeDismiss = swipeDismiss) {
-            GitSettingsScreen(onBack = { nav.pop() })
+            GitHubScreen(
+                onBack = { nav.pop() },
+                onOpenRepo = { nav.push(SettingsRoute.GitRepo) },
+                onOpenHistory = { nav.push(SettingsRoute.GitHistory) },
+                onOpenCredentials = { nav.push(SettingsRoute.GitCredentials) },
+                onOpenAdvanced = { nav.push(SettingsRoute.GitAdvanced) },
+            )
+        }
+        entry<SettingsRoute.GitRepo>(swipeDismiss = swipeDismiss) {
+            GitSectionScreen(section = GitSettingsSection.REPO, onBack = { nav.pop() })
+        }
+        entry<SettingsRoute.GitHistory>(swipeDismiss = swipeDismiss) {
+            GitSectionScreen(section = GitSettingsSection.HISTORY, onBack = { nav.pop() })
+        }
+        entry<SettingsRoute.GitCredentials>(swipeDismiss = swipeDismiss) {
+            GitSectionScreen(section = GitSettingsSection.CREDENTIALS, onBack = { nav.pop() })
+        }
+        entry<SettingsRoute.GitAdvanced>(swipeDismiss = swipeDismiss) {
+            GitSectionScreen(section = GitSettingsSection.ADVANCED, onBack = { nav.pop() })
         }
         entry<SettingsRoute.CustomTasks>(swipeDismiss = swipeDismiss) {
             CustomTasksSettingsScreen(onBack = { nav.pop() })

@@ -41,6 +41,7 @@ import top.yukonga.miuix.kmp.icon.symbol.AiWriting
 import top.yukonga.miuix.kmp.icon.symbol.ErrorCorrection
 import top.yukonga.miuix.kmp.icon.symbol.HapticIntensity
 import top.yukonga.miuix.kmp.icon.symbol.Keyboard
+import top.yukonga.miuix.kmp.icon.symbol.ListView
 import top.yukonga.miuix.kmp.icon.symbol.Mic
 import top.yukonga.miuix.kmp.icon.symbol.Notes
 import top.yukonga.miuix.kmp.icon.symbol.Theme
@@ -76,7 +77,7 @@ private val keyboardSizeKeys = setOf(
     AppPrefs.Keyboard.KEYBOARD_BOTTOM_PADDING,
 )
 
-private val sidebarAndLiquidKeys = setOf(
+private val sidebarKeys = setOf(
     AppPrefs.Keyboard.SIDEBAR_WIDTH,
     AppPrefs.Keyboard.SIDEBAR_POSITION,
     AppPrefs.Keyboard.SIDEBAR_SPAN_ROWS,
@@ -84,6 +85,9 @@ private val sidebarAndLiquidKeys = setOf(
     AppPrefs.Keyboard.SIDEBAR_TEXT_SIZE,
     AppPrefs.Keyboard.SIDEBAR_SYMBOLS,
     AppPrefs.Keyboard.SIDEBAR_ROUND_CORNER,
+)
+
+private val liquidKeys = setOf(
     AppPrefs.Keyboard.LIQUID_COLUMNS,
     AppPrefs.Keyboard.LIQUID_ROWS,
     AppPrefs.Keyboard.LIQUID_BOTTOM_PADDING,
@@ -131,8 +135,72 @@ private val candidateBarStyleKeys = setOf(
 @Composable
 fun InputKeyboardScreen(
     onBack: () -> Unit,
+    onOpenLayout: () -> Unit,
+    onOpenBehavior: () -> Unit,
+    onOpenSize: () -> Unit,
+    onOpenSidebar: () -> Unit,
+    onOpenLiquid: () -> Unit,
     onOpenKeyFeedback: () -> Unit,
 ) {
+    val keyboardPrefs = AppPrefs.defaultInstance().keyboard
+    val layoutPackage by keyboardPrefs.layoutPackage.rememberPreferenceValue()
+    var layoutPackages by remember { mutableStateOf<List<LayoutPackageItem>>(emptyList()) }
+
+    LaunchedEffect(Unit) {
+        layoutPackages = withContext(Dispatchers.IO) { LayoutPackageLoader.listLayoutPackages() }
+    }
+
+    val selectedLayoutPackageName = layoutPackages.firstOrNull { it.id == layoutPackage }?.name
+        ?: if (layoutPackage.isBlank()) stringResource(R.string.follow_theme) else layoutPackage
+
+    SettingsPage(title = stringResource(R.string.input_keyboard_layout), onBack = onBack) { padding ->
+        SettingsList(padding) {
+            settingsSection(key = "keyboard-layout-links") {
+                ArrowPreference(
+                    title = stringResource(R.string.keyboard_layout_page),
+                    summary = selectedLayoutPackageName,
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Keyboard) },
+                    onClick = onOpenLayout,
+                )
+                ArrowPreference(
+                    title = stringResource(R.string.keyboard_behavior_section),
+                    summary = stringResource(R.string.keyboard_behavior_summary),
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Keyboard) },
+                    onClick = onOpenBehavior,
+                )
+                ArrowPreference(
+                    title = stringResource(R.string.keyboard_size_section),
+                    summary = stringResource(R.string.keyboard_size_summary),
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Notes) },
+                    onClick = onOpenSize,
+                )
+                ArrowPreference(
+                    title = stringResource(R.string.sidebar_override_page),
+                    summary = stringResource(R.string.sidebar_override_summary),
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Keyboard) },
+                    onClick = onOpenSidebar,
+                )
+                ArrowPreference(
+                    title = stringResource(R.string.liquid_override_page),
+                    summary = stringResource(R.string.liquid_override_summary),
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Notes) },
+                    onClick = onOpenLiquid,
+                )
+            }
+            settingsSection(key = "keyboard-actions") {
+                ArrowPreference(
+                    title = stringResource(R.string.key_feedback),
+                    summary = stringResource(R.string.key_feedback_summary),
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.HapticIntensity) },
+                    onClick = onOpenKeyFeedback,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun InputKeyboardLayoutScreen(onBack: () -> Unit) {
     val keyboardPrefs = AppPrefs.defaultInstance().keyboard
     val layoutPackage by keyboardPrefs.layoutPackage.rememberPreferenceValue()
     var layoutPackages by remember { mutableStateOf<List<LayoutPackageItem>>(emptyList()) }
@@ -146,11 +214,8 @@ fun InputKeyboardScreen(
     val selectedLayoutPackageName = layoutPackages.firstOrNull { it.id == layoutPackage }?.name
         ?: if (layoutPackage.isBlank()) stringResource(R.string.follow_theme) else layoutPackage
     val layoutSectionTitle = stringResource(R.string.keyboard_layout_section)
-    val behaviorSectionTitle = stringResource(R.string.keyboard_behavior_section)
-    val sizeSectionTitle = stringResource(R.string.keyboard_size_section)
-    val sidebarLiquidSectionTitle = stringResource(R.string.sidebar_liquid_section)
 
-    SettingsPage(title = stringResource(R.string.input_keyboard_layout), onBack = onBack) { padding ->
+    SettingsPage(title = stringResource(R.string.keyboard_layout_page), onBack = onBack) { padding ->
         SettingsList(padding) {
             settingsSection(
                 title = layoutSectionTitle,
@@ -173,31 +238,6 @@ fun InputKeyboardScreen(
                 PreferenceRows(
                     keyboardPrefs,
                     includedKeys = setOf(AppPrefs.Keyboard.MANUAL_LAYOUT_MODE),
-                )
-            }
-            settingsSection(
-                title = behaviorSectionTitle,
-                key = "keyboard-behavior",
-            ) {
-                PreferenceRows(keyboardPrefs, includedKeys = keyboardBehaviorKeys)
-            }
-            settingsSection(
-                title = sizeSectionTitle,
-                key = "keyboard-size",
-            ) {
-                PreferenceRows(keyboardPrefs, includedKeys = keyboardSizeKeys)
-            }
-            settingsSection(
-                title = sidebarLiquidSectionTitle,
-                key = "sidebar-liquid",
-            ) {
-                PreferenceRows(keyboardPrefs, includedKeys = sidebarAndLiquidKeys)
-            }
-            settingsSection(key = "keyboard-actions") {
-                ArrowPreference(
-                    title = stringResource(R.string.key_feedback),
-                    startAction = { DialogRowIcon(MiuixIcons.Symbol.HapticIntensity) },
-                    onClick = onOpenKeyFeedback,
                 )
             }
         }
@@ -228,6 +268,54 @@ fun InputKeyboardScreen(
                 showLayoutPackagePicker = false
             },
         )
+    }
+}
+
+@Composable
+fun InputKeyboardBehaviorScreen(onBack: () -> Unit) {
+    val keyboardPrefs = AppPrefs.defaultInstance().keyboard
+    SettingsPage(title = stringResource(R.string.keyboard_behavior_section), onBack = onBack) { padding ->
+        SettingsList(padding) {
+            settingsSection(key = "keyboard-behavior") {
+                PreferenceRows(keyboardPrefs, includedKeys = keyboardBehaviorKeys)
+            }
+        }
+    }
+}
+
+@Composable
+fun InputKeyboardSizeScreen(onBack: () -> Unit) {
+    val keyboardPrefs = AppPrefs.defaultInstance().keyboard
+    SettingsPage(title = stringResource(R.string.keyboard_size_section), onBack = onBack) { padding ->
+        SettingsList(padding) {
+            settingsSection(key = "keyboard-size") {
+                PreferenceRows(keyboardPrefs, includedKeys = keyboardSizeKeys)
+            }
+        }
+    }
+}
+
+@Composable
+fun InputKeyboardSidebarScreen(onBack: () -> Unit) {
+    val keyboardPrefs = AppPrefs.defaultInstance().keyboard
+    SettingsPage(title = stringResource(R.string.sidebar_override_page), onBack = onBack) { padding ->
+        SettingsList(padding) {
+            settingsSection(key = "sidebar-override") {
+                PreferenceRows(keyboardPrefs, includedKeys = sidebarKeys)
+            }
+        }
+    }
+}
+
+@Composable
+fun InputKeyboardLiquidScreen(onBack: () -> Unit) {
+    val keyboardPrefs = AppPrefs.defaultInstance().keyboard
+    SettingsPage(title = stringResource(R.string.liquid_override_page), onBack = onBack) { padding ->
+        SettingsList(padding) {
+            settingsSection(key = "liquid-override") {
+                PreferenceRows(keyboardPrefs, includedKeys = liquidKeys)
+            }
+        }
     }
 }
 
@@ -399,50 +487,88 @@ fun InputAppearanceScreen(
 @Composable
 fun InputCandidatesScreen(
     onBack: () -> Unit,
+    onOpenBehavior: () -> Unit,
+    onOpenWindowStyle: () -> Unit,
+    onOpenBarStyle: () -> Unit,
     onOpenToolbar: () -> Unit,
     onOpenPreedit: () -> Unit,
     onOpenSyncInput: () -> Unit,
 ) {
-    val candidates = AppPrefs.defaultInstance().candidates
-    val barStyleTitle = stringResource(R.string.candidate_bar_style)
-    val windowStyleTitle = stringResource(R.string.candidate_window_style)
-    val behaviorTitle = stringResource(R.string.candidate_window_behavior)
     SettingsPage(title = stringResource(R.string.input_candidates_preedit), onBack = onBack) { padding ->
         SettingsList(padding) {
-            settingsSection(
-                title = behaviorTitle,
-                key = "candidate-behavior",
-            ) {
-                PreferenceRows(candidates, includedKeys = candidateBehaviorKeys)
-            }
-            settingsSection(
-                title = windowStyleTitle,
-                key = "candidate-window-style",
-            ) {
-                PreferenceRows(candidates, includedKeys = candidateWindowStyleKeys)
-            }
-            settingsSection(
-                title = barStyleTitle,
-                key = "candidate-bar-style",
-            ) {
-                PreferenceRows(candidates, includedKeys = candidateBarStyleKeys)
-            }
             settingsSection(key = "candidate-links") {
                 ArrowPreference(
+                    title = stringResource(R.string.candidate_window_behavior),
+                    summary = stringResource(R.string.candidate_behavior_summary),
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.ListView) },
+                    onClick = onOpenBehavior,
+                )
+                ArrowPreference(
+                    title = stringResource(R.string.candidate_window_style),
+                    summary = stringResource(R.string.candidate_window_style_summary),
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Notes) },
+                    onClick = onOpenWindowStyle,
+                )
+                ArrowPreference(
+                    title = stringResource(R.string.candidate_bar_style),
+                    summary = stringResource(R.string.candidate_bar_style_summary),
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Keyboard) },
+                    onClick = onOpenBarStyle,
+                )
+                ArrowPreference(
+                    title = stringResource(R.string.toolbar_settings),
+                    summary = stringResource(R.string.toolbar_settings_summary),
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Keyboard) },
+                    onClick = onOpenToolbar,
+                )
+                ArrowPreference(
                     title = stringResource(R.string.preedit_area),
+                    summary = stringResource(R.string.preedit_area_summary),
                     startAction = { DialogRowIcon(MiuixIcons.Symbol.Notes) },
                     onClick = onOpenPreedit,
                 )
                 ArrowPreference(
                     title = stringResource(R.string.sync_input),
+                    summary = stringResource(R.string.sync_input_summary),
                     startAction = { DialogRowIcon(MiuixIcons.Symbol.Notes) },
                     onClick = onOpenSyncInput,
                 )
-                ArrowPreference(
-                    title = stringResource(R.string.toolbar_settings),
-                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Keyboard) },
-                    onClick = onOpenToolbar,
-                )
+            }
+        }
+    }
+}
+
+@Composable
+fun InputCandidatesBehaviorScreen(onBack: () -> Unit) {
+    val candidates = AppPrefs.defaultInstance().candidates
+    SettingsPage(title = stringResource(R.string.candidate_window_behavior), onBack = onBack) { padding ->
+        SettingsList(padding) {
+            settingsSection(key = "candidate-behavior") {
+                PreferenceRows(candidates, includedKeys = candidateBehaviorKeys)
+            }
+        }
+    }
+}
+
+@Composable
+fun InputCandidatesWindowStyleScreen(onBack: () -> Unit) {
+    val candidates = AppPrefs.defaultInstance().candidates
+    SettingsPage(title = stringResource(R.string.candidate_window_style), onBack = onBack) { padding ->
+        SettingsList(padding) {
+            settingsSection(key = "candidate-window-style") {
+                PreferenceRows(candidates, includedKeys = candidateWindowStyleKeys)
+            }
+        }
+    }
+}
+
+@Composable
+fun InputCandidatesBarStyleScreen(onBack: () -> Unit) {
+    val candidates = AppPrefs.defaultInstance().candidates
+    SettingsPage(title = stringResource(R.string.candidate_bar_style), onBack = onBack) { padding ->
+        SettingsList(padding) {
+            settingsSection(key = "candidate-bar-style") {
+                PreferenceRows(candidates, includedKeys = candidateBarStyleKeys)
             }
         }
     }
