@@ -114,6 +114,22 @@ object ThemeChecker {
                         message = e.toThemeError().format(),
                     )
                 }
+            runCatching { KeyListLoader.loadKeyList(layoutPackageId, useCache = false) }
+                .onFailure { e ->
+                    issues += ThemeCheckIssue(
+                        stage = ThemeCheckStage.KEYBOARD,
+                        detail = "$layoutPackageId:key_list",
+                        message = e.toThemeError().format(),
+                    )
+                }
+            runCatching { LiquidKeyboardLoader.loadLiquidKeyboards(layoutPackageId, useCache = false) }
+                .onFailure { e ->
+                    issues += ThemeCheckIssue(
+                        stage = ThemeCheckStage.KEYBOARD,
+                        detail = "$layoutPackageId:liquid_keyboards",
+                        message = e.toThemeError().format(),
+                    )
+                }
         }
 
         return ThemeCheckResult(themeName, issues)

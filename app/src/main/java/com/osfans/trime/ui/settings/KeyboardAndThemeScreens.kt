@@ -308,10 +308,26 @@ fun InputKeyboardSidebarScreen(onBack: () -> Unit) {
 }
 
 @Composable
-fun InputKeyboardLiquidScreen(onBack: () -> Unit) {
+fun InputKeyboardLiquidScreen(
+    onBack: () -> Unit,
+    onOpenCategories: () -> Unit,
+) {
     val keyboardPrefs = AppPrefs.defaultInstance().keyboard
-    SettingsPage(title = stringResource(R.string.liquid_override_page), onBack = onBack) { padding ->
+    val followTheme = stringResource(R.string.follow_theme)
+    val layoutName = ThemeManager.activeLayoutPackageId.ifBlank { followTheme }
+    val categoriesTitle = stringResource(R.string.liquid_categories_title)
+    val categoriesSummary = stringResource(R.string.liquid_categories_summary, layoutName)
+    val pageTitle = stringResource(R.string.liquid_override_page)
+    SettingsPage(title = pageTitle, onBack = onBack) { padding ->
         SettingsList(padding) {
+            settingsSection(title = categoriesTitle, key = "liquid-categories-entry") {
+                ArrowPreference(
+                    title = categoriesTitle,
+                    summary = categoriesSummary,
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.ListView) },
+                    onClick = onOpenCategories,
+                )
+            }
             settingsSection(key = "liquid-override") {
                 PreferenceRows(keyboardPrefs, includedKeys = liquidKeys)
             }
@@ -600,19 +616,6 @@ fun InputVoiceGrammarScreen(
                     startAction = { DialogRowIcon(MiuixIcons.Symbol.AiWriting) },
                     onClick = onOpenGrammarModel,
                 )
-            }
-        }
-    }
-}
-
-@Composable
-fun ToolbarSettingsScreen(onBack: () -> Unit) {
-    val prefs = AppPrefs.defaultInstance().toolbar
-
-    SettingsPage(title = stringResource(R.string.toolbar_settings), onBack = onBack) { padding ->
-        SettingsList(padding) {
-            settingsSection(key = "toolbar-prefs") {
-                PreferenceRows(prefs)
             }
         }
     }

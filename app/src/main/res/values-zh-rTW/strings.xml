@@ -1408,9 +1408,30 @@
 
     <!-- 工具列與候選選單功能設定 -->
     <string name="toolbar_settings">工具列與候選選單</string>
-    <string name="toolbar_config">工具列設定 JSON</string>
-    <string name="toolbar_config_message">留空則跟隨主題。JSON 物件包含 primary_button 與 buttons（含 action、long_press_action、foreground、background、size）。</string>
-    <string name="candidates_tool_config">候選選單設定 JSON</string>
-    <string name="candidates_tool_config_message">留空則跟隨主題。JSON 物件包含 buttons、popup、popup_by_type。</string>
-    <string name="toolbar_config_lines">已設定 %1$d 行</string>
+    <string name="toolbar_top_editor">頂部工具列</string>
+    <string name="toolbar_top_editor_summary">主按鈕與工具列按鈕的啟用與順序</string>
+    <string name="toolbar_candidates_editor">候選工具列</string>
+    <string name="toolbar_candidates_editor_summary">候選頁導覽按鈕的啟用與順序</string>
+    <string name="toolbar_popup_editor">候選長按選單</string>
+    <string name="toolbar_popup_editor_summary">預設與按類型區分的候選項選單</string>
+    <string name="toolbar_enabled_title">已啟用</string>
+    <string name="toolbar_presets_title">可用預設按鍵</string>
+    <string name="toolbar_follow_theme">跟隨主題</string>
+    <string name="toolbar_reset_follow_theme">恢復跟隨主題</string>
+    <string name="toolbar_primary_button">主按鈕</string>
+    <string name="toolbar_primary_none">無主按鈕</string>
+    <string name="toolbar_no_presets">目前佈局包未定義按鍵列表</string>
+    <string name="toolbar_selected_empty">尚未啟用任何預設按鍵</string>
+    <string name="toolbar_default_popup">預設選單</string>
+    <string name="toolbar_popup_type_pinned">置頂候選選單</string>
+    <string name="toolbar_popup_type_user_phrase">使用者短語選單</string>
+    <string name="toolbar_popup_type_other">%1$s 選單</string>
+    <string name="liquid_categories_title">液態鍵盤分類</string>
+    <string name="liquid_categories_summary">目前佈局包：%1$s</string>
+    <string name="liquid_categories_enabled">已啟用分類</string>
+    <string name="liquid_categories_available">可用分類</string>
+    <string name="liquid_categories_reset">恢復佈局預設</string>
+    <string name="liquid_categories_empty">目前佈局包未定義液態鍵盤分類</string>
+    <string name="liquid_categories_selected_empty">尚未啟用任何分類</string>
+    <string name="selection_available_empty">全部項目均已啟用</string>
 </resources>

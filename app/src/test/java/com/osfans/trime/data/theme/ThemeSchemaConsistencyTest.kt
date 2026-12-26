@@ -12,7 +12,9 @@ import com.osfans.trime.data.theme.model.GeneralStyle
 import com.osfans.trime.data.theme.model.KeyActions
 import com.osfans.trime.data.theme.model.KeyBorder
 import com.osfans.trime.data.theme.model.KeyFonts
+import com.osfans.trime.data.theme.model.KeyList
 import com.osfans.trime.data.theme.model.KeyOffsets
+import com.osfans.trime.data.theme.model.KeyPreset
 import com.osfans.trime.data.theme.model.KeyShadow
 import com.osfans.trime.data.theme.model.KeyStyle
 import com.osfans.trime.data.theme.model.LayoutPackage
@@ -77,6 +79,8 @@ class ThemeSchemaConsistencyTest :
             assertModelMatchesShape("Appearance", descriptorFields(Appearance.serializer()))
             assertModelMatchesShape("Theme", descriptorFields(Theme.serializer()), allowedExtraSchemaFields = setOf("extends"))
             assertModelMatchesShape("LayoutPackage", descriptorFields(LayoutPackage.serializer()))
+            assertModelMatchesShape("KeyList", descriptorFields(KeyList.serializer()))
+            assertModelMatchesShape("KeyPreset", descriptorFields(KeyPreset.serializer()))
             assertModelMatchesShape("KeyOffsets", descriptorFields(KeyOffsets.serializer()))
             assertModelMatchesShape("OffsetPoint", descriptorFields(OffsetPoint.serializer()))
             assertModelMatchesShape("KeyRoundCorner", descriptorFields(RoundCorner.serializer()))

@@ -16,18 +16,16 @@ class LiquidKeyboardTest :
             When("decoded from JSON") {
                 val json =
                     """
-                    {
-                      "keyboards": [
-                        {
-                          "id": "common",
-                          "type": "SINGLE",
-                          "name": "常用",
-                          "keys": [",", ".", "?", { "text": "!", "alt_text": "！" }]
-                        }
-                      ]
-                    }
+                    [
+                      {
+                        "id": "common",
+                        "type": "SINGLE",
+                        "name": "常用",
+                        "keys": [",", ".", "?", { "text": "!", "alt_text": "！" }]
+                      }
+                    ]
                     """.trimIndent()
-                val keyboard = Theme.json.decodeFromString<LiquidKeyboard>(json).keyboards.single()
+                val keyboard = Theme.json.decodeFromString<List<LiquidKeyboard.Keyboard>>(json).single()
 
                 Then("both string and object keys are supported") {
                     keyboard.id shouldBe "common"
@@ -47,18 +45,16 @@ class LiquidKeyboardTest :
             When("decoded from JSON") {
                 val json =
                     """
-                    {
-                      "keyboards": [
-                        {
-                          "id": "math",
-                          "type": "SYMBOL",
-                          "name": "数学",
-                          "keys": [{ "text": "≤", "alt_text": "≤" }, { "text": "≈", "alt_text": "≈" }]
-                        }
-                      ]
-                    }
+                    [
+                      {
+                        "id": "math",
+                        "type": "SYMBOL",
+                        "name": "数学",
+                        "keys": [{ "text": "≤", "alt_text": "≤" }, { "text": "≈", "alt_text": "≈" }]
+                      }
+                    ]
                     """.trimIndent()
-                val keyboard = Theme.json.decodeFromString<LiquidKeyboard>(json).keyboards.single()
+                val keyboard = Theme.json.decodeFromString<List<LiquidKeyboard.Keyboard>>(json).single()
 
                 Then("object keys keep alt_text") {
                     keyboard.keys shouldBe
@@ -67,6 +63,22 @@ class LiquidKeyboardTest :
                             LiquidKeyboard.KeyItem("≈", "≈"),
                         )
                 }
+            }
+        }
+
+        Given("liquid keyboard category selection") {
+            val categories = listOf(
+                LiquidKeyboard.Keyboard(id = "history", type = LiquidData.Type.HISTORY, name = "常用"),
+                LiquidKeyboard.Keyboard(id = "ascii", type = LiquidData.Type.SINGLE, name = "英文"),
+                LiquidKeyboard.Keyboard(id = "emoji", type = LiquidData.Type.SINGLE, name = "表情"),
+            )
+            Then("empty order selects all categories in layout order") {
+                LiquidData.selectCategories(categories, "").map { it.id } shouldBe
+                    listOf("history", "ascii", "emoji")
+            }
+            Then("explicit order filters and reorders categories") {
+                LiquidData.selectCategories(categories, """["emoji","history","missing"]""").map { it.id } shouldBe
+                    listOf("emoji", "history")
             }
         }
     })

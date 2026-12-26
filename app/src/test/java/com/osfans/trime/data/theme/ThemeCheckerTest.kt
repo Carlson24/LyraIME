@@ -155,6 +155,35 @@ class ThemeCheckerTest :
             }
             packageMigrationError.message.orEmpty() shouldContain "preset_keyboards"
             packageMigrationError.message.orEmpty() shouldContain "use 'keyboards'"
+
+            val movedLiquidKeyboards = Json.parseToJsonElement(
+                """{"name":"t","liquid_keyboard":{"keyboards":[]}}""",
+            ).jsonObject
+            val liquidError = shouldThrow<IllegalArgumentException> {
+                ThemeSchemaValidator.validate(movedLiquidKeyboards, schema)
+            }
+            liquidError.message.orEmpty() shouldContain "liquid_keyboards.lua"
+            liquidError.message.orEmpty() shouldContain "keyboards"
+
+            val keyList = Json.parseToJsonElement(
+                """
+                {
+                  "toolbar": [
+                    { "id": "settings", "name": "设置", "action": { "send": "SETTINGS" } }
+                  ],
+                  "candidate_bar": [],
+                  "candidate_popup": [
+                    { "id": "pin", "name": "置顶", "label": "置顶", "action": "Control+t" }
+                  ]
+                }
+                """.trimIndent(),
+            ).jsonObject
+            ThemeSchemaValidator.validateKeyList(keyList, schema)
+
+            val liquidCategories = Json.parseToJsonElement(
+                """[{"id":"common","type":"SINGLE","name":"常用","keys":["，","。"]}]""",
+            ) as kotlinx.serialization.json.JsonArray
+            ThemeSchemaValidator.validateLiquidKeyboards(liquidCategories, schema)
         }
 
         "schema validator reports type errors and paths" {

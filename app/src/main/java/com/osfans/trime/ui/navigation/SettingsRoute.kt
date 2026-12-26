@@ -75,6 +75,10 @@ sealed interface SettingsRoute : NavKey {
     @Serializable
     data object InputKeyboardLiquid : SettingsRoute
 
+    @SerialName("input_keyboard_liquid_categories")
+    @Serializable
+    data object InputKeyboardLiquidCategories : SettingsRoute
+
     @SerialName("input_appearance")
     @Serializable
     data object InputAppearance : SettingsRoute
@@ -102,6 +106,18 @@ sealed interface SettingsRoute : NavKey {
     @SerialName("toolbar")
     @Serializable
     data object Toolbar : SettingsRoute
+
+    @SerialName("toolbar_top")
+    @Serializable
+    data object ToolbarTop : SettingsRoute
+
+    @SerialName("toolbar_candidates")
+    @Serializable
+    data object ToolbarCandidates : SettingsRoute
+
+    @SerialName("toolbar_popup")
+    @Serializable
+    data object ToolbarPopup : SettingsRoute
 
     @SerialName("key_feedback")
     @Serializable

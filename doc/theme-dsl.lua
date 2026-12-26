@@ -20,6 +20,8 @@
    key_styles(t)       声明按键颜色样式
    toolbar(t)          声明工具栏
    btn(t) / bg(t) / fg(t) 声明工具栏按钮及其背景/前景
+   key_list(t)         声明布局包按键列表预设
+   liquid_keyboards(t) 声明液态键盘分类列表
    liquid(t)           声明液态键盘
    merge(a, b)         深度合并两个表
    insert(t, pos, val) 在数组指定位置插入值
@@ -651,6 +653,23 @@
 ---@field author? string # 布局包作者
 ---@field keyboards table<string, TextKeyboard> # 键盘布局映射表
 
+---@class KeyPreset
+--- 工具栏或候选菜单预设按键
+---@field id string # 预设按键唯一 id
+---@field name? string # 界面显示名称
+---@field group? string # 预设分组
+---@field action string|ActionSpec # 按键动作
+---@field long_press_action? string|ActionSpec # 长按动作
+---@field icon? string # 前景图标或文本样式
+---@field option_icons? string[] # 双态按钮图标
+---@field label? string # 候选菜单显示文本
+
+---@class KeyList
+--- 布局按键列表（独立于键盘布局）
+---@field toolbar? KeyPreset[] # 顶部工具栏预设按键
+---@field candidate_bar? KeyPreset[] # 候选工具栏预设按键
+---@field candidate_popup? KeyPreset[] # 候选长按菜单预设
+
 ---@class Appearance
 --- 主题默认亮/暗配色方案 id
 ---@field light? string # 亮色模式配色方案 id
@@ -982,7 +1001,6 @@
 ---@field columns? integer # 列数
 ---@field rows? integer # 行数
 ---@field bottom_padding? integer # 底部内边距
----@field keyboards? LiquidKeyboardEntry[] # 分类列表
 
 ---@param t Theme
 ---@return Theme
@@ -1047,6 +1065,14 @@ function fg(t) return t end
 ---@param t LiquidKeyboard
 ---@return LiquidKeyboard
 function liquid(t) return t end
+
+---@param t KeyList
+---@return KeyList
+function key_list(t) return t end
+
+---@param t LiquidKeyboardEntry[]
+---@return LiquidKeyboardEntry[]
+function liquid_keyboards(t) return t end
 
 ---@generic T
 ---@param a T

@@ -5,9 +5,12 @@
 
 package com.osfans.trime.ime.symbol
 
+import com.osfans.trime.data.prefs.AppPrefs
 import com.osfans.trime.data.theme.Theme
+import com.osfans.trime.data.theme.ThemeManager
 import com.osfans.trime.data.theme.model.LiquidKeyboard
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.decodeFromString
 
 object LiquidData {
     @Serializable
@@ -26,11 +29,28 @@ object LiquidData {
     fun init(theme: Theme) {
         data.clear()
 
-        val transformed = theme.liquidKeyboard.keyboards.map {
+        val selected = selectCategories(
+            ThemeManager.activeLiquidKeyboards,
+            AppPrefs.defaultInstance().keyboard.liquidCategoryOrder.getValue(),
+        )
+        val transformed = selected.map {
             Tag(id = it.id, label = it.name, type = it.type) to
                 it.keys.toTypedArray()
         }
         data.addAll(transformed)
+    }
+
+    fun selectCategories(
+        categories: List<LiquidKeyboard.Keyboard>,
+        rawOrder: String,
+    ): List<LiquidKeyboard.Keyboard> {
+        val trimmed = rawOrder.trim()
+        if (trimmed.isEmpty()) return categories
+        val order = runCatching {
+            kotlinx.serialization.json.Json.decodeFromString<List<String>>(trimmed)
+        }.getOrNull() ?: return categories
+        val byId = categories.associateBy { it.id }
+        return order.mapNotNull { byId[it] }
     }
 
     fun getTagList() = data.map { it.first }

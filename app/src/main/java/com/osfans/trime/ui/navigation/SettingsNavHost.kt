@@ -32,6 +32,7 @@ import com.osfans.trime.ui.settings.InputKeyboardLiquidScreen
 import com.osfans.trime.ui.settings.InputKeyboardScreen
 import com.osfans.trime.ui.settings.InputKeyboardSidebarScreen
 import com.osfans.trime.ui.settings.InputKeyboardSizeScreen
+import com.osfans.trime.ui.settings.InputLiquidCategoriesScreen
 import com.osfans.trime.ui.settings.InputStatsSettingsScreen
 import com.osfans.trime.ui.settings.InputVoiceGrammarScreen
 import com.osfans.trime.ui.settings.KeyFeedbackSettingsScreen
@@ -46,7 +47,10 @@ import com.osfans.trime.ui.settings.ResourceUsageScreen
 import com.osfans.trime.ui.settings.SchemaListSettingsScreen
 import com.osfans.trime.ui.settings.SyncInputSettingsScreen
 import com.osfans.trime.ui.settings.ThemeFontsScreen
+import com.osfans.trime.ui.settings.ToolbarCandidatesEditorScreen
+import com.osfans.trime.ui.settings.ToolbarPopupEditorScreen
 import com.osfans.trime.ui.settings.ToolbarSettingsScreen
+import com.osfans.trime.ui.settings.ToolbarTopEditorScreen
 import com.osfans.trime.ui.settings.UserDictSettingsScreen
 import com.osfans.trime.ui.settings.VoiceInputSettingsScreen
 import com.osfans.trime.ui.settings.dicttool.DictToolSettingsScreen
@@ -178,7 +182,13 @@ fun SettingsNavHost(
             InputKeyboardSidebarScreen(onBack = { nav.pop() })
         }
         entry<SettingsRoute.InputKeyboardLiquid>(swipeDismiss = swipeDismiss) {
-            InputKeyboardLiquidScreen(onBack = { nav.pop() })
+            InputKeyboardLiquidScreen(
+                onBack = { nav.pop() },
+                onOpenCategories = { nav.push(SettingsRoute.InputKeyboardLiquidCategories) },
+            )
+        }
+        entry<SettingsRoute.InputKeyboardLiquidCategories>(swipeDismiss = swipeDismiss) {
+            InputLiquidCategoriesScreen(onBack = { nav.pop() })
         }
         entry<SettingsRoute.InputAppearance>(swipeDismiss = swipeDismiss) {
             InputAppearanceScreen(
@@ -214,7 +224,21 @@ fun SettingsNavHost(
             )
         }
         entry<SettingsRoute.Toolbar>(swipeDismiss = swipeDismiss) {
-            ToolbarSettingsScreen(onBack = { nav.pop() })
+            ToolbarSettingsScreen(
+                onBack = { nav.pop() },
+                onOpenTopToolbar = { nav.push(SettingsRoute.ToolbarTop) },
+                onOpenCandidatesToolbar = { nav.push(SettingsRoute.ToolbarCandidates) },
+                onOpenCandidatesPopup = { nav.push(SettingsRoute.ToolbarPopup) },
+            )
+        }
+        entry<SettingsRoute.ToolbarTop>(swipeDismiss = swipeDismiss) {
+            ToolbarTopEditorScreen(onBack = { nav.pop() })
+        }
+        entry<SettingsRoute.ToolbarCandidates>(swipeDismiss = swipeDismiss) {
+            ToolbarCandidatesEditorScreen(onBack = { nav.pop() })
+        }
+        entry<SettingsRoute.ToolbarPopup>(swipeDismiss = swipeDismiss) {
+            ToolbarPopupEditorScreen(onBack = { nav.pop() })
         }
         entry<SettingsRoute.KeyFeedback>(swipeDismiss = swipeDismiss) {
             KeyFeedbackSettingsScreen(onBack = { nav.pop() })

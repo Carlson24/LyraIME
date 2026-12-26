@@ -113,6 +113,76 @@ Java_com_osfans_trime_data_theme_LuaThemeBridge_nativeLoadLayoutPackageFromBytes
 }
 
 JNIEXPORT jstring JNICALL
+Java_com_osfans_trime_data_theme_LuaThemeBridge_nativeLoadKeyList(
+    JNIEnv* env, jclass, jstring path) {
+  const char* p = env->GetStringUTFChars(path, nullptr);
+  std::string json = lua_theme::LuaThemeEngine::instance().loadKeyList(p);
+  env->ReleaseStringUTFChars(path, p);
+  if (json.find("{\"error\":") == 0) {
+    throwRuntime(env, json);
+    return nullptr;
+  }
+  return env->NewStringUTF(json.c_str());
+}
+
+JNIEXPORT jstring JNICALL
+Java_com_osfans_trime_data_theme_LuaThemeBridge_nativeLoadKeyListFromBytes(
+    JNIEnv* env, jclass, jbyteArray source, jstring chunk_name) {
+  jsize length = env->GetArrayLength(source);
+  std::string buffer;
+  if (length > 0) {
+    buffer.resize(static_cast<size_t>(length));
+    env->GetByteArrayRegion(source, 0, length,
+                            reinterpret_cast<jbyte*>(buffer.data()));
+  }
+  const char* name = env->GetStringUTFChars(chunk_name, nullptr);
+  std::string json =
+      lua_theme::LuaThemeEngine::instance().loadKeyListFromBytes(buffer, name);
+  env->ReleaseStringUTFChars(chunk_name, name);
+  if (json.find("{\"error\":") == 0) {
+    throwRuntime(env, json);
+    return nullptr;
+  }
+  return env->NewStringUTF(json.c_str());
+}
+
+JNIEXPORT jstring JNICALL
+Java_com_osfans_trime_data_theme_LuaThemeBridge_nativeLoadLiquidKeyboards(
+    JNIEnv* env, jclass, jstring path) {
+  const char* p = env->GetStringUTFChars(path, nullptr);
+  std::string json =
+      lua_theme::LuaThemeEngine::instance().loadLiquidKeyboards(p);
+  env->ReleaseStringUTFChars(path, p);
+  if (json.find("{\"error\":") == 0) {
+    throwRuntime(env, json);
+    return nullptr;
+  }
+  return env->NewStringUTF(json.c_str());
+}
+
+JNIEXPORT jstring JNICALL
+Java_com_osfans_trime_data_theme_LuaThemeBridge_nativeLoadLiquidKeyboardsFromBytes(
+    JNIEnv* env, jclass, jbyteArray source, jstring chunk_name) {
+  jsize length = env->GetArrayLength(source);
+  std::string buffer;
+  if (length > 0) {
+    buffer.resize(static_cast<size_t>(length));
+    env->GetByteArrayRegion(source, 0, length,
+                            reinterpret_cast<jbyte*>(buffer.data()));
+  }
+  const char* name = env->GetStringUTFChars(chunk_name, nullptr);
+  std::string json =
+      lua_theme::LuaThemeEngine::instance().loadLiquidKeyboardsFromBytes(buffer,
+                                                                         name);
+  env->ReleaseStringUTFChars(chunk_name, name);
+  if (json.find("{\"error\":") == 0) {
+    throwRuntime(env, json);
+    return nullptr;
+  }
+  return env->NewStringUTF(json.c_str());
+}
+
+JNIEXPORT jstring JNICALL
 Java_com_osfans_trime_data_theme_LuaThemeBridge_nativeLoadSoundEffect(
     JNIEnv* env, jclass, jstring path) {
   const char* p = env->GetStringUTFChars(path, nullptr);

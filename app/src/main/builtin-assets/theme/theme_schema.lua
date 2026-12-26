@@ -92,7 +92,9 @@ return {
       "liquid",
       "merge",
       "insert",
-      "layout_package"
+      "layout_package",
+      "key_list",
+      "liquid_keyboards"
     }
   },
   ["fallback_colors"] = {
@@ -849,6 +851,36 @@ return {
       },
       ["type"] = "object"
     },
+    ["KeyList"] = {
+      ["description"] = "布局按键列表（独立于键盘布局）",
+      ["fields"] = {
+        ["candidate_bar"] = {
+          ["default"] = {},
+          ["description"] = "候选工具栏预设按键",
+          ["item"] = {
+            ["$shape"] = "KeyPreset"
+          },
+          ["type"] = "array"
+        },
+        ["candidate_popup"] = {
+          ["default"] = {},
+          ["description"] = "候选长按菜单预设",
+          ["item"] = {
+            ["$shape"] = "KeyPreset"
+          },
+          ["type"] = "array"
+        },
+        ["toolbar"] = {
+          ["default"] = {},
+          ["description"] = "顶部工具栏预设按键",
+          ["item"] = {
+            ["$shape"] = "KeyPreset"
+          },
+          ["type"] = "array"
+        }
+      },
+      ["type"] = "object"
+    },
     ["KeyOffsets"] = {
       ["description"] = "按键各元素偏移",
       ["fields"] = {
@@ -869,6 +901,53 @@ return {
           ["description"] = "按键文字偏移"
         }
       },
+      ["type"] = "object"
+    },
+    ["KeyPreset"] = {
+      ["description"] = "工具栏或候选菜单预设按键",
+      ["fields"] = {
+        ["action"] = {
+          ["description"] = "按键动作",
+          ["type"] = "ActionValue"
+        },
+        ["group"] = {
+          ["default"] = "",
+          ["description"] = "预设分组",
+          ["type"] = "string"
+        },
+        ["icon"] = {
+          ["default"] = "",
+          ["description"] = "前景图标或文本样式",
+          ["type"] = "string"
+        },
+        ["id"] = {
+          ["description"] = "预设按键唯一 id",
+          ["type"] = "string"
+        },
+        ["label"] = {
+          ["default"] = "",
+          ["description"] = "候选菜单显示文本",
+          ["type"] = "string"
+        },
+        ["long_press_action"] = {
+          ["description"] = "长按动作",
+          ["type"] = "ActionValue"
+        },
+        ["name"] = {
+          ["default"] = "",
+          ["description"] = "界面显示名称",
+          ["type"] = "string"
+        },
+        ["option_icons"] = {
+          ["default"] = {},
+          ["description"] = "双态按钮图标",
+          ["item"] = {
+            ["type"] = "string"
+          },
+          ["type"] = "array"
+        }
+      },
+      ["required"] = { "id", "action" },
       ["type"] = "object"
     },
     ["KeyRoundCorner"] = {
@@ -1121,19 +1200,14 @@ return {
           ["description"] = "列数",
           ["type"] = "integer"
         },
-        ["keyboards"] = {
-          ["default"] = {},
-          ["description"] = "分类列表",
-          ["item"] = {
-            ["$shape"] = "LiquidKeyboardEntry"
-          },
-          ["type"] = "array"
-        },
         ["rows"] = {
           ["default"] = 5,
           ["description"] = "行数",
           ["type"] = "integer"
         }
+      },
+      ["migrations"] = {
+        ["keyboards"] = "liquid keyboard categories have been moved to layouts/<id>/liquid_keyboards.lua; remove keyboards from the theme"
       },
       ["type"] = "object"
     },

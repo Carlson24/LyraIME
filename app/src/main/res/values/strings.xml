@@ -1408,9 +1408,30 @@
 
     <!-- Toolbar and candidates tool functional config -->
     <string name="toolbar_settings">Toolbar and menus</string>
-    <string name="toolbar_config">Toolbar config JSON</string>
-    <string name="toolbar_config_message">Leave empty to follow theme. JSON object: primary_button and buttons (with action, long_press_action, foreground, background, size).</string>
-    <string name="candidates_tool_config">Candidates menu config JSON</string>
-    <string name="candidates_tool_config_message">Leave empty to follow theme. JSON object: buttons, popup, popup_by_type.</string>
-    <string name="toolbar_config_lines">%1$d lines configured</string>
+    <string name="toolbar_top_editor">Top toolbar</string>
+    <string name="toolbar_top_editor_summary">Primary button and toolbar button order</string>
+    <string name="toolbar_candidates_editor">Candidate toolbar</string>
+    <string name="toolbar_candidates_editor_summary">Candidate page navigation buttons and order</string>
+    <string name="toolbar_popup_editor">Candidate long-press menu</string>
+    <string name="toolbar_popup_editor_summary">Default and per-type candidate menu items</string>
+    <string name="toolbar_enabled_title">Enabled</string>
+    <string name="toolbar_presets_title">Available preset keys</string>
+    <string name="toolbar_follow_theme">Follow theme</string>
+    <string name="toolbar_reset_follow_theme">Restore theme default</string>
+    <string name="toolbar_primary_button">Primary button</string>
+    <string name="toolbar_primary_none">No primary button</string>
+    <string name="toolbar_no_presets">No key list is defined for the current layout package</string>
+    <string name="toolbar_selected_empty">No preset keys enabled</string>
+    <string name="toolbar_default_popup">Default menu</string>
+    <string name="toolbar_popup_type_pinned">Pinned candidate menu</string>
+    <string name="toolbar_popup_type_user_phrase">User phrase menu</string>
+    <string name="toolbar_popup_type_other">%1$s menu</string>
+    <string name="liquid_categories_title">Liquid keyboard categories</string>
+    <string name="liquid_categories_summary">Layout package: %1$s</string>
+    <string name="liquid_categories_enabled">Enabled categories</string>
+    <string name="liquid_categories_available">Available categories</string>
+    <string name="liquid_categories_reset">Restore layout default</string>
+    <string name="liquid_categories_empty">No liquid keyboard categories are defined for the current layout package</string>
+    <string name="liquid_categories_selected_empty">No categories enabled</string>
+    <string name="selection_available_empty">All items are already enabled</string>
 </resources>

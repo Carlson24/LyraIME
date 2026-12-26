@@ -12,6 +12,8 @@ import android.widget.Toast
 import com.osfans.trime.data.base.DataManager
 import com.osfans.trime.data.prefs.AppPrefs
 import com.osfans.trime.data.theme.model.GeneralStyle
+import com.osfans.trime.data.theme.model.KeyList
+import com.osfans.trime.data.theme.model.LiquidKeyboard
 import com.osfans.trime.data.theme.model.TextKeyboard
 import com.osfans.trime.ime.symbol.LiquidData
 import com.osfans.trime.util.WeakHashSet
@@ -90,6 +92,14 @@ object ThemeManager {
                 AppPrefs.Keyboard.LAYOUT_PACKAGE -> {
                     if (::_activeTheme.isInitialized) {
                         loadKeyboardsForTheme(activeThemeConfigId, _activeTheme)
+                        LiquidData.init(_activeTheme)
+                        fireChange()
+                    }
+                }
+
+                AppPrefs.Keyboard.LIQUID_CATEGORY_ORDER -> {
+                    if (::_activeTheme.isInitialized) {
+                        LiquidData.init(_activeTheme)
                         fireChange()
                     }
                 }
@@ -123,6 +133,12 @@ object ThemeManager {
     val keyboardNames: List<String> get() = orderKeyboardNames(keyboardOrder, keyboardJsons.keys)
 
     var activeLayoutPackageId: String = ""
+        private set
+
+    var activeKeyList: KeyList = KeyList()
+        private set
+
+    var activeLiquidKeyboards: List<LiquidKeyboard.Keyboard> = emptyList()
         private set
 
     fun getKeyboard(name: String): TextKeyboard? {
@@ -214,7 +230,17 @@ object ThemeManager {
         for (name in orderedNames) {
             keyboardJsons[name] = pkg.keyboards.getValue(name)
         }
+        loadLayoutAuxData(pkg.id)
         return pkg
+    }
+
+    private fun loadLayoutAuxData(id: String) {
+        activeKeyList = runCatching { KeyListLoader.loadKeyList(id) }
+            .onFailure { Timber.e(it, "Failed to load key list for layout package '$id'") }
+            .getOrDefault(KeyList())
+        activeLiquidKeyboards = runCatching { LiquidKeyboardLoader.loadLiquidKeyboards(id) }
+            .onFailure { Timber.e(it, "Failed to load liquid keyboards for layout package '$id'") }
+            .getOrDefault(emptyList())
     }
 
     private fun loadKeyboardsForTheme(themeId: String, theme: Theme) {
@@ -231,6 +257,8 @@ object ThemeManager {
             keyboardJsons.clear()
             keyboardCache.clear()
             activeLayoutPackageId = requested
+            activeKeyList = KeyList()
+            activeLiquidKeyboards = emptyList()
             Timber.e("Unable to load layout package '$requested' or fallback '$DEFAULT_LAYOUT_PACKAGE_ID'")
         } else {
             if (loaded.id != requested) {

@@ -39,6 +39,31 @@ SPDX-License-Identifier: GPL-3.0-or-later
 | `author` | string | `""` | 布局包作者 |
 | `keyboards` | map<string, TextKeyboard> | `{}` | 键盘布局映射表 |
 
+## KeyPreset
+
+工具栏或候选菜单预设按键
+
+| 字段 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `id` | string | — | 预设按键唯一 id |
+| `name` | string | `""` | 界面显示名称 |
+| `group` | string | `""` | 预设分组 |
+| `action` | string | ActionSpec | `""` | 按键动作 |
+| `long_press_action` | string | ActionSpec | `""` | 长按动作 |
+| `icon` | string | `""` | 前景图标或文本样式 |
+| `option_icons` | string[] | `[]` | 双态按钮图标 |
+| `label` | string | `""` | 候选菜单显示文本 |
+
+## KeyList
+
+布局按键列表（独立于键盘布局）
+
+| 字段 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `toolbar` | KeyPreset[] | `[]` | 顶部工具栏预设按键 |
+| `candidate_bar` | KeyPreset[] | `[]` | 候选工具栏预设按键 |
+| `candidate_popup` | KeyPreset[] | `[]` | 候选长按菜单预设 |
+
 ## Appearance
 
 主题默认亮/暗配色方案 id
@@ -510,7 +535,6 @@ SPDX-License-Identifier: GPL-3.0-or-later
 | `columns` | int | `6` | 列数 |
 | `rows` | int | `5` | 行数 |
 | `bottom_padding` | int | — | 底部内边距 |
-| `keyboards` | LiquidKeyboardEntry[] | `[]` | 分类列表 |
 
 ## SchemeColors
 

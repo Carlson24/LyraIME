@@ -918,6 +918,74 @@ function liquid(t)
   return normalize_liquid(expect_table(t, "liquid"))
 end
 
+local function normalize_key_preset(item, path)
+  if type(item) ~= "table" then
+    fail(path, "expected KeyPreset object, got " .. type_name(item))
+  end
+  mark_table(item, "object")
+  if item.action ~= nil then
+    item.action = normalize_action_value(item.action)
+  end
+  if item.long_press_action ~= nil then
+    item.long_press_action = normalize_action_value(item.long_press_action)
+  end
+  if type(item.option_icons) == "table" then
+    mark_table(item.option_icons, "array")
+  end
+  return item
+end
+
+local function normalize_key_list(root)
+  if type(root) ~= "table" then
+    fail("", "key list must return a table, got " .. type_name(root))
+  end
+  mark_table(root, "object")
+  for _, section in ipairs({ "toolbar", "candidate_bar", "candidate_popup" }) do
+    local list = root[section]
+    if type(list) == "table" then
+      mark_table(list, "array")
+      for i = 1, #list do
+        list[i] = normalize_key_preset(list[i], "key_list." .. section .. "[" .. tostring(i - 1) .. "]")
+      end
+    end
+  end
+  validate_shape(root, "KeyList", "")
+  return root
+end
+
+function key_list(t)
+  return normalize_key_list(expect_table(t, "key_list"))
+end
+
+local function normalize_liquid_keyboards(root)
+  if type(root) ~= "table" then
+    fail("", "liquid keyboards must return an array, got " .. type_name(root))
+  end
+  mark_table(root, "array")
+  for i = 1, #root do
+    local entry = root[i]
+    local path = "liquid_keyboards[" .. tostring(i - 1) .. "]"
+    if type(entry) ~= "table" then
+      fail(path, "expected LiquidKeyboardEntry object, got " .. type_name(entry))
+    end
+    mark_table(entry, "object")
+    if type(entry.keys) == "table" then
+      mark_table(entry.keys, "array")
+      for j = 1, #entry.keys do
+        if type(entry.keys[j]) == "table" then
+          mark_table(entry.keys[j], "object")
+        end
+      end
+    end
+    validate_shape(entry, "LiquidKeyboardEntry", path)
+  end
+  return root
+end
+
+function liquid_keyboards(t)
+  return normalize_liquid_keyboards(expect_table(t, "liquid_keyboards"))
+end
+
 local function normalize_layout_package(root)
   if type(root) ~= "table" then
     fail("", "layout package must return a table, got " .. type_name(root))
@@ -940,3 +1008,5 @@ end
 -- Global entry points invoked by the native sandbox after executing a source file.
 __lyra_normalize_theme = normalize_root
 __lyra_normalize_layout_package = normalize_layout_package
+__lyra_normalize_key_list = normalize_key_list
+__lyra_normalize_liquid_keyboards = normalize_liquid_keyboards

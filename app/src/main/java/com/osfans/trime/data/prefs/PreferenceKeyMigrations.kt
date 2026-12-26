@@ -71,8 +71,6 @@ object PreferenceKeyMigrations {
         "reverse_vertical_candidates" to "candidate_reverse_vertical",
         "horizontal_candidate_mode" to "candidate_horizontal_mode",
         "max_span_count" to "candidate_max_span_count",
-        // Toolbar
-        "candidates_tool_config_json" to "toolbar_candidates_config_json",
         // Profile
         "webdav_enabled" to "profile_webdav_enabled",
         "webdav_url" to "profile_webdav_url",

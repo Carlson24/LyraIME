@@ -26,6 +26,18 @@ object LuaThemeBridge {
     external fun nativeLoadLayoutPackageFromBytes(source: ByteArray, chunkName: String): String
 
     @JvmStatic
+    external fun nativeLoadKeyList(path: String): String
+
+    @JvmStatic
+    external fun nativeLoadKeyListFromBytes(source: ByteArray, chunkName: String): String
+
+    @JvmStatic
+    external fun nativeLoadLiquidKeyboards(path: String): String
+
+    @JvmStatic
+    external fun nativeLoadLiquidKeyboardsFromBytes(source: ByteArray, chunkName: String): String
+
+    @JvmStatic
     external fun nativeLoadSoundEffect(path: String): String
 
     @JvmStatic

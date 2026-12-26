@@ -31,6 +31,12 @@ class LuaThemeEngine {
   std::string loadLayoutPackage(const std::string& path);
   std::string loadLayoutPackageFromBytes(const std::string& source,
                                          const std::string& chunk_name);
+  std::string loadKeyList(const std::string& path);
+  std::string loadKeyListFromBytes(const std::string& source,
+                                   const std::string& chunk_name);
+  std::string loadLiquidKeyboards(const std::string& path);
+  std::string loadLiquidKeyboardsFromBytes(const std::string& source,
+                                           const std::string& chunk_name);
   std::string loadSoundEffect(const std::string& path);
   std::string parseYaml(const std::string& path, const std::string& key_path);
 

@@ -328,7 +328,8 @@ std::string LuaThemeEngine::buildThemeSearchPath(
   }
 
   std::string candidate;
-  if (filename == "theme.lua" || filename == "layouts.lua") {
+  if (filename == "theme.lua" || filename == "layouts.lua" ||
+      filename == "key_list.lua" || filename == "liquid_keyboards.lua") {
     candidate = dir;
   } else {
     auto dot = filename.find_last_of('.');
@@ -655,6 +656,38 @@ std::string LuaThemeEngine::loadLayoutPackageFromBytes(
   applySearchPath(std::string());
   return load_bytes_and_serialize(L, source, chunk_name, true,
                                   "__lyra_normalize_layout_package");
+}
+
+std::string LuaThemeEngine::loadKeyList(const std::string& path) {
+  std::lock_guard<std::mutex> lock(mutex_);
+  if (L == nullptr) return make_error_json("load", "not initialized");
+  applySearchPath(buildThemeSearchPath(path));
+  return load_and_serialize(L, path, true, "__lyra_normalize_key_list");
+}
+
+std::string LuaThemeEngine::loadKeyListFromBytes(
+    const std::string& source, const std::string& chunk_name) {
+  std::lock_guard<std::mutex> lock(mutex_);
+  if (L == nullptr) return make_error_json("load", "not initialized");
+  applySearchPath(std::string());
+  return load_bytes_and_serialize(L, source, chunk_name, true,
+                                  "__lyra_normalize_key_list");
+}
+
+std::string LuaThemeEngine::loadLiquidKeyboards(const std::string& path) {
+  std::lock_guard<std::mutex> lock(mutex_);
+  if (L == nullptr) return make_error_json("load", "not initialized");
+  applySearchPath(buildThemeSearchPath(path));
+  return load_and_serialize(L, path, true, "__lyra_normalize_liquid_keyboards");
+}
+
+std::string LuaThemeEngine::loadLiquidKeyboardsFromBytes(
+    const std::string& source, const std::string& chunk_name) {
+  std::lock_guard<std::mutex> lock(mutex_);
+  if (L == nullptr) return make_error_json("load", "not initialized");
+  applySearchPath(std::string());
+  return load_bytes_and_serialize(L, source, chunk_name, true,
+                                  "__lyra_normalize_liquid_keyboards");
 }
 
 std::string LuaThemeEngine::loadSoundEffect(const std::string& path) {

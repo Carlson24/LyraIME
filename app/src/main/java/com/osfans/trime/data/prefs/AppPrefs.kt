@@ -609,6 +609,7 @@ class AppPrefs(
             const val LIQUID_COLUMNS = "keyboard_liquid_columns"
             const val LIQUID_ROWS = "keyboard_liquid_rows"
             const val LIQUID_BOTTOM_PADDING = "keyboard_liquid_bottom_padding"
+            const val LIQUID_CATEGORY_ORDER = "keyboard_liquid_category_order"
 
             const val FOLLOW_THEME_VALUE = -1
             const val FOLLOW_THEME_FLOAT_VALUE = -1f
@@ -909,6 +910,7 @@ class AppPrefs(
             useMinAsDefault = true,
             icon = MiuixIcons.Symbol.FitToScreen,
         )
+        val liquidCategoryOrder = string(LIQUID_CATEGORY_ORDER, "")
 
         val layoutPackage = string(
             R.string.layout_package,
@@ -1265,29 +1267,12 @@ class AppPrefs(
         shared: SharedPreferences,
     ) : PreferenceDelegateOwner(shared, R.string.toolbar_settings) {
         companion object {
-            const val TOOLBAR_CONFIG = "toolbar_config_json"
-            const val CANDIDATES_TOOL_CONFIG = "toolbar_candidates_config_json"
+            const val SELECTED_KEYS = "toolbar_selected_keys"
+            const val CANDIDATES_SELECTED_KEYS = "toolbar_candidates_selected_keys"
         }
 
-        val toolbarConfig = editText(
-            R.string.toolbar_config,
-            TOOLBAR_CONFIG,
-            "",
-            R.string.toolbar_config_message,
-            icon = MiuixIcons.Symbol.Edit,
-            onBindEditText = {},
-            summaryCountFormat = R.string.toolbar_config_lines,
-        )
-
-        val candidatesToolConfig = editText(
-            R.string.candidates_tool_config,
-            CANDIDATES_TOOL_CONFIG,
-            "",
-            R.string.candidates_tool_config_message,
-            icon = MiuixIcons.Symbol.Notes,
-            onBindEditText = {},
-            summaryCountFormat = R.string.toolbar_config_lines,
-        )
+        val selectedKeys = string(SELECTED_KEYS, "")
+        val candidatesSelectedKeys = string(CANDIDATES_SELECTED_KEYS, "")
     }
 
     /**

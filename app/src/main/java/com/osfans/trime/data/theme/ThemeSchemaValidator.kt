@@ -33,9 +33,17 @@ object ThemeSchemaValidator {
 
     fun validateLayoutPackage(root: JsonObject) = SchemaValidator(schema).validateLayoutPackage(root)
 
+    fun validateKeyList(root: JsonObject) = SchemaValidator(schema).validateKeyList(root)
+
+    fun validateLiquidKeyboards(root: JsonArray) = SchemaValidator(schema).validateLiquidKeyboards(root)
+
     internal fun validate(root: JsonObject, schemaRoot: JsonObject) = SchemaValidator(schemaRoot).validate(root)
 
     internal fun validateLayoutPackage(root: JsonObject, schemaRoot: JsonObject) = SchemaValidator(schemaRoot).validateLayoutPackage(root)
+
+    internal fun validateKeyList(root: JsonObject, schemaRoot: JsonObject) = SchemaValidator(schemaRoot).validateKeyList(root)
+
+    internal fun validateLiquidKeyboards(root: JsonArray, schemaRoot: JsonObject) = SchemaValidator(schemaRoot).validateLiquidKeyboards(root)
 }
 
 private class SchemaValidator(private val schema: JsonObject) {
@@ -48,6 +56,16 @@ private class SchemaValidator(private val schema: JsonObject) {
 
     fun validateLayoutPackage(root: JsonObject) {
         validateShape(root, "LayoutPackage", "")
+    }
+
+    fun validateKeyList(root: JsonObject) {
+        validateShape(root, "KeyList", "")
+    }
+
+    fun validateLiquidKeyboards(root: JsonArray) {
+        root.forEachIndexed { index, element ->
+            validateShape(element, "LiquidKeyboardEntry", "liquid_keyboards[$index]")
+        }
     }
 
     private fun validateShape(value: JsonElement, shapeName: String, path: String) {

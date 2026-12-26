@@ -38,5 +38,15 @@ class ThemeSchemaGeneratedTest :
             layoutPackage shouldContain "layout_package"
             layoutPackage shouldContain "action {"
             layoutPackage shouldContain "keyboards"
+
+            val dsl = File(repoRoot, "doc/theme-dsl.lua").readText()
+            val keyList = File(repoRoot, "app/src/main/builtin-assets/layouts/catppuccin/key_list.lua").readText()
+            keyList shouldContain "key_list"
+            keyList shouldContain "toolbar"
+            keyList shouldContain "candidate_popup"
+            (dsl.contains("---@class KeyList")) shouldBe true
+            (dsl.contains("---@class KeyPreset")) shouldBe true
+            (dsl.contains("function key_list(t) return t end")) shouldBe true
+            (dsl.contains("function liquid_keyboards(t) return t end")) shouldBe true
         }
     })
