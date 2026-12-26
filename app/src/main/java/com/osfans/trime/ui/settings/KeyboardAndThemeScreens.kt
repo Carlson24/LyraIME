@@ -16,6 +16,8 @@ import androidx.compose.ui.res.stringResource
 import com.osfans.trime.R
 import com.osfans.trime.data.prefs.AppPrefs
 import com.osfans.trime.data.theme.ColorManager
+import com.osfans.trime.data.theme.LayoutPackageItem
+import com.osfans.trime.data.theme.LayoutPackageLoader
 import com.osfans.trime.data.theme.ThemeCheckResult
 import com.osfans.trime.data.theme.ThemeChecker
 import com.osfans.trime.data.theme.ThemeFontList
@@ -95,8 +97,11 @@ fun ThemeSettingsScreen(
     val selectedTheme by prefs.selectedTheme.rememberPreferenceValue()
     val themeFontList by prefs.themeFontList.rememberPreferenceValue()
     val scope = rememberCoroutineScope()
+    val layoutPackage by prefs.layoutPackage.rememberPreferenceValue()
     var themes by remember { mutableStateOf<List<ThemeItem>>(emptyList()) }
+    var layoutPackages by remember { mutableStateOf<List<LayoutPackageItem>>(emptyList()) }
     var showThemePicker by remember { mutableStateOf(false) }
+    var showLayoutPackagePicker by remember { mutableStateOf(false) }
     var showCheckPicker by remember { mutableStateOf(false) }
     var showColorPicker by remember { mutableStateOf(false) }
     var showKeyboardOrderDialog by remember { mutableStateOf(false) }
@@ -107,15 +112,19 @@ fun ThemeSettingsScreen(
 
     LaunchedEffect(Unit) {
         themes = withContext(Dispatchers.IO) { ThemeManager.getAllThemes() }
+        layoutPackages = withContext(Dispatchers.IO) { LayoutPackageLoader.listLayoutPackages() }
     }
 
     val selectedThemeName = themes.firstOrNull { it.configId == selectedTheme }?.name ?: selectedTheme
+    val selectedLayoutPackageName = layoutPackages.firstOrNull { it.id == layoutPackage }?.name
+        ?: if (layoutPackage.isBlank()) stringResource(R.string.follow_theme) else layoutPackage
     val colorSchemes = ThemeManager.activeTheme.colorSchemes
     val activeColor = ColorManager.activeColorScheme
     val colorName = colorSchemes.firstOrNull { it.id == activeColor.id }?.colors?.get("name") ?: activeColor.id
     val excludedPreferenceKeys = remember {
         buildSet {
             add(ThemePrefs.SELECTED_THEME)
+            add(ThemePrefs.LAYOUT_PACKAGE)
             add(ThemePrefs.NORMAL_MODE_COLOR)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
                 add(ThemePrefs.NAVBAR_BACKGROUND)
@@ -188,6 +197,13 @@ fun ThemeSettingsScreen(
                     holdDownState = showKeyboardOrderDialog,
                 )
                 ArrowPreference(
+                    title = stringResource(R.string.layout_package),
+                    summary = selectedLayoutPackageName,
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Keyboard) },
+                    onClick = { showLayoutPackagePicker = true },
+                    holdDownState = showLayoutPackagePicker,
+                )
+                ArrowPreference(
                     title = stringResource(R.string.preedit_area),
                     startAction = { DialogRowIcon(MiuixIcons.Symbol.Notes) },
                     onClick = onOpenPreedit,
@@ -206,6 +222,29 @@ fun ThemeSettingsScreen(
 
     if (showKeyboardOrderDialog) {
         KeyboardOrderDialog(onDismiss = { showKeyboardOrderDialog = false })
+    }
+
+    if (showLayoutPackagePicker) {
+        val followThemeLabel = stringResource(R.string.follow_theme)
+        val items = remember(layoutPackages, followThemeLabel) {
+            listOf(followThemeLabel) + layoutPackages.map { it.name }
+        }
+        SingleChoiceDialog(
+            title = stringResource(R.string.layout_package),
+            items = items,
+            selectedIndex = if (layoutPackage.isBlank()) {
+                0
+            } else {
+                layoutPackages.indexOfFirst { it.id == layoutPackage } + 1
+            },
+            onDismiss = { showLayoutPackagePicker = false },
+            onSelect = { index ->
+                prefs.layoutPackage.setValue(
+                    if (index == 0) "" else layoutPackages.getOrNull(index - 1)?.id.orEmpty(),
+                )
+                showLayoutPackagePicker = false
+            },
+        )
     }
 
     if (showThemePicker) {

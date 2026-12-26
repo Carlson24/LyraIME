@@ -91,7 +91,8 @@ return {
       "fg",
       "liquid",
       "merge",
-      "insert"
+      "insert",
+      "layout_package"
     }
   },
   ["fallback_colors"] = {
@@ -254,6 +255,7 @@ return {
     ["action_defs"] = "action_defs is generated internally and cannot be authored",
     ["fallback_colors"] = "fallback_colors has been removed; use palettes, scheme colors and key_styles instead",
     ["lazy_double_click"] = "lazy_double_click has been removed; use double_click",
+    ["preset_keyboards"] = "preset_keyboards has been moved to layout packages; migrate it to themes/layouts/<id>/layouts.lua and remove it from the theme",
     ["preset_keys"] = "preset_keys has been removed; define actions with action { ... } and Lua variables"
   },
   ["root"] = "Theme",
@@ -1058,6 +1060,39 @@ return {
       },
       ["type"] = "object"
     },
+    ["LayoutPackage"] = {
+      ["description"] = "键盘布局包根表",
+      ["fields"] = {
+        ["author"] = {
+          ["default"] = "",
+          ["description"] = "布局包作者",
+          ["type"] = "string"
+        },
+        ["keyboards"] = {
+          ["description"] = "键盘布局映射表",
+          ["type"] = "map",
+          ["values"] = {
+            ["$shape"] = "TextKeyboard"
+          }
+        },
+        ["name"] = {
+          ["default"] = "",
+          ["description"] = "布局包名称",
+          ["type"] = "string"
+        },
+        ["version"] = {
+          ["default"] = "",
+          ["description"] = "布局包版本",
+          ["type"] = "string"
+        }
+      },
+      ["migrations"] = {
+        ["preset_keyboards"] = "preset_keyboards has been removed from layout packages; use 'keyboards'",
+        ["theme"] = "theme fields are not allowed in a layout package; use layout_package { keyboards = ... }"
+      },
+      ["required"] = { "keyboards" },
+      ["type"] = "object"
+    },
     ["LiquidKeyItem"] = {
       ["description"] = "液态键盘条目",
       ["fields"] = {
@@ -1687,6 +1722,11 @@ return {
             ["$shape"] = "KeyStyle"
           }
         },
+        ["layout_package"] = {
+          ["default"] = "",
+          ["description"] = "默认布局包 id；为空时使用主题 id",
+          ["type"] = "string"
+        },
         ["liquid_keyboard"] = {
           ["$shape"] = "LiquidKeyboard",
           ["description"] = "液态键盘配置"
@@ -1714,13 +1754,6 @@ return {
           },
           ["type"] = "array"
         },
-        ["preset_keyboards"] = {
-          ["description"] = "预设键盘布局表",
-          ["type"] = "map",
-          ["values"] = {
-            ["$shape"] = "TextKeyboard"
-          }
-        },
         ["style"] = {
           ["$shape"] = "GeneralStyle",
           ["description"] = "全局样式"
@@ -1739,6 +1772,7 @@ return {
         ["action_defs"] = "action_defs is generated internally and cannot be authored",
         ["fallback_colors"] = "fallback_colors has been removed; use palettes, scheme colors and key_styles instead",
         ["keyboard_order"] = "keyboard_order has been moved to app settings; remove it from the theme",
+        ["preset_keyboards"] = "preset_keyboards has been moved to layout packages; migrate it to themes/layouts/<id>/layouts.lua and remove it from the theme",
         ["preset_keys"] = "preset_keys has been removed; define actions with action { ... } and Lua variables"
       },
       ["type"] = "object"

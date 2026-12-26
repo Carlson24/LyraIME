@@ -5,7 +5,6 @@
 
 package com.osfans.trime.data.theme
 
-import com.osfans.trime.data.theme.model.TextKeyboard
 import com.osfans.trime.util.appContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.JsonObject
@@ -91,36 +90,31 @@ object ThemeChecker {
             return ThemeCheckResult(themeName, issues)
         }
 
-        val keyboardsElement = resolved["preset_keyboards"]
-        if (keyboardsElement != null && keyboardsElement !is JsonObject) {
+        checkCancelled(isCancelled)
+        runCatching { themeJsonFormat.decodeFromJsonElement<Theme>(resolved) }
+            .onFailure { e ->
+                issues += ThemeCheckIssue(ThemeCheckStage.THEME, message = e.toThemeError().format())
+            }
+
+        val layoutPackageId = resolved["layout_package"]?.let { element ->
+            runCatching { element.jsonPrimitive.content }.getOrNull()
+        }?.takeIf { it.isNotBlank() } ?: configId
+        if (!LayoutPackageLoader.hasLayoutPackage(layoutPackageId)) {
             issues += ThemeCheckIssue(
-                ThemeCheckStage.THEME,
-                message = "preset_keyboards must be an object",
+                stage = ThemeCheckStage.KEYBOARD,
+                detail = layoutPackageId,
+                message = "Layout package '$layoutPackageId' not found",
             )
-        }
-        val keyboards = (keyboardsElement as? JsonObject)?.toSortedMap().orEmpty()
-        for ((keyboardName, keyboardElement) in keyboards) {
-            checkCancelled(isCancelled)
-            runCatching { themeJsonFormat.decodeFromJsonElement<TextKeyboard>(keyboardElement) }
+        } else {
+            runCatching { LayoutPackageLoader.loadPackage(layoutPackageId) }
                 .onFailure { e ->
                     issues += ThemeCheckIssue(
                         stage = ThemeCheckStage.KEYBOARD,
-                        detail = keyboardName,
+                        detail = layoutPackageId,
                         message = e.toThemeError().format(),
                     )
                 }
         }
-
-        checkCancelled(isCancelled)
-        val stripped = JsonObject(
-            resolved.toMutableMap().apply {
-                this["preset_keyboards"] = JsonObject(emptyMap())
-            },
-        )
-        runCatching { themeJsonFormat.decodeFromJsonElement<Theme>(stripped) }
-            .onFailure { e ->
-                issues += ThemeCheckIssue(ThemeCheckStage.THEME, message = e.toThemeError().format())
-            }
 
         return ThemeCheckResult(themeName, issues)
     }

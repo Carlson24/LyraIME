@@ -6,7 +6,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
 
 # 主题配置迁入 App 迁移计划
 
-> 状态：阶段一、阶段二（侧栏/液态键盘/工具栏与候选菜单配置）与阶段三内部字段清理已完成并真机验证；布局包与视觉主题分离作为长期架构项保留
+> 状态：阶段一、阶段二（侧栏/液态键盘/工具栏与候选菜单配置）、阶段三内部字段清理与阶段四布局包分离已完成并真机验证；后续可选优化为图形化动作编辑器与进一步清理主题内默认模板
 > 范围：主题 Lua DSL / Schema、Kotlin 模型与运行时、AppPrefs、设置页、外部主题迁移与真机验证
 > 相关文档：`doc/theme-refactor-plan.md`、`doc/theme-defaults.md`、`doc/theme-dsl.lua`
 
@@ -442,15 +442,28 @@ AppPrefs 已设置的覆盖值
 
 外部主题 `NekoCatppuccin/layouts/lssp/dynamic_first.lua` 中的 `dynamic_mode = true`、`dynamic_original = "wanlssp"` 随本阶段迁移/清理，真机验证动态布局（`wanlssp`、动态三页等）仍可正常切换和输入。
 
-### 6.2 视觉主题与键盘布局分离
+### 6.2 视觉主题与键盘布局分离（已完成）
 
-长期目标：`preset_keyboards`（`rows` / `keys` / `actions`）不再属于颜色主题，独立为键盘布局资源/布局包：
+`preset_keyboards`（`rows` / `keys` / `actions`）已从主题 Schema、模型与运行时的主题解析路径中移除，改为独立键盘布局包：
 
-- 主题只包含配色、样式、字体默认、背景资产；
-- 键盘布局独立加载、缓存、可选；
-- `keyboard_order` 已在 App 偏好中，天然支持布局独立分发；
-- 旧主题中的 `preset_keyboards` 通过迁移工具拆分为布局文件；
-- 该阶段工作量大，单独排期，不与阶段一/二混在同一个 PR。
+- **主题仅保留视觉/体验字段**：配色、样式、字体默认、背景资产以及仍作为默认模板的工具栏/候选菜单/液态键盘配置；可选字段 `layout_package` 可指定默认布局包 id；
+- **独立布局包**：
+  - 用户路径：`<themes>/layouts/<id>/layouts.lua`；
+  - 内置路径：APK assets `layouts/<id>/layouts.lua`（已拆分内置 `catppuccin` 布局包）；
+  - 入口返回 `layout_package { name = ..., keyboards = { ... } }`，使用新的 `LayoutPackage` Schema 校验；
+  - 布局包可 `require` 包目录及子目录模块，也可 `require` `<themes>/lib` 下的共享模块；
+- **共享模块**：外部主题的 `actions` 与布局几何常量放到 `<themes>/lib/actions`、`<themes>/lib/layout_metrics.lua`，主题与布局包共享；
+- **独立选择**：`ThemePrefs.layoutPackage`（key `layout_package`）留空跟随主题；设置页「键盘样式 → 键盘布局包」可在「跟随主题」与各布局包之间切换并即时刷新键盘；
+- **加载与缓存**：新增原生 `nativeLoadLayoutPackage` / `nativeLoadLayoutPackageFromBytes` 与 `LayoutPackageLoader`；`ThemeLoader.CACHE_VERSION` 升至 `5`，旧主题缓存自动失效；`ThemeChecker` 同时检查主题引用的布局包存在性与加载结果；
+- **迁移提示**：主题根中的 `preset_keyboards` 会触发 Schema 迁移提示；`script/theme-migrate.py --check` 同时报告遗留 `preset_keyboards`；
+- **外部主题迁移**：
+  - `NekoCatppuccin/theme.lua` 删除 `preset_keyboards` 并声明 `layout_package = "NekoCatppuccin"`；
+  - 布局迁移到 `layouts/NekoCatppuccin/layouts.lua` 与 `layouts/NekoCatppuccin/layouts/`，动作与布局度量迁移到 `lib/`；
+  - `NekoCatppuccinPad.lua` 声明 `layout_package = "NekoCatppuccin"`；
+  - `themes/README.md` 更新结构与字段说明；外部 `themes/doc/theme-dsl.lua` 按约定保持不动；
+- **真机验证**：`NekoCatppuccin` 与 `Catppuccin` 布局包出现在选择列表并可切换；选择 `Catppuccin` 布局包时视觉主题仍保持 `NekoCatppuccin` 且键盘渲染切换；恢复「跟随主题」生效；`ThemeChecker` 检查 `NekoCatppuccin` 输出「加载正常，未发现问题」；logcat 无主题/布局包加载错误。
+
+后续可选优化：工具栏/候选菜单默认模板与液态键盘数据仍保留在主题中（属于视觉默认模板）；图形化按钮/动作编辑器可在现有 JSON 覆盖层之上继续构建。
 
 ---
 
@@ -573,8 +586,17 @@ adb -s "$K90PM" exec-out screencap -p > /tmp/lyraime-phase.png
 - [ ] 旧字段测试主题在 `ThemeChecker` 中得到明确迁移/移除提示；
 - [ ] 动态布局（`wanlssp` 及动态三页）正常切换和输入；
 - [ ] `import_preset` 相关别名解析正常；
-- [ ] 若完成布局包分离：切换主题不丢布局、布局可独立加载、`keyboard_order` 仍正确排序；
-- [ ] `logcat` 无异常。
+- [x] 若完成布局包分离：切换主题不丢布局、布局可独立加载、`keyboard_order` 仍正确排序；
+- [x] `logcat` 无异常。
+
+### 8.6 阶段四真机检查清单（布局包分离）
+
+- [x] 内置 `layouts/catppuccin/layouts.lua` 与外部 `layouts/NekoCatppuccin/layouts.lua` 均可在选择列表看到，名称分别为 `Catppuccin`、`NekoCatppuccin`；
+- [x] 主题 `NekoCatppuccin` 下显式选择 `Catppuccin` 布局包，视觉主题不变而键盘布局切换为 Catppuccin 26 键；
+- [x] 恢复「跟随主题」后布局包偏好清空，键盘恢复主题默认布局包；
+- [x] 主题检查 `NekoCatppuccin` 正常完成并检查布局包；
+- [x] 真机运行输入 `nihao` 候选与布局正常，`logcat` 无加载错误/崩溃；
+- [x] 旧缓存版本（v4）启动自动失效并生成 v5 缓存。
 
 ---
 

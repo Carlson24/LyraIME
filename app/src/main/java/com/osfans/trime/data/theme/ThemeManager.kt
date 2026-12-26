@@ -16,14 +16,15 @@ import com.osfans.trime.data.theme.model.TextKeyboard
 import com.osfans.trime.ime.symbol.LiquidData
 import com.osfans.trime.util.WeakHashSet
 import com.osfans.trime.util.appContext
-import kotlinx.serialization.encodeToString
-import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.decodeFromJsonElement
 import timber.log.Timber
 
 /** Theme packaged inside the APK and used when the user has not chosen another one. */
 const val DEFAULT_THEME_ID = "catppuccin"
+
+/** Layout package packaged inside the APK and used as the final keyboard fallback. */
+const val DEFAULT_LAYOUT_PACKAGE_ID = DEFAULT_THEME_ID
 
 private const val FALLBACK_THEME_ID = "fallback"
 internal const val BUILTIN_THEMES_ASSET_DIR = "themes"
@@ -83,6 +84,13 @@ object ThemeManager {
                     reorderKeyboardJsons()
                     if (::_activeTheme.isInitialized) fireChange()
                 }
+
+                ThemePrefs.LAYOUT_PACKAGE -> {
+                    if (::_activeTheme.isInitialized) {
+                        loadKeyboardsForTheme(activeThemeConfigId, _activeTheme)
+                        fireChange()
+                    }
+                }
             }
         }
     }
@@ -103,13 +111,17 @@ object ThemeManager {
     )
 
     private val themeCache = mutableMapOf<String, Pair<Long, Theme>>()
+    private val layoutPackageCache = mutableMapOf<String, Pair<Long, LoadedLayoutPackage>>()
+    private var activeThemeConfigId = DEFAULT_THEME_ID
 
     private val keyboardJsons = linkedMapOf<String, String>()
     private val keyboardCache = mutableMapOf<String, TextKeyboard>()
-    private val keyboardJsonStore = mutableMapOf<String, LinkedHashMap<String, String>>()
     private val keyboardOrder: List<String>
         get() = decodeKeyboardOrder(prefs.keyboardOrder.getValue())
     val keyboardNames: List<String> get() = orderKeyboardNames(keyboardOrder, keyboardJsons.keys)
+
+    var activeLayoutPackageId: String = ""
+        private set
 
     fun getKeyboard(name: String): TextKeyboard? {
         keyboardCache[name]?.let { return it }
@@ -119,19 +131,10 @@ object ThemeManager {
         }
     }
 
-    private fun restoreKeyboardCache(id: String) {
-        keyboardJsonStore[id]?.let { store ->
-            keyboardJsons.clear()
-            keyboardJsons.putAll(store)
-            keyboardCache.clear()
-        }
-    }
-
     private fun loadThemeByIdOrNull(id: String): Theme? {
         val stamp = ThemeLoader.sourceStamp(id)
         themeCache[id]?.let { (cachedStamp, cachedTheme) ->
             if (cachedStamp == stamp) {
-                restoreKeyboardCache(id)
                 return cachedTheme
             }
         }
@@ -166,30 +169,73 @@ object ThemeManager {
     }
 
     private fun parseResolvedTheme(resolvedObj: JsonObject, id: String): Theme? = try {
-        keyboardJsons.clear()
-        keyboardCache.clear()
-        val decodedKeyboards = linkedMapOf<String, String>()
-        val keyboardsObj = resolvedObj["preset_keyboards"] as? JsonObject
-        if (keyboardsObj != null) {
-            for ((name, kbElement) in keyboardsObj.toSortedMap()) {
-                decodedKeyboards[name] = themeJsonFormat.encodeToString(JsonElement.serializer(), kbElement)
-            }
-        }
-        val strippedObj = JsonObject(
-            resolvedObj.toMutableMap().apply {
-                this["preset_keyboards"] = JsonObject(emptyMap())
-            },
-        )
-        val theme = Theme.json.decodeFromJsonElement<Theme>(strippedObj)
-        val orderedNames = orderKeyboardNames(keyboardOrder, decodedKeyboards.keys)
-        for (name in orderedNames) {
-            keyboardJsons[name] = decodedKeyboards.getValue(name)
-        }
-        keyboardJsonStore[id] = LinkedHashMap(keyboardJsons)
-        theme
+        Theme.json.decodeFromJsonElement<Theme>(resolvedObj)
     } catch (e: Exception) {
         Timber.e(e, "Failed to parse theme JSON for '$id'")
         null
+    }
+
+    private fun loadLayoutPackage(id: String): LoadedLayoutPackage? {
+        if (!LayoutPackageLoader.hasLayoutPackage(id)) {
+            Timber.w("Layout package '$id' not found")
+            return null
+        }
+        val stamp = LayoutPackageLoader.sourceStamp(id)
+        layoutPackageCache[id]?.let { (cachedStamp, cachedPackage) ->
+            if (cachedStamp == stamp) return cachedPackage
+        }
+        return try {
+            LayoutPackageLoader.loadPackage(id).also {
+                layoutPackageCache[id] = stamp to it
+            }
+        } catch (e: Exception) {
+            Timber.e(e, "Failed to load layout package '$id'")
+            if (id != DEFAULT_LAYOUT_PACKAGE_ID) {
+                val message = e.toThemeError().format()
+                Handler(Looper.getMainLooper()).post {
+                    Toast.makeText(
+                        appContext,
+                        "Failed to load layout package '$id': $message",
+                        Toast.LENGTH_LONG,
+                    ).show()
+                }
+            }
+            null
+        }
+    }
+
+    private fun loadLayoutPackageIntoState(id: String): LoadedLayoutPackage? {
+        val pkg = loadLayoutPackage(id) ?: return null
+        keyboardJsons.clear()
+        keyboardCache.clear()
+        val orderedNames = orderKeyboardNames(keyboardOrder, pkg.keyboards.keys)
+        for (name in orderedNames) {
+            keyboardJsons[name] = pkg.keyboards.getValue(name)
+        }
+        return pkg
+    }
+
+    private fun loadKeyboardsForTheme(themeId: String, theme: Theme) {
+        val requested = prefs.layoutPackage.getValue().trim()
+            .ifBlank { theme.layoutPackage.trim() }
+            .ifBlank { themeId }
+        val loaded = loadLayoutPackageIntoState(requested)
+            ?: if (requested != DEFAULT_LAYOUT_PACKAGE_ID) {
+                loadLayoutPackageIntoState(DEFAULT_LAYOUT_PACKAGE_ID)
+            } else {
+                null
+            }
+        if (loaded == null) {
+            keyboardJsons.clear()
+            keyboardCache.clear()
+            activeLayoutPackageId = requested
+            Timber.e("Unable to load layout package '$requested' or fallback '$DEFAULT_LAYOUT_PACKAGE_ID'")
+        } else {
+            if (loaded.id != requested) {
+                Timber.w("Layout package '$requested' unavailable, fallback to '${loaded.id}'")
+            }
+            activeLayoutPackageId = loaded.id
+        }
     }
 
     private fun getThemeById(id: String): ResolvedTheme {
@@ -225,6 +271,8 @@ object ThemeManager {
             ?: DEFAULT_THEME_ID
         val resolvedTheme = getThemeById(selectedThemeId)
         val newTheme = resolvedTheme.theme
+        activeThemeConfigId = resolvedTheme.configId
+        loadKeyboardsForTheme(resolvedTheme.configId, newTheme)
         if (resolvedTheme.configId != FALLBACK_THEME_ID && resolvedTheme.configId != rawSelectedThemeId) {
             prefs.selectedTheme.setValue(resolvedTheme.configId)
         }
@@ -257,12 +305,13 @@ object ThemeManager {
         if (forceReload) {
             ThemeLoader.invalidateCache(configId)
             themeCache.remove(configId)
-            keyboardJsonStore.remove(configId)
+            layoutPackageCache.clear()
         }
         val resolvedTheme = getThemeById(configId)
         val theme = resolvedTheme.theme
+        activeThemeConfigId = resolvedTheme.configId
         KeyActionManager.resetCache()
-        keyboardCache.clear()
+        loadKeyboardsForTheme(resolvedTheme.configId, theme)
         FontManager.resetCache()
         ColorManager.switchTheme(theme, suppressFireChange = true)
         LiquidData.init(theme)

@@ -786,13 +786,6 @@ local function normalize_root(root)
     end
   end
 
-  if type(root.preset_keyboards) == "table" then
-    mark_table(root.preset_keyboards, "object")
-    for kb_name, kb in pairs(root.preset_keyboards) do
-      root.preset_keyboards[kb_name] = normalize_keyboard(kb, "preset_keyboards." .. tostring(kb_name))
-    end
-  end
-
   if root.extends ~= nil then
     if type(root.extends) == "table" and is_array(root.extends) then
       mark_table(root.extends, "array")
@@ -925,5 +918,25 @@ function liquid(t)
   return normalize_liquid(expect_table(t, "liquid"))
 end
 
--- Global entry point invoked by the native sandbox after executing a theme.
+local function normalize_layout_package(root)
+  if type(root) ~= "table" then
+    fail("", "layout package must return a table, got " .. type_name(root))
+  end
+  mark_table(root, "object")
+  if type(root.keyboards) == "table" then
+    mark_table(root.keyboards, "object")
+    for kb_name, kb in pairs(root.keyboards) do
+      root.keyboards[kb_name] = normalize_keyboard(kb, "keyboards." .. tostring(kb_name))
+    end
+  end
+  validate_shape(root, "LayoutPackage", "")
+  return root
+end
+
+function layout_package(t)
+  return normalize_layout_package(expect_table(t, "layout_package"))
+end
+
+-- Global entry points invoked by the native sandbox after executing a source file.
 __lyra_normalize_theme = normalize_root
+__lyra_normalize_layout_package = normalize_layout_package

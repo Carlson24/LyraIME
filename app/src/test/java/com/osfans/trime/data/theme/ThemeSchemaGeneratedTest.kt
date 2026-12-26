@@ -22,14 +22,21 @@ class ThemeSchemaGeneratedTest :
             File(repoRoot, "app/src/main/builtin-assets/theme/theme_stdlib.lua").exists() shouldBe true
         }
 
-        "built-in catppuccin theme uses the new structure" {
+        "built-in catppuccin theme and layout package use the new structure" {
             val repoRoot = File("..").canonicalFile
             val theme = File(repoRoot, "app/src/main/builtin-assets/themes/catppuccin.lua").readText()
             theme shouldContain "palette"
             theme shouldContain "key_styles"
-            theme shouldContain "action {"
+            (theme.contains("preset_keyboards")) shouldBe false
+            (theme.contains("action {")) shouldBe false
             (theme.contains("preset_keys")) shouldBe false
             (theme.contains("fallback_colors")) shouldBe false
             (theme.contains("lazy_double_click")) shouldBe false
+
+            val layoutPackage =
+                File(repoRoot, "app/src/main/builtin-assets/layouts/catppuccin/layouts.lua").readText()
+            layoutPackage shouldContain "layout_package"
+            layoutPackage shouldContain "action {"
+            layoutPackage shouldContain "keyboards"
         }
     })

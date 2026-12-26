@@ -11,7 +11,6 @@ import com.osfans.trime.data.theme.model.ColorScheme
 import com.osfans.trime.data.theme.model.GeneralStyle
 import com.osfans.trime.data.theme.model.KeyStyle
 import com.osfans.trime.data.theme.model.LiquidKeyboard
-import com.osfans.trime.data.theme.model.TextKeyboard
 import com.osfans.trime.data.theme.model.ToolBar
 import kotlinx.parcelize.Parcelize
 import kotlinx.serialization.SerialName
@@ -32,10 +31,10 @@ data class Theme(
     val name: String = "",
     val version: String = "",
     val author: String = "",
+    val layoutPackage: String = "",
     @SerialName("style")
     val generalStyle: GeneralStyle = GeneralStyle(),
     val liquidKeyboard: LiquidKeyboard = LiquidKeyboard(),
-    val presetKeyboards: Map<String, TextKeyboard> = emptyMap(),
     @SerialName("preset_color_schemes")
     val colorSchemes: List<ColorScheme> = emptyList(),
     val palettes: Map<String, Map<String, String>> = emptyMap(),

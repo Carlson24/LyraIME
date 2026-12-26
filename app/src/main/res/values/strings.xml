@@ -1324,6 +1324,8 @@
     <string name="keyboard_order_summary">Reorder layouts shown in the layout picker</string>
     <string name="keyboard_order_reset">Restore default order</string>
     <string name="follow_theme">Follow theme</string>
+    <string name="layout_package">Keyboard layout package</string>
+    <string name="layout_package_summary">Choose a standalone keyboard layout package; follow theme uses the theme default</string>
     <string name="candidate_bar_style">Candidate bar style</string>
     <string name="candidate_bar_border">Candidate bar border width</string>
     <string name="candidate_bar_border_round">Candidate bar border radius</string>

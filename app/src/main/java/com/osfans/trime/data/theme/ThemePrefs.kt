@@ -30,6 +30,15 @@ class ThemePrefs(
             icon = MiuixIcons.Symbol.Theme,
         )
 
+    val layoutPackage =
+        string(
+            R.string.layout_package,
+            LAYOUT_PACKAGE,
+            "",
+            R.string.layout_package_summary,
+            icon = MiuixIcons.Symbol.Keyboard,
+        )
+
     val normalModeColor =
         string(
             R.string.normal_mode_color,
@@ -91,6 +100,7 @@ class ThemePrefs(
 
     companion object {
         const val SELECTED_THEME = "selected_theme"
+        const val LAYOUT_PACKAGE = "layout_package"
         const val NORMAL_MODE_COLOR = "normal_mode_color"
         const val FOLLOW_SYSTEM_DAY_NIGHT = "follow_system_day_night"
         const val NAVBAR_BACKGROUND = "navbar_background"

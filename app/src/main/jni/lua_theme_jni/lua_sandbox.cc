@@ -328,7 +328,7 @@ std::string LuaThemeEngine::buildThemeSearchPath(
   }
 
   std::string candidate;
-  if (filename == "theme.lua") {
+  if (filename == "theme.lua" || filename == "layouts.lua") {
     candidate = dir;
   } else {
     auto dot = filename.find_last_of('.');
@@ -520,7 +520,9 @@ bool read_structured_error(lua_State* L, std::string& stage,
   return true;
 }
 
-std::string execute_loaded_chunk(lua_State* L, int status, bool normalize) {
+std::string execute_loaded_chunk(
+    lua_State* L, int status, bool normalize,
+    const char* normalize_fn = "__lyra_normalize_theme") {
   if (status != LUA_OK) {
     std::string err = lua_tostring(L, -1);
     lua_pop(L, 1);
@@ -558,7 +560,7 @@ std::string execute_loaded_chunk(lua_State* L, int status, bool normalize) {
   if (normalize) {
     lua_pushcfunction(L, traceback_handler);
     int handler_index = lua_gettop(L);
-    lua_getglobal(L, "__lyra_normalize_theme");
+    lua_getglobal(L, normalize_fn);
     if (lua_isfunction(L, -1)) {
       lua_pushvalue(L, root_index);
       if (lua_pcall(L, 1, 1, handler_index) != LUA_OK) {
@@ -605,19 +607,21 @@ std::string execute_loaded_chunk(lua_State* L, int status, bool normalize) {
   return json;
 }
 
-std::string load_and_serialize(lua_State* L, const std::string& path,
-                               bool normalize) {
+std::string load_and_serialize(
+    lua_State* L, const std::string& path, bool normalize,
+    const char* normalize_fn = "__lyra_normalize_theme") {
   reset_loaded_modules(L);
-  return execute_loaded_chunk(L, luaL_loadfile(L, path.c_str()), normalize);
+  return execute_loaded_chunk(L, luaL_loadfile(L, path.c_str()), normalize,
+                              normalize_fn);
 }
 
-std::string load_bytes_and_serialize(lua_State* L, const std::string& source,
-                                     const std::string& chunk_name,
-                                     bool normalize) {
+std::string load_bytes_and_serialize(
+    lua_State* L, const std::string& source, const std::string& chunk_name,
+    bool normalize, const char* normalize_fn = "__lyra_normalize_theme") {
   reset_loaded_modules(L);
   return execute_loaded_chunk(
       L, luaL_loadbuffer(L, source.data(), source.size(), chunk_name.c_str()),
-      normalize);
+      normalize, normalize_fn);
 }
 
 }  // namespace
@@ -635,6 +639,22 @@ std::string LuaThemeEngine::loadThemeFromBytes(const std::string& source,
   if (L == nullptr) return make_error_json("load", "not initialized");
   applySearchPath(std::string());
   return load_bytes_and_serialize(L, source, chunk_name, true);
+}
+
+std::string LuaThemeEngine::loadLayoutPackage(const std::string& path) {
+  std::lock_guard<std::mutex> lock(mutex_);
+  if (L == nullptr) return make_error_json("load", "not initialized");
+  applySearchPath(buildThemeSearchPath(path));
+  return load_and_serialize(L, path, true, "__lyra_normalize_layout_package");
+}
+
+std::string LuaThemeEngine::loadLayoutPackageFromBytes(
+    const std::string& source, const std::string& chunk_name) {
+  std::lock_guard<std::mutex> lock(mutex_);
+  if (L == nullptr) return make_error_json("load", "not initialized");
+  applySearchPath(std::string());
+  return load_bytes_and_serialize(L, source, chunk_name, true,
+                                  "__lyra_normalize_layout_package");
 }
 
 std::string LuaThemeEngine::loadSoundEffect(const std::string& path) {

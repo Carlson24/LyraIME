@@ -19,7 +19,8 @@
       "fg",
       "liquid",
       "merge",
-      "insert"
+      "insert",
+      "layout_package"
     ]
   },
   "color_roles": {
@@ -94,7 +95,8 @@
     "preset_keys": "preset_keys has been removed; define actions with action { ... } and Lua variables",
     "fallback_colors": "fallback_colors has been removed; use palettes, scheme colors and key_styles instead",
     "lazy_double_click": "lazy_double_click has been removed; use double_click",
-    "action_defs": "action_defs is generated internally and cannot be authored"
+    "action_defs": "action_defs is generated internally and cannot be authored",
+    "preset_keyboards": "preset_keyboards has been moved to layout packages; migrate it to themes/layouts/<id>/layouts.lua and remove it from the theme"
   },
   "shapes": {
     "Theme": {
@@ -104,7 +106,8 @@
         "preset_keys": "preset_keys has been removed; define actions with action { ... } and Lua variables",
         "fallback_colors": "fallback_colors has been removed; use palettes, scheme colors and key_styles instead",
         "action_defs": "action_defs is generated internally and cannot be authored",
-        "keyboard_order": "keyboard_order has been moved to app settings; remove it from the theme"
+        "keyboard_order": "keyboard_order has been moved to app settings; remove it from the theme",
+        "preset_keyboards": "preset_keyboards has been moved to layout packages; migrate it to themes/layouts/<id>/layouts.lua and remove it from the theme"
       },
       "fields": {
         "name": {
@@ -125,6 +128,11 @@
         "extends": {
           "type": "stringOrList",
           "description": "继承的父主题 id，可为字符串或字符串列表"
+        },
+        "layout_package": {
+          "type": "string",
+          "default": "",
+          "description": "默认布局包 id；为空时使用主题 id"
         },
         "style": {
           "$shape": "GeneralStyle",
@@ -170,13 +178,41 @@
         "candidates_tool": {
           "$shape": "CandidatesTool",
           "description": "候选工具栏"
+        }
+      }
+    },
+    "LayoutPackage": {
+      "type": "object",
+      "description": "键盘布局包根表",
+      "required": [
+        "keyboards"
+      ],
+      "migrations": {
+        "preset_keyboards": "preset_keyboards has been removed from layout packages; use 'keyboards'",
+        "theme": "theme fields are not allowed in a layout package; use layout_package { keyboards = ... }"
+      },
+      "fields": {
+        "name": {
+          "type": "string",
+          "default": "",
+          "description": "布局包名称"
         },
-        "preset_keyboards": {
+        "version": {
+          "type": "string",
+          "default": "",
+          "description": "布局包版本"
+        },
+        "author": {
+          "type": "string",
+          "default": "",
+          "description": "布局包作者"
+        },
+        "keyboards": {
           "type": "map",
           "values": {
             "$shape": "TextKeyboard"
           },
-          "description": "预设键盘布局表"
+          "description": "键盘布局映射表"
         }
       }
     },

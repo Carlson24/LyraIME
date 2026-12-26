@@ -15,6 +15,7 @@ import com.osfans.trime.data.theme.model.KeyFonts
 import com.osfans.trime.data.theme.model.KeyOffsets
 import com.osfans.trime.data.theme.model.KeyShadow
 import com.osfans.trime.data.theme.model.KeyStyle
+import com.osfans.trime.data.theme.model.LayoutPackage
 import com.osfans.trime.data.theme.model.LiquidKeyboard
 import com.osfans.trime.data.theme.model.OffsetPoint
 import com.osfans.trime.data.theme.model.RoundCorner
@@ -75,6 +76,7 @@ class ThemeSchemaConsistencyTest :
             assertModelMatchesShape("EnterLabel", descriptorFields(GeneralStyle.EnterLabel.serializer()))
             assertModelMatchesShape("Appearance", descriptorFields(Appearance.serializer()))
             assertModelMatchesShape("Theme", descriptorFields(Theme.serializer()), allowedExtraSchemaFields = setOf("extends"))
+            assertModelMatchesShape("LayoutPackage", descriptorFields(LayoutPackage.serializer()))
             assertModelMatchesShape("KeyOffsets", descriptorFields(KeyOffsets.serializer()))
             assertModelMatchesShape("OffsetPoint", descriptorFields(OffsetPoint.serializer()))
             assertModelMatchesShape("KeyRoundCorner", descriptorFields(RoundCorner.serializer()))

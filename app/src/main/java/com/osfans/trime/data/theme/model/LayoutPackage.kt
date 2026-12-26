@@ -1,0 +1,21 @@
+/*
+ * SPDX-FileCopyrightText: 2015 - 2026 Rime community
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+package com.osfans.trime.data.theme.model
+
+import kotlinx.serialization.Serializable
+
+/**
+ * Keys/layout definitions loaded independently from the visual theme.
+ * Layout packages live under `<externalFilesDir>/themes/layouts/<id>/layouts.lua`
+ * (or the built-in `layouts/<id>/layouts.lua` asset directory).
+ */
+@Serializable
+data class LayoutPackage(
+    val name: String = "",
+    val version: String = "",
+    val author: String = "",
+    val keyboards: Map<String, TextKeyboard> = emptyMap(),
+)

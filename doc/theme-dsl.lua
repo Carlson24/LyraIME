@@ -634,6 +634,7 @@
 ---@field version? string # 主题版本
 ---@field author? string # 主题作者
 ---@field extends? string|string[] # 继承的父主题 id，可为字符串或字符串列表
+---@field layout_package? string # 默认布局包 id；为空时使用主题 id
 ---@field style? GeneralStyle # 全局样式
 ---@field liquid_keyboard? LiquidKeyboard # 液态键盘配置
 ---@field preset_color_schemes? ColorScheme[] # 配色方案列表
@@ -642,7 +643,13 @@
 ---@field key_styles? table<string, KeyStyle> # 按键颜色样式角色
 ---@field tool_bar? ToolBar # 工具栏
 ---@field candidates_tool? CandidatesTool # 候选工具栏
----@field preset_keyboards? table<string, TextKeyboard> # 预设键盘布局表
+
+---@class LayoutPackage
+--- 键盘布局包根表
+---@field name? string # 布局包名称
+---@field version? string # 布局包版本
+---@field author? string # 布局包作者
+---@field keyboards table<string, TextKeyboard> # 键盘布局映射表
 
 ---@class Appearance
 --- 主题默认亮/暗配色方案 id
@@ -980,6 +987,10 @@
 ---@param t Theme
 ---@return Theme
 function theme(t) return t end
+
+---@param t LayoutPackage
+---@return LayoutPackage
+function layout_package(t) return t end
 
 ---@param t GeneralStyle
 ---@return GeneralStyle

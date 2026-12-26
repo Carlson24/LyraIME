@@ -18,6 +18,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
 | `version` | string | `""` | 主题版本 |
 | `author` | string | `""` | 主题作者 |
 | `extends` | string | string[] | — | 继承的父主题 id，可为字符串或字符串列表 |
+| `layout_package` | string | `""` | 默认布局包 id；为空时使用主题 id |
 | `style` | GeneralStyle | — | 全局样式 |
 | `liquid_keyboard` | LiquidKeyboard | — | 液态键盘配置 |
 | `preset_color_schemes` | ColorScheme[] | `[]` | 配色方案列表 |
@@ -26,7 +27,17 @@ SPDX-License-Identifier: GPL-3.0-or-later
 | `key_styles` | map<string, KeyStyle> | `{}` | 按键颜色样式角色 |
 | `tool_bar` | ToolBar | — | 工具栏 |
 | `candidates_tool` | CandidatesTool | — | 候选工具栏 |
-| `preset_keyboards` | map<string, TextKeyboard> | `{}` | 预设键盘布局表 |
+
+## LayoutPackage
+
+键盘布局包根表
+
+| 字段 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `name` | string | `""` | 布局包名称 |
+| `version` | string | `""` | 布局包版本 |
+| `author` | string | `""` | 布局包作者 |
+| `keyboards` | map<string, TextKeyboard> | `{}` | 键盘布局映射表 |
 
 ## Appearance
 

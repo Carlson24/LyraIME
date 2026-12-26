@@ -67,6 +67,9 @@ object DataManager {
 
     val themesDir = File(externalFilesDir, "themes").also { it.mkdirs() }
 
+    /** Standalone keyboard layout packages under `<themesDir>/layouts/<id>/layouts.lua`. */
+    val layoutsDir = File(themesDir, "layouts").also { it.mkdirs() }
+
     /**
      * Shared custom font directory, fixed at `<externalFilesDir>/fonts`.
      *

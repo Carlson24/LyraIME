@@ -27,7 +27,7 @@ class ThemeActionResolverTest :
                     "left": { "send": "Left" }
                   },
                   "tool_bar": { "buttons": [ { "action": { "${'$'}ref": "seq" } } ] },
-                  "preset_keyboards": {
+                  "keyboards": {
                     "default": {
                       "rows": [
                         { "keys": [ { "actions": { "click": { "${'$'}ref": "left" } } } ] }
@@ -47,7 +47,7 @@ class ThemeActionResolverTest :
             sequence[0].jsonObject["send"].toString() shouldBe "\"Left\""
 
             val keyboard = themeJsonFormat.decodeFromJsonElement<TextKeyboard>(
-                resolved["preset_keyboards"]!!.jsonObject["default"]!!,
+                resolved["keyboards"]!!.jsonObject["default"]!!,
             )
             keyboard.rows.single().keys.single().actions.click shouldBe
                 ActionValue.Spec(com.osfans.trime.data.theme.model.ActionSpec(send = "Left"))
@@ -55,7 +55,7 @@ class ThemeActionResolverTest :
 
         "unknown ref is rejected" {
             val root = json.parseToJsonElement(
-                """{"action_defs":{},"preset_keyboards":{"default":{"rows":[{"keys":[{"actions":{"click":{"${'$'}ref":"missing"}}}]}]}}}""",
+                """{"action_defs":{},"keyboards":{"default":{"rows":[{"keys":[{"actions":{"click":{"${'$'}ref":"missing"}}}]}]}}}""",
             ).jsonObject
             shouldThrow<IllegalArgumentException> { ThemeActionResolver.resolve(root) }
         }
@@ -68,7 +68,7 @@ class ThemeActionResolverTest :
                     "a": { "sequence": [ { "${'$'}ref": "b" } ] },
                     "b": { "sequence": [ { "${'$'}ref": "a" } ] }
                   },
-                  "preset_keyboards": {
+                  "keyboards": {
                     "default": { "rows": [ { "keys": [ { "actions": { "click": { "${'$'}ref": "a" } } } ] } ] }
                   }
                 }

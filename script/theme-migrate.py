@@ -746,7 +746,7 @@ def main() -> int:
         legacy_markers = []
         for path in collect_files(target):
             text = path.read_text(encoding="utf-8")
-            if re.search(r"\bfallback_colors\b|\bpreset_keys\b|\blazy_double_click\b|\bsafe_require\(\s*\"nekocat\.", text):
+            if re.search(r"\bfallback_colors\b|\bpreset_keys\b|\bpreset_keyboards\b|\blazy_double_click\b|\bsafe_require\(\s*\"nekocat\.", text):
                 legacy_markers.append(str(path))
         for path in legacy_markers:
             print(f"legacy marker: {path}", file=sys.stderr)

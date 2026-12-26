@@ -28,6 +28,9 @@ class LuaThemeEngine {
   std::string loadTheme(const std::string& path);
   std::string loadThemeFromBytes(const std::string& source,
                                  const std::string& chunk_name);
+  std::string loadLayoutPackage(const std::string& path);
+  std::string loadLayoutPackageFromBytes(const std::string& source,
+                                         const std::string& chunk_name);
   std::string loadSoundEffect(const std::string& path);
   std::string parseYaml(const std::string& path, const std::string& key_path);
 

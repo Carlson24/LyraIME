@@ -62,7 +62,17 @@ class ThemeCheckerTest :
                       "palette": "latte", "colors": { "back_color": "base" }
                     }
                   ],
-                  "preset_keyboards": {
+                  "layout_package": "catppuccin"
+                }
+                """.trimIndent(),
+            ).jsonObject
+            ThemeSchemaValidator.validate(root, schema)
+
+            val layoutPackage = Json.parseToJsonElement(
+                """
+                {
+                  "name": "Catppuccin",
+                  "keyboards": {
                     "default": {
                       "rows": [
                         { "keys": [ { "actions": { "click": "q", "long_click": { "send": "BackSpace" } } } ] }
@@ -72,7 +82,7 @@ class ThemeCheckerTest :
                 }
                 """.trimIndent(),
             ).jsonObject
-            ThemeSchemaValidator.validate(root, schema)
+            ThemeSchemaValidator.validateLayoutPackage(layoutPackage, schema)
         }
 
         "schema validator rejects legacy fields with migration hints" {
@@ -85,19 +95,28 @@ class ThemeCheckerTest :
             presetError.message.orEmpty() shouldContain "preset_keys"
             presetError.message.orEmpty() shouldContain "action { ... }"
 
-            val oldKey = Json.parseToJsonElement(
+            val oldKeyboards = Json.parseToJsonElement(
                 """{"name":"t","preset_keyboards":{"default":{"rows":[{"keys":[{"click":"q"}]}]}}}""",
             ).jsonObject
+            val oldKeyboardsError = shouldThrow<IllegalArgumentException> {
+                ThemeSchemaValidator.validate(oldKeyboards, schema)
+            }
+            oldKeyboardsError.message.orEmpty() shouldContain "preset_keyboards"
+            oldKeyboardsError.message.orEmpty() shouldContain "layout package"
+
+            val oldKey = Json.parseToJsonElement(
+                """{"keyboards":{"default":{"rows":[{"keys":[{"click":"q"}]}]}}}""",
+            ).jsonObject
             val keyError = shouldThrow<IllegalArgumentException> {
-                ThemeSchemaValidator.validate(oldKey, schema)
+                ThemeSchemaValidator.validateLayoutPackage(oldKey, schema)
             }
             keyError.message.orEmpty() shouldContain "use actions.click"
 
             val lazyKey = Json.parseToJsonElement(
-                """{"name":"t","preset_keyboards":{"default":{"rows":[{"keys":[{"lazy_double_click":"x"}]}]}}}""",
+                """{"keyboards":{"default":{"rows":[{"keys":[{"lazy_double_click":"x"}]}]}}}""",
             ).jsonObject
             val lazyError = shouldThrow<IllegalArgumentException> {
-                ThemeSchemaValidator.validate(lazyKey, schema)
+                ThemeSchemaValidator.validateLayoutPackage(lazyKey, schema)
             }
             lazyError.message.orEmpty() shouldContain "lazy_double_click"
 
@@ -120,13 +139,22 @@ class ThemeCheckerTest :
             orderError.message.orEmpty() shouldContain "app settings"
 
             val removedDynamic = Json.parseToJsonElement(
-                """{"name":"t","preset_keyboards":{"default":{"dynamic_mode":true,"import_preset":"x"}}}""",
+                """{"keyboards":{"default":{"dynamic_mode":true,"import_preset":"x"}}}""",
             ).jsonObject
             val dynamicError = shouldThrow<IllegalArgumentException> {
-                ThemeSchemaValidator.validate(removedDynamic, schema)
+                ThemeSchemaValidator.validateLayoutPackage(removedDynamic, schema)
             }
             dynamicError.message.orEmpty() shouldContain "dynamic_mode"
             dynamicError.message.orEmpty() shouldContain "dynamic bindings"
+
+            val removedPresetKeyboardsInPackage = Json.parseToJsonElement(
+                """{"keyboards":{},"preset_keyboards":{}}""",
+            ).jsonObject
+            val packageMigrationError = shouldThrow<IllegalArgumentException> {
+                ThemeSchemaValidator.validateLayoutPackage(removedPresetKeyboardsInPackage, schema)
+            }
+            packageMigrationError.message.orEmpty() shouldContain "preset_keyboards"
+            packageMigrationError.message.orEmpty() shouldContain "use 'keyboards'"
         }
 
         "schema validator reports type errors and paths" {

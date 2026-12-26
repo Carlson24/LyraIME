@@ -31,7 +31,11 @@ object ThemeSchemaValidator {
 
     fun validate(root: JsonObject) = SchemaValidator(schema).validate(root)
 
+    fun validateLayoutPackage(root: JsonObject) = SchemaValidator(schema).validateLayoutPackage(root)
+
     internal fun validate(root: JsonObject, schemaRoot: JsonObject) = SchemaValidator(schemaRoot).validate(root)
+
+    internal fun validateLayoutPackage(root: JsonObject, schemaRoot: JsonObject) = SchemaValidator(schemaRoot).validateLayoutPackage(root)
 }
 
 private class SchemaValidator(private val schema: JsonObject) {
@@ -40,6 +44,10 @@ private class SchemaValidator(private val schema: JsonObject) {
     fun validate(root: JsonObject) {
         val rootShape = schema["root"]?.jsonPrimitive?.contentOrNull ?: "Theme"
         validateShape(root, rootShape, "")
+    }
+
+    fun validateLayoutPackage(root: JsonObject) {
+        validateShape(root, "LayoutPackage", "")
     }
 
     private fun validateShape(value: JsonElement, shapeName: String, path: String) {

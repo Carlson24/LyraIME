@@ -1323,6 +1323,8 @@
     <string name="keyboard_order_summary">调整布局选择器中的显示顺序</string>
     <string name="keyboard_order_reset">恢复默认顺序</string>
     <string name="follow_theme">跟随主题</string>
+    <string name="layout_package">键盘布局包</string>
+    <string name="layout_package_summary">选择独立键盘布局包；跟随主题使用主题默认布局包</string>
     <string name="candidate_bar_style">候选栏样式</string>
     <string name="candidate_bar_border">候选栏边框宽度</string>
     <string name="candidate_bar_border_round">候选栏边框圆角</string>
