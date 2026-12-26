@@ -1443,4 +1443,7 @@
     <string name="toolbar_popup_type_width_value">%1$d dp</string>
     <string name="toolbar_popup_type_width_follow_default">跟隨預設</string>
     <string name="toolbar_popup_type_delete">刪除類型</string>
+    <string name="toolbar_popup_type_summary">%1$d 項 · %2$s</string>
+    <string name="toolbar_popup_type_delete_confirm">刪除候選類型「%1$s」？</string>
+    <string name="toolbar_popup_type_missing">候選類型不存在</string>
 </resources>

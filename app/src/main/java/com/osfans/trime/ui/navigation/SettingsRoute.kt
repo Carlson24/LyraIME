@@ -115,6 +115,10 @@ sealed interface SettingsRoute : NavKey {
     @Serializable
     data object ToolbarPopup : SettingsRoute
 
+    @SerialName("toolbar_popup_type")
+    @Serializable
+    data class ToolbarPopupType(val type: String) : SettingsRoute
+
     @SerialName("key_feedback")
     @Serializable
     data object KeyFeedback : SettingsRoute

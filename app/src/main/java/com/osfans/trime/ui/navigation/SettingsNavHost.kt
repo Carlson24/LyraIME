@@ -48,6 +48,7 @@ import com.osfans.trime.ui.settings.SyncInputSettingsScreen
 import com.osfans.trime.ui.settings.ThemeFontsScreen
 import com.osfans.trime.ui.settings.ToolbarCandidatesEditorScreen
 import com.osfans.trime.ui.settings.ToolbarPopupEditorScreen
+import com.osfans.trime.ui.settings.ToolbarPopupTypeScreen
 import com.osfans.trime.ui.settings.ToolbarSettingsScreen
 import com.osfans.trime.ui.settings.ToolbarTopEditorScreen
 import com.osfans.trime.ui.settings.UserDictSettingsScreen
@@ -233,7 +234,16 @@ fun SettingsNavHost(
             ToolbarCandidatesEditorScreen(onBack = { nav.pop() })
         }
         entry<SettingsRoute.ToolbarPopup>(swipeDismiss = swipeDismiss) {
-            ToolbarPopupEditorScreen(onBack = { nav.pop() })
+            ToolbarPopupEditorScreen(
+                onBack = { nav.pop() },
+                onOpenType = { type -> nav.push(SettingsRoute.ToolbarPopupType(type)) },
+            )
+        }
+        entry<SettingsRoute.ToolbarPopupType>(swipeDismiss = swipeDismiss) { route ->
+            ToolbarPopupTypeScreen(
+                type = route.type,
+                onBack = { nav.pop() },
+            )
         }
         entry<SettingsRoute.KeyFeedback>(swipeDismiss = swipeDismiss) {
             KeyFeedbackSettingsScreen(onBack = { nav.pop() })
