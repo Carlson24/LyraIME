@@ -38,6 +38,7 @@ import com.osfans.trime.data.theme.KeyActionManager
 import com.osfans.trime.data.theme.Theme
 import com.osfans.trime.data.theme.ThemeManager
 import com.osfans.trime.data.theme.ThemePrefs
+import com.osfans.trime.data.theme.ToolbarConfigResolver
 import com.osfans.trime.data.theme.model.ActionValue
 import com.osfans.trime.ime.keyboard.InputFeedbackManager
 import com.osfans.trime.ime.keyboard.KeyCode
@@ -86,7 +87,7 @@ abstract class BaseInputView(
     fun showCandidateActionMenu(idx: Int, text: String, view: View, global: Boolean, type: String = "") {
         candidateActionMenu?.dismiss()
         candidateActionMenu = null
-        val tool = theme.candidatesTool
+        val tool = ToolbarConfigResolver.resolveCandidatesTool(theme)
         val typeConfig = tool?.popupByType?.get(type)
         val popupWidthDp = typeConfig?.popupWidth?.takeIf { it > 0 } ?: (tool?.popupWidth ?: 0)
         val highlightColor = ColorManager.getColor("hilited_candidate_text_color")

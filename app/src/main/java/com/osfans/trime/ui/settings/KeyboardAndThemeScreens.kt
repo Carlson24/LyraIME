@@ -46,6 +46,7 @@ import top.yukonga.miuix.kmp.preference.ArrowPreference
 fun KeyboardSettingsScreen(
     onBack: () -> Unit,
     onOpenKeyFeedback: () -> Unit,
+    onOpenToolbar: () -> Unit = {},
 ) {
     val keyboardPrefs = AppPrefs.defaultInstance().keyboard
 
@@ -57,9 +58,27 @@ fun KeyboardSettingsScreen(
                     startAction = { DialogRowIcon(MiuixIcons.Symbol.HapticIntensity) },
                     onClick = onOpenKeyFeedback,
                 )
+                ArrowPreference(
+                    title = stringResource(R.string.toolbar_settings),
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Keyboard) },
+                    onClick = onOpenToolbar,
+                )
             }
             settingsSection(key = "keyboard-prefs") {
                 PreferenceRows(keyboardPrefs)
+            }
+        }
+    }
+}
+
+@Composable
+fun ToolbarSettingsScreen(onBack: () -> Unit) {
+    val prefs = AppPrefs.defaultInstance().toolbar
+
+    SettingsPage(title = stringResource(R.string.toolbar_settings), onBack = onBack) { padding ->
+        SettingsList(padding) {
+            settingsSection(key = "toolbar-prefs") {
+                PreferenceRows(prefs)
             }
         }
     }

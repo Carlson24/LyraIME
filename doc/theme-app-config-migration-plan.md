@@ -6,7 +6,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
 
 # 主题配置迁入 App 迁移计划
 
-> 状态：阶段一已完成并真机验证；阶段二已完成侧栏与液态键盘网格覆盖并真机验证；工具栏/候选栏功能内容与阶段三待实施
+> 状态：阶段一已完成并真机验证；阶段二已完成侧栏、液态键盘网格与工具栏/候选菜单配置覆盖（JSON 配置编辑，图形化编辑器待后续迭代）；阶段三待实施
 > 范围：主题 Lua DSL / Schema、Kotlin 模型与运行时、AppPrefs、设置页、外部主题迁移与真机验证
 > 相关文档：`doc/theme-refactor-plan.md`、`doc/theme-defaults.md`、`doc/theme-dsl.lua`
 
@@ -402,6 +402,8 @@ AppPrefs 已设置的覆盖值
    - `ime/bar/**`（`InputBarDelegate`、`ButtonsBarUi`、`ToolButton`、`ToolButton` 相关）
    - 设置导航 `ui/navigation/SettingsRoute.kt`、`SettingsNavHost.kt`、`HomeScreen` 入口
 6. 外部主题 `NekoCatppuccin/ui/toolbar.lua`、`ui/candidates.lua` 保留作为默认模板；真机验证 App 覆盖与恢复默认。
+
+当前实现说明：`AppPrefs.Toolbar` 保存 `toolbar_config_json` / `candidates_tool_config_json` 两个可选覆盖字段（留空跟随主题），通过 `ToolbarConfigResolver` 解析并合并主题样式；设置入口在「虚拟键盘 → 工具栏与候选菜单」。「跟随主题」与 JSON 覆盖已真机验证，后续可在此基础上提供图形化按钮/动作编辑界面。
 
 ### 5.3 液态键盘网格参数
 

@@ -1355,4 +1355,12 @@
     <string name="liquid_columns">液態鍵盤欄數</string>
     <string name="liquid_rows">液態鍵盤列數</string>
     <string name="liquid_bottom_padding">液態鍵盤底部邊距</string>
+
+    <!-- 工具列與候選選單功能設定 -->
+    <string name="toolbar_settings">工具列與候選選單</string>
+    <string name="toolbar_config">工具列設定 JSON</string>
+    <string name="toolbar_config_message">留空則跟隨主題。JSON 物件包含 primary_button 與 buttons（含 action、long_press_action、foreground、background、size）。</string>
+    <string name="candidates_tool_config">候選選單設定 JSON</string>
+    <string name="candidates_tool_config_message">留空則跟隨主題。JSON 物件包含 buttons、popup、popup_by_type。</string>
+    <string name="toolbar_config_lines">已設定 %1$d 行</string>
 </resources>

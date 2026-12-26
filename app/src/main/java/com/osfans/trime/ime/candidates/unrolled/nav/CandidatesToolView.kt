@@ -11,6 +11,7 @@ import android.widget.LinearLayout
 import com.osfans.trime.data.theme.CandidateStyleResolver
 import com.osfans.trime.data.theme.ColorManager
 import com.osfans.trime.data.theme.Theme
+import com.osfans.trime.data.theme.ToolbarConfigResolver
 import com.osfans.trime.data.theme.model.ActionValue
 import splitties.dimensions.dp
 import kotlin.math.max
@@ -27,7 +28,7 @@ class CandidatesToolView(
     private val buttonEntries = mutableListOf<ButtonEntry>()
 
     init {
-        val navConfig = theme.candidatesTool!!
+        val navConfig = ToolbarConfigResolver.resolveCandidatesTool(theme)!!
         orientation = HORIZONTAL
 
         val separatorColorKey = navConfig.separatorColor

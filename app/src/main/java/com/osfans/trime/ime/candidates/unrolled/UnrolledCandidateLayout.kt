@@ -11,6 +11,7 @@ import com.osfans.trime.R
 import com.osfans.trime.data.theme.CandidateStyleResolver
 import com.osfans.trime.data.theme.ColorManager
 import com.osfans.trime.data.theme.Theme
+import com.osfans.trime.data.theme.ToolbarConfigResolver
 import com.osfans.trime.ime.candidates.unrolled.nav.CandidatesToolView
 import splitties.dimensions.dp
 import splitties.views.dsl.constraintlayout.endOfParent
@@ -34,8 +35,10 @@ class UnrolledCandidateLayout(
             clipToPadding = false
         }
 
+    private val candidatesTool = ToolbarConfigResolver.resolveCandidatesTool(theme)
+
     val navBar: CandidatesToolView? =
-        if (theme.candidatesTool != null) {
+        if (candidatesTool != null) {
             CandidatesToolView(context, theme)
         } else {
             null
@@ -54,7 +57,7 @@ class UnrolledCandidateLayout(
             )
 
         if (navBar != null) {
-            val navWidth = dp(theme.candidatesTool!!.navWidth)
+            val navWidth = dp(candidatesTool?.navWidth ?: 44)
             add(
                 navBar,
                 lParams(navWidth, matchParent) {

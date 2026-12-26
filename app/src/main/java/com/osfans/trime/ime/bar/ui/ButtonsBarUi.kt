@@ -14,6 +14,7 @@ import com.google.android.flexbox.FlexboxLayout
 import com.google.android.flexbox.JustifyContent
 import com.osfans.trime.data.theme.CandidateStyleResolver
 import com.osfans.trime.data.theme.Theme
+import com.osfans.trime.data.theme.ToolbarConfigResolver
 import com.osfans.trime.data.theme.model.ActionValue
 import com.osfans.trime.data.theme.model.ToolBar
 import com.osfans.trime.data.theme.model.isBlank
@@ -57,7 +58,7 @@ class ButtonsBarUi(
     }
 
     init {
-        val buttons = theme.toolBar.buttons
+        val buttons = ToolbarConfigResolver.resolveToolBar(theme).buttons
         firstButton = buttons.firstOrNull()?.let { toolButton(it) }
 
         buttons.drop(1).forEach { config ->

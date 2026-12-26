@@ -148,6 +148,7 @@ class AppPrefs(
     val preedit = Preedit(shared).register()
     val syncInput = SyncInput(shared).register()
     val candidates = Candidates(shared).register()
+    val toolbar = Toolbar(shared).register()
     val clipboard = Clipboard(shared).register()
     val advanced = Advanced(shared).register()
 
@@ -1229,6 +1230,35 @@ class AppPrefs(
             R.string.follow_theme,
             true,
             MiuixIcons.Symbol.Tune,
+        )
+    }
+
+    class Toolbar(
+        shared: SharedPreferences,
+    ) : PreferenceDelegateOwner(shared, R.string.toolbar_settings) {
+        companion object {
+            const val TOOLBAR_CONFIG = "toolbar_config_json"
+            const val CANDIDATES_TOOL_CONFIG = "candidates_tool_config_json"
+        }
+
+        val toolbarConfig = editText(
+            R.string.toolbar_config,
+            TOOLBAR_CONFIG,
+            "",
+            R.string.toolbar_config_message,
+            icon = MiuixIcons.Symbol.Edit,
+            onBindEditText = {},
+            summaryCountFormat = R.string.toolbar_config_lines,
+        )
+
+        val candidatesToolConfig = editText(
+            R.string.candidates_tool_config,
+            CANDIDATES_TOOL_CONFIG,
+            "",
+            R.string.candidates_tool_config_message,
+            icon = MiuixIcons.Symbol.Notes,
+            onBindEditText = {},
+            summaryCountFormat = R.string.toolbar_config_lines,
         )
     }
 

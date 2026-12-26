@@ -14,6 +14,7 @@ import com.osfans.trime.data.theme.CandidateStyleResolver
 import com.osfans.trime.data.theme.ColorManager
 import com.osfans.trime.data.theme.FontManager
 import com.osfans.trime.data.theme.Theme
+import com.osfans.trime.data.theme.ToolbarConfigResolver
 import splitties.dimensions.dp
 import splitties.views.dsl.constraintlayout.after
 import splitties.views.dsl.constraintlayout.centerHorizontally
@@ -36,10 +37,11 @@ class TabUi(
     private val backButton: ToolButton
 
     init {
-        val firstButtonConfig = theme.toolBar.buttons.firstOrNull()
+        val toolBar = ToolbarConfigResolver.resolveToolBar(theme)
+        val firstButtonConfig = toolBar.buttons.firstOrNull()
         val backButtonConfig = firstButtonConfig?.copy(
             foreground = firstButtonConfig.foreground.copy(
-                style = theme.toolBar.backStyle,
+                style = toolBar.backStyle,
             ),
         )
         backButton = if (backButtonConfig != null) {

@@ -12,6 +12,7 @@ import androidx.constraintlayout.widget.ConstraintLayout
 import com.osfans.trime.R
 import com.osfans.trime.data.db.ClipboardHelper
 import com.osfans.trime.data.theme.Theme
+import com.osfans.trime.data.theme.ToolbarConfigResolver
 import com.osfans.trime.data.theme.model.ActionValue
 import com.osfans.trime.data.theme.model.ToolBar
 import com.osfans.trime.data.theme.model.isBlank
@@ -42,6 +43,9 @@ class AlwaysUi(
 
     var currentState = State.Toolbar
         private set
+
+    private val toolBar: ToolBar
+        get() = ToolbarConfigResolver.resolveToolBar(theme)
 
     private fun toolButton(
         buttonConfig: ToolBar.Button?,
@@ -79,7 +83,7 @@ class AlwaysUi(
         }
 
     private val leftMostButton = toolButton(
-        theme.toolBar.primaryButton,
+        toolBar.primaryButton,
         R.drawable.ic_baseline_more_horiz_24,
     )
 
@@ -91,8 +95,8 @@ class AlwaysUi(
         }
 
     override val root: ConstraintLayout = constraintLayout {
-        val (leftWidth, leftHeight) = buttonsUi.getButtonSize(theme.toolBar.primaryButton)
-        val (rightWidth, rightHeight) = buttonsUi.getButtonSize(theme.toolBar.buttons.firstOrNull())
+        val (leftWidth, leftHeight) = buttonsUi.getButtonSize(toolBar.primaryButton)
+        val (rightWidth, rightHeight) = buttonsUi.getButtonSize(toolBar.buttons.firstOrNull())
 
         add(
             leftMostButton,
@@ -137,16 +141,16 @@ class AlwaysUi(
 
     private fun updateRightMostButton(state: State) {
         val hasFirstButton = buttonsUi.firstButton != null
-        val showFirst = hasFirstButton && (theme.toolBar.buttons.isNotEmpty() || state != State.Toolbar)
+        val showFirst = hasFirstButton && (toolBar.buttons.isNotEmpty() || state != State.Toolbar)
         rightMostButton.displayedChild = if (showFirst) 1 else 0
     }
 
     private fun updateLeftMostButton(state: State) {
         val buttonConfig =
             if (state == State.Toolbar) {
-                theme.toolBar.primaryButton
+                toolBar.primaryButton
             } else {
-                theme.toolBar.buttons.firstOrNull()
+                toolBar.buttons.firstOrNull()
             }
 
         val (buttonWidth, buttonHeight) = buttonsUi.getButtonSize(buttonConfig)

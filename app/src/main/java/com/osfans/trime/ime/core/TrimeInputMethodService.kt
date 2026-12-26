@@ -156,6 +156,8 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
         prefs.keyboard.liquidColumns,
         prefs.keyboard.liquidRows,
         prefs.keyboard.liquidBottomPadding,
+        prefs.toolbar.toolbarConfig,
+        prefs.toolbar.candidatesToolConfig,
     )
 
     @Keep

@@ -30,6 +30,7 @@ import com.osfans.trime.ui.settings.SchemaListSettingsScreen
 import com.osfans.trime.ui.settings.SyncInputSettingsScreen
 import com.osfans.trime.ui.settings.ThemeFontsScreen
 import com.osfans.trime.ui.settings.ThemeSettingsScreen
+import com.osfans.trime.ui.settings.ToolbarSettingsScreen
 import com.osfans.trime.ui.settings.UserDictSettingsScreen
 import com.osfans.trime.ui.settings.VoiceInputSettingsScreen
 import com.osfans.trime.ui.settings.dicttool.DictToolSettingsScreen
@@ -144,7 +145,11 @@ fun SettingsNavHost(
             KeyboardSettingsScreen(
                 onBack = { nav.pop() },
                 onOpenKeyFeedback = { nav.push(SettingsRoute.KeyFeedback) },
+                onOpenToolbar = { nav.push(SettingsRoute.Toolbar) },
             )
+        }
+        entry<SettingsRoute.Toolbar>(swipeDismiss = swipeDismiss) {
+            ToolbarSettingsScreen(onBack = { nav.pop() })
         }
         entry<SettingsRoute.KeyFeedback>(swipeDismiss = swipeDismiss) {
             KeyFeedbackSettingsScreen(onBack = { nav.pop() })
