@@ -19,8 +19,6 @@ data class GeneralStyle(
     val roundCorner: RoundCorner = RoundCorner(all = 0f),
     val shadow: KeyShadow = KeyShadow(radius = 0f, direction = emptyList()),
     val border: KeyBorder = KeyBorder(width = 0),
-    val keyboardHeight: Int = 0,
-    val keyboardHeightLand: Int = 0,
     val popupBottomMargin: Int = 0,
     val popupWidth: Int = 0,
     val popupHeight: Int = 0,

@@ -1436,4 +1436,6 @@
     <string name="selection_available_empty">全部項目均已啟用</string>
     <string name="toolbar_switch_icon">切換圖示</string>
     <string name="restore_default_values">恢復預設值</string>
+    <string name="keyboard_height_portrait">直向鍵盤高度</string>
+    <string name="keyboard_height_landscape">橫向鍵盤高度</string>
 </resources>

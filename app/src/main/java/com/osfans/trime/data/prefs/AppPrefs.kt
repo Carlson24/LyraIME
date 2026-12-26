@@ -582,6 +582,13 @@ class AppPrefs(
             const val DOUBLE_TAP_TIMEOUT = "keyboard_double_tap_timeout"
             const val SLIDE_STEP_SIZE = "keyboard_slide_step_size"
 
+            const val KEYBOARD_HEIGHT_PORTRAIT = "keyboard_height_portrait"
+            const val KEYBOARD_HEIGHT_LANDSCAPE = "keyboard_height_landscape"
+            const val KEYBOARD_HEIGHT_PORTRAIT_DEFAULT = 32
+            const val KEYBOARD_HEIGHT_LANDSCAPE_DEFAULT = 38
+            const val KEYBOARD_HEIGHT_MIN_PERCENT = 10
+            const val KEYBOARD_HEIGHT_MAX_PERCENT = 80
+
             const val KEYBOARD_SIDE_PADDING = "keyboard_side_padding"
             const val KEYBOARD_SIDE_PADDING_LANDSCAPE = "keyboard_side_padding_landscape"
             const val KEYBOARD_BOTTOM_PADDING = "keyboard_bottom_padding"
@@ -729,6 +736,25 @@ class AppPrefs(
             100,
             "dp",
             icon = MiuixIcons.Symbol.Steps,
+        )
+
+        val keyboardHeightPortrait = int(
+            R.string.keyboard_height_portrait,
+            KEYBOARD_HEIGHT_PORTRAIT,
+            KEYBOARD_HEIGHT_PORTRAIT_DEFAULT,
+            KEYBOARD_HEIGHT_MIN_PERCENT,
+            KEYBOARD_HEIGHT_MAX_PERCENT,
+            "%",
+            icon = MiuixIcons.Symbol.Keyboard,
+        )
+        val keyboardHeightLandscape = int(
+            R.string.keyboard_height_landscape,
+            KEYBOARD_HEIGHT_LANDSCAPE,
+            KEYBOARD_HEIGHT_LANDSCAPE_DEFAULT,
+            KEYBOARD_HEIGHT_MIN_PERCENT,
+            KEYBOARD_HEIGHT_MAX_PERCENT,
+            "%",
+            icon = MiuixIcons.Symbol.SmallWindow,
         )
 
         val keyboardSidePadding = int(

@@ -218,11 +218,7 @@ class Keyboard(
         }
     }
 
-    val keyboardHeight: Int =
-        intArrayOf(
-            selfConfig?.let { getKeyboardHeightFromKeyboardConfig(it) } ?: 0,
-            getKeyboardHeightFromTheme(theme),
-        ).firstOrNull { it > 0 } ?: 0
+    val keyboardHeight: Int = KeyboardHeightResolver.resolvePx(context)
 
     private val expandKeypressArea: Boolean by AppPrefs.defaultInstance().keyboard.expandKeypressArea
 
@@ -453,24 +449,6 @@ class Keyboard(
                 if (key.row == rowCount - 1) key.edgeFlags = key.edgeFlags or EDGE_BOTTOM
             }
         }
-    }
-
-    private fun getKeyboardHeightFromTheme(theme: Theme): Int {
-        var keyboardHeight = theme.generalStyle.keyboardHeight
-        if (context.isLandscapeMode()) {
-            val keyboardHeightLand = theme.generalStyle.keyboardHeightLand
-            if (keyboardHeightLand > 0) keyboardHeight = keyboardHeightLand
-        }
-        return context.dp(keyboardHeight)
-    }
-
-    private fun getKeyboardHeightFromKeyboardConfig(textKeyboard: TextKeyboard): Int {
-        var keyboardHeight = textKeyboard.keyboardHeight
-        if (context.isLandscapeMode()) {
-            val keyboardHeightLand = textKeyboard.keyboardHeightLand
-            if (keyboardHeightLand > 0) keyboardHeight = keyboardHeightLand
-        }
-        return context.dp(keyboardHeight)
     }
 
     fun setModifierKey(

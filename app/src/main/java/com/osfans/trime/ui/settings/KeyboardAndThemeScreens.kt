@@ -76,6 +76,8 @@ private val keyboardBehaviorKeys = setOf(
 )
 
 private val keyboardSizeKeys = setOf(
+    AppPrefs.Keyboard.KEYBOARD_HEIGHT_PORTRAIT,
+    AppPrefs.Keyboard.KEYBOARD_HEIGHT_LANDSCAPE,
     AppPrefs.Keyboard.KEYBOARD_SIDE_PADDING,
     AppPrefs.Keyboard.KEYBOARD_SIDE_PADDING_LANDSCAPE,
     AppPrefs.Keyboard.KEYBOARD_BOTTOM_PADDING,
@@ -269,10 +271,28 @@ fun InputKeyboardBehaviorScreen(onBack: () -> Unit) {
 @Composable
 fun InputKeyboardSizeScreen(onBack: () -> Unit) {
     val keyboardPrefs = AppPrefs.defaultInstance().keyboard
+    val resetLabel = stringResource(R.string.restore_default_values)
     SettingsPage(title = stringResource(R.string.keyboard_size_section), onBack = onBack) { padding ->
         SettingsList(padding) {
             settingsSection(key = "keyboard-size") {
                 PreferenceRows(keyboardPrefs, includedKeys = keyboardSizeKeys)
+            }
+            settingsSection(key = "keyboard-size-reset") {
+                TextButton(
+                    text = resetLabel,
+                    onClick = {
+                        keyboardPrefs.keyboardHeightPortrait.setValue(
+                            AppPrefs.Keyboard.KEYBOARD_HEIGHT_PORTRAIT_DEFAULT,
+                        )
+                        keyboardPrefs.keyboardHeightLandscape.setValue(
+                            AppPrefs.Keyboard.KEYBOARD_HEIGHT_LANDSCAPE_DEFAULT,
+                        )
+                        keyboardPrefs.keyboardSidePadding.setValue(0)
+                        keyboardPrefs.keyboardSidePaddingLandscape.setValue(0)
+                        keyboardPrefs.keyboardBottomPadding.setValue(0)
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
         }
     }

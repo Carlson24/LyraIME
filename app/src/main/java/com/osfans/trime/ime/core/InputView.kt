@@ -50,6 +50,7 @@ import com.osfans.trime.ime.composition.SyncInputTextFormatter
 import com.osfans.trime.ime.composition.TargetTextSnapshot
 import com.osfans.trime.ime.dependency.InputDependencyManager
 import com.osfans.trime.ime.keyboard.CommonKeyboardActionListener
+import com.osfans.trime.ime.keyboard.KeyboardHeightResolver
 import com.osfans.trime.ime.keyboard.KeyboardPrefs.isLandscapeMode
 import com.osfans.trime.ime.keyboard.KeyboardWindow
 import com.osfans.trime.ime.popup.PopupDelegate
@@ -296,15 +297,7 @@ class InputView(
     }.getOrDefault(0)
 
     private val defaultKeyboardHeightPx: Int
-        get() =
-            naturalKeyboardHeightPx().takeIf { it > 0 } ?: run {
-                var h = theme.generalStyle.keyboardHeight
-                if (context.isLandscapeMode()) {
-                    val land = theme.generalStyle.keyboardHeightLand
-                    if (land > 0) h = land
-                }
-                dp(h)
-            }
+        get() = naturalKeyboardHeightPx().takeIf { it > 0 } ?: KeyboardHeightResolver.resolvePx(context)
 
     private fun resolveFloatingHeight(): Int {
         val stored = floatingHeightPx.takeIf { it > 0 } ?: run {

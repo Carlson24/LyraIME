@@ -26,7 +26,7 @@ import kotlin.concurrent.thread
  * cache of the merged/deduped JSON.
  */
 object ThemeLoader {
-    private const val CACHE_VERSION = 6
+    private const val CACHE_VERSION = 7
     private const val CACHE_VERSION_KEY = "_cache_version"
 
     private fun userThemeFile(id: String): File? {

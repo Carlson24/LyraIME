@@ -1435,4 +1435,6 @@
     <string name="selection_available_empty">全部项目均已启用</string>
     <string name="toolbar_switch_icon">切换图标</string>
     <string name="restore_default_values">恢复默认值</string>
+    <string name="keyboard_height_portrait">竖屏键盘高度</string>
+    <string name="keyboard_height_landscape">横屏键盘高度</string>
 </resources>

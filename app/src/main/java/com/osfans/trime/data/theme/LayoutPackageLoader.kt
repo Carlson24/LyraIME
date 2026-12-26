@@ -33,7 +33,7 @@ data class LoadedLayoutPackage(
 
 object LayoutPackageLoader {
     private const val ASSET_DIR = "themes/layouts"
-    private const val CACHE_VERSION = 2
+    private const val CACHE_VERSION = 3
     private const val CACHE_VERSION_KEY = "_cache_version"
     private val namePattern = Regex("""layout_package\s*\{[\s\S]*?name\s*=\s*"([^"]*)"""")
 

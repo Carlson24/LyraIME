@@ -822,7 +822,9 @@
         "comment_height": "this candidate/comment setting has been moved to app settings; remove it from the theme",
         "comment_position": "this candidate/comment setting has been moved to app settings; remove it from the theme",
         "comment_vertical_bias": "this candidate/comment setting has been moved to app settings; remove it from the theme",
-        "sidebar_round_corner": "sidebar_round_corner has been moved to layout packages; remove it from the theme"
+        "sidebar_round_corner": "sidebar_round_corner has been moved to layout packages; remove it from the theme",
+        "keyboard_height": "keyboard_height has been moved to app settings as a percentage; remove it from the theme/layout",
+        "keyboard_height_land": "keyboard_height_land has been moved to app settings as a percentage; remove it from the theme/layout"
       },
       "fields": {
         "fonts": {
@@ -849,16 +851,6 @@
           "type": "integer",
           "default": 0,
           "description": "键水平间距"
-        },
-        "keyboard_height": {
-          "type": "integer",
-          "default": 0,
-          "description": "竖屏键盘高度"
-        },
-        "keyboard_height_land": {
-          "type": "integer",
-          "default": 0,
-          "description": "横屏键盘高度"
         },
         "popup_bottom_margin": {
           "type": "integer",
@@ -1173,7 +1165,9 @@
         "navbar": "navbar has been moved to app settings; remove it from the theme",
         "import_preset": "import_preset has been removed and is no longer supported",
         "dynamic_mode": "dynamic_mode has been removed; dynamic layouts are detected from keys with dynamic bindings",
-        "dynamic_original": "dynamic_original has been removed; the active layout is used as the dynamic original"
+        "dynamic_original": "dynamic_original has been removed; the active layout is used as the dynamic original",
+        "keyboard_height": "keyboard_height has been moved to app settings as a percentage; remove it from the theme/layout",
+        "keyboard_height_land": "keyboard_height_land has been moved to app settings as a percentage; remove it from the theme/layout"
       },
       "fields": {
         "name": {
@@ -1185,16 +1179,6 @@
           "type": "string",
           "default": "",
           "description": "键盘作者"
-        },
-        "keyboard_height": {
-          "type": "integer",
-          "default": 0,
-          "description": "键盘高度"
-        },
-        "keyboard_height_land": {
-          "type": "integer",
-          "default": 0,
-          "description": "横屏键盘高度"
         },
         "auto_height_index": {
           "type": "integer",

@@ -796,8 +796,6 @@
 ---@field shadow? StyleShadow # 按键阴影
 ---@field border? StyleBorder # 按键边框
 ---@field horizontal_gap? integer # 键水平间距
----@field keyboard_height? integer # 竖屏键盘高度
----@field keyboard_height_land? integer # 横屏键盘高度
 ---@field popup_bottom_margin? integer # 弹出气泡底部边距
 ---@field popup_width? integer # 弹出气泡宽度
 ---@field popup_height? integer # 弹出气泡高度
@@ -866,8 +864,6 @@
 --- 键盘布局
 ---@field name? string # 键盘名称
 ---@field author? string # 键盘作者
----@field keyboard_height? integer # 键盘高度
----@field keyboard_height_land? integer # 横屏键盘高度
 ---@field auto_height_index? integer # 自动高度索引
 ---@field horizontal_gap? integer # 键水平间距
 ---@field vertical_gap? integer # 键盘行距

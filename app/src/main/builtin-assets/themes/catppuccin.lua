@@ -91,8 +91,6 @@ return theme {
       sidebar = -1
     },
 
-    keyboard_height = 240,
-    keyboard_height_land = 200,
     horizontal_gap = 1,
     vertical_gap = 1,
     round_corner = { all = 8 },

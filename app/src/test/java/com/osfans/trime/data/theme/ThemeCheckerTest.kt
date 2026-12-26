@@ -173,6 +173,24 @@ class ThemeCheckerTest :
             layoutError.message.orEmpty() shouldContain "layout_package"
             layoutError.message.orEmpty() shouldContain "app settings"
 
+            val movedKeyboardHeight = Json.parseToJsonElement(
+                """{"name":"t","style":{"keyboard_height":240,"keyboard_height_land":200}}""",
+            ).jsonObject
+            val keyboardHeightError = shouldThrow<IllegalArgumentException> {
+                ThemeSchemaValidator.validate(movedKeyboardHeight, schema)
+            }
+            keyboardHeightError.message.orEmpty() shouldContain "keyboard_height"
+            keyboardHeightError.message.orEmpty() shouldContain "percentage"
+
+            val movedLayoutKeyboardHeight = Json.parseToJsonElement(
+                """{"keyboards":{"default":{"keyboard_height":240,"rows":[]}}}""",
+            ).jsonObject
+            val layoutHeightError = shouldThrow<IllegalArgumentException> {
+                ThemeSchemaValidator.validateLayoutPackage(movedLayoutKeyboardHeight, schema)
+            }
+            layoutHeightError.message.orEmpty() shouldContain "keyboard_height"
+            layoutHeightError.message.orEmpty() shouldContain "percentage"
+
             val movedCandidateFields = Json.parseToJsonElement(
                 """{"name":"t","style":{"candidate_view_height":28,"comment_position":"RIGHT","sidebar_round_corner":-1}}""",
             ).jsonObject

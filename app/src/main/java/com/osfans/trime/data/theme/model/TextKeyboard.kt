@@ -55,8 +55,6 @@ data class KeyboardRow(
 data class TextKeyboard(
     val name: String = "",
     val author: String = "",
-    val keyboardHeight: Int = 0,
-    val keyboardHeightLand: Int = 0,
     val autoHeightIndex: Int = -1,
     val horizontalGap: Int = 0,
     val verticalGap: Int = 0,
@@ -98,8 +96,6 @@ data class TextKeyboard(
 
     fun isStructurallyIdenticalTo(other: TextKeyboard): Boolean {
         if (this === other) return true
-        if (keyboardHeight != other.keyboardHeight) return false
-        if (keyboardHeightLand != other.keyboardHeightLand) return false
         if (horizontalGap != other.horizontalGap) return false
         if (verticalGap != other.verticalGap) return false
         if (keyboardPaddingTop != other.keyboardPaddingTop) return false
@@ -260,7 +256,7 @@ internal object ThemeModelFields {
     )
 
     val textKeyboardAllowed = setOf(
-        "name", "author", "keyboard_height", "keyboard_height_land", "auto_height_index",
+        "name", "author", "auto_height_index",
         "horizontal_gap", "vertical_gap", "offset", "round_corner", "shadow", "border",
         "ascii_mode", "label_transform", "ascii_keyboard",
         "landscape_keyboard", "key_xlit", "sound_theme",
@@ -483,8 +479,6 @@ internal object TextKeyboardSerializer : KSerializer<TextKeyboard> {
         val map = linkedMapOf<String, JsonElement>()
         map["name"] = JsonPrimitive(value.name)
         map["author"] = JsonPrimitive(value.author)
-        map["keyboard_height"] = JsonPrimitive(value.keyboardHeight)
-        map["keyboard_height_land"] = JsonPrimitive(value.keyboardHeightLand)
         map["auto_height_index"] = JsonPrimitive(value.autoHeightIndex)
         map["horizontal_gap"] = JsonPrimitive(value.horizontalGap)
         map["vertical_gap"] = JsonPrimitive(value.verticalGap)
@@ -576,8 +570,6 @@ internal object TextKeyboardSerializer : KSerializer<TextKeyboard> {
         return TextKeyboard(
             name = str(obj, "name"),
             author = str(obj, "author"),
-            keyboardHeight = int(obj, "keyboard_height"),
-            keyboardHeightLand = int(obj, "keyboard_height_land"),
             autoHeightIndex = int(obj, "auto_height_index", -1),
             horizontalGap = int(obj, "horizontal_gap"),
             verticalGap = int(obj, "vertical_gap"),

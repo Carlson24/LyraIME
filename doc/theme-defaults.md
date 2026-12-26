@@ -263,8 +263,6 @@ SPDX-License-Identifier: GPL-3.0-or-later
 | `shadow` | StyleShadow | — | 按键阴影 |
 | `border` | StyleBorder | — | 按键边框 |
 | `horizontal_gap` | int | `0` | 键水平间距 |
-| `keyboard_height` | int | `0` | 竖屏键盘高度 |
-| `keyboard_height_land` | int | `0` | 横屏键盘高度 |
 | `popup_bottom_margin` | int | `0` | 弹出气泡底部边距 |
 | `popup_width` | int | `0` | 弹出气泡宽度 |
 | `popup_height` | int | `0` | 弹出气泡高度 |
@@ -357,8 +355,6 @@ SPDX-License-Identifier: GPL-3.0-or-later
 |---|---|---|---|
 | `name` | string | `""` | 键盘名称 |
 | `author` | string | `""` | 键盘作者 |
-| `keyboard_height` | int | `0` | 键盘高度 |
-| `keyboard_height_land` | int | `0` | 横屏键盘高度 |
 | `auto_height_index` | int | `-1` | 自动高度索引 |
 | `horizontal_gap` | int | `0` | 键水平间距 |
 | `vertical_gap` | int | `0` | 键盘行距 |

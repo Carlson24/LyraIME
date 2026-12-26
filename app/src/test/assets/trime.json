@@ -20,8 +20,6 @@
     "round_corner": { "all": 8 },
     "shadow": { "radius": 4, "direction": ["down", "right"] },
     "border": { "width": 1 },
-    "keyboard_height": 250,
-    "keyboard_height_land": 200,
     "vertical_gap": 1,
     "background_folder": "/",
     "enter_labels": {

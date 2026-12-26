@@ -637,16 +637,6 @@ return {
           ["description"] = "键水平间距",
           ["type"] = "integer"
         },
-        ["keyboard_height"] = {
-          ["default"] = 0,
-          ["description"] = "竖屏键盘高度",
-          ["type"] = "integer"
-        },
-        ["keyboard_height_land"] = {
-          ["default"] = 0,
-          ["description"] = "横屏键盘高度",
-          ["type"] = "integer"
-        },
         ["offset"] = {
           ["$shape"] = "KeyOffsets",
           ["description"] = "按键偏移"
@@ -711,6 +701,8 @@ return {
         ["key_symbol_offset_y"] = "use offset.symbol.y",
         ["key_text_offset_x"] = "use offset.text.x",
         ["key_text_offset_y"] = "use offset.text.y",
+        ["keyboard_height"] = "keyboard_height has been moved to app settings as a percentage; remove it from the theme/layout",
+        ["keyboard_height_land"] = "keyboard_height_land has been moved to app settings as a percentage; remove it from the theme/layout",
         ["reset_ascii_mode_on_focus_change"] = "reset_ascii_mode_on_focus_change has been moved to app settings; remove it from the theme",
         ["round_corner_bottom_left"] = "cannot be set in style",
         ["round_corner_bottom_right"] = "cannot be set in style",
@@ -1567,16 +1559,6 @@ return {
           ["description"] = "按键映射表",
           ["type"] = "string"
         },
-        ["keyboard_height"] = {
-          ["default"] = 0,
-          ["description"] = "键盘高度",
-          ["type"] = "integer"
-        },
-        ["keyboard_height_land"] = {
-          ["default"] = 0,
-          ["description"] = "横屏键盘高度",
-          ["type"] = "integer"
-        },
         ["keyboard_padding_top"] = {
           ["default"] = 0,
           ["description"] = "键盘顶部留白",
@@ -1690,6 +1672,8 @@ return {
         ["key_symbol_offset_y"] = "use offset.symbol.y",
         ["key_text_offset_x"] = "use offset.text.x",
         ["key_text_offset_y"] = "use offset.text.y",
+        ["keyboard_height"] = "keyboard_height has been moved to app settings as a percentage; remove it from the theme/layout",
+        ["keyboard_height_land"] = "keyboard_height_land has been moved to app settings as a percentage; remove it from the theme/layout",
         ["landscape_split_percent"] = "landscape_split_percent has been moved to app settings; remove it from the theme",
         ["lock"] = "lock has been moved to app settings; remove it from the theme",
         ["navbar"] = "navbar has been moved to app settings; remove it from the theme",

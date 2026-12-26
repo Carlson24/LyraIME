@@ -1436,4 +1436,6 @@
     <string name="selection_available_empty">All items are already enabled</string>
     <string name="toolbar_switch_icon">Switch icon</string>
     <string name="restore_default_values">Restore defaults</string>
+    <string name="keyboard_height_portrait">Portrait keyboard height</string>
+    <string name="keyboard_height_landscape">Landscape keyboard height</string>
 </resources>
