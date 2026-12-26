@@ -287,7 +287,8 @@ object ThemeManager {
         try {
             val stdlib = appContext.assets.open("theme/theme_stdlib.lua").use { it.readBytes().decodeToString() }
             val schema = appContext.assets.open("theme/theme_schema.lua").use { it.readBytes().decodeToString() }
-            LuaThemeBridge.nativeInit("", DataManager.themesDir.absolutePath, stdlib, schema)
+            // Shared Lua search path includes both <layouts>/lib and <themes>/lib.
+            LuaThemeBridge.nativeInit(DataManager.layoutsDir.absolutePath, DataManager.themesDir.absolutePath, stdlib, schema)
             Timber.d("nativeInit succeeded")
         } catch (e: Throwable) {
             Timber.e(e, "nativeInit FAILED")
@@ -305,7 +306,6 @@ object ThemeManager {
         if (forceReload) {
             ThemeLoader.invalidateCache(configId)
             themeCache.remove(configId)
-            layoutPackageCache.clear()
         }
         val resolvedTheme = getThemeById(configId)
         val theme = resolvedTheme.theme

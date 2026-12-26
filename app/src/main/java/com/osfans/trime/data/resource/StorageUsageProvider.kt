@@ -70,6 +70,7 @@ object StorageUsageProvider {
         VoiceModelManager.storageRoots().forEach { dir(StorageCategory.VOICE_MODELS, it) }
         dir(StorageCategory.VOICE_MODELS, DataManager.voiceDataDir)
         dir(StorageCategory.THEMES_FONTS, DataManager.themesDir)
+        dir(StorageCategory.THEMES_FONTS, DataManager.layoutsDir)
         dir(StorageCategory.THEMES_FONTS, DataManager.fontsDir)
         database(StorageCategory.CLIPBOARD, ClipboardHelper.DATABASE_NAME)
         dir(StorageCategory.CLIPBOARD, File(context.filesDir, ClipboardFileManager.FOLDER_NAME))

@@ -67,8 +67,8 @@ object DataManager {
 
     val themesDir = File(externalFilesDir, "themes").also { it.mkdirs() }
 
-    /** Standalone keyboard layout packages under `<themesDir>/layouts/<id>/layouts.lua`. */
-    val layoutsDir = File(themesDir, "layouts").also { it.mkdirs() }
+    /** Standalone keyboard layout packages and shared Lua modules under `<externalFilesDir>/layouts`. */
+    val layoutsDir = File(externalFilesDir, "layouts").also { it.mkdirs() }
 
     /**
      * Shared custom font directory, fixed at `<externalFilesDir>/fonts`.
@@ -106,7 +106,7 @@ object DataManager {
     private fun File.isUsableUserDataDir(): Boolean = runCatching {
         val path = canonicalPath
         val roots = listOf(externalFilesDir, appContext.filesDir).map { it.canonicalPath }
-        val reserved = listOf(themesDir, voiceDataDir, sharedDataDir, fontsDir, logsDir).map { it.canonicalPath }
+        val reserved = listOf(themesDir, layoutsDir, voiceDataDir, sharedDataDir, fontsDir, logsDir).map { it.canonicalPath }
         if (roots.any { path == it }) return false
         if (reserved.any { path == it || path.startsWith("$it${File.separator}") }) return false
         roots.any { path.startsWith("$it${File.separator}") }

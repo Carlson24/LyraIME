@@ -44,9 +44,10 @@ object ThemeLoader {
     private fun latestUserMtime(): Long {
         val dir = DataManager.themesDir
         val buildDir = dir.resolve("build")
-        return dir.walkTopDown()
+        val themeMtime = dir.walkTopDown()
             .filter { it.isFile && !it.startsWith(buildDir) }
             .maxOfOrNull { it.lastModified() } ?: 0L
+        return maxOf(themeMtime, LayoutPackageLoader.sharedLibMtime())
     }
 
     fun sourceStamp(id: String): Long = if (userThemeFile(id) != null) latestUserMtime() else -1L

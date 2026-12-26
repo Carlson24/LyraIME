@@ -92,7 +92,7 @@ object ProcessMemoryReader {
         }
         return runCatching {
             val roots = buildMappingRoots(context)
-            val themeRoots = resourcePathVariants(DataManager.themesDir)
+            val themeRoots = resourcePathVariants(DataManager.themesDir) + resourcePathVariants(DataManager.layoutsDir)
             val fontRoots = resourcePathVariants(DataManager.fontsDir)
             val featureClassifier = FeaturePathClassifier(roots)
             val detailClassifier = MemoryDetailClassifier(roots, themeRoots, fontRoots)
@@ -137,6 +137,7 @@ object ProcessMemoryReader {
             ).flatMap(::resourcePathVariants),
             ResourceFeature.THEME_FONTS to listOf(
                 DataManager.themesDir,
+                DataManager.layoutsDir,
                 DataManager.fontsDir,
             ).flatMap(::resourcePathVariants),
         )

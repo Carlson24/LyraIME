@@ -106,7 +106,7 @@ object ThemeChecker {
                 message = "Layout package '$layoutPackageId' not found",
             )
         } else {
-            runCatching { LayoutPackageLoader.loadPackage(layoutPackageId) }
+            runCatching { LayoutPackageLoader.loadPackage(layoutPackageId, useCache = false) }
                 .onFailure { e ->
                     issues += ThemeCheckIssue(
                         stage = ThemeCheckStage.KEYBOARD,
