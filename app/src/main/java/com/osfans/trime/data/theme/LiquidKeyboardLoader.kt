@@ -38,6 +38,10 @@ object LiquidKeyboardLoader {
 
     private fun cacheFile(id: String): File = DataManager.layoutsDir.resolve("build/liquid_keyboards_$id.json")
 
+    fun invalidateCache(id: String) {
+        cacheFile(id).delete()
+    }
+
     private fun sourceStamp(id: String): Long {
         val pkgDir = DataManager.layoutsDir.resolve(id)
         val pkgMtime = if (pkgDir.isDirectory) {

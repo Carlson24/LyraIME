@@ -331,6 +331,31 @@ object ThemeManager {
         ColorManager.init(configuration)
     }
 
+    private fun invalidateLayoutCaches(): String {
+        val requested = keyboardPrefs.layoutPackage.getValue().trim()
+            .ifBlank { DEFAULT_LAYOUT_PACKAGE_ID }
+        val id = requested.takeIf { LayoutPackageLoader.hasLayoutPackage(it) } ?: DEFAULT_LAYOUT_PACKAGE_ID
+        LayoutPackageLoader.invalidateCache(id)
+        KeyListLoader.invalidateCache(id)
+        LiquidKeyboardLoader.invalidateCache(id)
+        layoutPackageCache.remove(id)
+        return id
+    }
+
+    fun reloadLayoutPackage() {
+        invalidateLayoutCaches()
+        val theme = activeTheme
+        loadKeyboardsForTheme(activeThemeConfigId, theme)
+        KeyActionManager.resetCache()
+        LiquidData.init(theme)
+        fireChange()
+    }
+
+    fun reloadThemeAndLayout() {
+        invalidateLayoutCaches()
+        selectTheme(prefs.selectedTheme.getValue(), forceReload = true)
+    }
+
     fun selectTheme(configId: String, forceReload: Boolean = false) {
         if (forceReload) {
             ThemeLoader.invalidateCache(configId)

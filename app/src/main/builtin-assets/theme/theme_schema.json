@@ -1167,7 +1167,6 @@
         "reset_ascii_mode": "reset_ascii_mode has been moved to app settings; remove it from the theme",
         "lock": "lock has been moved to app settings; remove it from the theme",
         "landscape_split_percent": "landscape_split_percent has been moved to app settings; remove it from the theme",
-        "navbar": "navbar has been moved to app settings; remove it from the theme",
         "import_preset": "import_preset has been removed and is no longer supported",
         "dynamic_mode": "dynamic_mode has been removed; dynamic layouts are detected from keys with dynamic bindings",
         "dynamic_original": "dynamic_original has been removed; the active layout is used as the dynamic original",
@@ -1244,6 +1243,11 @@
           "type": "string",
           "default": "",
           "description": "音效主题"
+        },
+        "navbar": {
+          "type": "boolean",
+          "default": false,
+          "description": "显示键盘导航栏"
         },
         "sidebar_mode": {
           "type": "boolean",

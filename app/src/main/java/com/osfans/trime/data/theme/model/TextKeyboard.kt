@@ -68,6 +68,7 @@ data class TextKeyboard(
     val landscapeKeyboard: String = "",
     val keyXlit: String = "",
     val soundTheme: String = "",
+    val navbar: Boolean = false,
     val sidebarMode: Boolean = false,
     val sidebarLayout: String = "",
     val sidebarLayoutConfig: SidebarLayoutConfig? = null,
@@ -105,6 +106,7 @@ data class TextKeyboard(
         if (shadow != other.shadow) return false
         if (border != other.border) return false
         if (sidebarMode != other.sidebarMode) return false
+        if (navbar != other.navbar) return false
         if (sidebarLayout != other.sidebarLayout) return false
         if (sidebarLayoutConfig != other.sidebarLayoutConfig) return false
         if (sidebarTextSize != other.sidebarTextSize) return false
@@ -249,7 +251,6 @@ internal object ThemeModelFields {
         "reset_ascii_mode" to "reset_ascii_mode has been moved to app settings",
         "lock" to "lock has been moved to app settings",
         "landscape_split_percent" to "landscape_split_percent has been moved to app settings",
-        "navbar" to "navbar has been moved to app settings",
         "import_preset" to "import_preset has been removed",
         "dynamic_mode" to "dynamic_mode has been removed",
         "dynamic_original" to "dynamic_original has been removed",
@@ -259,7 +260,7 @@ internal object ThemeModelFields {
         "name", "author", "auto_height_index",
         "horizontal_gap", "vertical_gap", "offset", "round_corner", "shadow", "border",
         "ascii_mode", "label_transform", "ascii_keyboard",
-        "landscape_keyboard", "key_xlit", "sound_theme",
+        "landscape_keyboard", "key_xlit", "sound_theme", "navbar",
         "sidebar_mode", "sidebar_layout", "keyboard_padding_top",
         "sidebar_width", "sidebar_position", "sidebar_span_rows", "sidebar_show_items",
         "sidebar_text_size", "sidebar_symbols", "sidebar_round_corner", "rows",
@@ -492,6 +493,7 @@ internal object TextKeyboardSerializer : KSerializer<TextKeyboard> {
         map["landscape_keyboard"] = JsonPrimitive(value.landscapeKeyboard)
         map["key_xlit"] = JsonPrimitive(value.keyXlit)
         map["sound_theme"] = JsonPrimitive(value.soundTheme)
+        map["navbar"] = JsonPrimitive(value.navbar)
         map["sidebar_mode"] = JsonPrimitive(value.sidebarMode)
         map["sidebar_layout"] =
             value.sidebarLayoutConfig?.let { sidebarLayoutConfigToJson(it) }
@@ -589,6 +591,7 @@ internal object TextKeyboardSerializer : KSerializer<TextKeyboard> {
             landscapeKeyboard = str(obj, "landscape_keyboard"),
             keyXlit = str(obj, "key_xlit"),
             soundTheme = str(obj, "sound_theme"),
+            navbar = bool(obj, "navbar"),
             sidebarMode = bool(obj, "sidebar_mode"),
             sidebarLayout = sidebarLayout,
             sidebarLayoutConfig = sidebarLayoutConfig,

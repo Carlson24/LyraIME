@@ -114,7 +114,6 @@ class KeyboardWindow :
     private val expandKeypressAreaPref = appPrefs.keyboard.expandKeypressArea
     private val autoCaps by appPrefs.keyboard.autoCaps
     private val resetAsciiModeOnFocusChange by appPrefs.keyboard.resetAsciiModeOnFocusChange
-    private val showNavbar by appPrefs.keyboard.keyboardShowNavbar
     private val presetKeyboardIds: List<String> = ThemeManager.keyboardNames
     private val presetKeyboardIdSet: Set<String> = presetKeyboardIds.toSet()
     private var initializeKeyboardId = internalPrefs.initializeKeyboardId.getValue()
@@ -316,7 +315,7 @@ class KeyboardWindow :
         view.let {
             keyboardView.apply {
                 removeAllViews()
-                if (showNavbar) {
+                if (config?.navbar == true) {
                     inputBarDelegate.navBar.attach(
                         title = config?.name.orEmpty(),
                         onCloseClick = { service.requestHideSelf(0) },
@@ -726,7 +725,7 @@ class KeyboardWindow :
             preserveSession = dynamicController?.isDynamicMode == true,
         )
         val config = getKeyboardConfig(currentKeyboardId)
-        if (showNavbar) {
+        if (config?.navbar == true) {
             inputBarDelegate.navBar.attach(
                 title = config?.name.orEmpty(),
                 onCloseClick = { service.requestHideSelf(0) },

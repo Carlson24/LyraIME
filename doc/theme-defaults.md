@@ -369,6 +369,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
 | `landscape_keyboard` | string | `""` | 横屏键盘 id |
 | `key_xlit` | string | `""` | 按键映射表 |
 | `sound_theme` | string | `""` | 音效主题 |
+| `navbar` | bool | `false` | 显示键盘导航栏 |
 | `sidebar_mode` | bool | `false` | 侧栏模式 |
 | `sidebar_layout` | any | — | 侧栏布局配置 |
 | `keyboard_padding_top` | int | `0` | 键盘顶部留白 |

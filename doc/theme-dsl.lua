@@ -878,6 +878,7 @@
 ---@field landscape_keyboard? string # 横屏键盘 id
 ---@field key_xlit? string # 按键映射表
 ---@field sound_theme? string # 音效主题
+---@field navbar? boolean # 显示键盘导航栏
 ---@field sidebar_mode? boolean # 侧栏模式
 ---@field sidebar_layout? any # 侧栏布局配置
 ---@field keyboard_padding_top? integer # 键盘顶部留白

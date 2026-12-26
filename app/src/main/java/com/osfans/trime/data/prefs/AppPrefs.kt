@@ -598,7 +598,6 @@ class AppPrefs(
             const val LAYOUT_PACKAGE = "keyboard_layout_package"
             const val KEYBOARD_ORDER = "keyboard_layout_order"
             const val MANUAL_LAYOUT_MODE = "keyboard_manual_layout_mode"
-            const val KEYBOARD_SHOW_NAVBAR = "keyboard_show_navbar"
 
             const val AUTO_CAPS = "keyboard_auto_caps"
             const val RESET_ASCII_ON_FOCUS = "keyboard_reset_ascii_on_focus"
@@ -863,13 +862,6 @@ class AppPrefs(
             false,
             R.string.manual_layout_mode_summary,
             icon = MiuixIcons.Symbol.Keyboard,
-        )
-
-        val keyboardShowNavbar = switch(
-            R.string.keyboard_show_navbar,
-            KEYBOARD_SHOW_NAVBAR,
-            false,
-            icon = MiuixIcons.Symbol.SwapSmallWindows,
         )
     }
 

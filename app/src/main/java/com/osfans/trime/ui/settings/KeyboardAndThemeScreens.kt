@@ -62,7 +62,6 @@ private val keyboardBehaviorKeys = setOf(
     AppPrefs.Keyboard.ENTER_LABEL_MODE,
     AppPrefs.Keyboard.LOCK_ON_APP_SWITCH,
     AppPrefs.Keyboard.RESET_ASCII_ON_SWITCH,
-    AppPrefs.Keyboard.KEYBOARD_SHOW_NAVBAR,
     AppPrefs.Keyboard.SPEAK_ON_KEYPRESS,
     AppPrefs.Keyboard.SPEAK_ON_COMMIT,
     AppPrefs.Keyboard.POPUP_ON_KEY_PRESS,

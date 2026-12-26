@@ -1321,7 +1321,6 @@
     <string name="enter_label_mode_custom_preferred">自訂標籤優先</string>
     <string name="keyboard_lock_on_app_switch">切換應用程式時鎖定鍵盤</string>
     <string name="keyboard_reset_ascii_on_switch">切換鍵盤時重設 ASCII 模式</string>
-    <string name="keyboard_show_navbar">顯示系統導覽列</string>
     <string name="keyboard_order">鍵盤配置順序</string>
     <string name="keyboard_order_summary">調整配置選擇器中的顯示順序</string>
     <string name="keyboard_order_reset">恢復預設順序</string>

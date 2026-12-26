@@ -1552,6 +1552,11 @@ return {
           ["description"] = "键盘名称",
           ["type"] = "string"
         },
+        ["navbar"] = {
+          ["default"] = false,
+          ["description"] = "显示键盘导航栏",
+          ["type"] = "boolean"
+        },
         ["offset"] = {
           ["$shape"] = "KeyOffsets",
           ["description"] = "键盘级偏移"
@@ -1650,7 +1655,6 @@ return {
         ["keyboard_height_land"] = "keyboard_height_land has been moved to app settings as a percentage; remove it from the theme/layout",
         ["landscape_split_percent"] = "landscape_split_percent has been moved to app settings; remove it from the theme",
         ["lock"] = "lock has been moved to app settings; remove it from the theme",
-        ["navbar"] = "navbar has been moved to app settings; remove it from the theme",
         ["reset_ascii_mode"] = "reset_ascii_mode has been moved to app settings; remove it from the theme",
         ["round_corner_bottom_left"] = "cannot be set in keyboard",
         ["round_corner_bottom_right"] = "cannot be set in keyboard",

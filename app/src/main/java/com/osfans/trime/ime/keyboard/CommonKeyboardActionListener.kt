@@ -26,6 +26,7 @@ import com.osfans.trime.data.prefs.AppPrefs
 import com.osfans.trime.data.stats.InputStatsRepository
 import com.osfans.trime.data.theme.ColorManager
 import com.osfans.trime.data.theme.KeyActionManager
+import com.osfans.trime.data.theme.LayoutPackageLoader
 import com.osfans.trime.data.theme.ThemeManager
 import com.osfans.trime.ime.bar.InputBarDelegate
 import com.osfans.trime.ime.clipboard.ClipboardWindow
@@ -330,6 +331,10 @@ class CommonKeyboardActionListener {
 
                     "set_theme" -> handleTheme(arg)
 
+                    "set_layout" -> handleLayout(arg)
+
+                    "reload_all" -> ThemeManager.reloadThemeAndLayout()
+
                     "set_schema" -> handleSetSchema(arg)
 
                     "broadcast" -> service.sendBroadcast(Intent(arg))
@@ -419,6 +424,17 @@ class CommonKeyboardActionListener {
                     ThemeManager.getAllThemes()
                         .find { it.name.equals(arg, ignoreCase = true) }?.let {
                             ThemeManager.selectTheme(it.configId)
+                        }
+                }
+            }
+
+            private fun handleLayout(arg: String) {
+                if (arg == $$"$reload") {
+                    ThemeManager.reloadLayoutPackage()
+                } else {
+                    LayoutPackageLoader.listLayoutPackages()
+                        .find { it.id == arg || it.name.equals(arg, ignoreCase = true) }?.let {
+                            prefs.keyboard.layoutPackage.setValue(it.id)
                         }
                 }
             }

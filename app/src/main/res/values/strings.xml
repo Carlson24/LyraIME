@@ -1321,7 +1321,6 @@
     <string name="enter_label_mode_custom_preferred">Custom labels preferred</string>
     <string name="keyboard_lock_on_app_switch">Lock keyboard when switching apps</string>
     <string name="keyboard_reset_ascii_on_switch">Reset ASCII when switching keyboards</string>
-    <string name="keyboard_show_navbar">Show system navigation bar</string>
     <string name="keyboard_order">Keyboard layout order</string>
     <string name="keyboard_order_summary">Reorder layouts shown in the layout picker</string>
     <string name="keyboard_order_reset">Restore default order</string>

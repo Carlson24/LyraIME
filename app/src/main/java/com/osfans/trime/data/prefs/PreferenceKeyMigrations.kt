@@ -133,6 +133,7 @@ object PreferenceKeyMigrations {
         "sidebar_text_size_override",
         "sidebar_symbols_override",
         "sidebar_round_corner_override",
+        "keyboard_show_navbar",
     )
 
     private val intDefaults = mapOf(

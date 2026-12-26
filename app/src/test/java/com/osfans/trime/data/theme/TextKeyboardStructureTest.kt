@@ -85,6 +85,16 @@ class TextKeyboardStructureTest :
             decoded shouldBe keyboard
         }
 
+        "navbar flag decodes and round-trips" {
+            val keyboard = Theme.json.decodeFromString<TextKeyboard>(
+                """{"name":"设置与导航","navbar":true,"rows":[{"keys":[]}]}""",
+            )
+            keyboard.navbar shouldBe true
+            val encoded = Theme.json.encodeToString(TextKeyboard.serializer(), keyboard)
+            Theme.json.decodeFromString<TextKeyboard>(encoded).navbar shouldBe true
+            Theme.json.decodeFromString<TextKeyboard>("{}").navbar shouldBe false
+        }
+
         "legacy flat key fields are rejected with migration hints" {
             val json =
                 """

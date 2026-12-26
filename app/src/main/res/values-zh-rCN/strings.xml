@@ -1320,7 +1320,6 @@
     <string name="enter_label_mode_custom_preferred">自定义标签优先</string>
     <string name="keyboard_lock_on_app_switch">切换应用时锁定键盘</string>
     <string name="keyboard_reset_ascii_on_switch">切换键盘时重置 ASCII 模式</string>
-    <string name="keyboard_show_navbar">显示系统导航栏</string>
     <string name="keyboard_order">键盘布局顺序</string>
     <string name="keyboard_order_summary">调整布局选择器中的显示顺序</string>
     <string name="keyboard_order_reset">恢复默认顺序</string>
