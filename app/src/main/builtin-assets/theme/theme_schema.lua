@@ -483,7 +483,7 @@ return {
         },
         ["popup"] = {
           ["default"] = {},
-          ["description"] = "菜单项列表",
+          ["description"] = "默认菜单项列表",
           ["item"] = {
             ["$shape"] = "PopupAction"
           },
@@ -493,14 +493,6 @@ return {
           ["default"] = "",
           ["description"] = "菜单背景颜色",
           ["type"] = "string"
-        },
-        ["popup_by_type"] = {
-          ["default"] = {},
-          ["description"] = "按类型区分的菜单",
-          ["type"] = "map",
-          ["values"] = {
-            ["$shape"] = "TypePopupConfig"
-          }
         },
         ["popup_text_color"] = {
           ["default"] = "",
@@ -514,7 +506,7 @@ return {
         },
         ["popup_width"] = {
           ["default"] = 0,
-          ["description"] = "菜单宽度",
+          ["description"] = "默认菜单宽度（类型菜单宽度在 App 配置）",
           ["type"] = "integer"
         },
         ["separator_color"] = {
@@ -522,6 +514,9 @@ return {
           ["description"] = "分割线颜色",
           ["type"] = "string"
         }
+      },
+      ["migrations"] = {
+        ["popup_by_type"] = "popup_by_type has been moved to app settings; configure candidate types in the app and remove it from the theme"
       },
       ["type"] = "object"
     },
@@ -1814,25 +1809,6 @@ return {
             ["type"] = "integer"
           },
           ["type"] = "array"
-        }
-      },
-      ["type"] = "object"
-    },
-    ["TypePopupConfig"] = {
-      ["description"] = "按候选类型区分的弹出菜单",
-      ["fields"] = {
-        ["popup"] = {
-          ["default"] = {},
-          ["description"] = "菜单项列表",
-          ["item"] = {
-            ["$shape"] = "PopupAction"
-          },
-          ["type"] = "array"
-        },
-        ["popup_width"] = {
-          ["default"] = 0,
-          ["description"] = "菜单宽度",
-          ["type"] = "integer"
         }
       },
       ["type"] = "object"

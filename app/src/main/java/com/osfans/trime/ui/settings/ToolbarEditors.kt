@@ -46,10 +46,12 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.osfans.trime.R
 import com.osfans.trime.data.prefs.AppPrefs
+import com.osfans.trime.data.theme.CandidatePopupType
 import com.osfans.trime.data.theme.CandidatesSelection
 import com.osfans.trime.data.theme.ThemeManager
 import com.osfans.trime.data.theme.ToolbarConfigResolver
@@ -320,7 +322,6 @@ fun ToolbarCandidatesEditorScreen(onBack: () -> Unit) {
 fun ToolbarPopupEditorScreen(onBack: () -> Unit) {
     val prefs = AppPrefs.defaultInstance().toolbar
     val keyList = ThemeManager.activeKeyList
-    val theme = ThemeManager.activeTheme
     var selection by remember(ThemeManager.activeLayoutPackageId) {
         mutableStateOf(
             ToolbarConfigResolver.parseCandidatesSelection(prefs.candidatesSelectedKeys.getValue())
@@ -328,9 +329,8 @@ fun ToolbarPopupEditorScreen(onBack: () -> Unit) {
         )
     }
     val items = keyList.candidatePopup.map { it.toOrderedItem() }
-    val popupTypes = remember(theme, selection.popupByType) {
-        (theme.candidatesTool?.popupByType?.keys.orEmpty() + selection.popupByType.keys).distinct()
-    }
+    var showAddType by remember { mutableStateOf(false) }
+    var widthEditIndex by remember { mutableStateOf<Int?>(null) }
 
     fun persist(next: CandidatesSelection) {
         selection = next
@@ -338,13 +338,18 @@ fun ToolbarPopupEditorScreen(onBack: () -> Unit) {
     }
     val pageTitle = stringResource(R.string.toolbar_popup_editor)
     val defaultPopupTitle = stringResource(R.string.toolbar_default_popup)
+    val typesTitle = stringResource(R.string.toolbar_popup_types_title)
+    val typesEmpty = stringResource(R.string.toolbar_popup_types_empty)
+    val addTypeLabel = stringResource(R.string.toolbar_popup_add_type)
+    val widthTitle = stringResource(R.string.toolbar_popup_type_width)
+    val deleteLabel = stringResource(R.string.toolbar_popup_type_delete)
+    val widthFollowDefault = stringResource(R.string.toolbar_popup_type_width_follow_default)
     val availableTitle = stringResource(R.string.toolbar_presets_title)
     val noPresets = stringResource(R.string.toolbar_no_presets)
     val selectedEmpty = stringResource(R.string.toolbar_selected_empty)
     val resetLabel = stringResource(R.string.toolbar_reset_follow_theme)
-    val popupTitles = mutableMapOf<String, String>()
-    for (type in popupTypes) {
-        popupTitles[type] = popupTypeTitle(type)
+    val typeMenuTitles = selection.popupTypes.map {
+        stringResource(R.string.toolbar_popup_type_menu_title, it.type)
     }
 
     SettingsPage(title = pageTitle, onBack = onBack) { padding ->
@@ -359,18 +364,67 @@ fun ToolbarPopupEditorScreen(onBack: () -> Unit) {
                 selected = selection.popup,
                 onChange = { persist(selection.copy(popup = it)) },
             )
-            popupTypes.forEach { type ->
-                val typeTitle = popupTitles[type] ?: type
+            settingsSection(title = typesTitle, key = "candidate-popup-types") {
+                if (selection.popupTypes.isEmpty()) {
+                    Text(
+                        text = typesEmpty,
+                        modifier = Modifier.padding(16.dp),
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    )
+                } else {
+                    selection.popupTypes.forEachIndexed { index, entry ->
+                        if (index > 0) SettingsRowDivider()
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = entry.type,
+                                modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
+                            )
+                            TextButton(
+                                text = if (entry.popupWidth > 0) {
+                                    stringResource(R.string.toolbar_popup_type_width_value, entry.popupWidth)
+                                } else {
+                                    widthFollowDefault
+                                },
+                                onClick = { widthEditIndex = index },
+                            )
+                            TextButton(
+                                text = deleteLabel,
+                                onClick = {
+                                    val updated = selection.popupTypes.toMutableList()
+                                    if (index in updated.indices) {
+                                        updated.removeAt(index)
+                                        persist(selection.copy(popupTypes = updated.toList()))
+                                    }
+                                    widthEditIndex = null
+                                },
+                            )
+                        }
+                    }
+                }
+                TextButton(
+                    text = addTypeLabel,
+                    onClick = { showAddType = true },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            selection.popupTypes.forEachIndexed { index, entry ->
                 orderedSelectionSections(
-                    keyPrefix = "candidate-popup-$type",
-                    enabledTitle = typeTitle,
+                    keyPrefix = "candidate-popup-type-$index-${entry.type}",
+                    enabledTitle = typeMenuTitles.getOrElse(index) { entry.type },
                     availableTitle = availableTitle,
                     availableEmpty = noPresets,
                     selectedEmpty = selectedEmpty,
                     items = items,
-                    selected = selection.popupByType[type].orEmpty(),
+                    selected = entry.popup,
                     onChange = { ids ->
-                        persist(selection.copy(popupByType = selection.popupByType + (type to ids)))
+                        val updated = selection.popupTypes.toMutableList()
+                        if (index in updated.indices) {
+                            updated[index] = updated[index].copy(popup = ids)
+                            persist(selection.copy(popupTypes = updated.toList()))
+                        }
                     },
                 )
             }
@@ -380,19 +434,51 @@ fun ToolbarPopupEditorScreen(onBack: () -> Unit) {
                     onClick = {
                         prefs.candidatesSelectedKeys.setValue("")
                         selection = ToolbarConfigResolver.deriveCandidatesSelection(ThemeManager.activeTheme, keyList)
+                        widthEditIndex = null
                     },
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
         }
     }
-}
 
-@Composable
-private fun popupTypeTitle(type: String): String = when (type) {
-    "pinned" -> stringResource(R.string.toolbar_popup_type_pinned)
-    "user_phrase" -> stringResource(R.string.toolbar_popup_type_user_phrase)
-    else -> stringResource(R.string.toolbar_popup_type_other, type)
+    if (showAddType) {
+        TextInputDialog(
+            title = addTypeLabel,
+            initial = "",
+            onDismiss = { showAddType = false },
+            onConfirm = { raw ->
+                val type = raw.trim()
+                if (type.isNotEmpty() && selection.popupTypes.none { it.type == type }) {
+                    persist(
+                        selection.copy(
+                            popupTypes = selection.popupTypes + CandidatePopupType(type = type),
+                        ),
+                    )
+                }
+                showAddType = false
+            },
+        )
+    }
+    val editIndex = widthEditIndex
+    if (editIndex != null && editIndex in selection.popupTypes.indices) {
+        val entry = selection.popupTypes[editIndex]
+        TextInputDialog(
+            title = widthTitle,
+            initial = entry.popupWidth.takeIf { it > 0 }?.toString().orEmpty(),
+            keyboardType = KeyboardType.Number,
+            onDismiss = { widthEditIndex = null },
+            onConfirm = { raw ->
+                val width = raw.trim().toIntOrNull()?.coerceAtLeast(0) ?: 0
+                val updated = selection.popupTypes.toMutableList()
+                if (editIndex in updated.indices) {
+                    updated[editIndex] = updated[editIndex].copy(popupWidth = width)
+                    persist(selection.copy(popupTypes = updated.toList()))
+                }
+                widthEditIndex = null
+            },
+        )
+    }
 }
 
 @Composable

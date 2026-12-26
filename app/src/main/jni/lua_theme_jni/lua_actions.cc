@@ -518,49 +518,6 @@ bool process_tool_bars(lua_State* L, int root_index, DedupState& state) {
       }
     }
     lua_pop(L, 1);
-
-    lua_pushliteral(L, "popup_by_type");
-    lua_rawget(L, ct_index);
-    if (lua_istable(L, -1)) {
-      int by_type_index = lua_absindex(L, -1);
-      mark_object(L, by_type_index);
-      lua_pushnil(L);
-      while (lua_next(L, by_type_index) != 0) {
-        if (lua_type(L, -2) == LUA_TSTRING && lua_istable(L, -1)) {
-          int cfg_index = lua_absindex(L, -1);
-          size_t name_len = 0;
-          const char* name_ptr = lua_tolstring(L, -2, &name_len);
-          std::string base = "candidates_tool.popup_by_type." +
-                             std::string(name_ptr, name_len) + ".popup";
-          lua_pushliteral(L, "popup");
-          lua_rawget(L, cfg_index);
-          if (lua_istable(L, -1)) {
-            int popup_index = lua_absindex(L, -1);
-            mark_array(L, popup_index);
-            lua_Integer len =
-                static_cast<lua_Integer>(lua_rawlen(L, popup_index));
-            for (lua_Integer i = 1; i <= len; ++i) {
-              lua_rawgeti(L, popup_index, i);
-              if (lua_istable(L, -1)) {
-                if (!process_field(L, -1, "action", root_index, state,
-                                   base + "[" + std::to_string(i - 1) + "]")) {
-                  lua_pop(L, 1);
-                  lua_pop(L, 1);
-                  lua_pop(L, 1);
-                  lua_pop(L, 1);
-                  lua_pop(L, 1);
-                  return false;
-                }
-              }
-              lua_pop(L, 1);
-            }
-          }
-          lua_pop(L, 1);
-        }
-        lua_pop(L, 1);
-      }
-    }
-    lua_pop(L, 1);
   }
   lua_pop(L, 1);
   return true;

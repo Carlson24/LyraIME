@@ -1558,25 +1558,6 @@
         }
       }
     },
-    "TypePopupConfig": {
-      "type": "object",
-      "description": "按候选类型区分的弹出菜单",
-      "fields": {
-        "popup_width": {
-          "type": "integer",
-          "default": 0,
-          "description": "菜单宽度"
-        },
-        "popup": {
-          "type": "array",
-          "item": {
-            "$shape": "PopupAction"
-          },
-          "default": [],
-          "description": "菜单项列表"
-        }
-      }
-    },
     "CandidatesTool": {
       "type": "object",
       "description": "候选工具栏",
@@ -1589,7 +1570,7 @@
         "popup_width": {
           "type": "integer",
           "default": 0,
-          "description": "菜单宽度"
+          "description": "默认菜单宽度（类型菜单宽度在 App 配置）"
         },
         "popup_text_size": {
           "type": "number",
@@ -1630,16 +1611,11 @@
             "$shape": "PopupAction"
           },
           "default": [],
-          "description": "菜单项列表"
-        },
-        "popup_by_type": {
-          "type": "map",
-          "values": {
-            "$shape": "TypePopupConfig"
-          },
-          "default": {},
-          "description": "按类型区分的菜单"
+          "description": "默认菜单项列表"
         }
+      },
+      "migrations": {
+        "popup_by_type": "popup_by_type has been moved to app settings; configure candidate types in the app and remove it from the theme"
       }
     },
     "LiquidKeyItem": {

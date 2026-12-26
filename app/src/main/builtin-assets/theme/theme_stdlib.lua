@@ -586,20 +586,6 @@ local function normalize_candidates_tool(value)
       value.popup[i] = normalize_popup_action(value.popup[i])
     end
   end
-  if type(value.popup_by_type) == "table" then
-    mark_table(value.popup_by_type, "object")
-    for _, cfg in pairs(value.popup_by_type) do
-      if type(cfg) == "table" then
-        mark_table(cfg, "object")
-        if type(cfg.popup) == "table" then
-          mark_table(cfg.popup, "array")
-          for i = 1, #cfg.popup do
-            cfg.popup[i] = normalize_popup_action(cfg.popup[i])
-          end
-        end
-      end
-    end
-  end
   return value
 end
 

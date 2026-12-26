@@ -104,7 +104,7 @@ abstract class BaseInputView(
                 }
             }
         }
-        val popupActions = typeConfig?.popup ?: tool?.popup
+        val popupActions = typeConfig?.popup?.takeIf { it.isNotEmpty() } ?: tool?.popup
         val popupTextSize = tool?.popupTextSize ?: 0f
         val popupTextColorKey = tool?.popupTextColor?.takeIf { it.isNotEmpty() } ?: "candidate_text_color"
         val popupTextColor = ColorManager.getColor(popupTextColorKey)

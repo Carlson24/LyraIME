@@ -11,13 +11,17 @@ import com.osfans.trime.data.theme.model.KeyList
 import com.osfans.trime.data.theme.model.KeyPreset
 import com.osfans.trime.data.theme.model.ToolBar
 import io.kotest.core.spec.style.StringSpec
+import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
+import io.kotest.matchers.string.shouldContain
 
 class ToolbarConfigResolverTest :
     StringSpec({
         val settingsAction = ActionValue.Direct("SETTINGS")
         val hideAction = ActionValue.Direct("BACK")
+        val pinAction = ActionValue.Direct("Control+t")
+        val deleteAction = ActionValue.Direct("Control+Delete")
         val keyList = KeyList(
             toolbar = listOf(
                 KeyPreset(id = "settings", name = "设置", icon = "ic@cogs", action = settingsAction),
@@ -45,7 +49,9 @@ class ToolbarConfigResolverTest :
                 ),
             ),
             candidatePopup = listOf(
-                KeyPreset(id = "pin", name = "置顶", label = "置顶", action = ActionValue.Direct("Control+t")),
+                KeyPreset(id = "pin", name = "置顶", label = "置顶", action = pinAction),
+                KeyPreset(id = "unpin", name = "取消置顶", label = "取消置顶", action = pinAction),
+                KeyPreset(id = "delete", name = "删除", label = "删除", action = deleteAction),
             ),
         )
         val theme = Theme(
@@ -66,6 +72,7 @@ class ToolbarConfigResolverTest :
             ),
             candidatesTool = CandidatesTool(
                 navWidth = 41,
+                popupWidth = 65,
                 background = "back_color",
                 separatorColor = "back_color",
                 buttons = listOf(
@@ -74,10 +81,7 @@ class ToolbarConfigResolverTest :
                     ),
                 ),
                 popup = listOf(
-                    CandidatesTool.PopupAction(action = ActionValue.Direct("Control+t"), label = "置顶"),
-                ),
-                popupByType = mapOf(
-                    "pinned" to CandidatesTool.TypePopupConfig(popupWidth = 100),
+                    CandidatesTool.PopupAction(action = pinAction, label = "置顶"),
                 ),
             ),
         )
@@ -89,18 +93,19 @@ class ToolbarConfigResolverTest :
             resolved.backStyle shouldBe "ic@chevron-triple-left"
         }
 
-        "empty candidates selection derives default buttons from key_list" {
+        "empty candidates selection derives default buttons and popup from key_list and theme" {
             val resolved = ToolbarConfigResolver.resolveCandidatesTool(theme, keyList, "")
             resolved shouldNotBe null
             val tool = resolved!!
             tool.navWidth shouldBe 41
+            tool.popupWidth shouldBe 65
             tool.buttons.map { it.action } shouldBe listOf(ActionValue.Direct("Up"))
             tool.buttons.single().foreground.style shouldBe "ic@arrow-up"
             tool.buttons.single().foreground.normal shouldBe "text_color"
             tool.buttons.single().foreground.fontSize shouldBe 14f
             tool.buttons.single().foreground.padding shouldBe 2
             tool.popup.single().label shouldBe "置顶"
-            tool.popupByType["pinned"]?.popupWidth shouldBe 100
+            tool.popupByType shouldBe emptyMap()
         }
 
         "toolbar selection resolves functional fields from presets and styles from theme" {
@@ -129,21 +134,58 @@ class ToolbarConfigResolverTest :
             resolved.buttons shouldBe emptyList()
         }
 
-        "candidate selection resolves buttons, popup and per-type menu" {
+        "candidate selection resolves custom type menus and widths" {
             val resolved = ToolbarConfigResolver.resolveCandidatesTool(
                 theme,
                 keyList,
                 """{
                   "buttons":["down","missing"],
                   "popup":["pin"],
-                  "popup_by_type":{"pinned":["pin","missing"]}
+                  "popup_types":[
+                    {"type":"pinned","popup":["unpin","delete","missing"],"popup_width":100},
+                    {"type":"user_phrase","popup":[],"popup_width":0},
+                    {"type":"","popup":["pin"],"popup_width":80},
+                    {"type":"pinned","popup":["delete"],"popup_width":50}
+                  ]
                 }""",
             )
             resolved shouldNotBe null
             resolved!!.buttons.single().action shouldBe ActionValue.Direct("Down")
             resolved.buttons.single().foreground.style shouldBe "ic@arrow-down"
             resolved.popup.single().label shouldBe "置顶"
-            resolved.popupByType["pinned"]?.popup?.single()?.label shouldBe "置顶"
+            resolved.popupByType.keys.toList() shouldContainExactly listOf("pinned", "user_phrase")
+            resolved.popupByType["pinned"]?.popupWidth shouldBe 100
+            resolved.popupByType["pinned"]?.popup?.map { it.label } shouldContainExactly listOf("取消置顶", "删除")
+            resolved.popupByType["user_phrase"]?.popupWidth shouldBe 0
+            resolved.popupByType["user_phrase"]?.popup shouldBe emptyList()
+        }
+
+        "legacy popup_by_type pref is ignored while keeping buttons and popup" {
+            val raw =
+                """{"buttons":["down"],"popup":["pin"],"popup_by_type":{"pinned":["unpin"]}}"""
+            val parsed = ToolbarConfigResolver.parseCandidatesSelection(raw)
+            parsed shouldNotBe null
+            parsed!!.buttons shouldBe listOf("down")
+            parsed.popup shouldBe listOf("pin")
+            parsed.popupTypes shouldBe emptyList()
+
+            val resolved = ToolbarConfigResolver.resolveCandidatesTool(theme, keyList, raw)
+            resolved shouldNotBe null
+            resolved!!.buttons.single().action shouldBe ActionValue.Direct("Down")
+            resolved.popup.single().label shouldBe "置顶"
+            resolved.popupByType shouldBe emptyMap()
+        }
+
+        "candidate selection serializes popup type widths" {
+            val encoded = ToolbarConfigResolver.encodeCandidatesSelection(
+                CandidatesSelection(
+                    popupTypes = listOf(
+                        CandidatePopupType(type = "pinned", popup = listOf("pin"), popupWidth = 100),
+                    ),
+                ),
+            )
+            encoded shouldContain "\"popup_types\""
+            encoded shouldContain "\"popup_width\":100"
         }
 
         "invalid selection falls back to defaults" {
@@ -153,5 +195,6 @@ class ToolbarConfigResolverTest :
 
             val candidates = ToolbarConfigResolver.resolveCandidatesTool(theme, keyList, "not-json")
             candidates!!.buttons.map { it.action } shouldBe listOf(ActionValue.Direct("Up"))
+            candidates.popupByType shouldBe emptyMap()
         }
     })

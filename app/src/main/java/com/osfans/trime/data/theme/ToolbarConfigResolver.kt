@@ -10,13 +10,19 @@ import com.osfans.trime.data.theme.model.ActionValue
 import com.osfans.trime.data.theme.model.CandidatesTool
 import com.osfans.trime.data.theme.model.KeyList
 import com.osfans.trime.data.theme.model.KeyPreset
+import com.osfans.trime.data.theme.model.ResolvedCandidatesTool
 import com.osfans.trime.data.theme.model.ToolBar
 import com.osfans.trime.data.theme.model.isBlank
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 import timber.log.Timber
+
+private val selectionJson = Json {
+    ignoreUnknownKeys = true
+}
 
 @Serializable
 data class ToolbarSelection(
@@ -25,28 +31,35 @@ data class ToolbarSelection(
 )
 
 @Serializable
+data class CandidatePopupType(
+    val type: String = "",
+    val popup: List<String> = emptyList(),
+    @SerialName("popup_width") val popupWidth: Int = 0,
+)
+
+@Serializable
 data class CandidatesSelection(
     val buttons: List<String> = emptyList(),
     val popup: List<String> = emptyList(),
-    @SerialName("popup_by_type") val popupByType: Map<String, List<String>> = emptyMap(),
+    @SerialName("popup_types") val popupTypes: List<CandidatePopupType> = emptyList(),
 )
 
 object ToolbarConfigResolver {
     fun parseToolbarSelection(raw: String): ToolbarSelection? = raw.trim().takeIf { it.isNotEmpty() }?.let {
-        runCatching { themeJsonFormat.decodeFromString<ToolbarSelection>(it) }
+        runCatching { selectionJson.decodeFromString<ToolbarSelection>(it) }
             .onFailure { e -> Timber.w(e, "Invalid toolbar selection JSON, falling back to default toolbar") }
             .getOrNull()
     }
 
     fun parseCandidatesSelection(raw: String): CandidatesSelection? = raw.trim().takeIf { it.isNotEmpty() }?.let {
-        runCatching { themeJsonFormat.decodeFromString<CandidatesSelection>(it) }
+        runCatching { selectionJson.decodeFromString<CandidatesSelection>(it) }
             .onFailure { e -> Timber.w(e, "Invalid candidates selection JSON, falling back to default candidates toolbar") }
             .getOrNull()
     }
 
-    fun encodeToolbarSelection(selection: ToolbarSelection): String = themeJsonFormat.encodeToString(selection)
+    fun encodeToolbarSelection(selection: ToolbarSelection): String = selectionJson.encodeToString(selection)
 
-    fun encodeCandidatesSelection(selection: CandidatesSelection): String = themeJsonFormat.encodeToString(selection)
+    fun encodeCandidatesSelection(selection: CandidatesSelection): String = selectionJson.encodeToString(selection)
 
     fun defaultToolbarSelection(): ToolbarSelection = ToolbarSelection()
 
@@ -64,13 +77,10 @@ object ToolbarConfigResolver {
             return candidates.firstOrNull { it.label == label || it.name == label }?.id
                 ?: candidates.firstOrNull()?.id
         }
-        val popupByType = base?.popupByType?.mapValues { (_, cfg) ->
-            cfg.popup.mapNotNull { findPopupId(it.action, it.label) }
-        }.orEmpty()
         return CandidatesSelection(
             buttons = keyList.candidateBar.filter { it.default }.map { it.id },
             popup = base?.popup?.mapNotNull { findPopupId(it.action, it.label) }.orEmpty(),
-            popupByType = popupByType,
+            popupTypes = emptyList(),
         )
     }
 
@@ -115,13 +125,13 @@ object ToolbarConfigResolver {
         theme: Theme,
         keyList: KeyList = ThemeManager.activeKeyList,
         prefs: AppPrefs.Toolbar = AppPrefs.defaultInstance().toolbar,
-    ): CandidatesTool? = resolveCandidatesTool(theme, keyList, prefs.candidatesSelectedKeys.getValue())
+    ): ResolvedCandidatesTool? = resolveCandidatesTool(theme, keyList, prefs.candidatesSelectedKeys.getValue())
 
     internal fun resolveCandidatesTool(
         theme: Theme,
         keyList: KeyList,
         rawSelection: String,
-    ): CandidatesTool? {
+    ): ResolvedCandidatesTool? {
         val base = theme.candidatesTool
         val selection = parseCandidatesSelection(rawSelection)
             ?: deriveCandidatesSelection(theme, keyList)
@@ -141,19 +151,35 @@ object ToolbarConfigResolver {
             }
         }
         val popup = resolvePopup(selection.popup, popupPresets)
-        val popupByType = selection.popupByType.mapValues { (type, ids) ->
-            val old = base?.popupByType?.get(type)
-            CandidatesTool.TypePopupConfig(
-                popupWidth = old?.popupWidth ?: 0,
-                popup = resolvePopup(ids, popupPresets),
+        val popupByType = linkedMapOf<String, ResolvedCandidatesTool.TypePopupConfig>()
+        selection.popupTypes.forEach { entry ->
+            val type = entry.type.trim()
+            if (type.isEmpty()) {
+                Timber.w("Blank candidate popup type, skipping")
+                return@forEach
+            }
+            if (type in popupByType) {
+                Timber.w("Duplicate candidate popup type '$type', skipping")
+                return@forEach
+            }
+            popupByType[type] = ResolvedCandidatesTool.TypePopupConfig(
+                popupWidth = entry.popupWidth.takeIf { it > 0 } ?: 0,
+                popup = resolvePopup(entry.popup, popupPresets),
             )
         }
         if (base == null && buttons.isEmpty() && popup.isEmpty() && popupByType.isEmpty()) return null
-        return if (base != null) {
-            base.copy(buttons = buttons, popup = popup, popupByType = popupByType)
-        } else {
-            CandidatesTool(buttons = buttons, popup = popup, popupByType = popupByType)
-        }
+        return ResolvedCandidatesTool(
+            navWidth = base?.navWidth ?: 44,
+            popupWidth = base?.popupWidth ?: 0,
+            popupTextSize = base?.popupTextSize ?: 0f,
+            popupTextColor = base?.popupTextColor.orEmpty(),
+            popupBackgroundColor = base?.popupBackgroundColor.orEmpty(),
+            background = base?.background.orEmpty(),
+            separatorColor = base?.separatorColor.orEmpty(),
+            buttons = buttons,
+            popup = popup,
+            popupByType = popupByType,
+        )
     }
 
     private fun findTemplate(

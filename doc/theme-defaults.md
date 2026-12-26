@@ -464,15 +464,6 @@ SPDX-License-Identifier: GPL-3.0-or-later
 | `action` | string | ActionSpec | `""` | 菜单动作 |
 | `label` | string | `""` | 菜单文本 |
 
-## TypePopupConfig
-
-按候选类型区分的弹出菜单
-
-| 字段 | 类型 | 默认值 | 说明 |
-|---|---|---|---|
-| `popup_width` | int | `0` | 菜单宽度 |
-| `popup` | PopupAction[] | `[]` | 菜单项列表 |
-
 ## CandidatesTool
 
 候选工具栏
@@ -480,15 +471,14 @@ SPDX-License-Identifier: GPL-3.0-or-later
 | 字段 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
 | `nav_width` | int | `44` | 侧边栏宽度 |
-| `popup_width` | int | `0` | 菜单宽度 |
+| `popup_width` | int | `0` | 默认菜单宽度（类型菜单宽度在 App 配置） |
 | `popup_text_size` | number | `0` | 菜单字号 |
 | `popup_text_color` | string | `""` | 菜单文字颜色 |
 | `popup_background_color` | string | `""` | 菜单背景颜色 |
 | `background` | string | `""` | 背景颜色 |
 | `separator_color` | string | `""` | 分割线颜色 |
 | `buttons` | ToolBarButton[] | `[]` | 候选按钮样式模板列表（动作/图标由布局包 key_list 提供） |
-| `popup` | PopupAction[] | `[]` | 菜单项列表 |
-| `popup_by_type` | map<string, TypePopupConfig> | `{}` | 按类型区分的菜单 |
+| `popup` | PopupAction[] | `[]` | 默认菜单项列表 |
 
 ## LiquidKeyItem
 

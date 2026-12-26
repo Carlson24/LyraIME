@@ -1413,7 +1413,7 @@
     <string name="toolbar_candidates_editor">候選工具列</string>
     <string name="toolbar_candidates_editor_summary">候選頁導覽按鈕的啟用與順序</string>
     <string name="toolbar_popup_editor">候選長按選單</string>
-    <string name="toolbar_popup_editor_summary">預設與按類型區分的候選項選單</string>
+    <string name="toolbar_popup_editor_summary">預設與自訂候選類型選單項目</string>
     <string name="toolbar_enabled_title">已啟用</string>
     <string name="toolbar_presets_title">可用預設按鍵</string>
     <string name="toolbar_follow_theme">跟隨主題</string>
@@ -1423,9 +1423,6 @@
     <string name="toolbar_no_presets">目前佈局包未定義按鍵列表</string>
     <string name="toolbar_selected_empty">尚未啟用任何預設按鍵</string>
     <string name="toolbar_default_popup">預設選單</string>
-    <string name="toolbar_popup_type_pinned">置頂候選選單</string>
-    <string name="toolbar_popup_type_user_phrase">使用者短語選單</string>
-    <string name="toolbar_popup_type_other">%1$s 選單</string>
     <string name="liquid_categories_title">液態鍵盤分類</string>
     <string name="liquid_categories_summary">目前佈局包：%1$s</string>
     <string name="liquid_categories_enabled">已啟用分類</string>
@@ -1438,4 +1435,12 @@
     <string name="restore_default_values">恢復預設值</string>
     <string name="keyboard_height_portrait">直向鍵盤高度</string>
     <string name="keyboard_height_landscape">橫向鍵盤高度</string>
+    <string name="toolbar_popup_types_title">自訂候選類型選單</string>
+    <string name="toolbar_popup_type_menu_title">%1$s 選單</string>
+    <string name="toolbar_popup_types_empty">未定義自訂候選類型</string>
+    <string name="toolbar_popup_add_type">新增候選類型</string>
+    <string name="toolbar_popup_type_width">選單寬度</string>
+    <string name="toolbar_popup_type_width_value">%1$d dp</string>
+    <string name="toolbar_popup_type_width_follow_default">跟隨預設</string>
+    <string name="toolbar_popup_type_delete">刪除類型</string>
 </resources>

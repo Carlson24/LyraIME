@@ -1413,7 +1413,7 @@
     <string name="toolbar_candidates_editor">Candidate toolbar</string>
     <string name="toolbar_candidates_editor_summary">Candidate page navigation buttons and order</string>
     <string name="toolbar_popup_editor">Candidate long-press menu</string>
-    <string name="toolbar_popup_editor_summary">Default and per-type candidate menu items</string>
+    <string name="toolbar_popup_editor_summary">Default and custom candidate type menu items</string>
     <string name="toolbar_enabled_title">Enabled</string>
     <string name="toolbar_presets_title">Available preset keys</string>
     <string name="toolbar_follow_theme">Follow theme</string>
@@ -1423,9 +1423,6 @@
     <string name="toolbar_no_presets">No key list is defined for the current layout package</string>
     <string name="toolbar_selected_empty">No preset keys enabled</string>
     <string name="toolbar_default_popup">Default menu</string>
-    <string name="toolbar_popup_type_pinned">Pinned candidate menu</string>
-    <string name="toolbar_popup_type_user_phrase">User phrase menu</string>
-    <string name="toolbar_popup_type_other">%1$s menu</string>
     <string name="liquid_categories_title">Liquid keyboard categories</string>
     <string name="liquid_categories_summary">Layout package: %1$s</string>
     <string name="liquid_categories_enabled">Enabled categories</string>
@@ -1438,4 +1435,12 @@
     <string name="restore_default_values">Restore defaults</string>
     <string name="keyboard_height_portrait">Portrait keyboard height</string>
     <string name="keyboard_height_landscape">Landscape keyboard height</string>
+    <string name="toolbar_popup_types_title">Custom candidate type menus</string>
+    <string name="toolbar_popup_type_menu_title">%1$s menu</string>
+    <string name="toolbar_popup_types_empty">No custom candidate types</string>
+    <string name="toolbar_popup_add_type">Add candidate type</string>
+    <string name="toolbar_popup_type_width">Menu width</string>
+    <string name="toolbar_popup_type_width_value">%1$d dp</string>
+    <string name="toolbar_popup_type_width_follow_default">Follow default</string>
+    <string name="toolbar_popup_type_delete">Delete type</string>
 </resources>
