@@ -38,7 +38,7 @@ class UnrolledCandidateLayout(
     private val candidatesTool = ToolbarConfigResolver.resolveCandidatesTool(theme)
 
     val navBar: CandidatesToolView? =
-        if (candidatesTool != null) {
+        if (candidatesTool != null && candidatesTool.buttons.isNotEmpty()) {
             CandidatesToolView(context, theme)
         } else {
             null

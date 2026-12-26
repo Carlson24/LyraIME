@@ -23,7 +23,7 @@ import kotlin.concurrent.thread
 /** Loads `<themes>/layouts/<id>/key_list.lua` independently from the keyboard layout package. */
 object KeyListLoader {
     private const val ASSET_DIR = "themes/layouts"
-    private const val CACHE_VERSION = 1
+    private const val CACHE_VERSION = 2
     private const val CACHE_VERSION_KEY = "_cache_version"
 
     private fun userFile(id: String): File? = DataManager.layoutsDir.resolve("$id/key_list.lua").takeIf { it.isFile }

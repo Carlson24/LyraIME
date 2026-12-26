@@ -257,6 +257,11 @@
           "type": "string",
           "default": "",
           "description": "候选菜单显示文本"
+        },
+        "default": {
+          "type": "boolean",
+          "default": false,
+          "description": "是否默认启用（候选栏按钮等）"
         }
       }
     },
@@ -1499,11 +1504,11 @@
         },
         "action": {
           "type": "ActionValue",
-          "description": "按钮动作"
+          "description": "按钮动作（主题样式模板中留空，由 key_list 预设提供）"
         },
         "long_press_action": {
           "type": "ActionValue",
-          "description": "长按动作"
+          "description": "长按动作（主题样式模板中留空，由 key_list 预设提供）"
         },
         "size": {
           "type": "array",
@@ -1521,7 +1526,7 @@
       "fields": {
         "primary_button": {
           "$shape": "ToolBarButton",
-          "description": "主按钮"
+          "description": "主按钮样式模板"
         },
         "buttons": {
           "type": "array",
@@ -1529,7 +1534,7 @@
             "$shape": "ToolBarButton"
           },
           "default": [],
-          "description": "按钮列表"
+          "description": "按钮样式模板列表（动作/图标由布局包 key_list 提供）"
         },
         "back_style": {
           "type": "string",
@@ -1617,7 +1622,7 @@
             "$shape": "ToolBarButton"
           },
           "default": [],
-          "description": "按钮列表"
+          "description": "候选按钮样式模板列表（动作/图标由布局包 key_list 提供）"
         },
         "popup": {
           "type": "array",

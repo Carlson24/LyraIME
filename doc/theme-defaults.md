@@ -51,6 +51,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
 | `icon` | string | `""` | 前景图标或文本样式 |
 | `option_icons` | string[] | `[]` | 双态按钮图标 |
 | `label` | string | `""` | 候选菜单显示文本 |
+| `default` | bool | `false` | 是否默认启用（候选栏按钮等） |
 
 ## KeyList
 
@@ -440,8 +441,8 @@ SPDX-License-Identifier: GPL-3.0-or-later
 |---|---|---|---|
 | `background` | ButtonBackground | — | 按钮背景 |
 | `foreground` | ButtonForeground | — | 按钮前景 |
-| `action` | string | ActionSpec | `""` | 按钮动作 |
-| `long_press_action` | string | ActionSpec | `""` | 长按动作 |
+| `action` | string | ActionSpec | `""` | 按钮动作（主题样式模板中留空，由 key_list 预设提供） |
+| `long_press_action` | string | ActionSpec | `""` | 长按动作（主题样式模板中留空，由 key_list 预设提供） |
 | `size` | int[] | `[]` | 按钮尺寸 |
 
 ## ToolBar
@@ -450,8 +451,8 @@ SPDX-License-Identifier: GPL-3.0-or-later
 
 | 字段 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
-| `primary_button` | ToolBarButton | — | 主按钮 |
-| `buttons` | ToolBarButton[] | `[]` | 按钮列表 |
+| `primary_button` | ToolBarButton | — | 主按钮样式模板 |
+| `buttons` | ToolBarButton[] | `[]` | 按钮样式模板列表（动作/图标由布局包 key_list 提供） |
 | `back_style` | string | `ic@arrow-left` | 返回按钮样式 |
 
 ## PopupAction
@@ -485,7 +486,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
 | `popup_background_color` | string | `""` | 菜单背景颜色 |
 | `background` | string | `""` | 背景颜色 |
 | `separator_color` | string | `""` | 分割线颜色 |
-| `buttons` | ToolBarButton[] | `[]` | 按钮列表 |
+| `buttons` | ToolBarButton[] | `[]` | 候选按钮样式模板列表（动作/图标由布局包 key_list 提供） |
 | `popup` | PopupAction[] | `[]` | 菜单项列表 |
 | `popup_by_type` | map<string, TypePopupConfig> | `{}` | 按类型区分的菜单 |
 

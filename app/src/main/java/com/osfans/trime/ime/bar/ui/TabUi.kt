@@ -38,9 +38,11 @@ class TabUi(
 
     init {
         val toolBar = ToolbarConfigResolver.resolveToolBar(theme)
-        val firstButtonConfig = toolBar.buttons.firstOrNull()
-        val backButtonConfig = firstButtonConfig?.copy(
-            foreground = firstButtonConfig.foreground.copy(
+        val styleTemplate = toolBar.buttons.firstOrNull()
+            ?: theme.toolBar.buttons.firstOrNull()
+            ?: theme.toolBar.primaryButton
+        val backButtonConfig = styleTemplate?.copy(
+            foreground = styleTemplate.foreground.copy(
                 style = toolBar.backStyle,
             ),
         )

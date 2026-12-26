@@ -55,7 +55,6 @@ import com.osfans.trime.data.theme.ThemeManager
 import com.osfans.trime.data.theme.ToolbarConfigResolver
 import com.osfans.trime.data.theme.ToolbarSelection
 import com.osfans.trime.data.theme.model.ActionValue
-import com.osfans.trime.data.theme.model.KeyList
 import com.osfans.trime.data.theme.model.KeyPreset
 import com.osfans.trime.ui.compose.components.DialogRowIcon
 import com.osfans.trime.ui.compose.components.SettingsList
@@ -141,7 +140,7 @@ fun ToolbarTopEditorScreen(onBack: () -> Unit) {
     var selection by remember(ThemeManager.activeLayoutPackageId) {
         mutableStateOf(
             ToolbarConfigResolver.parseToolbarSelection(prefs.selectedKeys.getValue())
-                ?: deriveToolbarSelection(keyList),
+                ?: ToolbarConfigResolver.defaultToolbarSelection(),
         )
     }
     var showPrimaryPicker by remember { mutableStateOf(false) }
@@ -201,7 +200,7 @@ fun ToolbarTopEditorScreen(onBack: () -> Unit) {
                     text = resetLabel,
                     onClick = {
                         prefs.selectedKeys.setValue("")
-                        selection = deriveToolbarSelection(keyList)
+                        selection = ToolbarConfigResolver.defaultToolbarSelection()
                     },
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -275,7 +274,7 @@ fun ToolbarCandidatesEditorScreen(onBack: () -> Unit) {
     var selection by remember(ThemeManager.activeLayoutPackageId) {
         mutableStateOf(
             ToolbarConfigResolver.parseCandidatesSelection(prefs.candidatesSelectedKeys.getValue())
-                ?: deriveCandidatesSelection(keyList),
+                ?: ToolbarConfigResolver.deriveCandidatesSelection(ThemeManager.activeTheme, keyList),
         )
     }
     val items = keyList.candidateBar.map { it.toOrderedItem() }
@@ -308,7 +307,7 @@ fun ToolbarCandidatesEditorScreen(onBack: () -> Unit) {
                     text = resetLabel,
                     onClick = {
                         prefs.candidatesSelectedKeys.setValue("")
-                        selection = deriveCandidatesSelection(keyList)
+                        selection = ToolbarConfigResolver.deriveCandidatesSelection(ThemeManager.activeTheme, keyList)
                     },
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -325,7 +324,7 @@ fun ToolbarPopupEditorScreen(onBack: () -> Unit) {
     var selection by remember(ThemeManager.activeLayoutPackageId) {
         mutableStateOf(
             ToolbarConfigResolver.parseCandidatesSelection(prefs.candidatesSelectedKeys.getValue())
-                ?: deriveCandidatesSelection(keyList),
+                ?: ToolbarConfigResolver.deriveCandidatesSelection(ThemeManager.activeTheme, keyList),
         )
     }
     val items = keyList.candidatePopup.map { it.toOrderedItem() }
@@ -380,7 +379,7 @@ fun ToolbarPopupEditorScreen(onBack: () -> Unit) {
                     text = resetLabel,
                     onClick = {
                         prefs.candidatesSelectedKeys.setValue("")
-                        selection = deriveCandidatesSelection(keyList)
+                        selection = ToolbarConfigResolver.deriveCandidatesSelection(ThemeManager.activeTheme, keyList)
                     },
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -688,34 +687,6 @@ private fun PresetRow(
             }
         }
     }
-}
-
-private fun deriveToolbarSelection(keyList: KeyList): ToolbarSelection {
-    val themeToolbar = ThemeManager.activeTheme.toolBar
-    fun findId(action: ActionValue?): String? = action?.let { a -> keyList.toolbar.firstOrNull { it.action == a }?.id }
-    return ToolbarSelection(
-        primaryKey = findId(themeToolbar.primaryButton?.action),
-        buttons = themeToolbar.buttons.mapNotNull { findId(it.action) },
-    )
-}
-
-private fun deriveCandidatesSelection(keyList: KeyList): CandidatesSelection {
-    val base = ThemeManager.activeTheme.candidatesTool
-    fun findBarId(action: ActionValue?): String? = action?.let { a -> keyList.candidateBar.firstOrNull { it.action == a }?.id }
-    fun findPopupId(action: ActionValue?, label: String): String? {
-        if (action == null) return null
-        val candidates = keyList.candidatePopup.filter { it.action == action }
-        return candidates.firstOrNull { it.label == label || it.name == label }?.id
-            ?: candidates.firstOrNull()?.id
-    }
-    val popupByType = base?.popupByType?.mapValues { (_, cfg) ->
-        cfg.popup.mapNotNull { findPopupId(it.action, it.label) }
-    }.orEmpty()
-    return CandidatesSelection(
-        buttons = base?.buttons?.mapNotNull { findBarId(it.action) }.orEmpty(),
-        popup = base?.popup?.mapNotNull { findPopupId(it.action, it.label) }.orEmpty(),
-        popupByType = popupByType,
-    )
 }
 
 private fun parseLiquidCategoryOrder(raw: String, allIds: List<String>): List<String> {

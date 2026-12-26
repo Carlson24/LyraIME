@@ -470,7 +470,7 @@ return {
         },
         ["buttons"] = {
           ["default"] = {},
-          ["description"] = "按钮列表",
+          ["description"] = "候选按钮样式模板列表（动作/图标由布局包 key_list 提供）",
           ["item"] = {
             ["$shape"] = "ToolBarButton"
           },
@@ -851,6 +851,11 @@ return {
         ["action"] = {
           ["description"] = "按键动作",
           ["type"] = "ActionValue"
+        },
+        ["default"] = {
+          ["default"] = false,
+          ["description"] = "是否默认启用（候选栏按钮等）",
+          ["type"] = "boolean"
         },
         ["group"] = {
           ["default"] = "",
@@ -1770,7 +1775,7 @@ return {
         },
         ["buttons"] = {
           ["default"] = {},
-          ["description"] = "按钮列表",
+          ["description"] = "按钮样式模板列表（动作/图标由布局包 key_list 提供）",
           ["item"] = {
             ["$shape"] = "ToolBarButton"
           },
@@ -1778,7 +1783,7 @@ return {
         },
         ["primary_button"] = {
           ["$shape"] = "ToolBarButton",
-          ["description"] = "主按钮"
+          ["description"] = "主按钮样式模板"
         }
       },
       ["type"] = "object"
@@ -1787,7 +1792,7 @@ return {
       ["description"] = "工具栏按钮",
       ["fields"] = {
         ["action"] = {
-          ["description"] = "按钮动作",
+          ["description"] = "按钮动作（主题样式模板中留空，由 key_list 预设提供）",
           ["type"] = "ActionValue"
         },
         ["background"] = {
@@ -1799,7 +1804,7 @@ return {
           ["description"] = "按钮前景"
         },
         ["long_press_action"] = {
-          ["description"] = "长按动作",
+          ["description"] = "长按动作（主题样式模板中留空，由 key_list 预设提供）",
           ["type"] = "ActionValue"
         },
         ["size"] = {

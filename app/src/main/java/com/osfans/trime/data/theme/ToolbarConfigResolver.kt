@@ -6,10 +6,12 @@
 package com.osfans.trime.data.theme
 
 import com.osfans.trime.data.prefs.AppPrefs
+import com.osfans.trime.data.theme.model.ActionValue
 import com.osfans.trime.data.theme.model.CandidatesTool
 import com.osfans.trime.data.theme.model.KeyList
 import com.osfans.trime.data.theme.model.KeyPreset
 import com.osfans.trime.data.theme.model.ToolBar
+import com.osfans.trime.data.theme.model.isBlank
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.decodeFromString
@@ -32,19 +34,45 @@ data class CandidatesSelection(
 object ToolbarConfigResolver {
     fun parseToolbarSelection(raw: String): ToolbarSelection? = raw.trim().takeIf { it.isNotEmpty() }?.let {
         runCatching { themeJsonFormat.decodeFromString<ToolbarSelection>(it) }
-            .onFailure { e -> Timber.w(e, "Invalid toolbar selection JSON, falling back to theme toolbar") }
+            .onFailure { e -> Timber.w(e, "Invalid toolbar selection JSON, falling back to default toolbar") }
             .getOrNull()
     }
 
     fun parseCandidatesSelection(raw: String): CandidatesSelection? = raw.trim().takeIf { it.isNotEmpty() }?.let {
         runCatching { themeJsonFormat.decodeFromString<CandidatesSelection>(it) }
-            .onFailure { e -> Timber.w(e, "Invalid candidates selection JSON, falling back to theme candidates tool") }
+            .onFailure { e -> Timber.w(e, "Invalid candidates selection JSON, falling back to default candidates toolbar") }
             .getOrNull()
     }
 
     fun encodeToolbarSelection(selection: ToolbarSelection): String = themeJsonFormat.encodeToString(selection)
 
     fun encodeCandidatesSelection(selection: CandidatesSelection): String = themeJsonFormat.encodeToString(selection)
+
+    fun defaultToolbarSelection(): ToolbarSelection = ToolbarSelection()
+
+    fun deriveCandidatesSelection(
+        theme: Theme,
+        keyList: KeyList,
+    ): CandidatesSelection {
+        val base = theme.candidatesTool
+        fun findPopupId(
+            action: ActionValue?,
+            label: String,
+        ): String? {
+            if (action == null) return null
+            val candidates = keyList.candidatePopup.filter { it.action == action }
+            return candidates.firstOrNull { it.label == label || it.name == label }?.id
+                ?: candidates.firstOrNull()?.id
+        }
+        val popupByType = base?.popupByType?.mapValues { (_, cfg) ->
+            cfg.popup.mapNotNull { findPopupId(it.action, it.label) }
+        }.orEmpty()
+        return CandidatesSelection(
+            buttons = keyList.candidateBar.filter { it.default }.map { it.id },
+            popup = base?.popup?.mapNotNull { findPopupId(it.action, it.label) }.orEmpty(),
+            popupByType = popupByType,
+        )
+    }
 
     fun resolveToolBar(
         theme: Theme,
@@ -58,23 +86,17 @@ object ToolbarConfigResolver {
         rawSelection: String,
     ): ToolBar {
         val base = theme.toolBar
-        val raw = rawSelection.trim()
-        if (raw.isEmpty()) return base
-        val selection = parseToolbarSelection(raw) ?: return base
-
+        val selection = parseToolbarSelection(rawSelection) ?: defaultToolbarSelection()
         val presets = keyList.toolbar.associateBy { it.id }
-        val defaultButtonTemplate = base.buttons.firstOrNull()
+        val defaultButtonTemplate = base.buttons.firstOrNull() ?: ToolBar.Button()
         val primaryTemplate = base.primaryButton ?: defaultButtonTemplate
         val primaryButton = selection.primaryKey?.let { id ->
             val preset = presets[id]
             if (preset == null) {
-                Timber.w("Unknown toolbar preset key '$id', falling back to theme primary button")
-                base.primaryButton
+                Timber.w("Unknown toolbar preset key '$id', ignoring primary button")
+                null
             } else {
-                val template = base.primaryButton
-                    ?: base.buttons.firstOrNull { it.action == preset.action }
-                    ?: defaultButtonTemplate
-                buildToolbarButton(preset, template)
+                buildToolbarButton(preset, findTemplate(base.buttons, preset.action) ?: primaryTemplate)
             }
         }
         val buttons = selection.buttons.mapNotNull { id ->
@@ -83,8 +105,7 @@ object ToolbarConfigResolver {
                 Timber.w("Unknown toolbar preset key '$id', skipping")
                 null
             } else {
-                val template = base.buttons.firstOrNull { it.action == preset.action } ?: defaultButtonTemplate
-                buildToolbarButton(preset, template)
+                buildToolbarButton(preset, findTemplate(base.buttons, preset.action) ?: defaultButtonTemplate)
             }
         }
         return base.copy(primaryButton = primaryButton, buttons = buttons)
@@ -102,21 +123,21 @@ object ToolbarConfigResolver {
         rawSelection: String,
     ): CandidatesTool? {
         val base = theme.candidatesTool
-        val raw = rawSelection.trim()
-        if (raw.isBlank()) return base
-        val selection = parseCandidatesSelection(raw) ?: return base
-
+        val selection = parseCandidatesSelection(rawSelection)
+            ?: deriveCandidatesSelection(theme, keyList)
         val buttonPresets = keyList.candidateBar.associateBy { it.id }
         val popupPresets = keyList.candidatePopup.associateBy { it.id }
-        val defaultButtonTemplate = base?.buttons?.firstOrNull()
+        val defaultButtonTemplate = base?.buttons?.firstOrNull() ?: ToolBar.Button()
         val buttons = selection.buttons.mapNotNull { id ->
             val preset = buttonPresets[id]
             if (preset == null) {
                 Timber.w("Unknown candidate toolbar preset key '$id', skipping")
                 null
             } else {
-                val template = base?.buttons?.firstOrNull { it.action == preset.action } ?: defaultButtonTemplate
-                buildToolbarButton(preset, template)
+                buildToolbarButton(
+                    preset,
+                    findTemplate(base?.buttons.orEmpty(), preset.action) ?: defaultButtonTemplate,
+                )
             }
         }
         val popup = resolvePopup(selection.popup, popupPresets)
@@ -127,11 +148,21 @@ object ToolbarConfigResolver {
                 popup = resolvePopup(ids, popupPresets),
             )
         }
+        if (base == null && buttons.isEmpty() && popup.isEmpty() && popupByType.isEmpty()) return null
         return if (base != null) {
             base.copy(buttons = buttons, popup = popup, popupByType = popupByType)
         } else {
             CandidatesTool(buttons = buttons, popup = popup, popupByType = popupByType)
         }
+    }
+
+    private fun findTemplate(
+        templates: List<ToolBar.Button>,
+        action: ActionValue,
+    ): ToolBar.Button? = if (action.isBlank) {
+        null
+    } else {
+        templates.firstOrNull { it.action == action }
     }
 
     private fun resolvePopup(

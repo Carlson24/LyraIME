@@ -18,6 +18,7 @@ data class KeyPreset(
     val icon: String = "",
     @SerialName("option_icons") val optionIcons: List<String> = emptyList(),
     val label: String = "",
+    val default: Boolean = false,
 )
 
 @Serializable

@@ -660,6 +660,7 @@
 ---@field icon? string # 前景图标或文本样式
 ---@field option_icons? string[] # 双态按钮图标
 ---@field label? string # 候选菜单显示文本
+---@field default? boolean # 是否默认启用（候选栏按钮等）
 
 ---@class KeyList
 --- 布局按键列表（独立于键盘布局）
@@ -933,14 +934,14 @@
 --- 工具栏按钮
 ---@field background? ButtonBackground # 按钮背景
 ---@field foreground? ButtonForeground # 按钮前景
----@field action? string|ActionSpec # 按钮动作
----@field long_press_action? string|ActionSpec # 长按动作
+---@field action? string|ActionSpec # 按钮动作（主题样式模板中留空，由 key_list 预设提供）
+---@field long_press_action? string|ActionSpec # 长按动作（主题样式模板中留空，由 key_list 预设提供）
 ---@field size? integer[] # 按钮尺寸
 
 ---@class ToolBar
 --- 工具栏
----@field primary_button? ToolBarButton # 主按钮
----@field buttons? ToolBarButton[] # 按钮列表
+---@field primary_button? ToolBarButton # 主按钮样式模板
+---@field buttons? ToolBarButton[] # 按钮样式模板列表（动作/图标由布局包 key_list 提供）
 ---@field back_style? string # 返回按钮样式
 
 ---@class PopupAction
@@ -962,7 +963,7 @@
 ---@field popup_background_color? string # 菜单背景颜色
 ---@field background? string # 背景颜色
 ---@field separator_color? string # 分割线颜色
----@field buttons? ToolBarButton[] # 按钮列表
+---@field buttons? ToolBarButton[] # 候选按钮样式模板列表（动作/图标由布局包 key_list 提供）
 ---@field popup? PopupAction[] # 菜单项列表
 ---@field popup_by_type? table<string, TypePopupConfig> # 按类型区分的菜单
 

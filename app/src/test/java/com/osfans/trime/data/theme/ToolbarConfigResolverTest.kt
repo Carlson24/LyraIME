@@ -30,7 +30,19 @@ class ToolbarConfigResolverTest :
                 ),
             ),
             candidateBar = listOf(
-                KeyPreset(id = "up", name = "上翻", icon = "ic@arrow-up", action = ActionValue.Direct("Up")),
+                KeyPreset(
+                    id = "up",
+                    name = "上翻",
+                    icon = "ic@arrow-up",
+                    action = ActionValue.Direct("Up"),
+                    default = true,
+                ),
+                KeyPreset(
+                    id = "down",
+                    name = "下翻",
+                    icon = "ic@arrow-down",
+                    action = ActionValue.Direct("Down"),
+                ),
             ),
             candidatePopup = listOf(
                 KeyPreset(id = "pin", name = "置顶", label = "置顶", action = ActionValue.Direct("Control+t")),
@@ -40,34 +52,55 @@ class ToolbarConfigResolverTest :
             name = "Test",
             toolBar = ToolBar(
                 primaryButton = ToolBar.Button(
-                    action = settingsAction,
                     background = ToolBar.Button.Background(type = "circle"),
-                    foreground = ToolBar.Button.Foreground(style = "ic@cogs", normal = "text_color"),
+                    foreground = ToolBar.Button.Foreground(normal = "text_color", fontSize = 20f, padding = 4),
                 ),
                 buttons = listOf(
                     ToolBar.Button(
-                        action = hideAction,
-                        foreground = ToolBar.Button.Foreground(style = "ic@keyboard-close", normal = "text_color"),
+                        background = ToolBar.Button.Background(type = "rectangle"),
+                        foreground = ToolBar.Button.Foreground(normal = "text_color", fontSize = 18f, padding = 2),
+                        size = listOf(36, 36),
                     ),
                 ),
+                backStyle = "ic@chevron-triple-left",
             ),
             candidatesTool = CandidatesTool(
-                navWidth = 44,
+                navWidth = 41,
+                background = "back_color",
+                separatorColor = "back_color",
                 buttons = listOf(
                     ToolBar.Button(
-                        action = ActionValue.Direct("Up"),
-                        foreground = ToolBar.Button.Foreground(style = "ic@arrow-up", fontSize = 14f),
+                        foreground = ToolBar.Button.Foreground(normal = "text_color", fontSize = 14f, padding = 2),
                     ),
                 ),
                 popup = listOf(
                     CandidatesTool.PopupAction(action = ActionValue.Direct("Control+t"), label = "置顶"),
                 ),
+                popupByType = mapOf(
+                    "pinned" to CandidatesTool.TypePopupConfig(popupWidth = 100),
+                ),
             ),
         )
 
-        "empty selection follows theme" {
-            ToolbarConfigResolver.resolveToolBar(theme, keyList, "") shouldBe theme.toolBar
-            ToolbarConfigResolver.resolveCandidatesTool(theme, keyList, "") shouldBe theme.candidatesTool
+        "empty toolbar selection has no buttons" {
+            val resolved = ToolbarConfigResolver.resolveToolBar(theme, keyList, "")
+            resolved.primaryButton shouldBe null
+            resolved.buttons shouldBe emptyList()
+            resolved.backStyle shouldBe "ic@chevron-triple-left"
+        }
+
+        "empty candidates selection derives default buttons from key_list" {
+            val resolved = ToolbarConfigResolver.resolveCandidatesTool(theme, keyList, "")
+            resolved shouldNotBe null
+            val tool = resolved!!
+            tool.navWidth shouldBe 41
+            tool.buttons.map { it.action } shouldBe listOf(ActionValue.Direct("Up"))
+            tool.buttons.single().foreground.style shouldBe "ic@arrow-up"
+            tool.buttons.single().foreground.normal shouldBe "text_color"
+            tool.buttons.single().foreground.fontSize shouldBe 14f
+            tool.buttons.single().foreground.padding shouldBe 2
+            tool.popup.single().label shouldBe "置顶"
+            tool.popupByType["pinned"]?.popupWidth shouldBe 100
         }
 
         "toolbar selection resolves functional fields from presets and styles from theme" {
@@ -80,8 +113,13 @@ class ToolbarConfigResolverTest :
             resolved.primaryButton?.longPressAction shouldBe ActionValue.Direct("MENU")
             resolved.primaryButton?.background?.type shouldBe "circle"
             resolved.primaryButton?.foreground?.style shouldBe "ic@keyboard-close"
+            resolved.primaryButton?.foreground?.normal shouldBe "text_color"
+            resolved.primaryButton?.foreground?.fontSize shouldBe 20f
             resolved.buttons.map { it.action } shouldBe listOf(settingsAction, hideAction)
-            resolved.buttons[0].foreground?.normal shouldBe "text_color"
+            resolved.buttons[0].foreground?.style shouldBe "ic@cogs"
+            resolved.buttons[0].foreground?.padding shouldBe 2
+            resolved.buttons[0].background?.type shouldBe "rectangle"
+            resolved.buttons[0].size shouldBe listOf(36, 36)
             resolved.buttons[1].longPressAction shouldBe ActionValue.Direct("MENU")
         }
 
@@ -96,20 +134,24 @@ class ToolbarConfigResolverTest :
                 theme,
                 keyList,
                 """{
-                  "buttons":["up"],
+                  "buttons":["down","missing"],
                   "popup":["pin"],
                   "popup_by_type":{"pinned":["pin","missing"]}
                 }""",
             )
             resolved shouldNotBe null
-            resolved!!.navWidth shouldBe 44
-            resolved.buttons.single().foreground?.fontSize shouldBe 14f
+            resolved!!.buttons.single().action shouldBe ActionValue.Direct("Down")
+            resolved.buttons.single().foreground.style shouldBe "ic@arrow-down"
             resolved.popup.single().label shouldBe "置顶"
             resolved.popupByType["pinned"]?.popup?.single()?.label shouldBe "置顶"
         }
 
-        "invalid selection JSON falls back to theme" {
-            ToolbarConfigResolver.resolveToolBar(theme, keyList, "not-json") shouldBe theme.toolBar
-            ToolbarConfigResolver.resolveCandidatesTool(theme, keyList, "not-json") shouldBe theme.candidatesTool
+        "invalid selection falls back to defaults" {
+            val toolbar = ToolbarConfigResolver.resolveToolBar(theme, keyList, "not-json")
+            toolbar.primaryButton shouldBe null
+            toolbar.buttons shouldBe emptyList()
+
+            val candidates = ToolbarConfigResolver.resolveCandidatesTool(theme, keyList, "not-json")
+            candidates!!.buttons.map { it.action } shouldBe listOf(ActionValue.Direct("Up"))
         }
     })
