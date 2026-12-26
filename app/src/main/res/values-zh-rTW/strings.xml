@@ -619,6 +619,8 @@
     <string name="custom_target_path">目標路徑</string>
     <string name="custom_must_decompress">需要解壓</string>
     
+    <string name="custom_delete_task">刪除任務</string>
+    <string name="custom_task_not_found">任務不存在</string>
     <string name="custom_delete_task_confirm">確認刪除此任務？</string>
     <string name="custom_delete_path_confirm">確認移除此路徑？</string>
     <string name="custom_execute_task">執行此任務</string>

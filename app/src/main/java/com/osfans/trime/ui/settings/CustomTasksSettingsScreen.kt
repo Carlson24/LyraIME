@@ -8,11 +8,6 @@ import android.content.Context
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -27,11 +22,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,21 +33,11 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.osfans.trime.R
-import com.osfans.trime.data.customtask.CustomTask
-import com.osfans.trime.data.customtask.DownloadManager
-import com.osfans.trime.data.customtask.TaskState
-import com.osfans.trime.data.customtask.loadCustomTasks
-import com.osfans.trime.data.customtask.saveCustomTasks
 import com.osfans.trime.ui.compose.components.DialogRowIcon
 import com.osfans.trime.ui.compose.components.SettingsList
 import com.osfans.trime.ui.compose.components.SettingsPage
 import com.osfans.trime.ui.compose.components.settingsSection
 import com.osfans.trime.util.AppPathDisplay
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Checkbox
@@ -70,267 +52,28 @@ import top.yukonga.miuix.kmp.icon.symbol.Blocklist
 import top.yukonga.miuix.kmp.icon.symbol.Compress
 import top.yukonga.miuix.kmp.icon.symbol.Delete
 import top.yukonga.miuix.kmp.icon.symbol.Edit
-import top.yukonga.miuix.kmp.icon.symbol.ExpandLess
-import top.yukonga.miuix.kmp.icon.symbol.ExpandMore1
 import top.yukonga.miuix.kmp.icon.symbol.Folder
+import top.yukonga.miuix.kmp.icon.symbol.Forward
 import top.yukonga.miuix.kmp.icon.symbol.Link
-import top.yukonga.miuix.kmp.icon.symbol.Play
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import java.util.UUID
-import java.util.concurrent.atomic.AtomicBoolean
 
 @Composable
-fun CustomTasksSettingsScreen(onBack: () -> Unit) {
-    val context = LocalContext.current
-    val sharedPref = remember { context.getSharedPreferences("CustomTaskPrefs", Context.MODE_PRIVATE) }
-    val tasks = remember {
-        mutableStateListOf<CustomTask>().apply {
-            addAll(loadCustomTasks(sharedPref.getString("custom_tasks_data", "[]").orEmpty()))
-        }
-    }
-    val scope = rememberCoroutineScope()
-    var pendingPathTaskId by remember { mutableStateOf<String?>(null) }
-    var editTarget by remember { mutableStateOf<Pair<CustomTask, EditField>?>(null) }
-    var removePathTarget by remember { mutableStateOf<Pair<CustomTask, String>?>(null) }
-    var runningId by remember { mutableStateOf<String?>(null) }
-    var progress by remember { mutableFloatStateOf(0f) }
-    var indeterminate by remember { mutableStateOf(false) }
-    var status by remember { mutableStateOf("") }
-    var cancelling by remember { mutableStateOf(false) }
-    var job by remember { mutableStateOf<Job?>(null) }
-    val cancelFlag = remember { AtomicBoolean(false) }
-    var batchStates by remember { mutableStateOf<List<BatchTaskState>>(emptyList()) }
-    var batchRunning by remember { mutableStateOf(false) }
-    var batchCancelling by remember { mutableStateOf(false) }
-
-    fun save() = saveCustomTasks(tasks.toList(), sharedPref)
-
-    fun targetPathLabel(path: String): String {
-        if (path == "DEFAULT") return context.getString(R.string.custom_default)
-        return AppPathDisplay.labelForTreeUri(context, path) ?: path
-    }
-
-    fun update(task: CustomTask, transform: (CustomTask) -> CustomTask) {
-        val index = tasks.indexOfFirst { it.id == task.id }
-        if (index >= 0) {
-            tasks[index] = transform(tasks[index])
-            save()
-        }
-    }
-
-    fun taskDisplayName(task: CustomTask): String = task.name.ifBlank { context.getString(R.string.custom_default_short) }
-
-    fun taskTitle(task: CustomTask): String = "${taskDisplayName(task)} (${task.url.substringAfterLast("/")})"
-
-    fun updateBatchState(id: String, transform: (BatchTaskState) -> BatchTaskState) {
-        batchStates = batchStates.map { if (it.id == id) transform(it) else it }
-    }
-
-    fun startTasks(taskList: List<CustomTask>, isBatch: Boolean) {
-        if (taskList.isEmpty()) return
-        if (job?.isActive == true || batchRunning || runningId != null) return
-        val flag = cancelFlag
-        flag.set(false)
-        if (isBatch) {
-            batchStates = taskList.map {
-                BatchTaskState(id = it.id, name = taskDisplayName(it))
-            }
-            batchRunning = true
-            batchCancelling = false
-        } else {
-            cancelling = false
-        }
-        job = scope.launch {
-            var cancelled = false
-            try {
-                for (task in taskList) {
-                    if (flag.get() || !isActive) {
-                        cancelled = true
-                        break
-                    }
-                    if (isBatch) {
-                        updateBatchState(task.id) {
-                            it.copy(phase = BatchPhase.RUNNING, progress = -1f, status = "")
-                        }
-                    } else {
-                        update(task) { it.copy(isExpanded = true) }
-                        runningId = task.id
-                        cancelling = false
-                        progress = 0f
-                        indeterminate = true
-                        status = ""
-                    }
-                    val state = TaskState(
-                        title = taskTitle(task),
-                        url = task.url,
-                        needsDecompress = task.needsDecompress,
-                    )
-                    try {
-                        DownloadManager.downloadAndDeploy(
-                            task = state,
-                            token = "",
-                            context = context,
-                            rules = task.excludeRules.lines().filter { it.isNotBlank() },
-                            targetPaths = task.boundPaths,
-                            onProgress = { t ->
-                                scope.launch(Dispatchers.Main) {
-                                    if (isBatch) {
-                                        updateBatchState(task.id) { item ->
-                                            if (item.phase == BatchPhase.PENDING || item.phase == BatchPhase.RUNNING) {
-                                                item.copy(
-                                                    progress = t.progress,
-                                                    status = t.status,
-                                                    phase = when {
-                                                        t.isFinished -> BatchPhase.SUCCESS
-
-                                                        t.isError -> BatchPhase.FAILED
-
-                                                        t.status == context.getString(R.string.custom_dl_cancelled) ->
-                                                            BatchPhase.CANCELLED
-
-                                                        else -> item.phase
-                                                    },
-                                                )
-                                            } else {
-                                                item
-                                            }
-                                        }
-                                    } else if (runningId == task.id) {
-                                        progress = t.progress
-                                        indeterminate = t.progress < 0
-                                        status = t.status
-                                    }
-                                }
-                            },
-                            isCancelled = { flag.get() },
-                        )
-                        if (flag.get() || !isActive) throw CancellationException("Cancelled")
-                        if (isBatch) {
-                            updateBatchState(task.id) {
-                                it.copy(
-                                    phase = if (state.isError) BatchPhase.FAILED else BatchPhase.SUCCESS,
-                                    progress = state.progress,
-                                    status = state.status,
-                                )
-                            }
-                        }
-                    } catch (_: CancellationException) {
-                        cancelled = true
-                        if (isBatch) {
-                            updateBatchState(task.id) {
-                                it.copy(
-                                    phase = BatchPhase.CANCELLED,
-                                    progress = -1f,
-                                    status = context.getString(R.string.custom_dl_cancelled),
-                                )
-                            }
-                        } else {
-                            indeterminate = false
-                            status = context.getString(R.string.custom_dl_cancelled)
-                        }
-                    } catch (e: Exception) {
-                        if (isBatch) {
-                            updateBatchState(task.id) {
-                                it.copy(
-                                    phase = BatchPhase.FAILED,
-                                    progress = -1f,
-                                    status = e.message ?: e.javaClass.simpleName,
-                                )
-                            }
-                        } else if (runningId == task.id) {
-                            indeterminate = false
-                            status = e.message ?: e.javaClass.simpleName
-                        }
-                    } finally {
-                        if (!isBatch) {
-                            runningId = null
-                            indeterminate = false
-                        }
-                    }
-                    if (cancelled) break
-                }
-                if (cancelled && isBatch) {
-                    batchStates = batchStates.map {
-                        if (it.phase == BatchPhase.PENDING) {
-                            it.copy(
-                                phase = BatchPhase.CANCELLED,
-                                progress = -1f,
-                                status = context.getString(R.string.custom_dl_cancelled),
-                            )
-                        } else {
-                            it
-                        }
-                    }
-                }
-            } finally {
-                if (isBatch) {
-                    batchRunning = false
-                    batchCancelling = false
-                } else {
-                    runningId = null
-                    indeterminate = false
-                    cancelling = false
-                }
-                job = null
-            }
-        }
-    }
-
-    fun execute(task: CustomTask) {
-        if (task.url.isBlank()) return
-        startTasks(listOf(task), isBatch = false)
-    }
-
-    fun executeBatch() {
-        val selected = tasks.filter { it.isSelected && it.url.isNotBlank() }
-        if (selected.isEmpty()) return
-        startTasks(selected, isBatch = true)
-    }
-
-    fun cancelTasks() {
-        cancelFlag.set(true)
-        if (batchRunning) {
-            batchCancelling = true
-        } else if (runningId != null) {
-            cancelling = true
-        }
-        job?.cancel()
-    }
-
-    fun dismissBatchResult() {
-        if (!batchRunning) {
-            batchStates = emptyList()
-            batchCancelling = false
-        }
-    }
-
-    val pathLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-        val id = pendingPathTaskId
-        pendingPathTaskId = null
-        if (uri == null || id == null) return@rememberLauncherForActivityResult
-        context.contentResolver.takePersistableUriPermission(
-            uri,
-            Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
-        )
-        tasks.firstOrNull { it.id == id }?.let { task ->
-            update(task) { it.copy(boundPaths = it.boundPaths + uri.toString()) }
-        }
-    }
-
-    val selectedCount = tasks.count { it.isSelected }
+fun CustomTasksSettingsScreen(
+    onBack: () -> Unit,
+    onOpenTask: (String) -> Unit,
+    state: CustomTasksState,
+) {
+    val selectedCount = state.selectedCount
     SettingsPage(
         title = stringResource(R.string.custom_title),
         onBack = onBack,
         actions = {
             if (selectedCount > 0) {
-                IconButton(onClick = {
-                    tasks.removeAll(tasks.filter { it.isSelected }.toSet())
-                    save()
-                }) {
+                IconButton(onClick = { state.deleteSelected() }) {
                     Icon(
                         painter = rememberSymbolPainter(MiuixIcons.Symbol.Delete),
                         contentDescription = null,
@@ -339,13 +82,8 @@ fun CustomTasksSettingsScreen(onBack: () -> Unit) {
                 }
             }
             IconButton(onClick = {
-                tasks.add(
-                    CustomTask(
-                        id = UUID.randomUUID().toString(),
-                        name = context.getString(R.string.custom_default_name),
-                    ),
-                )
-                save()
+                val task = state.addTask()
+                onOpenTask(task.id)
             }) {
                 Icon(
                     painter = rememberSymbolPainter(MiuixIcons.Symbol.Add),
@@ -367,13 +105,13 @@ fun CustomTasksSettingsScreen(onBack: () -> Unit) {
                         Spacer(Modifier.weight(1f))
                         TextButton(
                             text = stringResource(R.string.custom_batch_execute),
-                            onClick = { executeBatch() },
-                            enabled = job?.isActive != true && runningId == null && !batchRunning,
+                            onClick = { state.executeBatch() },
+                            enabled = !state.isBusy,
                         )
                     }
                 }
             }
-            if (tasks.isEmpty()) {
+            if (state.tasks.isEmpty()) {
                 settingsSection(key = "empty") {
                     Text(
                         text = stringResource(R.string.custom_no_tasks),
@@ -381,141 +119,216 @@ fun CustomTasksSettingsScreen(onBack: () -> Unit) {
                     )
                 }
             }
-            tasks.forEach { task ->
+            state.tasks.forEach { task ->
                 settingsSection(key = task.id) {
-                    Column(modifier = Modifier.fillMaxWidth().padding(12.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Checkbox(
-                                state = if (task.isSelected) ToggleableState.On else ToggleableState.Off,
-                                onClick = {
-                                    update(task) { it.copy(isSelected = !it.isSelected) }
-                                },
-                            )
-                            Row(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .clickable { update(task) { it.copy(isExpanded = !it.isExpanded) } }
-                                    .padding(horizontal = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Checkbox(
+                            state = if (task.isSelected) ToggleableState.On else ToggleableState.Off,
+                            onClick = {
+                                state.update(task) { it.copy(isSelected = !it.isSelected) }
+                            },
+                        )
+                        Row(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clickable { onOpenTask(task.id) }
+                                .padding(horizontal = 8.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = task.name.ifBlank { context.getString(R.string.custom_default_name) },
-                                    modifier = Modifier.weight(1f),
+                                    text = task.name.ifBlank { stringResource(R.string.custom_default_name) },
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
-                                Icon(
-                                    painter = rememberSymbolPainter(
-                                        if (task.isExpanded) {
-                                            MiuixIcons.Symbol.ExpandLess
-                                        } else {
-                                            MiuixIcons.Symbol.ExpandMore1
-                                        },
-                                    ),
-                                    contentDescription = null,
-                                    tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                                    modifier = Modifier.padding(start = 8.dp).size(18.dp),
-                                )
-                            }
-                            IconButton(onClick = { editTarget = task to EditField.Name }) {
-                                Icon(
-                                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Edit),
-                                    contentDescription = stringResource(R.string.custom_task_alias),
-                                    modifier = Modifier.size(20.dp),
-                                )
-                            }
-                            IconButton(
-                                onClick = { execute(task) },
-                                enabled = job?.isActive != true && runningId == null && !batchRunning && task.url.isNotBlank(),
-                            ) {
-                                Icon(
-                                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Play),
-                                    contentDescription = stringResource(R.string.custom_execute_task),
-                                    modifier = Modifier.size(20.dp),
-                                )
-                            }
-                            IconButton(onClick = { removePathTarget = task to "" }) {
-                                Icon(
-                                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Delete),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(20.dp),
-                                )
-                            }
-                        }
-                        AnimatedVisibility(
-                            visible = task.isExpanded,
-                            enter = expandVertically() + fadeIn(),
-                            exit = shrinkVertically() + fadeOut(),
-                        ) {
-                            Column {
-                                SwitchPreference(
-                                    title = stringResource(R.string.custom_must_decompress),
-                                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Compress) },
-                                    checked = task.needsDecompress,
-                                    onCheckedChange = { checked ->
-                                        update(task) { it.copy(needsDecompress = checked) }
-                                    },
-                                )
-                                ArrowPreference(
-                                    title = stringResource(R.string.custom_url_or_path),
-                                    summary = task.url,
-                                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Link) },
-                                    onClick = { editTarget = task to EditField.Url },
-                                )
-                                ArrowPreference(
-                                    title = stringResource(R.string.custom_tasks_exclude_rules),
-                                    summary = task.excludeRules.lines().count { it.isNotBlank() }.takeIf { it > 0 }?.toString(),
-                                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Blocklist) },
-                                    onClick = { editTarget = task to EditField.ExcludeRules },
-                                )
-                                ArrowPreference(
-                                    title = stringResource(R.string.custom_target_path),
-                                    summary = "${task.boundPaths.size}",
-                                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Folder) },
-                                    onClick = {
-                                        pendingPathTaskId = task.id
-                                        pathLauncher.launch(null)
-                                    },
-                                )
-                                task.boundPaths.forEach { path ->
-                                    BasicComponent(
-                                        title = targetPathLabel(path),
-                                        endActions = {
-                                            IconButton(onClick = { removePathTarget = task to path }) {
-                                                Icon(
-                                                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Delete),
-                                                    contentDescription = null,
-                                                    tint = MiuixTheme.colorScheme.error,
-                                                    modifier = Modifier.size(18.dp),
-                                                )
-                                            }
-                                        },
-                                    )
+                                val summary = when {
+                                    state.runningId == task.id ->
+                                        state.status.ifBlank { stringResource(R.string.custom_task_running) }
+
+                                    task.url.isBlank() -> stringResource(R.string.custom_url_or_path)
+
+                                    else -> task.url
                                 }
-                                if (runningId == task.id) {
-                                    Spacer(Modifier.height(8.dp))
-                                    LinearProgressIndicator(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        progress = if (indeterminate) null else progress,
-                                    )
-                                    if (status.isNotEmpty()) {
-                                        Text(status)
-                                    }
-                                    TextButton(
-                                        text = stringResource(if (cancelling) R.string.cancelling else android.R.string.cancel),
-                                        onClick = { cancelTasks() },
-                                        enabled = !cancelling,
-                                    )
-                                }
+                                Text(
+                                    text = summary,
+                                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
                             }
+                            Icon(
+                                painter = rememberSymbolPainter(MiuixIcons.Symbol.Forward),
+                                contentDescription = null,
+                                tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                modifier = Modifier.padding(start = 8.dp).size(18.dp),
+                            )
                         }
                     }
                 }
             }
         }
     }
+    if (state.batchStates.isNotEmpty()) {
+        BatchProgressDialog(
+            states = state.batchStates,
+            running = state.batchRunning,
+            cancelling = state.batchCancelling,
+            onCancel = { state.cancelTasks() },
+            onDismiss = { state.dismissBatchResult() },
+        )
+    }
+}
 
-    editTarget?.let { (task, field) ->
+private enum class EditField {
+    Name,
+    Url,
+    ExcludeRules,
+}
+
+private fun targetPathLabel(
+    context: Context,
+    path: String,
+): String = if (path == "DEFAULT") {
+    context.getString(R.string.custom_default)
+} else {
+    AppPathDisplay.labelForTreeUri(context, path) ?: path
+}
+
+@Composable
+fun CustomTaskDetailScreen(
+    taskId: String,
+    onBack: () -> Unit,
+    state: CustomTasksState,
+) {
+    val context = LocalContext.current
+    val task = state.tasks.firstOrNull { it.id == taskId }
+    var editTarget by remember { mutableStateOf<EditField?>(null) }
+    var removePathTarget by remember { mutableStateOf<String?>(null) }
+    var showDeleteConfirm by remember { mutableStateOf(false) }
+
+    val pathLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        context.contentResolver.takePersistableUriPermission(
+            uri,
+            Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+        )
+        state.updateById(taskId) { it.copy(boundPaths = it.boundPaths + uri.toString()) }
+    }
+
+    if (task == null) {
+        val missing = stringResource(R.string.custom_task_not_found)
+        SettingsPage(title = stringResource(R.string.custom_title), onBack = onBack) { padding ->
+            SettingsList(padding) {
+                settingsSection(key = "custom-task-missing") {
+                    Text(
+                        text = missing,
+                        modifier = Modifier.padding(16.dp),
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    )
+                }
+            }
+        }
+        return
+    }
+
+    val pageTitle = task.name.ifBlank { stringResource(R.string.custom_default_name) }
+    val deleteLabel = stringResource(R.string.custom_delete_task)
+    val deleteConfirmMessage = stringResource(R.string.custom_delete_task_confirm)
+
+    SettingsPage(title = pageTitle, onBack = onBack) { padding ->
+        SettingsList(padding) {
+            settingsSection(key = "custom-task-config") {
+                ArrowPreference(
+                    title = stringResource(R.string.custom_task_alias),
+                    summary = task.name.ifBlank { stringResource(R.string.custom_default_name) },
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Edit) },
+                    onClick = { editTarget = EditField.Name },
+                )
+                SwitchPreference(
+                    title = stringResource(R.string.custom_must_decompress),
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Compress) },
+                    checked = task.needsDecompress,
+                    onCheckedChange = { checked ->
+                        state.updateById(taskId) { it.copy(needsDecompress = checked) }
+                    },
+                )
+                ArrowPreference(
+                    title = stringResource(R.string.custom_url_or_path),
+                    summary = task.url,
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Link) },
+                    onClick = { editTarget = EditField.Url },
+                )
+                ArrowPreference(
+                    title = stringResource(R.string.custom_tasks_exclude_rules),
+                    summary = task.excludeRules.lines().count { it.isNotBlank() }.takeIf { it > 0 }?.toString(),
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Blocklist) },
+                    onClick = { editTarget = EditField.ExcludeRules },
+                )
+                ArrowPreference(
+                    title = stringResource(R.string.custom_target_path),
+                    summary = "${task.boundPaths.size}",
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Folder) },
+                    onClick = { pathLauncher.launch(null) },
+                )
+                task.boundPaths.forEach { path ->
+                    BasicComponent(
+                        title = targetPathLabel(context, path),
+                        endActions = {
+                            IconButton(onClick = { removePathTarget = path }) {
+                                Icon(
+                                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Delete),
+                                    contentDescription = null,
+                                    tint = MiuixTheme.colorScheme.error,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
+                        },
+                    )
+                }
+            }
+            settingsSection(key = "custom-task-execute") {
+                if (state.runningId == taskId) {
+                    Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+                        LinearProgressIndicator(
+                            modifier = Modifier.fillMaxWidth(),
+                            progress = if (state.indeterminate) null else state.progress,
+                        )
+                        if (state.status.isNotEmpty()) {
+                            Spacer(Modifier.height(8.dp))
+                            Text(state.status)
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        TextButton(
+                            text = stringResource(if (state.cancelling) R.string.cancelling else android.R.string.cancel),
+                            onClick = { state.cancelTasks() },
+                            enabled = !state.cancelling,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                } else {
+                    TextButton(
+                        text = stringResource(R.string.custom_execute_task),
+                        onClick = { state.execute(task) },
+                        enabled = state.canExecute(task),
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.textButtonColorsPrimary(),
+                    )
+                }
+            }
+            settingsSection(key = "custom-task-delete") {
+                TextButton(
+                    text = deleteLabel,
+                    onClick = { showDeleteConfirm = true },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
+    }
+
+    editTarget?.let { field ->
         val title = when (field) {
             EditField.Name -> stringResource(R.string.custom_task_alias)
             EditField.Url -> stringResource(R.string.custom_url_or_path)
@@ -533,7 +346,7 @@ fun CustomTasksSettingsScreen(onBack: () -> Unit) {
             monospace = field == EditField.ExcludeRules,
             onDismiss = { editTarget = null },
             onConfirm = { value ->
-                update(task) {
+                state.updateById(taskId) {
                     when (field) {
                         EditField.Name -> it.copy(name = value)
                         EditField.Url -> it.copy(url = value.trim())
@@ -544,59 +357,31 @@ fun CustomTasksSettingsScreen(onBack: () -> Unit) {
             },
         )
     }
-    removePathTarget?.let { (task, path) ->
-        if (path.isEmpty()) {
-            ConfirmDialog(
-                title = stringResource(R.string.custom_delete_task_confirm),
-                onConfirm = {
-                    tasks.removeAll(tasks.filter { it.id == task.id }.toSet())
-                    save()
-                },
-                onDismiss = { removePathTarget = null },
-            )
-        } else {
-            ConfirmDialog(
-                title = stringResource(R.string.custom_delete_path_confirm),
-                message = targetPathLabel(path),
-                onConfirm = {
-                    update(task) { it.copy(boundPaths = it.boundPaths - path) }
-                },
-                onDismiss = { removePathTarget = null },
-            )
-        }
+    removePathTarget?.let { path ->
+        ConfirmDialog(
+            title = stringResource(R.string.custom_delete_path_confirm),
+            message = targetPathLabel(context, path),
+            onConfirm = {
+                state.updateById(taskId) { it.copy(boundPaths = it.boundPaths - path) }
+                removePathTarget = null
+            },
+            onDismiss = { removePathTarget = null },
+        )
     }
-    if (batchStates.isNotEmpty()) {
-        BatchProgressDialog(
-            states = batchStates,
-            running = batchRunning,
-            cancelling = batchCancelling,
-            onCancel = { cancelTasks() },
-            onDismiss = { dismissBatchResult() },
+    if (showDeleteConfirm) {
+        ConfirmDialog(
+            title = deleteLabel,
+            message = deleteConfirmMessage,
+            confirmText = deleteLabel,
+            onConfirm = {
+                state.deleteTask(taskId)
+                showDeleteConfirm = false
+                onBack()
+            },
+            onDismiss = { showDeleteConfirm = false },
         )
     }
 }
-
-private enum class EditField {
-    Name,
-    Url,
-    ExcludeRules,
-}
-
-private enum class BatchPhase {
-    PENDING,
-    RUNNING,
-    SUCCESS,
-    FAILED,
-    CANCELLED,
-}
-
-private data class BatchTaskState(
-    val id: String,
-    val name: String,
-    val phase: BatchPhase = BatchPhase.PENDING,
-    val progress: Float = -1f,
-    val status: String = "",
-)
 
 @Composable
 private fun BatchProgressDialog(

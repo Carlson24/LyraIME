@@ -14,6 +14,7 @@ import com.osfans.trime.ui.settings.ClipboardBasicSettingsScreen
 import com.osfans.trime.ui.settings.ClipboardRulesSettingsScreen
 import com.osfans.trime.ui.settings.ClipboardSettingsScreen
 import com.osfans.trime.ui.settings.ClipboardSyncSettingsScreen
+import com.osfans.trime.ui.settings.CustomTaskDetailScreen
 import com.osfans.trime.ui.settings.CustomTasksSettingsScreen
 import com.osfans.trime.ui.settings.GeneralSettingsScreen
 import com.osfans.trime.ui.settings.GitHubScreen
@@ -54,6 +55,7 @@ import com.osfans.trime.ui.settings.ToolbarTopEditorScreen
 import com.osfans.trime.ui.settings.UserDictSettingsScreen
 import com.osfans.trime.ui.settings.VoiceInputSettingsScreen
 import com.osfans.trime.ui.settings.dicttool.DictToolSettingsScreen
+import com.osfans.trime.ui.settings.rememberCustomTasksState
 import top.yukonga.miuix.kmp.nav.core.NavController
 import top.yukonga.miuix.kmp.nav.core.NavDisplay
 import top.yukonga.miuix.kmp.nav.core.NavDisplayEffects
@@ -129,6 +131,7 @@ fun SettingsNavHost(
         NavSwipeDirection.RightToLeft
     }
     val cornerRadius = rememberNavSystemCornerRadius()
+    val customTasksState = rememberCustomTasksState()
     val effects = remember(cornerRadius) {
         NavDisplayEffects(
             enableCornerClip = true,
@@ -349,7 +352,18 @@ fun SettingsNavHost(
             GitSectionScreen(section = GitSettingsSection.ADVANCED, onBack = { nav.pop() })
         }
         entry<SettingsRoute.CustomTasks>(swipeDismiss = swipeDismiss) {
-            CustomTasksSettingsScreen(onBack = { nav.pop() })
+            CustomTasksSettingsScreen(
+                onBack = { nav.pop() },
+                onOpenTask = { id -> nav.push(SettingsRoute.CustomTaskDetail(id)) },
+                state = customTasksState,
+            )
+        }
+        entry<SettingsRoute.CustomTaskDetail>(swipeDismiss = swipeDismiss) { route ->
+            CustomTaskDetailScreen(
+                taskId = route.taskId,
+                onBack = { nav.pop() },
+                state = customTasksState,
+            )
         }
         entry<SettingsRoute.DictTool>(swipeDismiss = swipeDismiss) {
             DictToolSettingsScreen(onBack = { nav.pop() })

@@ -195,6 +195,10 @@ sealed interface SettingsRoute : NavKey {
     @Serializable
     data object CustomTasks : SettingsRoute
 
+    @SerialName("custom_task_detail")
+    @Serializable
+    data class CustomTaskDetail(val taskId: String) : SettingsRoute
+
     @SerialName("dict_tool")
     @Serializable
     data object DictTool : SettingsRoute
