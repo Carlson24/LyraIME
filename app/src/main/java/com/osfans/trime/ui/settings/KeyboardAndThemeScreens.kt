@@ -46,6 +46,7 @@ import top.yukonga.miuix.kmp.icon.symbol.Mic
 import top.yukonga.miuix.kmp.icon.symbol.Notes
 import top.yukonga.miuix.kmp.icon.symbol.Theme
 import top.yukonga.miuix.kmp.icon.symbol.ThemeCategories
+import top.yukonga.miuix.kmp.icon.symbol.Underline
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 
 private val keyboardBehaviorKeys = setOf(
@@ -418,7 +419,7 @@ fun InputAppearanceScreen(
                     } else {
                         stringResource(R.string.theme_font_list_default)
                     },
-                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Notes) },
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Underline) },
                     onClick = onOpenThemeFonts,
                 )
                 ArrowPreference(

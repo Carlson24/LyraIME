@@ -5,22 +5,49 @@
 
 package com.osfans.trime.ui.settings
 
+import androidx.compose.animation.animateBounds
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LookaheadScope
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import com.osfans.trime.R
 import com.osfans.trime.data.prefs.AppPrefs
 import com.osfans.trime.data.theme.CandidatesSelection
@@ -35,6 +62,7 @@ import com.osfans.trime.ui.compose.components.SettingsList
 import com.osfans.trime.ui.compose.components.SettingsPage
 import com.osfans.trime.ui.compose.components.SettingsRowDivider
 import com.osfans.trime.ui.compose.components.settingsSection
+import kotlinx.coroutines.launch
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
 import top.yukonga.miuix.kmp.basic.Checkbox
@@ -47,7 +75,9 @@ import top.yukonga.miuix.kmp.icon.symbol.ArrowDown
 import top.yukonga.miuix.kmp.icon.symbol.Keyboard
 import top.yukonga.miuix.kmp.icon.symbol.ListView
 import top.yukonga.miuix.kmp.icon.symbol.Notes
+import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.preference.ArrowPreference
+import top.yukonga.miuix.kmp.preference.RadioButtonPreference
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -56,14 +86,20 @@ private data class OrderedItem(
     val name: String,
     val group: String = "",
     val icon: String = "",
+    val optionIcons: List<String> = emptyList(),
 )
 
-private fun KeyPreset.toOrderedItem() = OrderedItem(
-    id = id,
-    name = name.ifBlank { id },
-    group = group,
-    icon = icon,
-)
+private fun KeyPreset.toOrderedItem(): OrderedItem {
+    val actionLabel = (action as? ActionValue.Spec)?.spec?.label.orEmpty()
+    val labelIcon = actionLabel.firstOrNull { it.text.startsWith("ic@") }?.text.orEmpty()
+    return OrderedItem(
+        id = id,
+        name = name.ifBlank { id },
+        group = group,
+        icon = icon.ifBlank { labelIcon },
+        optionIcons = optionIcons,
+    )
+}
 
 @Composable
 fun ToolbarSettingsScreen(
@@ -110,8 +146,8 @@ fun ToolbarTopEditorScreen(onBack: () -> Unit) {
     }
     var showPrimaryPicker by remember { mutableStateOf(false) }
     val items = keyList.toolbar.map { it.toOrderedItem() }
-    val primaryName = selection.primaryKey?.let { id -> items.firstOrNull { it.id == id }?.name ?: id }
-        ?: stringResource(R.string.toolbar_primary_none)
+    val primaryItem = selection.primaryKey?.let { id -> items.firstOrNull { it.id == id } }
+    val primaryName = primaryItem?.name ?: selection.primaryKey ?: stringResource(R.string.toolbar_primary_none)
 
     fun persist(next: ToolbarSelection) {
         selection = next
@@ -131,7 +167,21 @@ fun ToolbarTopEditorScreen(onBack: () -> Unit) {
                 ArrowPreference(
                     title = primaryTitle,
                     summary = primaryName,
-                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Keyboard) },
+                    startAction = {
+                        if (primaryItem != null && (primaryItem.icon.isNotBlank() || primaryItem.optionIcons.isNotEmpty())) {
+                            Box(
+                                modifier = Modifier.padding(end = 12.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                PresetIconPreview(
+                                    icon = primaryItem.icon,
+                                    optionIcons = primaryItem.optionIcons,
+                                )
+                            }
+                        } else {
+                            DialogRowIcon(MiuixIcons.Symbol.Keyboard)
+                        }
+                    },
                     onClick = { showPrimaryPicker = true },
                 )
             }
@@ -159,20 +209,57 @@ fun ToolbarTopEditorScreen(onBack: () -> Unit) {
     }
 
     if (showPrimaryPicker) {
-        val labels = listOf(stringResource(R.string.toolbar_primary_none)) + items.map { it.name }
-        val selectedIndex = selection.primaryKey?.let { key ->
-            items.indexOfFirst { it.id == key } + 1
-        } ?: 0
-        SingleChoiceDialog(
-            title = stringResource(R.string.toolbar_primary_button),
-            items = labels,
-            selectedIndex = selectedIndex.coerceAtLeast(0),
-            onDismiss = { showPrimaryPicker = false },
-            onSelect = { index ->
-                persist(selection.copy(primaryKey = if (index == 0) null else items.getOrNull(index - 1)?.id))
-                showPrimaryPicker = false
-            },
-        )
+        val noneLabel = stringResource(R.string.toolbar_primary_none)
+        val cancelLabel = stringResource(android.R.string.cancel)
+        OverlayDialog(
+            show = true,
+            title = primaryTitle,
+            onDismissRequest = { showPrimaryPicker = false },
+        ) {
+            LazyColumn(
+                modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp),
+            ) {
+                item {
+                    RadioButtonPreference(
+                        title = noneLabel,
+                        selected = selection.primaryKey == null,
+                        startAction = { DialogRowIcon(MiuixIcons.Symbol.Keyboard) },
+                        onClick = {
+                            persist(selection.copy(primaryKey = null))
+                            showPrimaryPicker = false
+                        },
+                    )
+                }
+                items(items, key = { it.id }) { item ->
+                    RadioButtonPreference(
+                        title = item.name,
+                        selected = selection.primaryKey == item.id,
+                        startAction = {
+                            Box(
+                                modifier = Modifier.padding(end = 12.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                if (item.icon.isNotBlank() || item.optionIcons.isNotEmpty()) {
+                                    PresetIconPreview(icon = item.icon, optionIcons = item.optionIcons)
+                                } else {
+                                    DialogRowIcon(MiuixIcons.Symbol.Keyboard)
+                                }
+                            }
+                        },
+                        onClick = {
+                            persist(selection.copy(primaryKey = item.id))
+                            showPrimaryPicker = false
+                        },
+                    )
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            TextButton(
+                text = cancelLabel,
+                onClick = { showPrimaryPicker = false },
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
     }
 }
 
@@ -371,38 +458,11 @@ private fun LazyListScope.orderedSelectionSections(
                 modifier = Modifier.padding(16.dp),
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
             )
-        }
-        selected.forEachIndexed { index, id ->
-            if (index > 0) SettingsRowDivider()
-            val item = byId[id] ?: OrderedItem(id = id, name = id)
-            PresetRow(
-                item = item,
-                checked = true,
-                onToggle = { onChange(selected.toMutableList().apply { removeAt(index) }) },
-                onMoveUp = if (index > 0) {
-                    {
-                        onChange(
-                            selected.toMutableList().apply {
-                                val old = removeAt(index)
-                                add(index - 1, old)
-                            },
-                        )
-                    }
-                } else {
-                    null
-                },
-                onMoveDown = if (index < selected.lastIndex) {
-                    {
-                        onChange(
-                            selected.toMutableList().apply {
-                                val old = removeAt(index)
-                                add(index + 1, old)
-                            },
-                        )
-                    }
-                } else {
-                    null
-                },
+        } else {
+            ReorderablePresetRows(
+                selected = selected,
+                byId = byId,
+                onChange = onChange,
             )
         }
     }
@@ -429,7 +489,148 @@ private fun LazyListScope.orderedSelectionSections(
                 item = item,
                 checked = false,
                 onToggle = { onChange(selected + item.id) },
+                modifier = Modifier.heightIn(min = 55.dp),
             )
+        }
+    }
+}
+
+@Composable
+private fun ReorderablePresetRows(
+    selected: List<String>,
+    byId: Map<String, OrderedItem>,
+    onChange: (List<String>) -> Unit,
+) {
+    val order = remember { mutableStateListOf(*selected.toTypedArray()) }
+    var draggingId by remember { mutableStateOf<String?>(null) }
+    var dragOffset by remember { mutableFloatStateOf(0f) }
+    val heights = remember { mutableStateMapOf<String, Int>() }
+    val latestOnChange = rememberUpdatedState(onChange)
+    val density = LocalDensity.current
+    val haptic = LocalHapticFeedback.current
+    val scope = rememberCoroutineScope()
+    val fallbackHeight = with(density) { 52.dp.toPx() }
+
+    LaunchedEffect(selected, draggingId) {
+        if (draggingId == null && order != selected) {
+            order.clear()
+            order.addAll(selected)
+        }
+    }
+
+    fun move(from: Int, to: Int) {
+        if (from !in order.indices || to !in order.indices) return
+        val item = order.removeAt(from)
+        order.add(to, item)
+        latestOnChange.value(order.toList())
+    }
+
+    fun settleDrag() {
+        val remaining = dragOffset
+        if (remaining == 0f) {
+            draggingId = null
+            return
+        }
+        scope.launch {
+            animate(
+                initialValue = remaining,
+                targetValue = 0f,
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioNoBouncy,
+                    stiffness = Spring.StiffnessMediumLow,
+                ),
+            ) { value, _ ->
+                dragOffset = value
+            }
+            draggingId = null
+            dragOffset = 0f
+        }
+    }
+
+    LookaheadScope {
+        Column {
+            order.forEachIndexed { index, id ->
+                if (index > 0) SettingsRowDivider()
+                key(id) {
+                    val item = byId[id] ?: OrderedItem(id = id, name = id)
+                    val isDragging = draggingId == id
+                    PresetRow(
+                        item = item,
+                        checked = true,
+                        onToggle = {
+                            order.remove(id)
+                            latestOnChange.value(order.toList())
+                        },
+                        onMoveUp = if (index > 0) {
+                            { move(index, index - 1) }
+                        } else {
+                            null
+                        },
+                        onMoveDown = if (index < order.lastIndex) {
+                            { move(index, index + 1) }
+                        } else {
+                            null
+                        },
+                        modifier = Modifier
+                            .then(
+                                if (isDragging) {
+                                    Modifier
+                                } else {
+                                    Modifier.animateBounds(lookaheadScope = this@LookaheadScope)
+                                },
+                            )
+                            .zIndex(if (isDragging) 2f else 0f)
+                            .graphicsLayer {
+                                translationY = if (isDragging) dragOffset else 0f
+                                alpha = if (isDragging) 0.92f else 1f
+                            }
+                            .onGloballyPositioned { coords ->
+                                heights[id] = coords.size.height
+                            }
+                            .pointerInput(id) {
+                                detectDragGesturesAfterLongPress(
+                                    onDragStart = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        draggingId = id
+                                        dragOffset = 0f
+                                    },
+                                    onDrag = { change, dragAmount ->
+                                        change.consume()
+                                        if (draggingId != id) return@detectDragGesturesAfterLongPress
+                                        val currentIndex = order.indexOf(id)
+                                        if (currentIndex < 0) return@detectDragGesturesAfterLongPress
+                                        var offset = dragOffset + dragAmount.y
+                                        if (offset > 0f && currentIndex < order.lastIndex) {
+                                            val nextId = order[currentIndex + 1]
+                                            val height = (heights[nextId] ?: fallbackHeight.toInt()).toFloat()
+                                            if (offset >= height * 0.45f) {
+                                                order.removeAt(currentIndex)
+                                                order.add(currentIndex + 1, id)
+                                                latestOnChange.value(order.toList())
+                                                offset -= height
+                                            }
+                                        } else if (offset < 0f && currentIndex > 0) {
+                                            val prevId = order[currentIndex - 1]
+                                            val height = (heights[prevId] ?: fallbackHeight.toInt()).toFloat()
+                                            if (offset <= -height * 0.45f) {
+                                                order.removeAt(currentIndex)
+                                                order.add(currentIndex - 1, id)
+                                                latestOnChange.value(order.toList())
+                                                offset += height
+                                            }
+                                        }
+                                        dragOffset = offset
+                                    },
+                                    onDragEnd = { settleDrag() },
+                                    onDragCancel = {
+                                        dragOffset = 0f
+                                        draggingId = null
+                                    },
+                                )
+                            },
+                    )
+                }
+            }
         }
     }
 }
@@ -441,19 +642,30 @@ private fun PresetRow(
     onToggle: () -> Unit,
     onMoveUp: (() -> Unit)? = null,
     onMoveDown: (() -> Unit)? = null,
+    modifier: Modifier = Modifier,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+        modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Checkbox(
             state = if (checked) ToggleableState.On else ToggleableState.Off,
             onClick = onToggle,
         )
+        val iconState = rememberPresetIconState(item.icon, item.optionIcons)
+        if (iconState.selectedToken != null) {
+            Box(
+                modifier = Modifier.padding(start = 4.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                PresetIconTokenPreview(token = iconState.selectedToken.orEmpty())
+            }
+        }
         Text(
             text = item.name,
             modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
         )
+        PresetIconSwitchButton(state = iconState)
         if (onMoveUp != null || onMoveDown != null) {
             IconButton(onClick = { onMoveUp?.invoke() }, enabled = onMoveUp != null) {
                 Icon(
