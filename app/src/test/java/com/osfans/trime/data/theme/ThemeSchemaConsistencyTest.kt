@@ -151,11 +151,34 @@ class ThemeSchemaConsistencyTest :
                 it.value.jsonPrimitive.content
             }
             ThemeBuiltinKeyStyles.parents shouldBe expectedParents
-            expectedParents.size shouldBe 74
+            expectedParents.size shouldBe 102
             ThemeBuiltinFallbacks.colorFallbacks["q_key_back_color"] shouldBe "top_row_key_back_color"
             ThemeBuiltinFallbacks.colorFallbacks["top_row_key_back_color"] shouldBe "mainkey_key_back_color"
             ThemeBuiltinFallbacks.colorFallbacks["num0_key_text_color"] shouldBe "num_row_key_text_color"
             ThemeBuiltinFallbacks.colorFallbacks["func_key_back_color"] shouldBe "key_back_color"
+
+            val asciiSymbolStyles = listOf(
+                "exclam", "quotedbl", "numbersign", "dollar", "percent", "ampersand", "apostrophe",
+                "parenleft", "parenright", "asterisk", "plus", "comma", "minus", "period", "slash",
+                "colon", "semicolon", "less", "equal", "greater", "question", "at", "bracketleft",
+                "backslash", "bracketright", "asciicircum", "underscore", "grave", "braceleft", "bar",
+                "braceright", "asciitilde",
+            )
+            val suffixes = listOf(
+                "key_back_color",
+                "key_text_color",
+                "key_symbol_color",
+                "key_border_color",
+                "hilited_key_back_color",
+                "hilited_key_text_color",
+                "hilited_key_symbol_color",
+            )
+            for (symbol in asciiSymbolStyles) {
+                ThemeBuiltinKeyStyles.parents[symbol] shouldBe "func"
+                for (suffix in suffixes) {
+                    ThemeBuiltinFallbacks.colorFallbacks["${symbol}_$suffix"] shouldBe "func_$suffix"
+                }
+            }
         }
 
         "generated LuaLS stubs document all schema shapes and new types" {

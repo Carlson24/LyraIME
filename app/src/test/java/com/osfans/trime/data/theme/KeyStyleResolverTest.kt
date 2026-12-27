@@ -5,6 +5,8 @@
 
 package com.osfans.trime.data.theme
 
+import com.osfans.trime.data.theme.model.ActionSpec
+import com.osfans.trime.data.theme.model.ActionValue
 import com.osfans.trime.data.theme.model.KeyStyle
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.StringSpec
@@ -77,6 +79,75 @@ class KeyStyleResolverTest :
 
             val base = KeyStyleResolver.resolve("default", themeStyles, ThemeBuiltinKeyStyles.parents, resolvable)
             base.back shouldBe "custom_default_back"
+        }
+
+        "effective style prefers explicit style and otherwise derives from click" {
+            val emptyStyles = emptyMap<String, KeyStyle>()
+            KeyStyleResolver.resolveEffectiveStyleName(
+                "",
+                ActionValue.Direct("q"),
+                emptyStyles,
+                ThemeBuiltinKeyStyles.parents,
+            ) shouldBe "q"
+            KeyStyleResolver.resolveEffectiveStyleName(
+                "",
+                ActionValue.Direct(","),
+                emptyStyles,
+                ThemeBuiltinKeyStyles.parents,
+            ) shouldBe "comma"
+            KeyStyleResolver.resolveEffectiveStyleName(
+                "",
+                ActionValue.Direct(":"),
+                emptyStyles,
+                ThemeBuiltinKeyStyles.parents,
+            ) shouldBe "colon"
+            KeyStyleResolver.resolveEffectiveStyleName(
+                "w",
+                ActionValue.Direct("q"),
+                emptyStyles,
+                ThemeBuiltinKeyStyles.parents,
+            ) shouldBe "w"
+            KeyStyleResolver.resolveEffectiveStyleName(
+                "default",
+                ActionValue.Direct("q"),
+                emptyStyles,
+                ThemeBuiltinKeyStyles.parents,
+            ) shouldBe "default"
+            KeyStyleResolver.resolveEffectiveStyleName(
+                "",
+                ActionValue.Spec(ActionSpec(send = "Control+Return")),
+                emptyStyles,
+                ThemeBuiltinKeyStyles.parents,
+            ) shouldBe "enter"
+            KeyStyleResolver.resolveEffectiveStyleName(
+                "",
+                ActionValue.Spec(ActionSpec(command = "set_schema")),
+                emptyStyles,
+                ThemeBuiltinKeyStyles.parents,
+            ) shouldBe "default"
+        }
+
+        "derived style uses theme custom key_styles and resolves ascii symbol roles" {
+            val resolvable: (String) -> Boolean = { key ->
+                key == "custom_q_back" || ThemeBuiltinFallbacks.colorFallbacks.containsKey(key)
+            }
+            val themeStyles = mapOf(
+                "q" to KeyStyle(back = "custom_q_back"),
+            )
+            val effectiveQ = KeyStyleResolver.resolveEffectiveStyleName(
+                "",
+                ActionValue.Direct("q"),
+                themeStyles,
+                ThemeBuiltinKeyStyles.parents,
+            )
+            KeyStyleResolver.resolve(effectiveQ, themeStyles, ThemeBuiltinKeyStyles.parents, resolvable).back shouldBe "custom_q_back"
+
+            val colon = KeyStyleResolver.resolve("colon", emptyMap(), ThemeBuiltinKeyStyles.parents, resolvable)
+            colon.back shouldBe "colon_key_back_color"
+            colon.text shouldBe "colon_key_text_color"
+            colon.pressedBack shouldBe "colon_hilited_key_back_color"
+            colon.offBack shouldBe "off_key_back_color"
+            colon.onSymbol shouldBe "on_key_symbol_color"
         }
 
         "explicit style inheritance cycles are rejected" {

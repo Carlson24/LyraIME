@@ -495,6 +495,202 @@
 ---@field semicolon_hilited_key_back_color? Color # semicolon 键高亮背景独立色（回退至 func_hilited_key_back_color）
 ---@field semicolon_hilited_key_text_color? Color # semicolon 键高亮文字独立色（回退至 func_hilited_key_text_color）
 ---@field semicolon_hilited_key_symbol_color? Color # semicolon 键高亮符号独立色（回退至 func_hilited_key_symbol_color）
+---@field exclam_key_back_color? Color # exclam 键背景独立色（回退至 func_key_back_color）
+---@field exclam_key_text_color? Color # exclam 键文字独立色（回退至 func_key_text_color）
+---@field exclam_key_symbol_color? Color # exclam 键符号独立色（回退至 func_key_symbol_color）
+---@field exclam_key_border_color? Color # exclam 键边框独立色（回退至 func_key_border_color）
+---@field exclam_hilited_key_back_color? Color # exclam 键高亮背景独立色（回退至 func_hilited_key_back_color）
+---@field exclam_hilited_key_text_color? Color # exclam 键高亮文字独立色（回退至 func_hilited_key_text_color）
+---@field exclam_hilited_key_symbol_color? Color # exclam 键高亮符号独立色（回退至 func_hilited_key_symbol_color）
+---@field quotedbl_key_back_color? Color # quotedbl 键背景独立色（回退至 func_key_back_color）
+---@field quotedbl_key_text_color? Color # quotedbl 键文字独立色（回退至 func_key_text_color）
+---@field quotedbl_key_symbol_color? Color # quotedbl 键符号独立色（回退至 func_key_symbol_color）
+---@field quotedbl_key_border_color? Color # quotedbl 键边框独立色（回退至 func_key_border_color）
+---@field quotedbl_hilited_key_back_color? Color # quotedbl 键高亮背景独立色（回退至 func_hilited_key_back_color）
+---@field quotedbl_hilited_key_text_color? Color # quotedbl 键高亮文字独立色（回退至 func_hilited_key_text_color）
+---@field quotedbl_hilited_key_symbol_color? Color # quotedbl 键高亮符号独立色（回退至 func_hilited_key_symbol_color）
+---@field numbersign_key_back_color? Color # numbersign 键背景独立色（回退至 func_key_back_color）
+---@field numbersign_key_text_color? Color # numbersign 键文字独立色（回退至 func_key_text_color）
+---@field numbersign_key_symbol_color? Color # numbersign 键符号独立色（回退至 func_key_symbol_color）
+---@field numbersign_key_border_color? Color # numbersign 键边框独立色（回退至 func_key_border_color）
+---@field numbersign_hilited_key_back_color? Color # numbersign 键高亮背景独立色（回退至 func_hilited_key_back_color）
+---@field numbersign_hilited_key_text_color? Color # numbersign 键高亮文字独立色（回退至 func_hilited_key_text_color）
+---@field numbersign_hilited_key_symbol_color? Color # numbersign 键高亮符号独立色（回退至 func_hilited_key_symbol_color）
+---@field dollar_key_back_color? Color # dollar 键背景独立色（回退至 func_key_back_color）
+---@field dollar_key_text_color? Color # dollar 键文字独立色（回退至 func_key_text_color）
+---@field dollar_key_symbol_color? Color # dollar 键符号独立色（回退至 func_key_symbol_color）
+---@field dollar_key_border_color? Color # dollar 键边框独立色（回退至 func_key_border_color）
+---@field dollar_hilited_key_back_color? Color # dollar 键高亮背景独立色（回退至 func_hilited_key_back_color）
+---@field dollar_hilited_key_text_color? Color # dollar 键高亮文字独立色（回退至 func_hilited_key_text_color）
+---@field dollar_hilited_key_symbol_color? Color # dollar 键高亮符号独立色（回退至 func_hilited_key_symbol_color）
+---@field percent_key_back_color? Color # percent 键背景独立色（回退至 func_key_back_color）
+---@field percent_key_text_color? Color # percent 键文字独立色（回退至 func_key_text_color）
+---@field percent_key_symbol_color? Color # percent 键符号独立色（回退至 func_key_symbol_color）
+---@field percent_key_border_color? Color # percent 键边框独立色（回退至 func_key_border_color）
+---@field percent_hilited_key_back_color? Color # percent 键高亮背景独立色（回退至 func_hilited_key_back_color）
+---@field percent_hilited_key_text_color? Color # percent 键高亮文字独立色（回退至 func_hilited_key_text_color）
+---@field percent_hilited_key_symbol_color? Color # percent 键高亮符号独立色（回退至 func_hilited_key_symbol_color）
+---@field ampersand_key_back_color? Color # ampersand 键背景独立色（回退至 func_key_back_color）
+---@field ampersand_key_text_color? Color # ampersand 键文字独立色（回退至 func_key_text_color）
+---@field ampersand_key_symbol_color? Color # ampersand 键符号独立色（回退至 func_key_symbol_color）
+---@field ampersand_key_border_color? Color # ampersand 键边框独立色（回退至 func_key_border_color）
+---@field ampersand_hilited_key_back_color? Color # ampersand 键高亮背景独立色（回退至 func_hilited_key_back_color）
+---@field ampersand_hilited_key_text_color? Color # ampersand 键高亮文字独立色（回退至 func_hilited_key_text_color）
+---@field ampersand_hilited_key_symbol_color? Color # ampersand 键高亮符号独立色（回退至 func_hilited_key_symbol_color）
+---@field apostrophe_key_back_color? Color # apostrophe 键背景独立色（回退至 func_key_back_color）
+---@field apostrophe_key_text_color? Color # apostrophe 键文字独立色（回退至 func_key_text_color）
+---@field apostrophe_key_symbol_color? Color # apostrophe 键符号独立色（回退至 func_key_symbol_color）
+---@field apostrophe_key_border_color? Color # apostrophe 键边框独立色（回退至 func_key_border_color）
+---@field apostrophe_hilited_key_back_color? Color # apostrophe 键高亮背景独立色（回退至 func_hilited_key_back_color）
+---@field apostrophe_hilited_key_text_color? Color # apostrophe 键高亮文字独立色（回退至 func_hilited_key_text_color）
+---@field apostrophe_hilited_key_symbol_color? Color # apostrophe 键高亮符号独立色（回退至 func_hilited_key_symbol_color）
+---@field parenleft_key_back_color? Color # parenleft 键背景独立色（回退至 func_key_back_color）
+---@field parenleft_key_text_color? Color # parenleft 键文字独立色（回退至 func_key_text_color）
+---@field parenleft_key_symbol_color? Color # parenleft 键符号独立色（回退至 func_key_symbol_color）
+---@field parenleft_key_border_color? Color # parenleft 键边框独立色（回退至 func_key_border_color）
+---@field parenleft_hilited_key_back_color? Color # parenleft 键高亮背景独立色（回退至 func_hilited_key_back_color）
+---@field parenleft_hilited_key_text_color? Color # parenleft 键高亮文字独立色（回退至 func_hilited_key_text_color）
+---@field parenleft_hilited_key_symbol_color? Color # parenleft 键高亮符号独立色（回退至 func_hilited_key_symbol_color）
+---@field parenright_key_back_color? Color # parenright 键背景独立色（回退至 func_key_back_color）
+---@field parenright_key_text_color? Color # parenright 键文字独立色（回退至 func_key_text_color）
+---@field parenright_key_symbol_color? Color # parenright 键符号独立色（回退至 func_key_symbol_color）
+---@field parenright_key_border_color? Color # parenright 键边框独立色（回退至 func_key_border_color）
+---@field parenright_hilited_key_back_color? Color # parenright 键高亮背景独立色（回退至 func_hilited_key_back_color）
+---@field parenright_hilited_key_text_color? Color # parenright 键高亮文字独立色（回退至 func_hilited_key_text_color）
+---@field parenright_hilited_key_symbol_color? Color # parenright 键高亮符号独立色（回退至 func_hilited_key_symbol_color）
+---@field asterisk_key_back_color? Color # asterisk 键背景独立色（回退至 func_key_back_color）
+---@field asterisk_key_text_color? Color # asterisk 键文字独立色（回退至 func_key_text_color）
+---@field asterisk_key_symbol_color? Color # asterisk 键符号独立色（回退至 func_key_symbol_color）
+---@field asterisk_key_border_color? Color # asterisk 键边框独立色（回退至 func_key_border_color）
+---@field asterisk_hilited_key_back_color? Color # asterisk 键高亮背景独立色（回退至 func_hilited_key_back_color）
+---@field asterisk_hilited_key_text_color? Color # asterisk 键高亮文字独立色（回退至 func_hilited_key_text_color）
+---@field asterisk_hilited_key_symbol_color? Color # asterisk 键高亮符号独立色（回退至 func_hilited_key_symbol_color）
+---@field plus_key_back_color? Color # plus 键背景独立色（回退至 func_key_back_color）
+---@field plus_key_text_color? Color # plus 键文字独立色（回退至 func_key_text_color）
+---@field plus_key_symbol_color? Color # plus 键符号独立色（回退至 func_key_symbol_color）
+---@field plus_key_border_color? Color # plus 键边框独立色（回退至 func_key_border_color）
+---@field plus_hilited_key_back_color? Color # plus 键高亮背景独立色（回退至 func_hilited_key_back_color）
+---@field plus_hilited_key_text_color? Color # plus 键高亮文字独立色（回退至 func_hilited_key_text_color）
+---@field plus_hilited_key_symbol_color? Color # plus 键高亮符号独立色（回退至 func_hilited_key_symbol_color）
+---@field minus_key_back_color? Color # minus 键背景独立色（回退至 func_key_back_color）
+---@field minus_key_text_color? Color # minus 键文字独立色（回退至 func_key_text_color）
+---@field minus_key_symbol_color? Color # minus 键符号独立色（回退至 func_key_symbol_color）
+---@field minus_key_border_color? Color # minus 键边框独立色（回退至 func_key_border_color）
+---@field minus_hilited_key_back_color? Color # minus 键高亮背景独立色（回退至 func_hilited_key_back_color）
+---@field minus_hilited_key_text_color? Color # minus 键高亮文字独立色（回退至 func_hilited_key_text_color）
+---@field minus_hilited_key_symbol_color? Color # minus 键高亮符号独立色（回退至 func_hilited_key_symbol_color）
+---@field colon_key_back_color? Color # colon 键背景独立色（回退至 func_key_back_color）
+---@field colon_key_text_color? Color # colon 键文字独立色（回退至 func_key_text_color）
+---@field colon_key_symbol_color? Color # colon 键符号独立色（回退至 func_key_symbol_color）
+---@field colon_key_border_color? Color # colon 键边框独立色（回退至 func_key_border_color）
+---@field colon_hilited_key_back_color? Color # colon 键高亮背景独立色（回退至 func_hilited_key_back_color）
+---@field colon_hilited_key_text_color? Color # colon 键高亮文字独立色（回退至 func_hilited_key_text_color）
+---@field colon_hilited_key_symbol_color? Color # colon 键高亮符号独立色（回退至 func_hilited_key_symbol_color）
+---@field less_key_back_color? Color # less 键背景独立色（回退至 func_key_back_color）
+---@field less_key_text_color? Color # less 键文字独立色（回退至 func_key_text_color）
+---@field less_key_symbol_color? Color # less 键符号独立色（回退至 func_key_symbol_color）
+---@field less_key_border_color? Color # less 键边框独立色（回退至 func_key_border_color）
+---@field less_hilited_key_back_color? Color # less 键高亮背景独立色（回退至 func_hilited_key_back_color）
+---@field less_hilited_key_text_color? Color # less 键高亮文字独立色（回退至 func_hilited_key_text_color）
+---@field less_hilited_key_symbol_color? Color # less 键高亮符号独立色（回退至 func_hilited_key_symbol_color）
+---@field equal_key_back_color? Color # equal 键背景独立色（回退至 func_key_back_color）
+---@field equal_key_text_color? Color # equal 键文字独立色（回退至 func_key_text_color）
+---@field equal_key_symbol_color? Color # equal 键符号独立色（回退至 func_key_symbol_color）
+---@field equal_key_border_color? Color # equal 键边框独立色（回退至 func_key_border_color）
+---@field equal_hilited_key_back_color? Color # equal 键高亮背景独立色（回退至 func_hilited_key_back_color）
+---@field equal_hilited_key_text_color? Color # equal 键高亮文字独立色（回退至 func_hilited_key_text_color）
+---@field equal_hilited_key_symbol_color? Color # equal 键高亮符号独立色（回退至 func_hilited_key_symbol_color）
+---@field greater_key_back_color? Color # greater 键背景独立色（回退至 func_key_back_color）
+---@field greater_key_text_color? Color # greater 键文字独立色（回退至 func_key_text_color）
+---@field greater_key_symbol_color? Color # greater 键符号独立色（回退至 func_key_symbol_color）
+---@field greater_key_border_color? Color # greater 键边框独立色（回退至 func_key_border_color）
+---@field greater_hilited_key_back_color? Color # greater 键高亮背景独立色（回退至 func_hilited_key_back_color）
+---@field greater_hilited_key_text_color? Color # greater 键高亮文字独立色（回退至 func_hilited_key_text_color）
+---@field greater_hilited_key_symbol_color? Color # greater 键高亮符号独立色（回退至 func_hilited_key_symbol_color）
+---@field question_key_back_color? Color # question 键背景独立色（回退至 func_key_back_color）
+---@field question_key_text_color? Color # question 键文字独立色（回退至 func_key_text_color）
+---@field question_key_symbol_color? Color # question 键符号独立色（回退至 func_key_symbol_color）
+---@field question_key_border_color? Color # question 键边框独立色（回退至 func_key_border_color）
+---@field question_hilited_key_back_color? Color # question 键高亮背景独立色（回退至 func_hilited_key_back_color）
+---@field question_hilited_key_text_color? Color # question 键高亮文字独立色（回退至 func_hilited_key_text_color）
+---@field question_hilited_key_symbol_color? Color # question 键高亮符号独立色（回退至 func_hilited_key_symbol_color）
+---@field at_key_back_color? Color # at 键背景独立色（回退至 func_key_back_color）
+---@field at_key_text_color? Color # at 键文字独立色（回退至 func_key_text_color）
+---@field at_key_symbol_color? Color # at 键符号独立色（回退至 func_key_symbol_color）
+---@field at_key_border_color? Color # at 键边框独立色（回退至 func_key_border_color）
+---@field at_hilited_key_back_color? Color # at 键高亮背景独立色（回退至 func_hilited_key_back_color）
+---@field at_hilited_key_text_color? Color # at 键高亮文字独立色（回退至 func_hilited_key_text_color）
+---@field at_hilited_key_symbol_color? Color # at 键高亮符号独立色（回退至 func_hilited_key_symbol_color）
+---@field bracketleft_key_back_color? Color # bracketleft 键背景独立色（回退至 func_key_back_color）
+---@field bracketleft_key_text_color? Color # bracketleft 键文字独立色（回退至 func_key_text_color）
+---@field bracketleft_key_symbol_color? Color # bracketleft 键符号独立色（回退至 func_key_symbol_color）
+---@field bracketleft_key_border_color? Color # bracketleft 键边框独立色（回退至 func_key_border_color）
+---@field bracketleft_hilited_key_back_color? Color # bracketleft 键高亮背景独立色（回退至 func_hilited_key_back_color）
+---@field bracketleft_hilited_key_text_color? Color # bracketleft 键高亮文字独立色（回退至 func_hilited_key_text_color）
+---@field bracketleft_hilited_key_symbol_color? Color # bracketleft 键高亮符号独立色（回退至 func_hilited_key_symbol_color）
+---@field backslash_key_back_color? Color # backslash 键背景独立色（回退至 func_key_back_color）
+---@field backslash_key_text_color? Color # backslash 键文字独立色（回退至 func_key_text_color）
+---@field backslash_key_symbol_color? Color # backslash 键符号独立色（回退至 func_key_symbol_color）
+---@field backslash_key_border_color? Color # backslash 键边框独立色（回退至 func_key_border_color）
+---@field backslash_hilited_key_back_color? Color # backslash 键高亮背景独立色（回退至 func_hilited_key_back_color）
+---@field backslash_hilited_key_text_color? Color # backslash 键高亮文字独立色（回退至 func_hilited_key_text_color）
+---@field backslash_hilited_key_symbol_color? Color # backslash 键高亮符号独立色（回退至 func_hilited_key_symbol_color）
+---@field bracketright_key_back_color? Color # bracketright 键背景独立色（回退至 func_key_back_color）
+---@field bracketright_key_text_color? Color # bracketright 键文字独立色（回退至 func_key_text_color）
+---@field bracketright_key_symbol_color? Color # bracketright 键符号独立色（回退至 func_key_symbol_color）
+---@field bracketright_key_border_color? Color # bracketright 键边框独立色（回退至 func_key_border_color）
+---@field bracketright_hilited_key_back_color? Color # bracketright 键高亮背景独立色（回退至 func_hilited_key_back_color）
+---@field bracketright_hilited_key_text_color? Color # bracketright 键高亮文字独立色（回退至 func_hilited_key_text_color）
+---@field bracketright_hilited_key_symbol_color? Color # bracketright 键高亮符号独立色（回退至 func_hilited_key_symbol_color）
+---@field asciicircum_key_back_color? Color # asciicircum 键背景独立色（回退至 func_key_back_color）
+---@field asciicircum_key_text_color? Color # asciicircum 键文字独立色（回退至 func_key_text_color）
+---@field asciicircum_key_symbol_color? Color # asciicircum 键符号独立色（回退至 func_key_symbol_color）
+---@field asciicircum_key_border_color? Color # asciicircum 键边框独立色（回退至 func_key_border_color）
+---@field asciicircum_hilited_key_back_color? Color # asciicircum 键高亮背景独立色（回退至 func_hilited_key_back_color）
+---@field asciicircum_hilited_key_text_color? Color # asciicircum 键高亮文字独立色（回退至 func_hilited_key_text_color）
+---@field asciicircum_hilited_key_symbol_color? Color # asciicircum 键高亮符号独立色（回退至 func_hilited_key_symbol_color）
+---@field underscore_key_back_color? Color # underscore 键背景独立色（回退至 func_key_back_color）
+---@field underscore_key_text_color? Color # underscore 键文字独立色（回退至 func_key_text_color）
+---@field underscore_key_symbol_color? Color # underscore 键符号独立色（回退至 func_key_symbol_color）
+---@field underscore_key_border_color? Color # underscore 键边框独立色（回退至 func_key_border_color）
+---@field underscore_hilited_key_back_color? Color # underscore 键高亮背景独立色（回退至 func_hilited_key_back_color）
+---@field underscore_hilited_key_text_color? Color # underscore 键高亮文字独立色（回退至 func_hilited_key_text_color）
+---@field underscore_hilited_key_symbol_color? Color # underscore 键高亮符号独立色（回退至 func_hilited_key_symbol_color）
+---@field grave_key_back_color? Color # grave 键背景独立色（回退至 func_key_back_color）
+---@field grave_key_text_color? Color # grave 键文字独立色（回退至 func_key_text_color）
+---@field grave_key_symbol_color? Color # grave 键符号独立色（回退至 func_key_symbol_color）
+---@field grave_key_border_color? Color # grave 键边框独立色（回退至 func_key_border_color）
+---@field grave_hilited_key_back_color? Color # grave 键高亮背景独立色（回退至 func_hilited_key_back_color）
+---@field grave_hilited_key_text_color? Color # grave 键高亮文字独立色（回退至 func_hilited_key_text_color）
+---@field grave_hilited_key_symbol_color? Color # grave 键高亮符号独立色（回退至 func_hilited_key_symbol_color）
+---@field braceleft_key_back_color? Color # braceleft 键背景独立色（回退至 func_key_back_color）
+---@field braceleft_key_text_color? Color # braceleft 键文字独立色（回退至 func_key_text_color）
+---@field braceleft_key_symbol_color? Color # braceleft 键符号独立色（回退至 func_key_symbol_color）
+---@field braceleft_key_border_color? Color # braceleft 键边框独立色（回退至 func_key_border_color）
+---@field braceleft_hilited_key_back_color? Color # braceleft 键高亮背景独立色（回退至 func_hilited_key_back_color）
+---@field braceleft_hilited_key_text_color? Color # braceleft 键高亮文字独立色（回退至 func_hilited_key_text_color）
+---@field braceleft_hilited_key_symbol_color? Color # braceleft 键高亮符号独立色（回退至 func_hilited_key_symbol_color）
+---@field bar_key_back_color? Color # bar 键背景独立色（回退至 func_key_back_color）
+---@field bar_key_text_color? Color # bar 键文字独立色（回退至 func_key_text_color）
+---@field bar_key_symbol_color? Color # bar 键符号独立色（回退至 func_key_symbol_color）
+---@field bar_key_border_color? Color # bar 键边框独立色（回退至 func_key_border_color）
+---@field bar_hilited_key_back_color? Color # bar 键高亮背景独立色（回退至 func_hilited_key_back_color）
+---@field bar_hilited_key_text_color? Color # bar 键高亮文字独立色（回退至 func_hilited_key_text_color）
+---@field bar_hilited_key_symbol_color? Color # bar 键高亮符号独立色（回退至 func_hilited_key_symbol_color）
+---@field braceright_key_back_color? Color # braceright 键背景独立色（回退至 func_key_back_color）
+---@field braceright_key_text_color? Color # braceright 键文字独立色（回退至 func_key_text_color）
+---@field braceright_key_symbol_color? Color # braceright 键符号独立色（回退至 func_key_symbol_color）
+---@field braceright_key_border_color? Color # braceright 键边框独立色（回退至 func_key_border_color）
+---@field braceright_hilited_key_back_color? Color # braceright 键高亮背景独立色（回退至 func_hilited_key_back_color）
+---@field braceright_hilited_key_text_color? Color # braceright 键高亮文字独立色（回退至 func_hilited_key_text_color）
+---@field braceright_hilited_key_symbol_color? Color # braceright 键高亮符号独立色（回退至 func_hilited_key_symbol_color）
+---@field asciitilde_key_back_color? Color # asciitilde 键背景独立色（回退至 func_key_back_color）
+---@field asciitilde_key_text_color? Color # asciitilde 键文字独立色（回退至 func_key_text_color）
+---@field asciitilde_key_symbol_color? Color # asciitilde 键符号独立色（回退至 func_key_symbol_color）
+---@field asciitilde_key_border_color? Color # asciitilde 键边框独立色（回退至 func_key_border_color）
+---@field asciitilde_hilited_key_back_color? Color # asciitilde 键高亮背景独立色（回退至 func_hilited_key_back_color）
+---@field asciitilde_hilited_key_text_color? Color # asciitilde 键高亮文字独立色（回退至 func_hilited_key_text_color）
+---@field asciitilde_hilited_key_symbol_color? Color # asciitilde 键高亮符号独立色（回退至 func_hilited_key_symbol_color）
 ---@field ctrl_key_back_color? Color # ctrl 键背景独立色（回退至 func_key_back_color）
 ---@field ctrl_key_text_color? Color # ctrl 键文字独立色（回退至 func_key_text_color）
 ---@field ctrl_key_symbol_color? Color # ctrl 键符号独立色（回退至 func_key_symbol_color）
@@ -777,7 +973,7 @@
 ---@class KeyBorder
 --- 按键边框
 ---@field width? integer # 边框宽度（-1 继承）
----@field color? string # 边框颜色角色
+---@field color? string # 边框颜色角色；优先级高于样式
 
 ---@class EnterLabel
 --- 回车键文本映射
@@ -840,7 +1036,7 @@
 --- 按键定义
 ---@field width? number # 按键宽度权重
 ---@field spacer? boolean # 是否为空占位键
----@field style? string # 引用的 key_styles 名称；可使用内置常见按键 id（如 q、func、enter 等）或主题自定义样式
+---@field style? string # 按键样式名；省略或留空时根据 actions.click 自动派生（如 q、num1、colon），显式声明（含 default）优先；逐键独立颜色优先于样式
 ---@field label? string|LabelSegment|LabelSegment[] # 按键主标签
 ---@field ascii_label? string|LabelSegment|LabelSegment[] # ASCII 模式标签
 ---@field label_symbol? string|LabelSegment|LabelSegment[] # 按键符号标签
@@ -852,12 +1048,12 @@
 ---@field fonts? KeyFonts # 按键字号覆盖
 ---@field border? KeyBorder # 按键边框覆盖
 ---@field send_bindings? boolean # 是否发送组合键绑定
----@field key_text_color? string # 按键文字颜色覆盖
----@field key_back_color? string # 按键背景颜色覆盖
----@field key_symbol_color? string # 按键符号颜色覆盖
----@field hilited_key_text_color? string # 按下文字颜色覆盖
----@field hilited_key_back_color? string # 按下背景颜色覆盖
----@field hilited_key_symbol_color? string # 按下符号颜色覆盖
+---@field key_text_color? string # 按键文字颜色覆盖；优先级高于样式
+---@field key_back_color? string # 按键背景颜色覆盖；优先级高于样式
+---@field key_symbol_color? string # 按键符号颜色覆盖；优先级高于样式
+---@field hilited_key_text_color? string # 按下文字颜色覆盖；优先级高于样式
+---@field hilited_key_back_color? string # 按下背景颜色覆盖；优先级高于样式
+---@field hilited_key_symbol_color? string # 按下符号颜色覆盖；优先级高于样式
 ---@field popup? (string|ActionSpec)[] # 长按弹出按键列表
 ---@field dynamic? string # 动态键盘输入目标
 

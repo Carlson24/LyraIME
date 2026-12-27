@@ -26,10 +26,14 @@ class Key(
 
     var index: Int = -1
 
-    private fun resolveColors(styleName: String): ResolvedKeyColors = runCatching { ColorManager.resolveKeyStyle(styleName) }
-        .getOrElse { ColorManager.resolveKeyStyle("default") }
+    private fun resolveColors(config: TextKeyboard.TextKey?): ResolvedKeyColors = runCatching {
+        ColorManager.resolveKeyStyle(
+            config?.style.orEmpty(),
+            config?.actions?.click,
+        )
+    }.getOrElse { ColorManager.resolveKeyStyle("default") }
 
-    private var resolvedKeyColors: ResolvedKeyColors = resolveColors(initialConfig?.style ?: "default")
+    private var resolvedKeyColors: ResolvedKeyColors = resolveColors(initialConfig)
 
     var keyActions: Map<KeyBehavior, KeyAction> =
         buildMap {
@@ -182,7 +186,7 @@ class Key(
     val keyBorderColorValue: Int by keyBorderColorDelegate
 
     fun invalidateColors() {
-        resolvedKeyColors = resolveColors(selfConfig?.style ?: "default")
+        resolvedKeyColors = resolveColors(selfConfig)
         keyBackgroundDelegate.invalidate()
         offKeyBackgroundDelegate.invalidate()
         onKeyBackgroundDelegate.invalidate()
@@ -220,7 +224,7 @@ class Key(
         themeGeneralStyle: GeneralStyle,
     ) {
         selfConfig = newConfig
-        resolvedKeyColors = resolveColors(newConfig.style)
+        resolvedKeyColors = resolveColors(newConfig)
         label = newConfig.label
         asciiLabel = newConfig.asciiLabel
         labelSymbol = newConfig.labelSymbol

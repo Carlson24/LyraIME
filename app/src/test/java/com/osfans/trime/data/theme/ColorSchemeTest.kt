@@ -108,6 +108,20 @@ class ColorSchemeTest :
                 "candidate_text_color",
                 "text_color",
             )
+            chain("colon_key_back_color") shouldBe listOf(
+                "colon_key_back_color",
+                "func_key_back_color",
+                "key_back_color",
+                "back_color",
+            )
+            chain("comma_hilited_key_text_color") shouldBe listOf(
+                "comma_hilited_key_text_color",
+                "func_hilited_key_text_color",
+                "hilited_key_text_color",
+                "hilited_candidate_text_color",
+                "hilited_text_color",
+                "text_color",
+            )
             chain("shift_hilited_key_back_color") shouldBe listOf(
                 "shift_hilited_key_back_color",
                 "func_hilited_key_back_color",

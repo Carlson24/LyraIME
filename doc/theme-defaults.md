@@ -236,7 +236,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
 | 字段 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
 | `width` | int | `-1` | 边框宽度（-1 继承） |
-| `color` | string | `""` | 边框颜色角色 |
+| `color` | string | `""` | 边框颜色角色；优先级高于样式 |
 
 ## EnterLabel
 
@@ -327,7 +327,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
 |---|---|---|---|
 | `width` | number | `0` | 按键宽度权重 |
 | `spacer` | bool | `false` | 是否为空占位键 |
-| `style` | string | `default` | 引用的 key_styles 名称；可使用内置常见按键 id（如 q、func、enter 等）或主题自定义样式 |
+| `style` | string | `""` | 按键样式名；省略或留空时根据 actions.click 自动派生（如 q、num1、colon），显式声明（含 default）优先；逐键独立颜色优先于样式 |
 | `label` | string | LabelSegment | LabelSegment[] | — | 按键主标签 |
 | `ascii_label` | string | LabelSegment | LabelSegment[] | — | ASCII 模式标签 |
 | `label_symbol` | string | LabelSegment | LabelSegment[] | — | 按键符号标签 |
@@ -339,12 +339,12 @@ SPDX-License-Identifier: GPL-3.0-or-later
 | `fonts` | KeyFonts | — | 按键字号覆盖 |
 | `border` | KeyBorder | — | 按键边框覆盖 |
 | `send_bindings` | bool | `true` | 是否发送组合键绑定 |
-| `key_text_color` | string | `""` | 按键文字颜色覆盖 |
-| `key_back_color` | string | `""` | 按键背景颜色覆盖 |
-| `key_symbol_color` | string | `""` | 按键符号颜色覆盖 |
-| `hilited_key_text_color` | string | `""` | 按下文字颜色覆盖 |
-| `hilited_key_back_color` | string | `""` | 按下背景颜色覆盖 |
-| `hilited_key_symbol_color` | string | `""` | 按下符号颜色覆盖 |
+| `key_text_color` | string | `""` | 按键文字颜色覆盖；优先级高于样式 |
+| `key_back_color` | string | `""` | 按键背景颜色覆盖；优先级高于样式 |
+| `key_symbol_color` | string | `""` | 按键符号颜色覆盖；优先级高于样式 |
+| `hilited_key_text_color` | string | `""` | 按下文字颜色覆盖；优先级高于样式 |
+| `hilited_key_back_color` | string | `""` | 按下背景颜色覆盖；优先级高于样式 |
+| `hilited_key_symbol_color` | string | `""` | 按下符号颜色覆盖；优先级高于样式 |
 | `popup` | (string | ActionSpec)[] | `[]` | 长按弹出按键列表 |
 | `dynamic` | string | `""` | 动态键盘输入目标 |
 
@@ -947,6 +947,202 @@ SPDX-License-Identifier: GPL-3.0-or-later
 | `semicolon_hilited_key_back_color?` | semicolon 键高亮背景独立色（回退至 func_hilited_key_back_color） |
 | `semicolon_hilited_key_text_color?` | semicolon 键高亮文字独立色（回退至 func_hilited_key_text_color） |
 | `semicolon_hilited_key_symbol_color?` | semicolon 键高亮符号独立色（回退至 func_hilited_key_symbol_color） |
+| `exclam_key_back_color?` | exclam 键背景独立色（回退至 func_key_back_color） |
+| `exclam_key_text_color?` | exclam 键文字独立色（回退至 func_key_text_color） |
+| `exclam_key_symbol_color?` | exclam 键符号独立色（回退至 func_key_symbol_color） |
+| `exclam_key_border_color?` | exclam 键边框独立色（回退至 func_key_border_color） |
+| `exclam_hilited_key_back_color?` | exclam 键高亮背景独立色（回退至 func_hilited_key_back_color） |
+| `exclam_hilited_key_text_color?` | exclam 键高亮文字独立色（回退至 func_hilited_key_text_color） |
+| `exclam_hilited_key_symbol_color?` | exclam 键高亮符号独立色（回退至 func_hilited_key_symbol_color） |
+| `quotedbl_key_back_color?` | quotedbl 键背景独立色（回退至 func_key_back_color） |
+| `quotedbl_key_text_color?` | quotedbl 键文字独立色（回退至 func_key_text_color） |
+| `quotedbl_key_symbol_color?` | quotedbl 键符号独立色（回退至 func_key_symbol_color） |
+| `quotedbl_key_border_color?` | quotedbl 键边框独立色（回退至 func_key_border_color） |
+| `quotedbl_hilited_key_back_color?` | quotedbl 键高亮背景独立色（回退至 func_hilited_key_back_color） |
+| `quotedbl_hilited_key_text_color?` | quotedbl 键高亮文字独立色（回退至 func_hilited_key_text_color） |
+| `quotedbl_hilited_key_symbol_color?` | quotedbl 键高亮符号独立色（回退至 func_hilited_key_symbol_color） |
+| `numbersign_key_back_color?` | numbersign 键背景独立色（回退至 func_key_back_color） |
+| `numbersign_key_text_color?` | numbersign 键文字独立色（回退至 func_key_text_color） |
+| `numbersign_key_symbol_color?` | numbersign 键符号独立色（回退至 func_key_symbol_color） |
+| `numbersign_key_border_color?` | numbersign 键边框独立色（回退至 func_key_border_color） |
+| `numbersign_hilited_key_back_color?` | numbersign 键高亮背景独立色（回退至 func_hilited_key_back_color） |
+| `numbersign_hilited_key_text_color?` | numbersign 键高亮文字独立色（回退至 func_hilited_key_text_color） |
+| `numbersign_hilited_key_symbol_color?` | numbersign 键高亮符号独立色（回退至 func_hilited_key_symbol_color） |
+| `dollar_key_back_color?` | dollar 键背景独立色（回退至 func_key_back_color） |
+| `dollar_key_text_color?` | dollar 键文字独立色（回退至 func_key_text_color） |
+| `dollar_key_symbol_color?` | dollar 键符号独立色（回退至 func_key_symbol_color） |
+| `dollar_key_border_color?` | dollar 键边框独立色（回退至 func_key_border_color） |
+| `dollar_hilited_key_back_color?` | dollar 键高亮背景独立色（回退至 func_hilited_key_back_color） |
+| `dollar_hilited_key_text_color?` | dollar 键高亮文字独立色（回退至 func_hilited_key_text_color） |
+| `dollar_hilited_key_symbol_color?` | dollar 键高亮符号独立色（回退至 func_hilited_key_symbol_color） |
+| `percent_key_back_color?` | percent 键背景独立色（回退至 func_key_back_color） |
+| `percent_key_text_color?` | percent 键文字独立色（回退至 func_key_text_color） |
+| `percent_key_symbol_color?` | percent 键符号独立色（回退至 func_key_symbol_color） |
+| `percent_key_border_color?` | percent 键边框独立色（回退至 func_key_border_color） |
+| `percent_hilited_key_back_color?` | percent 键高亮背景独立色（回退至 func_hilited_key_back_color） |
+| `percent_hilited_key_text_color?` | percent 键高亮文字独立色（回退至 func_hilited_key_text_color） |
+| `percent_hilited_key_symbol_color?` | percent 键高亮符号独立色（回退至 func_hilited_key_symbol_color） |
+| `ampersand_key_back_color?` | ampersand 键背景独立色（回退至 func_key_back_color） |
+| `ampersand_key_text_color?` | ampersand 键文字独立色（回退至 func_key_text_color） |
+| `ampersand_key_symbol_color?` | ampersand 键符号独立色（回退至 func_key_symbol_color） |
+| `ampersand_key_border_color?` | ampersand 键边框独立色（回退至 func_key_border_color） |
+| `ampersand_hilited_key_back_color?` | ampersand 键高亮背景独立色（回退至 func_hilited_key_back_color） |
+| `ampersand_hilited_key_text_color?` | ampersand 键高亮文字独立色（回退至 func_hilited_key_text_color） |
+| `ampersand_hilited_key_symbol_color?` | ampersand 键高亮符号独立色（回退至 func_hilited_key_symbol_color） |
+| `apostrophe_key_back_color?` | apostrophe 键背景独立色（回退至 func_key_back_color） |
+| `apostrophe_key_text_color?` | apostrophe 键文字独立色（回退至 func_key_text_color） |
+| `apostrophe_key_symbol_color?` | apostrophe 键符号独立色（回退至 func_key_symbol_color） |
+| `apostrophe_key_border_color?` | apostrophe 键边框独立色（回退至 func_key_border_color） |
+| `apostrophe_hilited_key_back_color?` | apostrophe 键高亮背景独立色（回退至 func_hilited_key_back_color） |
+| `apostrophe_hilited_key_text_color?` | apostrophe 键高亮文字独立色（回退至 func_hilited_key_text_color） |
+| `apostrophe_hilited_key_symbol_color?` | apostrophe 键高亮符号独立色（回退至 func_hilited_key_symbol_color） |
+| `parenleft_key_back_color?` | parenleft 键背景独立色（回退至 func_key_back_color） |
+| `parenleft_key_text_color?` | parenleft 键文字独立色（回退至 func_key_text_color） |
+| `parenleft_key_symbol_color?` | parenleft 键符号独立色（回退至 func_key_symbol_color） |
+| `parenleft_key_border_color?` | parenleft 键边框独立色（回退至 func_key_border_color） |
+| `parenleft_hilited_key_back_color?` | parenleft 键高亮背景独立色（回退至 func_hilited_key_back_color） |
+| `parenleft_hilited_key_text_color?` | parenleft 键高亮文字独立色（回退至 func_hilited_key_text_color） |
+| `parenleft_hilited_key_symbol_color?` | parenleft 键高亮符号独立色（回退至 func_hilited_key_symbol_color） |
+| `parenright_key_back_color?` | parenright 键背景独立色（回退至 func_key_back_color） |
+| `parenright_key_text_color?` | parenright 键文字独立色（回退至 func_key_text_color） |
+| `parenright_key_symbol_color?` | parenright 键符号独立色（回退至 func_key_symbol_color） |
+| `parenright_key_border_color?` | parenright 键边框独立色（回退至 func_key_border_color） |
+| `parenright_hilited_key_back_color?` | parenright 键高亮背景独立色（回退至 func_hilited_key_back_color） |
+| `parenright_hilited_key_text_color?` | parenright 键高亮文字独立色（回退至 func_hilited_key_text_color） |
+| `parenright_hilited_key_symbol_color?` | parenright 键高亮符号独立色（回退至 func_hilited_key_symbol_color） |
+| `asterisk_key_back_color?` | asterisk 键背景独立色（回退至 func_key_back_color） |
+| `asterisk_key_text_color?` | asterisk 键文字独立色（回退至 func_key_text_color） |
+| `asterisk_key_symbol_color?` | asterisk 键符号独立色（回退至 func_key_symbol_color） |
+| `asterisk_key_border_color?` | asterisk 键边框独立色（回退至 func_key_border_color） |
+| `asterisk_hilited_key_back_color?` | asterisk 键高亮背景独立色（回退至 func_hilited_key_back_color） |
+| `asterisk_hilited_key_text_color?` | asterisk 键高亮文字独立色（回退至 func_hilited_key_text_color） |
+| `asterisk_hilited_key_symbol_color?` | asterisk 键高亮符号独立色（回退至 func_hilited_key_symbol_color） |
+| `plus_key_back_color?` | plus 键背景独立色（回退至 func_key_back_color） |
+| `plus_key_text_color?` | plus 键文字独立色（回退至 func_key_text_color） |
+| `plus_key_symbol_color?` | plus 键符号独立色（回退至 func_key_symbol_color） |
+| `plus_key_border_color?` | plus 键边框独立色（回退至 func_key_border_color） |
+| `plus_hilited_key_back_color?` | plus 键高亮背景独立色（回退至 func_hilited_key_back_color） |
+| `plus_hilited_key_text_color?` | plus 键高亮文字独立色（回退至 func_hilited_key_text_color） |
+| `plus_hilited_key_symbol_color?` | plus 键高亮符号独立色（回退至 func_hilited_key_symbol_color） |
+| `minus_key_back_color?` | minus 键背景独立色（回退至 func_key_back_color） |
+| `minus_key_text_color?` | minus 键文字独立色（回退至 func_key_text_color） |
+| `minus_key_symbol_color?` | minus 键符号独立色（回退至 func_key_symbol_color） |
+| `minus_key_border_color?` | minus 键边框独立色（回退至 func_key_border_color） |
+| `minus_hilited_key_back_color?` | minus 键高亮背景独立色（回退至 func_hilited_key_back_color） |
+| `minus_hilited_key_text_color?` | minus 键高亮文字独立色（回退至 func_hilited_key_text_color） |
+| `minus_hilited_key_symbol_color?` | minus 键高亮符号独立色（回退至 func_hilited_key_symbol_color） |
+| `colon_key_back_color?` | colon 键背景独立色（回退至 func_key_back_color） |
+| `colon_key_text_color?` | colon 键文字独立色（回退至 func_key_text_color） |
+| `colon_key_symbol_color?` | colon 键符号独立色（回退至 func_key_symbol_color） |
+| `colon_key_border_color?` | colon 键边框独立色（回退至 func_key_border_color） |
+| `colon_hilited_key_back_color?` | colon 键高亮背景独立色（回退至 func_hilited_key_back_color） |
+| `colon_hilited_key_text_color?` | colon 键高亮文字独立色（回退至 func_hilited_key_text_color） |
+| `colon_hilited_key_symbol_color?` | colon 键高亮符号独立色（回退至 func_hilited_key_symbol_color） |
+| `less_key_back_color?` | less 键背景独立色（回退至 func_key_back_color） |
+| `less_key_text_color?` | less 键文字独立色（回退至 func_key_text_color） |
+| `less_key_symbol_color?` | less 键符号独立色（回退至 func_key_symbol_color） |
+| `less_key_border_color?` | less 键边框独立色（回退至 func_key_border_color） |
+| `less_hilited_key_back_color?` | less 键高亮背景独立色（回退至 func_hilited_key_back_color） |
+| `less_hilited_key_text_color?` | less 键高亮文字独立色（回退至 func_hilited_key_text_color） |
+| `less_hilited_key_symbol_color?` | less 键高亮符号独立色（回退至 func_hilited_key_symbol_color） |
+| `equal_key_back_color?` | equal 键背景独立色（回退至 func_key_back_color） |
+| `equal_key_text_color?` | equal 键文字独立色（回退至 func_key_text_color） |
+| `equal_key_symbol_color?` | equal 键符号独立色（回退至 func_key_symbol_color） |
+| `equal_key_border_color?` | equal 键边框独立色（回退至 func_key_border_color） |
+| `equal_hilited_key_back_color?` | equal 键高亮背景独立色（回退至 func_hilited_key_back_color） |
+| `equal_hilited_key_text_color?` | equal 键高亮文字独立色（回退至 func_hilited_key_text_color） |
+| `equal_hilited_key_symbol_color?` | equal 键高亮符号独立色（回退至 func_hilited_key_symbol_color） |
+| `greater_key_back_color?` | greater 键背景独立色（回退至 func_key_back_color） |
+| `greater_key_text_color?` | greater 键文字独立色（回退至 func_key_text_color） |
+| `greater_key_symbol_color?` | greater 键符号独立色（回退至 func_key_symbol_color） |
+| `greater_key_border_color?` | greater 键边框独立色（回退至 func_key_border_color） |
+| `greater_hilited_key_back_color?` | greater 键高亮背景独立色（回退至 func_hilited_key_back_color） |
+| `greater_hilited_key_text_color?` | greater 键高亮文字独立色（回退至 func_hilited_key_text_color） |
+| `greater_hilited_key_symbol_color?` | greater 键高亮符号独立色（回退至 func_hilited_key_symbol_color） |
+| `question_key_back_color?` | question 键背景独立色（回退至 func_key_back_color） |
+| `question_key_text_color?` | question 键文字独立色（回退至 func_key_text_color） |
+| `question_key_symbol_color?` | question 键符号独立色（回退至 func_key_symbol_color） |
+| `question_key_border_color?` | question 键边框独立色（回退至 func_key_border_color） |
+| `question_hilited_key_back_color?` | question 键高亮背景独立色（回退至 func_hilited_key_back_color） |
+| `question_hilited_key_text_color?` | question 键高亮文字独立色（回退至 func_hilited_key_text_color） |
+| `question_hilited_key_symbol_color?` | question 键高亮符号独立色（回退至 func_hilited_key_symbol_color） |
+| `at_key_back_color?` | at 键背景独立色（回退至 func_key_back_color） |
+| `at_key_text_color?` | at 键文字独立色（回退至 func_key_text_color） |
+| `at_key_symbol_color?` | at 键符号独立色（回退至 func_key_symbol_color） |
+| `at_key_border_color?` | at 键边框独立色（回退至 func_key_border_color） |
+| `at_hilited_key_back_color?` | at 键高亮背景独立色（回退至 func_hilited_key_back_color） |
+| `at_hilited_key_text_color?` | at 键高亮文字独立色（回退至 func_hilited_key_text_color） |
+| `at_hilited_key_symbol_color?` | at 键高亮符号独立色（回退至 func_hilited_key_symbol_color） |
+| `bracketleft_key_back_color?` | bracketleft 键背景独立色（回退至 func_key_back_color） |
+| `bracketleft_key_text_color?` | bracketleft 键文字独立色（回退至 func_key_text_color） |
+| `bracketleft_key_symbol_color?` | bracketleft 键符号独立色（回退至 func_key_symbol_color） |
+| `bracketleft_key_border_color?` | bracketleft 键边框独立色（回退至 func_key_border_color） |
+| `bracketleft_hilited_key_back_color?` | bracketleft 键高亮背景独立色（回退至 func_hilited_key_back_color） |
+| `bracketleft_hilited_key_text_color?` | bracketleft 键高亮文字独立色（回退至 func_hilited_key_text_color） |
+| `bracketleft_hilited_key_symbol_color?` | bracketleft 键高亮符号独立色（回退至 func_hilited_key_symbol_color） |
+| `backslash_key_back_color?` | backslash 键背景独立色（回退至 func_key_back_color） |
+| `backslash_key_text_color?` | backslash 键文字独立色（回退至 func_key_text_color） |
+| `backslash_key_symbol_color?` | backslash 键符号独立色（回退至 func_key_symbol_color） |
+| `backslash_key_border_color?` | backslash 键边框独立色（回退至 func_key_border_color） |
+| `backslash_hilited_key_back_color?` | backslash 键高亮背景独立色（回退至 func_hilited_key_back_color） |
+| `backslash_hilited_key_text_color?` | backslash 键高亮文字独立色（回退至 func_hilited_key_text_color） |
+| `backslash_hilited_key_symbol_color?` | backslash 键高亮符号独立色（回退至 func_hilited_key_symbol_color） |
+| `bracketright_key_back_color?` | bracketright 键背景独立色（回退至 func_key_back_color） |
+| `bracketright_key_text_color?` | bracketright 键文字独立色（回退至 func_key_text_color） |
+| `bracketright_key_symbol_color?` | bracketright 键符号独立色（回退至 func_key_symbol_color） |
+| `bracketright_key_border_color?` | bracketright 键边框独立色（回退至 func_key_border_color） |
+| `bracketright_hilited_key_back_color?` | bracketright 键高亮背景独立色（回退至 func_hilited_key_back_color） |
+| `bracketright_hilited_key_text_color?` | bracketright 键高亮文字独立色（回退至 func_hilited_key_text_color） |
+| `bracketright_hilited_key_symbol_color?` | bracketright 键高亮符号独立色（回退至 func_hilited_key_symbol_color） |
+| `asciicircum_key_back_color?` | asciicircum 键背景独立色（回退至 func_key_back_color） |
+| `asciicircum_key_text_color?` | asciicircum 键文字独立色（回退至 func_key_text_color） |
+| `asciicircum_key_symbol_color?` | asciicircum 键符号独立色（回退至 func_key_symbol_color） |
+| `asciicircum_key_border_color?` | asciicircum 键边框独立色（回退至 func_key_border_color） |
+| `asciicircum_hilited_key_back_color?` | asciicircum 键高亮背景独立色（回退至 func_hilited_key_back_color） |
+| `asciicircum_hilited_key_text_color?` | asciicircum 键高亮文字独立色（回退至 func_hilited_key_text_color） |
+| `asciicircum_hilited_key_symbol_color?` | asciicircum 键高亮符号独立色（回退至 func_hilited_key_symbol_color） |
+| `underscore_key_back_color?` | underscore 键背景独立色（回退至 func_key_back_color） |
+| `underscore_key_text_color?` | underscore 键文字独立色（回退至 func_key_text_color） |
+| `underscore_key_symbol_color?` | underscore 键符号独立色（回退至 func_key_symbol_color） |
+| `underscore_key_border_color?` | underscore 键边框独立色（回退至 func_key_border_color） |
+| `underscore_hilited_key_back_color?` | underscore 键高亮背景独立色（回退至 func_hilited_key_back_color） |
+| `underscore_hilited_key_text_color?` | underscore 键高亮文字独立色（回退至 func_hilited_key_text_color） |
+| `underscore_hilited_key_symbol_color?` | underscore 键高亮符号独立色（回退至 func_hilited_key_symbol_color） |
+| `grave_key_back_color?` | grave 键背景独立色（回退至 func_key_back_color） |
+| `grave_key_text_color?` | grave 键文字独立色（回退至 func_key_text_color） |
+| `grave_key_symbol_color?` | grave 键符号独立色（回退至 func_key_symbol_color） |
+| `grave_key_border_color?` | grave 键边框独立色（回退至 func_key_border_color） |
+| `grave_hilited_key_back_color?` | grave 键高亮背景独立色（回退至 func_hilited_key_back_color） |
+| `grave_hilited_key_text_color?` | grave 键高亮文字独立色（回退至 func_hilited_key_text_color） |
+| `grave_hilited_key_symbol_color?` | grave 键高亮符号独立色（回退至 func_hilited_key_symbol_color） |
+| `braceleft_key_back_color?` | braceleft 键背景独立色（回退至 func_key_back_color） |
+| `braceleft_key_text_color?` | braceleft 键文字独立色（回退至 func_key_text_color） |
+| `braceleft_key_symbol_color?` | braceleft 键符号独立色（回退至 func_key_symbol_color） |
+| `braceleft_key_border_color?` | braceleft 键边框独立色（回退至 func_key_border_color） |
+| `braceleft_hilited_key_back_color?` | braceleft 键高亮背景独立色（回退至 func_hilited_key_back_color） |
+| `braceleft_hilited_key_text_color?` | braceleft 键高亮文字独立色（回退至 func_hilited_key_text_color） |
+| `braceleft_hilited_key_symbol_color?` | braceleft 键高亮符号独立色（回退至 func_hilited_key_symbol_color） |
+| `bar_key_back_color?` | bar 键背景独立色（回退至 func_key_back_color） |
+| `bar_key_text_color?` | bar 键文字独立色（回退至 func_key_text_color） |
+| `bar_key_symbol_color?` | bar 键符号独立色（回退至 func_key_symbol_color） |
+| `bar_key_border_color?` | bar 键边框独立色（回退至 func_key_border_color） |
+| `bar_hilited_key_back_color?` | bar 键高亮背景独立色（回退至 func_hilited_key_back_color） |
+| `bar_hilited_key_text_color?` | bar 键高亮文字独立色（回退至 func_hilited_key_text_color） |
+| `bar_hilited_key_symbol_color?` | bar 键高亮符号独立色（回退至 func_hilited_key_symbol_color） |
+| `braceright_key_back_color?` | braceright 键背景独立色（回退至 func_key_back_color） |
+| `braceright_key_text_color?` | braceright 键文字独立色（回退至 func_key_text_color） |
+| `braceright_key_symbol_color?` | braceright 键符号独立色（回退至 func_key_symbol_color） |
+| `braceright_key_border_color?` | braceright 键边框独立色（回退至 func_key_border_color） |
+| `braceright_hilited_key_back_color?` | braceright 键高亮背景独立色（回退至 func_hilited_key_back_color） |
+| `braceright_hilited_key_text_color?` | braceright 键高亮文字独立色（回退至 func_hilited_key_text_color） |
+| `braceright_hilited_key_symbol_color?` | braceright 键高亮符号独立色（回退至 func_hilited_key_symbol_color） |
+| `asciitilde_key_back_color?` | asciitilde 键背景独立色（回退至 func_key_back_color） |
+| `asciitilde_key_text_color?` | asciitilde 键文字独立色（回退至 func_key_text_color） |
+| `asciitilde_key_symbol_color?` | asciitilde 键符号独立色（回退至 func_key_symbol_color） |
+| `asciitilde_key_border_color?` | asciitilde 键边框独立色（回退至 func_key_border_color） |
+| `asciitilde_hilited_key_back_color?` | asciitilde 键高亮背景独立色（回退至 func_hilited_key_back_color） |
+| `asciitilde_hilited_key_text_color?` | asciitilde 键高亮文字独立色（回退至 func_hilited_key_text_color） |
+| `asciitilde_hilited_key_symbol_color?` | asciitilde 键高亮符号独立色（回退至 func_hilited_key_symbol_color） |
 | `ctrl_key_back_color?` | ctrl 键背景独立色（回退至 func_key_back_color） |
 | `ctrl_key_text_color?` | ctrl 键文字独立色（回退至 func_key_text_color） |
 | `ctrl_key_symbol_color?` | ctrl 键符号独立色（回退至 func_key_symbol_color） |

@@ -747,7 +747,7 @@
         "color": {
           "type": "string",
           "default": "",
-          "description": "边框颜色角色"
+          "description": "边框颜色角色；优先级高于样式"
         }
       }
     },
@@ -1051,8 +1051,8 @@
         },
         "style": {
           "type": "string",
-          "default": "default",
-          "description": "引用的 key_styles 名称；可使用内置常见按键 id（如 q、func、enter 等）或主题自定义样式"
+          "default": "",
+          "description": "按键样式名；省略或留空时根据 actions.click 自动派生（如 q、num1、colon），显式声明（含 default）优先；逐键独立颜色优先于样式"
         },
         "label": {
           "type": "LabelSpec",
@@ -1102,32 +1102,32 @@
         "key_text_color": {
           "type": "string",
           "default": "",
-          "description": "按键文字颜色覆盖"
+          "description": "按键文字颜色覆盖；优先级高于样式"
         },
         "key_back_color": {
           "type": "string",
           "default": "",
-          "description": "按键背景颜色覆盖"
+          "description": "按键背景颜色覆盖；优先级高于样式"
         },
         "key_symbol_color": {
           "type": "string",
           "default": "",
-          "description": "按键符号颜色覆盖"
+          "description": "按键符号颜色覆盖；优先级高于样式"
         },
         "hilited_key_text_color": {
           "type": "string",
           "default": "",
-          "description": "按下文字颜色覆盖"
+          "description": "按下文字颜色覆盖；优先级高于样式"
         },
         "hilited_key_back_color": {
           "type": "string",
           "default": "",
-          "description": "按下背景颜色覆盖"
+          "description": "按下背景颜色覆盖；优先级高于样式"
         },
         "hilited_key_symbol_color": {
           "type": "string",
           "default": "",
-          "description": "按下符号颜色覆盖"
+          "description": "按下符号颜色覆盖；优先级高于样式"
         },
         "popup": {
           "type": "array",
@@ -1784,6 +1784,34 @@
     "period": "func",
     "slash": "func",
     "semicolon": "func",
+    "exclam": "func",
+    "quotedbl": "func",
+    "numbersign": "func",
+    "dollar": "func",
+    "percent": "func",
+    "ampersand": "func",
+    "apostrophe": "func",
+    "parenleft": "func",
+    "parenright": "func",
+    "asterisk": "func",
+    "plus": "func",
+    "minus": "func",
+    "colon": "func",
+    "less": "func",
+    "equal": "func",
+    "greater": "func",
+    "question": "func",
+    "at": "func",
+    "bracketleft": "func",
+    "backslash": "func",
+    "bracketright": "func",
+    "asciicircum": "func",
+    "underscore": "func",
+    "grave": "func",
+    "braceleft": "func",
+    "bar": "func",
+    "braceright": "func",
+    "asciitilde": "func",
     "ctrl": "func",
     "alt": "func",
     "enter": "func",

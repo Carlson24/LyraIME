@@ -160,7 +160,7 @@ data class TextKeyboard(
     data class TextKey(
         val width: Float = 0f,
         val spacer: Boolean = false,
-        val style: String = "default",
+        val style: String = "",
         val label: List<LabelSegment> = emptyList(),
         val asciiLabel: List<LabelSegment> = emptyList(),
         val labelSymbol: List<LabelSegment> = emptyList(),
@@ -364,7 +364,7 @@ internal object TextKeySerializer : KSerializer<TextKeyboard.TextKey> {
         return TextKeyboard.TextKey(
             width = flt(obj, "width"),
             spacer = bool(obj, "spacer"),
-            style = str(obj, "style", "default").ifEmpty { "default" },
+            style = str(obj, "style", ""),
             label = labelSegments(obj, "label"),
             asciiLabel = labelSegments(obj, "ascii_label"),
             labelSymbol = labelSegments(obj, "label_symbol"),

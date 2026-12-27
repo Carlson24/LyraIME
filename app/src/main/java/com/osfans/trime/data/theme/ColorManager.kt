@@ -20,6 +20,7 @@ import androidx.core.graphics.drawable.toDrawable
 import androidx.core.math.MathUtils
 import com.caverock.androidsvg.SVG
 import com.osfans.trime.data.base.DataManager
+import com.osfans.trime.data.theme.model.ActionValue
 import com.osfans.trime.data.theme.model.ColorScheme
 import com.osfans.trime.util.ColorUtils
 import com.osfans.trime.util.NinePatchBitmapFactory
@@ -286,8 +287,18 @@ object ColorManager {
         return false
     }
 
-    fun resolveKeyStyle(styleName: String): ResolvedKeyColors {
-        val cacheKey = styleName.ifEmpty { "default" }
+    fun resolveKeyStyle(
+        styleName: String,
+        click: ActionValue? = null,
+    ): ResolvedKeyColors {
+        val effectiveStyle =
+            KeyStyleResolver.resolveEffectiveStyleName(
+                styleName,
+                click,
+                theme.keyStyles,
+                ThemeBuiltinKeyStyles.parents,
+            )
+        val cacheKey = effectiveStyle.ifEmpty { "default" }
         keyStyleCache[cacheKey]?.let { return it }
         val result = KeyStyleResolver.resolve(
             cacheKey,

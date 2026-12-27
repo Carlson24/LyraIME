@@ -161,23 +161,41 @@ return {
   ["key_color_styles"] = {
     ["a"] = "home_row",
     ["alt"] = "func",
+    ["ampersand"] = "func",
+    ["apostrophe"] = "func",
+    ["asciicircum"] = "func",
+    ["asciitilde"] = "func",
+    ["asterisk"] = "func",
+    ["at"] = "func",
     ["b"] = "bottom_row",
+    ["backslash"] = "func",
     ["backspace"] = "func",
+    ["bar"] = "func",
     ["bottom_row"] = "mainkey",
+    ["braceleft"] = "func",
+    ["braceright"] = "func",
+    ["bracketleft"] = "func",
+    ["bracketright"] = "func",
     ["c"] = "bottom_row",
     ["capslock"] = "func",
     ["clear"] = "func",
+    ["colon"] = "func",
     ["comma"] = "func",
     ["ctrl"] = "func",
     ["d"] = "home_row",
     ["delete"] = "func",
+    ["dollar"] = "func",
     ["down"] = "func",
     ["e"] = "top_row",
     ["enter"] = "func",
+    ["equal"] = "func",
     ["escape"] = "func",
+    ["exclam"] = "func",
     ["f"] = "home_row",
     ["func"] = "default",
     ["g"] = "home_row",
+    ["grave"] = "func",
+    ["greater"] = "func",
     ["h"] = "home_row",
     ["home_row"] = "mainkey",
     ["i"] = "top_row",
@@ -195,9 +213,11 @@ return {
     ["kp9"] = "mainkey",
     ["l"] = "home_row",
     ["left"] = "func",
+    ["less"] = "func",
     ["lookup"] = "func",
     ["m"] = "bottom_row",
     ["mainkey"] = "default",
+    ["minus"] = "func",
     ["n"] = "bottom_row",
     ["num"] = "func",
     ["num0"] = "num_row",
@@ -211,10 +231,17 @@ return {
     ["num8"] = "num_row",
     ["num9"] = "num_row",
     ["num_row"] = "func",
+    ["numbersign"] = "func",
     ["o"] = "top_row",
     ["p"] = "top_row",
+    ["parenleft"] = "func",
+    ["parenright"] = "func",
+    ["percent"] = "func",
     ["period"] = "func",
+    ["plus"] = "func",
     ["q"] = "top_row",
+    ["question"] = "func",
+    ["quotedbl"] = "func",
     ["r"] = "top_row",
     ["right"] = "func",
     ["s"] = "home_row",
@@ -227,6 +254,7 @@ return {
     ["tab"] = "func",
     ["top_row"] = "mainkey",
     ["u"] = "top_row",
+    ["underscore"] = "func",
     ["up"] = "func",
     ["v"] = "bottom_row",
     ["w"] = "top_row",
@@ -736,7 +764,7 @@ return {
       ["fields"] = {
         ["color"] = {
           ["default"] = "",
-          ["description"] = "边框颜色角色",
+          ["description"] = "边框颜色角色；优先级高于样式",
           ["type"] = "string"
         },
         ["width"] = {
@@ -1378,17 +1406,17 @@ return {
         },
         ["hilited_key_back_color"] = {
           ["default"] = "",
-          ["description"] = "按下背景颜色覆盖",
+          ["description"] = "按下背景颜色覆盖；优先级高于样式",
           ["type"] = "string"
         },
         ["hilited_key_symbol_color"] = {
           ["default"] = "",
-          ["description"] = "按下符号颜色覆盖",
+          ["description"] = "按下符号颜色覆盖；优先级高于样式",
           ["type"] = "string"
         },
         ["hilited_key_text_color"] = {
           ["default"] = "",
-          ["description"] = "按下文字颜色覆盖",
+          ["description"] = "按下文字颜色覆盖；优先级高于样式",
           ["type"] = "string"
         },
         ["hint"] = {
@@ -1397,17 +1425,17 @@ return {
         },
         ["key_back_color"] = {
           ["default"] = "",
-          ["description"] = "按键背景颜色覆盖",
+          ["description"] = "按键背景颜色覆盖；优先级高于样式",
           ["type"] = "string"
         },
         ["key_symbol_color"] = {
           ["default"] = "",
-          ["description"] = "按键符号颜色覆盖",
+          ["description"] = "按键符号颜色覆盖；优先级高于样式",
           ["type"] = "string"
         },
         ["key_text_color"] = {
           ["default"] = "",
-          ["description"] = "按键文字颜色覆盖",
+          ["description"] = "按键文字颜色覆盖；优先级高于样式",
           ["type"] = "string"
         },
         ["label"] = {
@@ -1449,8 +1477,8 @@ return {
           ["type"] = "boolean"
         },
         ["style"] = {
-          ["default"] = "default",
-          ["description"] = "引用的 key_styles 名称；可使用内置常见按键 id（如 q、func、enter 等）或主题自定义样式",
+          ["default"] = "",
+          ["description"] = "按键样式名；省略或留空时根据 actions.click 自动派生（如 q、num1、colon），显式声明（含 default）优先；逐键独立颜色优先于样式",
           ["type"] = "string"
         },
         ["width"] = {

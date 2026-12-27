@@ -85,6 +85,23 @@ class TextKeyboardStructureTest :
             decoded shouldBe keyboard
         }
 
+        "key style defaults to empty for click derivation and keeps explicit default" {
+            val omitted = Theme.json.decodeFromString<TextKeyboard>(
+                """{"rows":[{"keys":[{"actions":{"click":"q"}}]}]}""",
+            )
+            omitted.rows.single().keys.single().style shouldBe ""
+            val explicitDefault = Theme.json.decodeFromString<TextKeyboard>(
+                """{"rows":[{"keys":[{"style":"default","actions":{"click":"q"}}]}]}""",
+            )
+            explicitDefault.rows.single().keys.single().style shouldBe "default"
+            val explicit = Theme.json.decodeFromString<TextKeyboard>(
+                """{"rows":[{"keys":[{"style":"w","actions":{"click":"q"}}]}]}""",
+            )
+            explicit.rows.single().keys.single().style shouldBe "w"
+            val encoded = Theme.json.encodeToString(TextKeyboard.serializer(), omitted)
+            Theme.json.decodeFromString<TextKeyboard>(encoded).rows.single().keys.single().style shouldBe ""
+        }
+
         "navbar flag decodes and round-trips" {
             val keyboard = Theme.json.decodeFromString<TextKeyboard>(
                 """{"name":"设置与导航","navbar":true,"rows":[{"keys":[]}]}""",

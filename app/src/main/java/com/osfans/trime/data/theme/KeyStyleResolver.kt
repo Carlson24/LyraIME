@@ -5,6 +5,7 @@
 
 package com.osfans.trime.data.theme
 
+import com.osfans.trime.data.theme.model.ActionValue
 import com.osfans.trime.data.theme.model.KeyStyle
 
 internal object KeyStyleResolver {
@@ -70,6 +71,21 @@ internal object KeyStyleResolver {
         onText = pickRole(style.onText, base.onText, isResolvable),
         onSymbol = pickRole(style.onSymbol, base.onSymbol, isResolvable),
     )
+
+    fun resolveEffectiveStyleName(
+        explicitStyle: String,
+        click: ActionValue?,
+        themeStyles: Map<String, KeyStyle>,
+        builtinParents: Map<String, String>,
+    ): String {
+        if (explicitStyle.isNotEmpty()) return explicitStyle
+        val derived = KeyStyleDerivation.fromClick(click) ?: return "default"
+        return if (derived == "default" || themeStyles.containsKey(derived) || builtinParents.containsKey(derived)) {
+            derived
+        } else {
+            "default"
+        }
+    }
 
     fun resolve(
         styleName: String,
