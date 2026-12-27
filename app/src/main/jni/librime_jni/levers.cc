@@ -95,50 +95,50 @@ class SwitcherSettings {
 };
 
 extern "C" JNIEXPORT jobjectArray JNICALL
-Java_com_osfans_trime_core_Rime_getAvailableRimeSchemaList(JNIEnv* env,
-                                                           jclass /* thiz */) {
+Java_com_carlson_lyraime_core_Rime_getAvailableRimeSchemaList(
+    JNIEnv* env, jclass /* thiz */) {
   SwitcherSettings switcher;
   return rimeSchemaListToJObjectArray(env, switcher.availableSchemas());
 }
 
 extern "C" JNIEXPORT jobjectArray JNICALL
-Java_com_osfans_trime_core_Rime_getSelectedRimeSchemaList(JNIEnv* env,
-                                                          jclass /* thiz */) {
+Java_com_carlson_lyraime_core_Rime_getSelectedRimeSchemaList(
+    JNIEnv* env, jclass /* thiz */) {
   SwitcherSettings switcher;
   return rimeSchemaListToJObjectArray(env, switcher.selectedSchemas());
 }
 
 extern "C" JNIEXPORT jboolean JNICALL
-Java_com_osfans_trime_core_Rime_selectRimeSchemas(JNIEnv* env,
-                                                  jclass /* thiz */,
-                                                  jobjectArray array) {
+Java_com_carlson_lyraime_core_Rime_selectRimeSchemas(JNIEnv* env,
+                                                     jclass /* thiz */,
+                                                     jobjectArray array) {
   SwitcherSettings switcher;
   return switcher.selectSchemas(stringArrayToStringVector(env, array));
 }
 
 extern "C" JNIEXPORT jobjectArray JNICALL
-Java_com_osfans_trime_data_userdict_UserDictManager_getUserDictList(
+Java_com_carlson_lyraime_data_userdict_UserDictManager_getUserDictList(
     JNIEnv* env, jclass clazz) {
   SwitcherSettings switcher;
   return stringVectorToJStringArray(env, switcher.userDictList());
 }
 
 extern "C" JNIEXPORT jboolean JNICALL
-Java_com_osfans_trime_data_userdict_UserDictManager_backupUserDict(
+Java_com_carlson_lyraime_data_userdict_UserDictManager_backupUserDict(
     JNIEnv* env, jclass clazz, jstring dict_name) {
   SwitcherSettings switcher;
   return switcher.backupUserDict(*CString(env, dict_name));
 }
 
 extern "C" JNIEXPORT jboolean JNICALL
-Java_com_osfans_trime_data_userdict_UserDictManager_restoreUserDict(
+Java_com_carlson_lyraime_data_userdict_UserDictManager_restoreUserDict(
     JNIEnv* env, jclass clazz, jstring snapshot_file) {
   SwitcherSettings switcher;
   return switcher.restoreUserDict(*CString(env, snapshot_file));
 }
 
 extern "C" JNIEXPORT jint JNICALL
-Java_com_osfans_trime_data_userdict_UserDictManager_exportUserDict(
+Java_com_carlson_lyraime_data_userdict_UserDictManager_exportUserDict(
     JNIEnv* env, jclass clazz, jstring dict_name, jstring text_file) {
   SwitcherSettings switcher;
   return switcher.exportUserDict(*CString(env, dict_name),
@@ -146,7 +146,7 @@ Java_com_osfans_trime_data_userdict_UserDictManager_exportUserDict(
 }
 
 extern "C" JNIEXPORT jint JNICALL
-Java_com_osfans_trime_data_userdict_UserDictManager_importUserDict(
+Java_com_carlson_lyraime_data_userdict_UserDictManager_importUserDict(
     JNIEnv* env, jclass clazz, jstring dict_name, jstring text_file) {
   SwitcherSettings switcher;
   return switcher.importUserDict(*CString(env, dict_name),

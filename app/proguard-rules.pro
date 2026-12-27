@@ -9,7 +9,7 @@
 -dontobfuscate
 
 # Keep JNI interface
--keep class com.osfans.trime.core.* { *; }
+-keep class com.carlson.lyraime.core.* { *; }
 -keep class com.k2fsa.sherpa.onnx.* { *; }
 
 # remove kotlin null checks

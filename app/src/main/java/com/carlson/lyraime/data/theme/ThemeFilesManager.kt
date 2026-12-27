@@ -1,0 +1,62 @@
+/*
+ * SPDX-FileCopyrightText: 2015 - 2025 Rime community
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+package com.carlson.lyraime.data.theme
+
+import android.content.res.AssetManager
+import timber.log.Timber
+import java.io.File
+
+object ThemeFilesManager {
+    private val namePattern = Regex("""name\s*=\s*"([^"]*)"""")
+
+    private fun themeItem(configId: String, file: File): ThemeItem {
+        val name = runCatching {
+            val text = file.readText()
+            namePattern.find(text)?.groupValues?.getOrNull(1) ?: configId
+        }.getOrElse { e ->
+            Timber.w("Failed to read theme name from ${file.absolutePath}: ${e.message}")
+            configId
+        }
+        return ThemeItem(configId, name)
+    }
+
+    fun listThemes(dir: File): MutableList<ThemeItem> {
+        val fileThemes = dir.listFiles { file -> file.isFile && file.name.endsWith(".lua") }
+            ?.sortedByDescending { it.lastModified() }
+            ?.map { file -> themeItem(file.nameWithoutExtension, file) }
+            .orEmpty()
+
+        val directoryThemes = dir.listFiles { file -> file.isDirectory && file.name != "layouts" }
+            ?.mapNotNull { subdir ->
+                val themeFile = subdir.resolve("theme.lua")
+                if (themeFile.isFile) themeItem(subdir.name, themeFile) else null
+            }
+            .orEmpty()
+
+        return (fileThemes + directoryThemes).toMutableList()
+    }
+
+    fun listThemes(assets: AssetManager, dir: String): MutableList<ThemeItem> {
+        val fileNames = assets.list(dir)?.filter { it.endsWith(".lua") } ?: return mutableListOf()
+
+        return fileNames
+            .sorted()
+            .mapNotNull { fileName ->
+                val configId = fileName.removeSuffix(".lua")
+                val name = runCatching {
+                    assets.open("$dir/$fileName").bufferedReader().use { it.readText() }
+                        .let { text ->
+                            namePattern.find(text)?.groupValues?.getOrNull(1) ?: configId
+                        }
+                }.getOrElse { e ->
+                    Timber.w("Failed to read theme name from asset $dir/$fileName: ${e.message}")
+                    configId
+                }
+                ThemeItem(configId, name)
+            }
+            .toMutableList()
+    }
+}

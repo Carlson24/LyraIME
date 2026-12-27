@@ -152,69 +152,70 @@ class GlobalRefSingleton {
     BooleanInit = env->GetMethodID(Boolean, "<init>", "(Z)V");
 
     Rime = reinterpret_cast<jclass>(
-        env->NewGlobalRef(env->FindClass("com/osfans/trime/core/Rime")));
+        env->NewGlobalRef(env->FindClass("com/carlson/lyraime/core/Rime")));
     HandleRimeMessage = env->GetStaticMethodID(Rime, "handleRimeMessage",
                                                "(I[Ljava/lang/Object;)V");
 
     CandidateProto = reinterpret_cast<jclass>(env->NewGlobalRef(
-        env->FindClass("com/osfans/trime/core/CandidateProto")));
+        env->FindClass("com/carlson/lyraime/core/CandidateProto")));
     CandidateProtoInit =
         env->GetMethodID(CandidateProto, "<init>",
                          "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/"
                          "String;Ljava/lang/String;)V");
 
-    CommitProto = reinterpret_cast<jclass>(
-        env->NewGlobalRef(env->FindClass("com/osfans/trime/core/CommitProto")));
+    CommitProto = reinterpret_cast<jclass>(env->NewGlobalRef(
+        env->FindClass("com/carlson/lyraime/core/CommitProto")));
     CommitProtoInit =
         env->GetMethodID(CommitProto, "<init>", "(Ljava/lang/String;)V");
 
     ContextProto = reinterpret_cast<jclass>(env->NewGlobalRef(
-        env->FindClass("com/osfans/trime/core/ContextProto")));
-    ContextProtoInit =
-        env->GetMethodID(ContextProto, "<init>",
-                         "(Lcom/osfans/trime/core/CompositionProto;Lcom/osfans/"
-                         "trime/core/"
-                         "MenuProto;Ljava/lang/String;I)V");
+        env->FindClass("com/carlson/lyraime/core/ContextProto")));
+    ContextProtoInit = env->GetMethodID(
+        ContextProto, "<init>",
+        "(Lcom/carlson/lyraime/core/CompositionProto;Lcom/carlson/"
+        "lyraime/core/"
+        "MenuProto;Ljava/lang/String;I)V");
 
     CompositionProto = reinterpret_cast<jclass>(env->NewGlobalRef(
-        env->FindClass("com/osfans/trime/core/CompositionProto")));
+        env->FindClass("com/carlson/lyraime/core/CompositionProto")));
     CompositionProtoInit =
         env->GetMethodID(CompositionProto, "<init>",
                          "(IIIILjava/lang/String;Ljava/lang/String;)V");
 
-    MenuProto = reinterpret_cast<jclass>(
-        env->NewGlobalRef(env->FindClass("com/osfans/trime/core/MenuProto")));
+    MenuProto = reinterpret_cast<jclass>(env->NewGlobalRef(
+        env->FindClass("com/carlson/lyraime/core/MenuProto")));
     MenuProtoInit = env->GetMethodID(
         MenuProto, "<init>",
-        "(IIZI[Lcom/osfans/trime/core/CandidateProto;Ljava/lang/"
+        "(IIZI[Lcom/carlson/lyraime/core/CandidateProto;Ljava/lang/"
         "String;[Ljava/lang/String;)V");
 
-    StatusProto = reinterpret_cast<jclass>(
-        env->NewGlobalRef(env->FindClass("com/osfans/trime/core/StatusProto")));
+    StatusProto = reinterpret_cast<jclass>(env->NewGlobalRef(
+        env->FindClass("com/carlson/lyraime/core/StatusProto")));
     StatusProtoInit =
         env->GetMethodID(StatusProto, "<init>",
                          "(Ljava/lang/String;Ljava/lang/String;ZZZZZZZ)V");
 
-    SchemaListItem = reinterpret_cast<jclass>(
-        env->NewGlobalRef(env->FindClass("com/osfans/trime/core/SchemaItem")));
+    SchemaListItem = reinterpret_cast<jclass>(env->NewGlobalRef(
+        env->FindClass("com/carlson/lyraime/core/SchemaItem")));
     SchemaListItemInit = env->GetMethodID(
         SchemaListItem, "<init>", "(Ljava/lang/String;Ljava/lang/String;)V");
 
     KeyEvent = reinterpret_cast<jclass>(env->NewGlobalRef(
-        env->FindClass("com/osfans/trime/core/RimeKeyEvent")));
+        env->FindClass("com/carlson/lyraime/core/RimeKeyEvent")));
     KeyEventInit =
         env->GetMethodID(KeyEvent, "<init>", "(IILjava/lang/String;)V");
 
     SyllableGraphChoice = reinterpret_cast<jclass>(env->NewGlobalRef(
-        env->FindClass("com/osfans/trime/core/SyllableGraphChoice")));
+        env->FindClass("com/carlson/lyraime/core/SyllableGraphChoice")));
     SyllableGraphChoiceInit = env->GetMethodID(SyllableGraphChoice, "<init>",
                                                "(Ljava/lang/String;III)V");
 
     SyllableGraphChoices = reinterpret_cast<jclass>(env->NewGlobalRef(
-        env->FindClass("com/osfans/trime/core/SyllableGraphChoices")));
-    SyllableGraphChoicesInit = env->GetMethodID(
-        SyllableGraphChoices, "<init>",
-        "(JLjava/lang/String;[Lcom/osfans/trime/core/SyllableGraphChoice;)V");
+        env->FindClass("com/carlson/lyraime/core/SyllableGraphChoices")));
+    SyllableGraphChoicesInit =
+        env->GetMethodID(SyllableGraphChoices, "<init>",
+                         "(JLjava/lang/String;[Lcom/carlson/lyraime/core/"
+                         "SyllableGraphChoice;)V");
   }
 
   [[nodiscard]] JEnv AttachEnv() const { return JEnv(jvm); }

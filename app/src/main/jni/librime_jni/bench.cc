@@ -72,7 +72,7 @@ std::mutex g_rime_mutex;
 // 0 idle, 1 maintenance, 2 select schema, 3 warmup, 4 measuring, 5 done.
 void NotifyProgress(JNIEnv* env, int stage, int current, int total) {
   if (!env) return;
-  jclass cls = env->FindClass("com/osfans/trime/core/RimeBench");
+  jclass cls = env->FindClass("com/carlson/lyraime/core/RimeBench");
   if (!cls) {
     env->ExceptionClear();
     return;
@@ -439,7 +439,7 @@ std::string BuildReport(
 }  // namespace
 
 extern "C" JNIEXPORT jstring JNICALL
-Java_com_osfans_trime_core_RimeBench_runBench(
+Java_com_carlson_lyraime_core_RimeBench_runBench(
     JNIEnv* env, jclass /* clazz */, jstring shared_dir, jstring user_dir,
     jstring version_name, jstring schema, jobjectArray corpus_array,
     jint warmup, jint repeat, jboolean with_context, jboolean maintenance) {
@@ -572,7 +572,8 @@ Java_com_osfans_trime_core_RimeBench_runBench(
   return env->NewStringUTF(report.c_str());
 }
 
-extern "C" JNIEXPORT void JNICALL Java_com_osfans_trime_core_RimeBench_cancel(
-    JNIEnv* /* env */, jclass /* clazz */) {
+extern "C" JNIEXPORT void JNICALL
+Java_com_carlson_lyraime_core_RimeBench_cancel(JNIEnv* /* env */,
+                                               jclass /* clazz */) {
   g_cancel.store(true);
 }

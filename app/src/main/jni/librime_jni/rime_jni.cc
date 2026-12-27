@@ -321,9 +321,12 @@ JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM* jvm, void* reserved) {
   return JNI_VERSION_1_6;
 }
 
-extern "C" JNIEXPORT void JNICALL Java_com_osfans_trime_core_Rime_startupRime(
-    JNIEnv* env, jclass clazz, jstring shared_dir, jstring user_dir,
-    jstring version_name, jboolean full_check) {
+extern "C" JNIEXPORT void JNICALL
+Java_com_carlson_lyraime_core_Rime_startupRime(JNIEnv* env, jclass clazz,
+                                               jstring shared_dir,
+                                               jstring user_dir,
+                                               jstring version_name,
+                                               jboolean full_check) {
   // for rime shared data dir
   setenv("RIME_SHARED_DATA_DIR", CString(env, shared_dir), 1);
   // for rime user data dir
@@ -353,183 +356,192 @@ extern "C" JNIEXPORT void JNICALL Java_com_osfans_trime_core_Rime_startupRime(
 }
 
 extern "C" JNIEXPORT void JNICALL
-Java_com_osfans_trime_core_Rime_exitRime(JNIEnv* env, jclass /* thiz */) {
+Java_com_carlson_lyraime_core_Rime_exitRime(JNIEnv* env, jclass /* thiz */) {
   Rime::Instance().exit();
 }
 
 // deployment
 extern "C" JNIEXPORT jboolean JNICALL
-Java_com_osfans_trime_core_Rime_deployRimeSchemaFile(JNIEnv* env,
-                                                     jclass /* thiz */,
-                                                     jstring schema_file) {
+Java_com_carlson_lyraime_core_Rime_deployRimeSchemaFile(JNIEnv* env,
+                                                        jclass /* thiz */,
+                                                        jstring schema_file) {
   return Rime::Instance().deploySchema(*CString(env, schema_file));
 }
 
 extern "C" JNIEXPORT jboolean JNICALL
-Java_com_osfans_trime_core_Rime_deployRimeConfigFile(JNIEnv* env,
-                                                     jclass /* thiz */,
-                                                     jstring file_name,
-                                                     jstring version_key) {
+Java_com_carlson_lyraime_core_Rime_deployRimeConfigFile(JNIEnv* env,
+                                                        jclass /* thiz */,
+                                                        jstring file_name,
+                                                        jstring version_key) {
   return Rime::Instance().deployConfigFile(*CString(env, file_name),
                                            *CString(env, version_key));
 }
 
 extern "C" JNIEXPORT jboolean JNICALL
-Java_com_osfans_trime_core_Rime_syncRimeUserData(JNIEnv* env,
-                                                 jclass /* thiz */) {
+Java_com_carlson_lyraime_core_Rime_syncRimeUserData(JNIEnv* env,
+                                                    jclass /* thiz */) {
   return Rime::Instance().sync();
 }
 
 // input
 extern "C" JNIEXPORT jboolean JNICALL
-Java_com_osfans_trime_core_Rime_processRimeKey(JNIEnv* env, jclass /* thiz */,
-                                               jint keycode, jint mask) {
+Java_com_carlson_lyraime_core_Rime_processRimeKey(JNIEnv* env,
+                                                  jclass /* thiz */,
+                                                  jint keycode, jint mask) {
   return Rime::Instance().processKey(keycode, mask);
 }
 
 extern "C" JNIEXPORT jboolean JNICALL
-Java_com_osfans_trime_core_Rime_commitRimeComposition(JNIEnv* env,
-                                                      jclass /* thiz */) {
+Java_com_carlson_lyraime_core_Rime_commitRimeComposition(JNIEnv* env,
+                                                         jclass /* thiz */) {
   return Rime::Instance().commitComposition();
 }
 
 extern "C" JNIEXPORT void JNICALL
-Java_com_osfans_trime_core_Rime_clearRimeComposition(JNIEnv* env,
-                                                     jclass /* thiz */) {
+Java_com_carlson_lyraime_core_Rime_clearRimeComposition(JNIEnv* env,
+                                                        jclass /* thiz */) {
   Rime::Instance().clearComposition();
 }
 
 // output
 extern "C" JNIEXPORT jobject JNICALL
-Java_com_osfans_trime_core_Rime_getRimeCommit(JNIEnv* env, jclass /* thiz */) {
+Java_com_carlson_lyraime_core_Rime_getRimeCommit(JNIEnv* env,
+                                                 jclass /* thiz */) {
   auto commit = Rime::Instance().commit();
   return rimeCommitToJObject(env, *commit);
 }
 
 extern "C" JNIEXPORT jobject JNICALL
-Java_com_osfans_trime_core_Rime_getRimeContext(JNIEnv* env, jclass /* thiz */) {
+Java_com_carlson_lyraime_core_Rime_getRimeContext(JNIEnv* env,
+                                                  jclass /* thiz */) {
   auto context = Rime::Instance().context();
   return rimeContextToJObject(env, *context);
 }
 
 extern "C" JNIEXPORT jobject JNICALL
-Java_com_osfans_trime_core_Rime_getRimeStatus(JNIEnv* env, jclass /* thiz */) {
+Java_com_carlson_lyraime_core_Rime_getRimeStatus(JNIEnv* env,
+                                                 jclass /* thiz */) {
   auto status = Rime::Instance().status();
   return rimeStatusToJObject(env, *status);
 }
 
 // runtime options
-extern "C" JNIEXPORT void JNICALL Java_com_osfans_trime_core_Rime_setRimeOption(
-    JNIEnv* env, jclass /* thiz */, jstring option, jboolean value) {
+extern "C" JNIEXPORT void JNICALL
+Java_com_carlson_lyraime_core_Rime_setRimeOption(JNIEnv* env, jclass /* thiz */,
+                                                 jstring option,
+                                                 jboolean value) {
   Rime::Instance().setOption(*CString(env, option), value);
 }
 
 extern "C" JNIEXPORT jboolean JNICALL
-Java_com_osfans_trime_core_Rime_getRimeOption(JNIEnv* env, jclass /* thiz */,
-                                              jstring option) {
+Java_com_carlson_lyraime_core_Rime_getRimeOption(JNIEnv* env, jclass /* thiz */,
+                                                 jstring option) {
   return Rime::Instance().getOption(*CString(env, option));
 }
 
 extern "C" JNIEXPORT void JNICALL
-Java_com_osfans_trime_core_Rime_setRimeProperty(JNIEnv* env, jclass /* thiz */,
-                                                jstring key, jstring value) {
+Java_com_carlson_lyraime_core_Rime_setRimeProperty(JNIEnv* env,
+                                                   jclass /* thiz */,
+                                                   jstring key, jstring value) {
   std::string k = CString(env, key);
   std::string v = CString(env, value);
   Rime::Instance().setProperty(k, v);
 }
 
 extern "C" JNIEXPORT jobjectArray JNICALL
-Java_com_osfans_trime_core_Rime_getRimeSchemaList(JNIEnv* env,
-                                                  jclass /* thiz */) {
+Java_com_carlson_lyraime_core_Rime_getRimeSchemaList(JNIEnv* env,
+                                                     jclass /* thiz */) {
   return rimeSchemaListToJObjectArray(env, Rime::Instance().schemaList());
 }
 
 extern "C" JNIEXPORT jstring JNICALL
-Java_com_osfans_trime_core_Rime_getCurrentRimeSchema(JNIEnv* env,
-                                                     jclass /* thiz */) {
+Java_com_carlson_lyraime_core_Rime_getCurrentRimeSchema(JNIEnv* env,
+                                                        jclass /* thiz */) {
   return env->NewStringUTF(Rime::Instance().currentSchemaId().c_str());
 }
 
 extern "C" JNIEXPORT jboolean JNICALL
-Java_com_osfans_trime_core_Rime_selectRimeSchema(JNIEnv* env, jclass /* thiz */,
-                                                 jstring schema_id) {
+Java_com_carlson_lyraime_core_Rime_selectRimeSchema(JNIEnv* env,
+                                                    jclass /* thiz */,
+                                                    jstring schema_id) {
   return Rime::Instance().selectSchema(*CString(env, schema_id));
 }
 
 // testing
 extern "C" JNIEXPORT jboolean JNICALL
-Java_com_osfans_trime_core_Rime_simulateRimeKeySequence(JNIEnv* env,
-                                                        jclass /* thiz */,
-                                                        jstring key_sequence) {
+Java_com_carlson_lyraime_core_Rime_simulateRimeKeySequence(
+    JNIEnv* env, jclass /* thiz */, jstring key_sequence) {
   return Rime::Instance().simulateKeySequence(CString(env, key_sequence));
 }
 
 extern "C" JNIEXPORT jstring JNICALL
-Java_com_osfans_trime_core_Rime_getRimeRawInput(JNIEnv* env,
-                                                jclass /* thiz */) {
+Java_com_carlson_lyraime_core_Rime_getRimeRawInput(JNIEnv* env,
+                                                   jclass /* thiz */) {
   return env->NewStringUTF(Rime::Instance().rawInput().data());
 }
 
 extern "C" JNIEXPORT jboolean JNICALL
-Java_com_osfans_trime_core_Rime_setRimeRawInput(JNIEnv* env, jclass /* thiz */,
-                                                jstring input) {
+Java_com_carlson_lyraime_core_Rime_setRimeRawInput(JNIEnv* env,
+                                                   jclass /* thiz */,
+                                                   jstring input) {
   return Rime::Instance().setRawInput(CString(env, input));
 }
 
 extern "C" JNIEXPORT jint JNICALL
-Java_com_osfans_trime_core_Rime_getRimeCaretPos(JNIEnv* env,
-                                                jclass /* thiz */) {
+Java_com_carlson_lyraime_core_Rime_getRimeCaretPos(JNIEnv* env,
+                                                   jclass /* thiz */) {
   return static_cast<jint>(Rime::Instance().caretPosition());
 }
 
 extern "C" JNIEXPORT void JNICALL
-Java_com_osfans_trime_core_Rime_setRimeCaretPos(JNIEnv* env, jclass /* thiz */,
-                                                jint caret_pos) {
+Java_com_carlson_lyraime_core_Rime_setRimeCaretPos(JNIEnv* env,
+                                                   jclass /* thiz */,
+                                                   jint caret_pos) {
   Rime::Instance().setCaretPosition(caret_pos);
 }
 
 extern "C" JNIEXPORT jboolean JNICALL
-Java_com_osfans_trime_core_Rime_selectRimeCandidate(JNIEnv* env,
-                                                    jclass /* thiz */,
-                                                    jint index,
-                                                    jboolean global) {
+Java_com_carlson_lyraime_core_Rime_selectRimeCandidate(JNIEnv* env,
+                                                       jclass /* thiz */,
+                                                       jint index,
+                                                       jboolean global) {
   return Rime::Instance().selectCandidate(index, global);
 }
 
 extern "C" JNIEXPORT jboolean JNICALL
-Java_com_osfans_trime_core_Rime_highlightRimeCandidate(JNIEnv* env,
-                                                       jclass /* thiz */,
-                                                       jint index,
-                                                       jboolean global) {
+Java_com_carlson_lyraime_core_Rime_highlightRimeCandidate(JNIEnv* env,
+                                                          jclass /* thiz */,
+                                                          jint index,
+                                                          jboolean global) {
   return Rime::Instance().highlightCandidate(index, global);
 }
 
 extern "C" JNIEXPORT jboolean JNICALL
-Java_com_osfans_trime_core_Rime_deleteRimeCandidate(JNIEnv* env,
-                                                    jclass /* thiz */,
-                                                    jint index,
-                                                    jboolean global) {
+Java_com_carlson_lyraime_core_Rime_deleteRimeCandidate(JNIEnv* env,
+                                                       jclass /* thiz */,
+                                                       jint index,
+                                                       jboolean global) {
   return Rime::Instance().deleteCandidate(index, global);
 }
 
 extern "C" JNIEXPORT jboolean JNICALL
-Java_com_osfans_trime_core_Rime_changeRimeCandidatePage(JNIEnv* env,
-                                                        jclass clazz,
-                                                        jboolean backward) {
+Java_com_carlson_lyraime_core_Rime_changeRimeCandidatePage(JNIEnv* env,
+                                                           jclass clazz,
+                                                           jboolean backward) {
   return Rime::Instance().changePage(backward);
 }
 
 extern "C" JNIEXPORT jobjectArray JNICALL
-Java_com_osfans_trime_core_Rime_getRimeCandidates(JNIEnv* env, jclass clazz,
-                                                  jint start_index,
-                                                  jint limit) {
+Java_com_carlson_lyraime_core_Rime_getRimeCandidates(JNIEnv* env, jclass clazz,
+                                                     jint start_index,
+                                                     jint limit) {
   return rimeCandidateListToJObjectArray(
       env, Rime::Instance().getCandidates(start_index, limit));
 }
 
 extern "C" JNIEXPORT jobjectArray JNICALL
-Java_com_osfans_trime_core_Rime_getRimeBulkCandidates(JNIEnv* env,
-                                                      jclass clazz) {
+Java_com_carlson_lyraime_core_Rime_getRimeBulkCandidates(JNIEnv* env,
+                                                         jclass clazz) {
   auto [size, highlighted, list] = Rime::Instance().getBulkCandidates();
   auto jSize = JRef(
       env, env->NewObject(GlobalRef->Integer, GlobalRef->IntegerInit, size));
@@ -546,7 +558,7 @@ Java_com_osfans_trime_core_Rime_getRimeBulkCandidates(JNIEnv* env,
 }
 
 extern "C" JNIEXPORT jobjectArray JNICALL
-Java_com_osfans_trime_core_Rime_getRimeResponse(JNIEnv* env, jclass clazz) {
+Java_com_carlson_lyraime_core_Rime_getRimeResponse(JNIEnv* env, jclass clazz) {
   auto& rime = Rime::Instance();
 
   auto commit = rime.commit();
@@ -577,18 +589,18 @@ Java_com_osfans_trime_core_Rime_getRimeResponse(JNIEnv* env, jclass clazz) {
 }
 
 extern "C" JNIEXPORT jobject JNICALL
-Java_com_osfans_trime_core_Rime_getRimeSyllableGraphChoices(JNIEnv* env,
-                                                            jclass clazz) {
+Java_com_carlson_lyraime_core_Rime_getRimeSyllableGraphChoices(JNIEnv* env,
+                                                               jclass clazz) {
   auto choices = Rime::Instance().getDisambiguationChoices();
   if (!choices) return nullptr;
   return rimeSyllableGraphChoicesToJObject(env, *choices);
 }
 
 extern "C" JNIEXPORT jboolean JNICALL
-Java_com_osfans_trime_core_Rime_selectRimeSyllableGraphChoice(JNIEnv* env,
-                                                              jclass clazz,
-                                                              jlong revision,
-                                                              jint index) {
+Java_com_carlson_lyraime_core_Rime_selectRimeSyllableGraphChoice(JNIEnv* env,
+                                                                 jclass clazz,
+                                                                 jlong revision,
+                                                                 jint index) {
   if (index < 0) return JNI_FALSE;
   return Rime::Instance().selectDisambiguationChoice(
              static_cast<uint64_t>(revision), static_cast<size_t>(index))
@@ -597,13 +609,13 @@ Java_com_osfans_trime_core_Rime_selectRimeSyllableGraphChoice(JNIEnv* env,
 }
 
 extern "C" JNIEXPORT jboolean JNICALL
-Java_com_osfans_trime_core_Rime_undoRimeSyllableGraphChoice(JNIEnv* env,
-                                                            jclass clazz) {
+Java_com_carlson_lyraime_core_Rime_undoRimeSyllableGraphChoice(JNIEnv* env,
+                                                               jclass clazz) {
   return Rime::Instance().undoDisambiguationChoice() ? JNI_TRUE : JNI_FALSE;
 }
 
 extern "C" JNIEXPORT jboolean JNICALL
-Java_com_osfans_trime_core_Rime_clearRimeSyllableGraphChoices(JNIEnv* env,
-                                                              jclass clazz) {
+Java_com_carlson_lyraime_core_Rime_clearRimeSyllableGraphChoices(JNIEnv* env,
+                                                                 jclass clazz) {
   return Rime::Instance().clearDisambiguationChoices() ? JNI_TRUE : JNI_FALSE;
 }

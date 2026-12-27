@@ -7,7 +7,7 @@ plugins {
     kotlin("plugin.serialization") version embeddedKotlinVersion
 }
 
-group = "com.osfans.trime.build_logic"
+group = "com.carlson.lyraime.build_logic"
 
 dependencies {
     compileOnly(libs.android.gradlePlugin)
@@ -18,19 +18,19 @@ dependencies {
 gradlePlugin {
     plugins {
         register("androidAppConvention") {
-            id = "com.osfans.trime.app-convention"
+            id = "com.carlson.lyraime.app-convention"
             implementationClass = "AndroidAppConventionPlugin"
         }
         register("dataChecksums") {
-            id = "com.osfans.trime.data-checksums"
+            id = "com.carlson.lyraime.data-checksums"
             implementationClass = "DataChecksumsPlugin"
         }
         register("nativeAppConvention") {
-            id = "com.osfans.trime.native-app-convention"
+            id = "com.carlson.lyraime.native-app-convention"
             implementationClass = "NativeAppConventionPlugin"
         }
         register("nativeCacheHash") {
-            id = "com.osfans.trime.native-cache-hash"
+            id = "com.carlson.lyraime.native-cache-hash"
             implementationClass = "NativeCacheHashPlugin"
         }
     }

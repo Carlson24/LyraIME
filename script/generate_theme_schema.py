@@ -20,8 +20,8 @@ OUTPUTS = {
     "schema_json": ROOT / "app/src/main/builtin-assets/theme/theme_schema.json",
     "dsl": ROOT / "doc/theme-dsl.lua",
     "defaults": ROOT / "doc/theme-defaults.md",
-    "kotlin_fallbacks": ROOT / "app/src/main/java/com/osfans/trime/data/theme/ThemeBuiltinFallbacks.kt",
-    "kotlin_key_styles": ROOT / "app/src/main/java/com/osfans/trime/data/theme/ThemeBuiltinKeyStyles.kt",
+    "kotlin_fallbacks": ROOT / "app/src/main/java/com/carlson/lyraime/data/theme/ThemeBuiltinFallbacks.kt",
+    "kotlin_key_styles": ROOT / "app/src/main/java/com/carlson/lyraime/data/theme/ThemeBuiltinKeyStyles.kt",
 }
 
 HEADER = """-- SPDX-FileCopyrightText: 2015 - 2026 Rime community
@@ -422,7 +422,7 @@ def build_kotlin_fallbacks(schema: dict[str, Any]) -> str:
         " * 请勿手动编辑；修改 schema 后运行 `./gradlew :app:generateThemeSchema`。",
         " */",
         "",
-        "package com.osfans.trime.data.theme",
+        "package com.carlson.lyraime.data.theme",
         "",
         "internal object ThemeBuiltinFallbacks {",
         "    val colorFallbacks: Map<String, String> = mapOf(",
@@ -448,7 +448,7 @@ def build_kotlin_key_styles(schema: dict[str, Any]) -> str:
         " * 请勿手动编辑；修改 schema 后运行 `./gradlew :app:generateThemeSchema`。",
         " */",
         "",
-        "package com.osfans.trime.data.theme",
+        "package com.carlson.lyraime.data.theme",
         "",
         "internal object ThemeBuiltinKeyStyles {",
         "    val parents: Map<String, String> = mapOf(",

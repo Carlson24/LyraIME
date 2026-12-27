@@ -66,8 +66,8 @@ SPDX-License-Identifier: GPL-3.0-or-later
   - `app/src/main/builtin-assets/theme/theme_schema.json`
   - `doc/theme-dsl.lua`
   - `doc/theme-defaults.md`
-  - `app/src/main/java/com/osfans/trime/data/theme/ThemeBuiltinFallbacks.kt`
-  - `app/src/main/java/com/osfans/trime/data/theme/ThemeBuiltinKeyStyles.kt`
+  - `app/src/main/java/com/carlson/lyraime/data/theme/ThemeBuiltinFallbacks.kt`
+  - `app/src/main/java/com/carlson/lyraime/data/theme/ThemeBuiltinKeyStyles.kt`
 
 ### 2.2 主题加载、缓存与校验
 
@@ -318,18 +318,18 @@ AppPrefs 已设置的覆盖值
 
 - Schema/生成：`schema/theme-schema.json`，以及 2.1 节列出的生成产物；
 - 模型/加载/校验：
-  - `app/src/main/java/com/osfans/trime/data/theme/Theme.kt`
-  - `app/src/main/java/com/osfans/trime/data/theme/model/GeneralStyle.kt`
-  - `app/src/main/java/com/osfans/trime/data/theme/model/TextKeyboard.kt`
-  - `app/src/main/java/com/osfans/trime/data/theme/ThemeManager.kt`
-  - `app/src/main/java/com/osfans/trime/data/theme/ThemeLoader.kt`
-  - `app/src/main/java/com/osfans/trime/data/theme/ThemeKeyboardOrder.kt`
-  - `app/src/main/java/com/osfans/trime/data/theme/ThemeChecker.kt`
+  - `app/src/main/java/com/carlson/lyraime/data/theme/Theme.kt`
+  - `app/src/main/java/com/carlson/lyraime/data/theme/model/GeneralStyle.kt`
+  - `app/src/main/java/com/carlson/lyraime/data/theme/model/TextKeyboard.kt`
+  - `app/src/main/java/com/carlson/lyraime/data/theme/ThemeManager.kt`
+  - `app/src/main/java/com/carlson/lyraime/data/theme/ThemeLoader.kt`
+  - `app/src/main/java/com/carlson/lyraime/data/theme/ThemeKeyboardOrder.kt`
+  - `app/src/main/java/com/carlson/lyraime/data/theme/ThemeChecker.kt`
 - 偏好/设置：
-  - `app/src/main/java/com/osfans/trime/data/prefs/AppPrefs.kt`
-  - `app/src/main/java/com/osfans/trime/data/theme/ThemePrefs.kt`
-  - `app/src/main/java/com/osfans/trime/ui/settings/KeyboardAndThemeScreens.kt`
-  - `app/src/main/java/com/osfans/trime/ui/settings/SimpleSettingsScreens.kt`
+  - `app/src/main/java/com/carlson/lyraime/data/prefs/AppPrefs.kt`
+  - `app/src/main/java/com/carlson/lyraime/data/theme/ThemePrefs.kt`
+  - `app/src/main/java/com/carlson/lyraime/ui/settings/KeyboardAndThemeScreens.kt`
+  - `app/src/main/java/com/carlson/lyraime/ui/settings/SimpleSettingsScreens.kt`
   - `app/src/main/res/values*/strings.xml`
 - 运行时：4.1.2 与 4.2.2 列出的文件，以及 `ime/core/TrimeInputMethodService.kt`
 - 主题/脚本：
@@ -527,8 +527,8 @@ AppPrefs 已设置的覆盖值
 - 真机设备：`$K90PM`（`adb-23fa720b-cTKGBV._adb-tls-connect._tcp`）；
 - 当前另一台设备 `adb-HA2FZHG7-07I89F._adb-tls-connect._tcp` 不在本任务使用范围；
 - debug 包名：`com.carlson.lyraime.debug`；
-- debug 输入法组件：`com.carlson.lyraime.debug/com.osfans.trime.ime.core.TrimeInputMethodService`；
-- debug 主界面：`com.carlson.lyraime.debug/com.osfans.trime.ui.main.MainActivity`；
+- debug 输入法组件：`com.carlson.lyraime.debug/com.carlson.lyraime.ime.core.TrimeInputMethodService`；
+- debug 主界面：`com.carlson.lyraime.debug/com.carlson.lyraime.ui.main.MainActivity`；
 - 真机主题目录：`/sdcard/Android/data/com.carlson.lyraime.debug/files/themes`；
 - release 包 `com.carlson.lyraime` 与 debug 包并存，验证时注意确认当前输入法/主题目录属于 debug 包。
 
@@ -550,7 +550,7 @@ adb -s "$K90PM" install -r app/build/outputs/apk/debug/*-arm64-v8a-debug.apk
 
 # 5. 启动 debug App（首次启动后创建外部文件目录）
 adb -s "$K90PM" shell am start -n \
-  com.carlson.lyraime.debug/com.osfans.trime.ui.main.MainActivity
+  com.carlson.lyraime.debug/com.carlson.lyraime.ui.main.MainActivity
 
 # 6. 推送迁移后的主题资源
 adb -s "$K90PM" push /home/carlson/Projects/rime-config/themes/NekoCatppuccin \
@@ -562,9 +562,9 @@ adb -s "$K90PM" push /home/carlson/Projects/rime-config/themes/backgrounds \
 
 # 7. 启用/切换到 debug 输入法
 adb -s "$K90PM" shell ime enable \
-  com.carlson.lyraime.debug/com.osfans.trime.ime.core.TrimeInputMethodService
+  com.carlson.lyraime.debug/com.carlson.lyraime.ime.core.TrimeInputMethodService
 adb -s "$K90PM" shell ime set \
-  com.carlson.lyraime.debug/com.osfans.trime.ime.core.TrimeInputMethodService
+  com.carlson.lyraime.debug/com.carlson.lyraime.ime.core.TrimeInputMethodService
 
 # 8. 日志与截图
 adb -s "$K90PM" logcat -c

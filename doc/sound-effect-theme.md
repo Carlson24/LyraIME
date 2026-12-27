@@ -496,9 +496,9 @@ adb logcat | grep -i SoundEffectManager
 
 相关源码：
 
-- [`SoundEffect.kt`](../app/src/main/java/com/osfans/trime/data/soundeffect/SoundEffect.kt)：音效数据结构与按键匹配逻辑
-- [`SoundEffectManager.kt`](../app/src/main/java/com/osfans/trime/data/soundeffect/SoundEffectManager.kt)：扫描、解析、选择音效
-- [`InputFeedbackManager.kt`](../app/src/main/java/com/osfans/trime/ime/keyboard/InputFeedbackManager.kt)：`SoundPool` 加载与播放
+- [`SoundEffect.kt`](../app/src/main/java/com/carlson/lyraime/data/soundeffect/SoundEffect.kt)：音效数据结构与按键匹配逻辑
+- [`SoundEffectManager.kt`](../app/src/main/java/com/carlson/lyraime/data/soundeffect/SoundEffectManager.kt)：扫描、解析、选择音效
+- [`InputFeedbackManager.kt`](../app/src/main/java/com/carlson/lyraime/ime/keyboard/InputFeedbackManager.kt)：`SoundPool` 加载与播放
 - [`lua_sandbox.cc`](../app/src/main/jni/lua_theme_jni/lua_sandbox.cc)：Lua 沙箱和描述文件执行
 
 ## 制作检查清单

@@ -8,7 +8,7 @@
 
 #include "lua_sandbox.h"
 
-#define PACKAGE "com/osfans/trime/data/theme/LuaThemeBridge"
+#define PACKAGE "com/carlson/lyraime/data/theme/LuaThemeBridge"
 
 static void throwRuntime(JNIEnv* env, const std::string& msg) {
   jclass exClass = env->FindClass("java/lang/RuntimeException");
@@ -20,7 +20,7 @@ static void throwRuntime(JNIEnv* env, const std::string& msg) {
 extern "C" {
 
 JNIEXPORT void JNICALL
-Java_com_osfans_trime_data_theme_LuaThemeBridge_nativeInit(
+Java_com_carlson_lyraime_data_theme_LuaThemeBridge_nativeInit(
     JNIEnv* env, jclass, jstring themesDir, jstring userThemesDir,
     jstring stdlibSource, jstring schemaSource) {
   const char* dir = env->GetStringUTFChars(themesDir, nullptr);
@@ -39,9 +39,8 @@ Java_com_osfans_trime_data_theme_LuaThemeBridge_nativeInit(
 }
 
 JNIEXPORT jstring JNICALL
-Java_com_osfans_trime_data_theme_LuaThemeBridge_nativeLoadTheme(JNIEnv* env,
-                                                                jclass,
-                                                                jstring path) {
+Java_com_carlson_lyraime_data_theme_LuaThemeBridge_nativeLoadTheme(
+    JNIEnv* env, jclass, jstring path) {
   const char* p = env->GetStringUTFChars(path, nullptr);
   std::string json = lua_theme::LuaThemeEngine::instance().loadTheme(p);
   env->ReleaseStringUTFChars(path, p);
@@ -54,7 +53,7 @@ Java_com_osfans_trime_data_theme_LuaThemeBridge_nativeLoadTheme(JNIEnv* env,
 }
 
 JNIEXPORT jstring JNICALL
-Java_com_osfans_trime_data_theme_LuaThemeBridge_nativeLoadThemeFromBytes(
+Java_com_carlson_lyraime_data_theme_LuaThemeBridge_nativeLoadThemeFromBytes(
     JNIEnv* env, jclass, jbyteArray source, jstring chunk_name) {
   jsize length = env->GetArrayLength(source);
   std::string buffer;
@@ -76,7 +75,7 @@ Java_com_osfans_trime_data_theme_LuaThemeBridge_nativeLoadThemeFromBytes(
 }
 
 JNIEXPORT jstring JNICALL
-Java_com_osfans_trime_data_theme_LuaThemeBridge_nativeLoadLayoutPackage(
+Java_com_carlson_lyraime_data_theme_LuaThemeBridge_nativeLoadLayoutPackage(
     JNIEnv* env, jclass, jstring path) {
   const char* p = env->GetStringUTFChars(path, nullptr);
   std::string json = lua_theme::LuaThemeEngine::instance().loadLayoutPackage(p);
@@ -90,7 +89,7 @@ Java_com_osfans_trime_data_theme_LuaThemeBridge_nativeLoadLayoutPackage(
 }
 
 JNIEXPORT jstring JNICALL
-Java_com_osfans_trime_data_theme_LuaThemeBridge_nativeLoadLayoutPackageFromBytes(
+Java_com_carlson_lyraime_data_theme_LuaThemeBridge_nativeLoadLayoutPackageFromBytes(
     JNIEnv* env, jclass, jbyteArray source, jstring chunk_name) {
   jsize length = env->GetArrayLength(source);
   std::string buffer;
@@ -113,7 +112,7 @@ Java_com_osfans_trime_data_theme_LuaThemeBridge_nativeLoadLayoutPackageFromBytes
 }
 
 JNIEXPORT jstring JNICALL
-Java_com_osfans_trime_data_theme_LuaThemeBridge_nativeLoadKeyList(
+Java_com_carlson_lyraime_data_theme_LuaThemeBridge_nativeLoadKeyList(
     JNIEnv* env, jclass, jstring path) {
   const char* p = env->GetStringUTFChars(path, nullptr);
   std::string json = lua_theme::LuaThemeEngine::instance().loadKeyList(p);
@@ -126,7 +125,7 @@ Java_com_osfans_trime_data_theme_LuaThemeBridge_nativeLoadKeyList(
 }
 
 JNIEXPORT jstring JNICALL
-Java_com_osfans_trime_data_theme_LuaThemeBridge_nativeLoadKeyListFromBytes(
+Java_com_carlson_lyraime_data_theme_LuaThemeBridge_nativeLoadKeyListFromBytes(
     JNIEnv* env, jclass, jbyteArray source, jstring chunk_name) {
   jsize length = env->GetArrayLength(source);
   std::string buffer;
@@ -147,7 +146,7 @@ Java_com_osfans_trime_data_theme_LuaThemeBridge_nativeLoadKeyListFromBytes(
 }
 
 JNIEXPORT jstring JNICALL
-Java_com_osfans_trime_data_theme_LuaThemeBridge_nativeLoadLiquidKeyboards(
+Java_com_carlson_lyraime_data_theme_LuaThemeBridge_nativeLoadLiquidKeyboards(
     JNIEnv* env, jclass, jstring path) {
   const char* p = env->GetStringUTFChars(path, nullptr);
   std::string json =
@@ -161,7 +160,7 @@ Java_com_osfans_trime_data_theme_LuaThemeBridge_nativeLoadLiquidKeyboards(
 }
 
 JNIEXPORT jstring JNICALL
-Java_com_osfans_trime_data_theme_LuaThemeBridge_nativeLoadLiquidKeyboardsFromBytes(
+Java_com_carlson_lyraime_data_theme_LuaThemeBridge_nativeLoadLiquidKeyboardsFromBytes(
     JNIEnv* env, jclass, jbyteArray source, jstring chunk_name) {
   jsize length = env->GetArrayLength(source);
   std::string buffer;
@@ -183,7 +182,7 @@ Java_com_osfans_trime_data_theme_LuaThemeBridge_nativeLoadLiquidKeyboardsFromByt
 }
 
 JNIEXPORT jstring JNICALL
-Java_com_osfans_trime_data_theme_LuaThemeBridge_nativeLoadSoundEffect(
+Java_com_carlson_lyraime_data_theme_LuaThemeBridge_nativeLoadSoundEffect(
     JNIEnv* env, jclass, jstring path) {
   const char* p = env->GetStringUTFChars(path, nullptr);
   std::string json = lua_theme::LuaThemeEngine::instance().loadSoundEffect(p);
@@ -197,7 +196,7 @@ Java_com_osfans_trime_data_theme_LuaThemeBridge_nativeLoadSoundEffect(
 }
 
 JNIEXPORT jstring JNICALL
-Java_com_osfans_trime_data_theme_LuaThemeBridge_nativeParseYaml(
+Java_com_carlson_lyraime_data_theme_LuaThemeBridge_nativeParseYaml(
     JNIEnv* env, jclass, jstring path, jstring keyPath) {
   const char* p = env->GetStringUTFChars(path, nullptr);
   const char* kp = env->GetStringUTFChars(keyPath, nullptr);
@@ -213,7 +212,8 @@ Java_com_osfans_trime_data_theme_LuaThemeBridge_nativeParseYaml(
 }
 
 JNIEXPORT void JNICALL
-Java_com_osfans_trime_data_theme_LuaThemeBridge_nativeDestroy(JNIEnv*, jclass) {
+Java_com_carlson_lyraime_data_theme_LuaThemeBridge_nativeDestroy(JNIEnv*,
+                                                                 jclass) {
   lua_theme::LuaThemeEngine::instance().destroy();
 }
 

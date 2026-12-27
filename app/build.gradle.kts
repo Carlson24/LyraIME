@@ -16,10 +16,10 @@ import java.util.HexFormat
 import java.util.zip.ZipInputStream
 
 plugins {
-    id("com.osfans.trime.app-convention")
-    id("com.osfans.trime.native-app-convention")
-    id("com.osfans.trime.data-checksums")
-    id("com.osfans.trime.native-cache-hash")
+    id("com.carlson.lyraime.app-convention")
+    id("com.carlson.lyraime.native-app-convention")
+    id("com.carlson.lyraime.data-checksums")
+    id("com.carlson.lyraime.native-cache-hash")
     alias(libs.plugins.aboutlibraries)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.kotlin.parcelize)
@@ -36,7 +36,7 @@ val openccResourcesArchive = file("opencc-v$openccVersion-resources.zip")
 val openccSharedDataDir = layout.projectDirectory.dir("src/main/assets/shared/opencc")
 
 android {
-    namespace = "com.osfans.trime"
+    namespace = "com.carlson.lyraime"
     compileSdk = 37
     compileSdkMinor = 2
     buildToolsVersion = "37.0.0"

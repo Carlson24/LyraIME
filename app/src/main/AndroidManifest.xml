@@ -29,7 +29,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
     </queries>
 
     <application
-        android:name="com.osfans.trime.TrimeApplication"
+        android:name="com.carlson.lyraime.TrimeApplication"
         android:allowBackup="true"
         android:icon="@mipmap/ic_app_icon"
         android:label="@string/trime_app_name"
@@ -121,20 +121,20 @@ SPDX-License-Identifier: GPL-3.0-or-later
 
         <!-- Text Editor -->
         <activity
-            android:name="com.osfans.trime.ui.texteditor.FileBrowserActivity"
+            android:name="com.carlson.lyraime.ui.texteditor.FileBrowserActivity"
             android:exported="true"
             android:theme="@style/Theme.TrimeAppTheme"
             android:parentActivityName=".ui.main.MainActivity" />
 
         <activity
-            android:name="com.osfans.trime.ui.texteditor.TextFileEditActivity"
+            android:name="com.carlson.lyraime.ui.texteditor.TextFileEditActivity"
             android:exported="false"
             android:theme="@style/Theme.TrimeAppTheme"
             android:windowSoftInputMode="adjustResize"
             android:parentActivityName=".ui.main.MainActivity" />
 
         <activity
-            android:name="com.osfans.trime.ui.texteditor.EditorOptionsActivity"
+            android:name="com.carlson.lyraime.ui.texteditor.EditorOptionsActivity"
             android:exported="false"
             android:theme="@style/Theme.TrimeAppTheme"
             android:parentActivityName=".ui.main.MainActivity" />
