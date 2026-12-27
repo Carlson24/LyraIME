@@ -34,7 +34,7 @@ fun KeyboardOrderDialog(
     onDismiss: () -> Unit,
 ) {
     val prefs = AppPrefs.defaultInstance().keyboard
-    val available = remember { ThemeManager.keyboardNames }
+    val available = remember { ThemeManager.selectableKeyboardNames }
     val order = remember { mutableStateListOf(*available.toTypedArray()) }
     fun move(from: Int, to: Int) {
         if (to !in order.indices || from !in order.indices) return

@@ -1084,6 +1084,7 @@
 ---@field sidebar_show_items? integer # 侧栏显示项数
 ---@field sidebar_text_size? number # 侧栏字号
 ---@field sidebar_symbols? string[] # 侧栏符号表
+---@field dynamic_original? string # 动态键盘的原始布局 id；填写后该布局视为内部动态布局，布局选择器与顺序只展示该原始布局
 ---@field rows? KeyboardRow[] # 键盘行列表
 ---@field sidebar_round_corner? number # 侧栏圆角（-1 跟随全局圆角）
 

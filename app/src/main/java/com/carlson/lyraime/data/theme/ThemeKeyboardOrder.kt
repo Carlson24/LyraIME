@@ -43,3 +43,32 @@ internal fun encodeKeyboardOrder(order: List<String>): String {
     if (order.isEmpty()) return ""
     return keyboardOrderJson.encodeToString(order.filter { it.isNotBlank() }.distinct())
 }
+
+/**
+ * 应用旧版的动态布局过滤规则：带 `dynamic_original` 的布局视为内部动态布局，
+ * 只展示其原始布局 id，并按首次出现顺序去重。
+ */
+internal fun filterSelectableKeyboardNames(
+    availableOrder: List<String>,
+    dynamicOriginals: Map<String, String>,
+): List<String> {
+    val visible = LinkedHashSet<String>(availableOrder.size)
+    for (id in availableOrder) {
+        val original = dynamicOriginals[id]
+        if (!original.isNullOrEmpty()) {
+            visible.add(original)
+        } else {
+            visible.add(id)
+        }
+    }
+    return visible.toList()
+}
+
+/** 从键盘布局顺序偏好中移除当前布局包的内部动态布局 id，保留原始布局 id。 */
+internal fun sanitizeKeyboardOrder(
+    configuredOrder: List<String>,
+    dynamicOriginals: Map<String, String>,
+): List<String> = configuredOrder.filterNot { id ->
+    val original = dynamicOriginals[id]
+    !original.isNullOrEmpty() && original != id
+}

@@ -26,6 +26,16 @@ class TextKeyboardStructureTest :
             normal.hasDynamicKeys shouldBe false
         }
 
+        "dynamic_original decodes and round-trips" {
+            val keyboard = Theme.json.decodeFromString<TextKeyboard>(
+                """{"name":"动态","dynamic_original":"wanlssp","rows":[{"keys":[{"dynamic":"lssp_two_b1_bzy"}]}]}""",
+            )
+            keyboard.dynamicOriginal shouldBe "wanlssp"
+            keyboard.hasDynamicKeys shouldBe true
+            val encoded = Theme.json.encodeToString(TextKeyboard.serializer(), keyboard)
+            Theme.json.decodeFromString<TextKeyboard>(encoded).dynamicOriginal shouldBe "wanlssp"
+        }
+
         "nested actions and geometry decode" {
             val json =
                 """

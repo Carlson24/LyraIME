@@ -80,6 +80,7 @@ data class TextKeyboard(
     val sidebarTextSize: Float = 0f,
     val sidebarSymbols: List<String> = emptyList(),
     val sidebarRoundCorner: Float = -1f,
+    val dynamicOriginal: String = "",
     val rows: List<KeyboardRow> = emptyList(),
 ) : Parcelable {
     val hasDynamicKeys: Boolean
@@ -111,6 +112,7 @@ data class TextKeyboard(
         if (sidebarLayoutConfig != other.sidebarLayoutConfig) return false
         if (sidebarTextSize != other.sidebarTextSize) return false
         if (sidebarRoundCorner != other.sidebarRoundCorner) return false
+        if (dynamicOriginal != other.dynamicOriginal) return false
         if (rows.size != other.rows.size) return false
         for (i in rows.indices) {
             val r1 = rows[i]
@@ -253,7 +255,6 @@ internal object ThemeModelFields {
         "landscape_split_percent" to "landscape_split_percent has been moved to app settings",
         "import_preset" to "import_preset has been removed",
         "dynamic_mode" to "dynamic_mode has been removed",
-        "dynamic_original" to "dynamic_original has been removed",
     )
 
     val textKeyboardAllowed = setOf(
@@ -263,7 +264,7 @@ internal object ThemeModelFields {
         "landscape_keyboard", "key_xlit", "sound_theme", "navbar",
         "sidebar_mode", "sidebar_layout", "keyboard_padding_top",
         "sidebar_width", "sidebar_position", "sidebar_span_rows", "sidebar_show_items",
-        "sidebar_text_size", "sidebar_symbols", "sidebar_round_corner", "rows",
+        "sidebar_text_size", "sidebar_symbols", "sidebar_round_corner", "dynamic_original", "rows",
     )
 
     fun checkAllowedKeys(
@@ -506,6 +507,7 @@ internal object TextKeyboardSerializer : KSerializer<TextKeyboard> {
         map["sidebar_text_size"] = JsonPrimitive(value.sidebarTextSize)
         map["sidebar_symbols"] = JsonArray(value.sidebarSymbols.map { JsonPrimitive(it) })
         map["sidebar_round_corner"] = JsonPrimitive(value.sidebarRoundCorner)
+        map["dynamic_original"] = JsonPrimitive(value.dynamicOriginal)
         map["rows"] = JsonArray(
             value.rows.map { row ->
                 JsonObject(
@@ -603,6 +605,7 @@ internal object TextKeyboardSerializer : KSerializer<TextKeyboard> {
             sidebarTextSize = flt(obj, "sidebar_text_size"),
             sidebarSymbols = strList(obj, "sidebar_symbols"),
             sidebarRoundCorner = flt(obj, "sidebar_round_corner", -1f),
+            dynamicOriginal = str(obj, "dynamic_original"),
             rows = rows,
         )
     }

@@ -29,6 +29,8 @@ data class LoadedLayoutPackage(
     val id: String,
     val name: String,
     val keyboards: Map<String, String>,
+    /** 布局 id -> 非空 dynamic_original；用于过滤内部动态布局。 */
+    val dynamicOriginals: Map<String, String> = emptyMap(),
 )
 
 internal fun latestSharedLibMtime(dirs: List<File>): Long = dirs
@@ -40,7 +42,7 @@ internal fun latestSharedLibMtime(dirs: List<File>): Long = dirs
 
 object LayoutPackageLoader {
     private const val ASSET_DIR = "themes/layouts"
-    private const val CACHE_VERSION = 3
+    private const val CACHE_VERSION = 4
     private const val CACHE_VERSION_KEY = "_cache_version"
     private val namePattern = Regex("""layout_package\s*\{[\s\S]*?name\s*=\s*"([^"]*)"""")
 
@@ -167,10 +169,18 @@ object LayoutPackageLoader {
         val keyboards = keyboardsObj.toSortedMap().mapValues { (_, element) ->
             themeJsonFormat.encodeToString(JsonElement.serializer(), element)
         }
+        val dynamicOriginals = keyboardsObj.mapNotNull { (keyboardId, element) ->
+            val original = ((element as? JsonObject)?.get("dynamic_original") as? JsonPrimitive)
+                ?.contentOrNull
+                ?.takeIf { it.isNotEmpty() }
+                ?: return@mapNotNull null
+            keyboardId to original
+        }.toMap()
         return LoadedLayoutPackage(
             id = id,
             name = pkg.name.ifBlank { id },
             keyboards = keyboards,
+            dynamicOriginals = dynamicOriginals,
         )
     }
 }

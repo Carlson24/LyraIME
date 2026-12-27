@@ -379,6 +379,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
 | `sidebar_show_items` | int | `4` | 侧栏显示项数 |
 | `sidebar_text_size` | number | `0` | 侧栏字号 |
 | `sidebar_symbols` | string[] | `[]` | 侧栏符号表 |
+| `dynamic_original` | string | `""` | 动态键盘的原始布局 id；填写后该布局视为内部动态布局，布局选择器与顺序只展示该原始布局 |
 | `rows` | KeyboardRow[] | `[]` | 键盘行列表 |
 | `sidebar_round_corner` | number | `-1` | 侧栏圆角（-1 跟随全局圆角） |
 

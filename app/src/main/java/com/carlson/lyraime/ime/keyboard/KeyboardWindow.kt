@@ -114,7 +114,7 @@ class KeyboardWindow :
     private val expandKeypressAreaPref = appPrefs.keyboard.expandKeypressArea
     private val autoCaps by appPrefs.keyboard.autoCaps
     private val resetAsciiModeOnFocusChange by appPrefs.keyboard.resetAsciiModeOnFocusChange
-    private val presetKeyboardIds: List<String> = ThemeManager.keyboardNames
+    private val presetKeyboardIds: List<String> = ThemeManager.selectableKeyboardNames
     private val presetKeyboardIdSet: Set<String> = presetKeyboardIds.toSet()
     private var initializeKeyboardId = internalPrefs.initializeKeyboardId.getValue()
     private var manualKeyboardId = internalPrefs.manualKeyboardId.getValue()
@@ -214,10 +214,9 @@ class KeyboardWindow :
             }
         if (!preserveSession) {
             val dynamic = config?.hasDynamicKeys == true
-            controller.configure(
-                if (dynamic && currentKeyboardId.isNotEmpty()) currentKeyboardId else ".default",
-                dynamic,
-            )
+            val original = config?.dynamicOriginal?.takeIf { it.isNotEmpty() }
+                ?: if (dynamic && currentKeyboardId.isNotEmpty()) currentKeyboardId else ".default"
+            controller.configure(original, dynamic)
             if (BuildConfig.DEBUG) {
                 Timber.d(
                     "dynamic controller configured: original=${controller.originalKeyboard}, mode=${controller.isDynamicMode}",

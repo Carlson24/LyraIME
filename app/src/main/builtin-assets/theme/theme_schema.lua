@@ -1551,6 +1551,11 @@ return {
           ["$shape"] = "KeyboardBorder",
           ["description"] = "键盘级边框"
         },
+        ["dynamic_original"] = {
+          ["default"] = "",
+          ["description"] = "动态键盘的原始布局 id；填写后该布局视为内部动态布局，布局选择器与顺序只展示该原始布局",
+          ["type"] = "string"
+        },
         ["horizontal_gap"] = {
           ["default"] = 0,
           ["description"] = "键水平间距",
@@ -1665,7 +1670,6 @@ return {
       },
       ["migrations"] = {
         ["dynamic_mode"] = "dynamic_mode has been removed; dynamic layouts are detected from keys with dynamic bindings",
-        ["dynamic_original"] = "dynamic_original has been removed; the active layout is used as the dynamic original",
         ["import_preset"] = "import_preset has been removed and is no longer supported",
         ["key_border"] = "use border.width",
         ["key_border_color"] = "use border.color",

@@ -137,6 +137,11 @@ class ThemeCheckerTest :
             orderError.message.orEmpty() shouldContain "keyboard_order"
             orderError.message.orEmpty() shouldContain "app settings"
 
+            val dynamicOriginal = Json.parseToJsonElement(
+                """{"keyboards":{"default":{"dynamic_original":"wanlssp"}}}""",
+            ).jsonObject
+            ThemeSchemaValidator.validateLayoutPackage(dynamicOriginal, schema)
+
             val removedDynamic = Json.parseToJsonElement(
                 """{"keyboards":{"default":{"dynamic_mode":true,"import_preset":"x"}}}""",
             ).jsonObject

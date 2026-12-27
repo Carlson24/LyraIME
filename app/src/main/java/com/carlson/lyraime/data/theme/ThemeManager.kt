@@ -91,8 +91,10 @@ object ThemeManager {
         PreferenceDelegateProvider.OnChangeListener { key ->
             when (key) {
                 AppPrefs.Keyboard.KEYBOARD_ORDER -> {
-                    reorderKeyboardJsons()
-                    if (::_activeTheme.isInitialized) fireChange()
+                    if (!suppressKeyboardOrderListener) {
+                        reorderKeyboardJsons()
+                        if (::_activeTheme.isInitialized) fireChange()
+                    }
                 }
 
                 AppPrefs.Keyboard.LAYOUT_PACKAGE -> applyLayoutPackagePreference()
@@ -112,6 +114,7 @@ object ThemeManager {
     }
 
     private fun reorderKeyboardJsons() {
+        cachedSelectableKeyboardNames = null
         if (keyboardJsons.isEmpty()) return
         val orderedNames = orderKeyboardNames(keyboardOrder, keyboardJsons.keys)
         val current = LinkedHashMap(keyboardJsons)
@@ -133,9 +136,22 @@ object ThemeManager {
 
     private val keyboardJsons = linkedMapOf<String, String>()
     private val keyboardCache = mutableMapOf<String, TextKeyboard>()
+    private var activeDynamicOriginals: Map<String, String> = emptyMap()
+    private var cachedSelectableKeyboardNames: List<String>? = null
+    private var suppressKeyboardOrderListener = false
     private val keyboardOrder: List<String>
         get() = decodeKeyboardOrder(keyboardPrefs.keyboardOrder.getValue())
     val keyboardNames: List<String> get() = orderKeyboardNames(keyboardOrder, keyboardJsons.keys)
+
+    /**
+     * 用户可见布局列表：保留旧过滤行为，带 `dynamic_original` 的内部动态布局
+     * 只折叠显示其原始布局 id，并按首次出现顺序去重。
+     */
+    val selectableKeyboardNames: List<String>
+        get() = cachedSelectableKeyboardNames ?: filterSelectableKeyboardNames(
+            keyboardNames,
+            activeDynamicOriginals,
+        ).also { cachedSelectableKeyboardNames = it }
 
     var activeLayoutPackageId: String = ""
         private set
@@ -231,12 +247,30 @@ object ThemeManager {
         val pkg = loadLayoutPackage(id) ?: return null
         keyboardJsons.clear()
         keyboardCache.clear()
+        activeDynamicOriginals = pkg.dynamicOriginals
+        cachedSelectableKeyboardNames = null
         val orderedNames = orderKeyboardNames(keyboardOrder, pkg.keyboards.keys)
         for (name in orderedNames) {
             keyboardJsons[name] = pkg.keyboards.getValue(name)
         }
+        sanitizeKeyboardOrderPreference()
         loadLayoutAuxData(pkg.id)
         return pkg
+    }
+
+    /** 移除历史偏好中当前布局包的内部动态布局 id，保留原始布局与其余排序项。 */
+    private fun sanitizeKeyboardOrderPreference() {
+        val decoded = decodeKeyboardOrder(keyboardPrefs.keyboardOrder.getValue())
+        if (decoded.isEmpty()) return
+        val cleaned = sanitizeKeyboardOrder(decoded, activeDynamicOriginals)
+        if (cleaned == decoded) return
+        suppressKeyboardOrderListener = true
+        try {
+            keyboardPrefs.keyboardOrder.setValue(encodeKeyboardOrder(cleaned))
+        } finally {
+            suppressKeyboardOrderListener = false
+        }
+        cachedSelectableKeyboardNames = null
     }
 
     private fun loadLayoutAuxData(id: String) {
@@ -285,6 +319,8 @@ object ThemeManager {
         if (loaded == null) {
             keyboardJsons.clear()
             keyboardCache.clear()
+            activeDynamicOriginals = emptyMap()
+            cachedSelectableKeyboardNames = null
             activeLayoutPackageId = requested
             activeKeyList = KeyList()
             activeLiquidKeyboards = emptyList()
