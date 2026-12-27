@@ -248,7 +248,7 @@ fun InputKeyboardLayoutScreen(onBack: () -> Unit) {
             selectedIndex = selectedIndex,
             onDismiss = { showLayoutPackagePicker = false },
             onSelect = { index ->
-                layoutPackages.getOrNull(index)?.id?.let { keyboardPrefs.layoutPackage.setValue(it) }
+                layoutPackages.getOrNull(index)?.id?.let { ThemeManager.selectLayoutPackage(it) }
                 showLayoutPackagePicker = false
             },
         )
@@ -630,6 +630,7 @@ fun InputVoiceGrammarScreen(
             settingsSection(key = "voice-grammar") {
                 ArrowPreference(
                     title = stringResource(R.string.voice_input),
+                    summary = currentVoiceInputSummary(),
                     startAction = { DialogRowIcon(MiuixIcons.Symbol.Mic) },
                     onClick = onOpenVoiceInput,
                 )

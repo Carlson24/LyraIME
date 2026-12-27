@@ -434,7 +434,7 @@ class CommonKeyboardActionListener {
                 } else {
                     LayoutPackageLoader.listLayoutPackages()
                         .find { it.id == arg || it.name.equals(arg, ignoreCase = true) }?.let {
-                            prefs.keyboard.layoutPackage.setValue(it.id)
+                            ThemeManager.selectLayoutPackage(it.id)
                         }
                 }
             }

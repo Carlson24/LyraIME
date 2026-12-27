@@ -27,6 +27,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import com.osfans.trime.R
 import com.osfans.trime.data.prefs.AppPrefs
 import com.osfans.trime.link.SherpaSpeechClient
@@ -60,6 +62,40 @@ import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.io.File
 import java.io.FileOutputStream
+
+@Composable
+internal fun currentVoiceInputSummary(): String {
+    val context = LocalContext.current
+    val prefs = AppPrefs.defaultInstance().voiceInput
+    val aidlEnabled by prefs.asrkbAidlVoiceInputEnabled.rememberPreferenceValue()
+    val preferredVoiceInput by prefs.preferredVoiceInput.rememberPreferenceValue()
+    var modelStatusVersion by remember { mutableIntStateOf(0) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { modelStatusVersion++ }
+    val externalLabel = remember(preferredVoiceInput) {
+        InputMethodUtils.voiceInputMethods()
+            .firstOrNull { it.first.packageName == preferredVoiceInput }
+            ?.first?.loadLabel(context.packageManager)?.toString()
+    }
+    return when {
+        aidlEnabled -> stringResource(R.string.asrkb_aidl_voice_input)
+
+        preferredVoiceInput == InputMethodUtils.BUILTIN_VOICE_INPUT -> {
+            val backend = remember(modelStatusVersion) {
+                VoiceModelManager.resolveActiveModelFiles()?.backend
+            }
+            val backendLabel = when (backend) {
+                VoiceBackend.QNN -> stringResource(R.string.voice_backend_qnn)
+                VoiceBackend.CPU -> stringResource(R.string.voice_backend_cpu)
+                null -> stringResource(R.string.voice_model_status_not_installed)
+            }
+            stringResource(R.string.voice_input_builtin_summary, backendLabel)
+        }
+
+        externalLabel != null -> externalLabel
+
+        else -> stringResource(R.string.no_voice_input_installed)
+    }
+}
 
 @Composable
 fun VoiceInputSettingsScreen(onBack: () -> Unit) {

@@ -9,8 +9,10 @@ import android.content.res.Configuration
 import android.os.Handler
 import android.os.Looper
 import android.widget.Toast
+import androidx.annotation.Keep
 import com.osfans.trime.data.base.DataManager
 import com.osfans.trime.data.prefs.AppPrefs
+import com.osfans.trime.data.prefs.PreferenceDelegateProvider
 import com.osfans.trime.data.theme.model.GeneralStyle
 import com.osfans.trime.data.theme.model.KeyList
 import com.osfans.trime.data.theme.model.LiquidKeyboard
@@ -75,27 +77,25 @@ object ThemeManager {
     val prefs = AppPrefs.defaultInstance().registerProvider(::ThemePrefs)
     private val keyboardPrefs = AppPrefs.defaultInstance().keyboard
 
-    init {
-        prefs.registerOnChangeListener { key ->
+    @Keep
+    private val themePrefsChangeListener =
+        PreferenceDelegateProvider.OnChangeListener { key ->
             if (key == ThemePrefs.THEME_FONT_LIST) {
                 FontManager.resetCache()
                 if (::_activeTheme.isInitialized) fireChange()
             }
         }
-        keyboardPrefs.registerOnChangeListener { key ->
+
+    @Keep
+    private val keyboardPrefsChangeListener =
+        PreferenceDelegateProvider.OnChangeListener { key ->
             when (key) {
                 AppPrefs.Keyboard.KEYBOARD_ORDER -> {
                     reorderKeyboardJsons()
                     if (::_activeTheme.isInitialized) fireChange()
                 }
 
-                AppPrefs.Keyboard.LAYOUT_PACKAGE -> {
-                    if (::_activeTheme.isInitialized) {
-                        loadKeyboardsForTheme(activeThemeConfigId, _activeTheme)
-                        LiquidData.init(_activeTheme)
-                        fireChange()
-                    }
-                }
+                AppPrefs.Keyboard.LAYOUT_PACKAGE -> applyLayoutPackagePreference()
 
                 AppPrefs.Keyboard.LIQUID_CATEGORY_ORDER -> {
                     if (::_activeTheme.isInitialized) {
@@ -105,6 +105,10 @@ object ThemeManager {
                 }
             }
         }
+
+    init {
+        prefs.registerOnChangeListener(themePrefsChangeListener)
+        keyboardPrefs.registerOnChangeListener(keyboardPrefsChangeListener)
     }
 
     private fun reorderKeyboardJsons() {
@@ -125,6 +129,7 @@ object ThemeManager {
     private val themeCache = mutableMapOf<String, Pair<Long, Theme>>()
     private val layoutPackageCache = mutableMapOf<String, Pair<Long, LoadedLayoutPackage>>()
     private var activeThemeConfigId = DEFAULT_THEME_ID
+    private var lastAppliedLayoutPackagePreference: String? = null
 
     private val keyboardJsons = linkedMapOf<String, String>()
     private val keyboardCache = mutableMapOf<String, TextKeyboard>()
@@ -243,9 +248,34 @@ object ThemeManager {
             .getOrDefault(emptyList())
     }
 
+    private fun normalizedLayoutPackagePreference(): String = keyboardPrefs.layoutPackage.getValue().trim().ifBlank { DEFAULT_LAYOUT_PACKAGE_ID }
+
+    private fun applyLayoutPackagePreference() {
+        if (!::_activeTheme.isInitialized) return
+        val requested = normalizedLayoutPackagePreference()
+        if (requested == lastAppliedLayoutPackagePreference) return
+        loadKeyboardsForTheme(activeThemeConfigId, _activeTheme)
+        KeyActionManager.resetCache()
+        LiquidData.init(_activeTheme)
+        lastAppliedLayoutPackagePreference = requested
+        fireChange()
+    }
+
+    /**
+     * Selects a layout package and applies it immediately. The preference listener remains for
+     * external changes, but UI/action selection no longer depends on asynchronous notification.
+     */
+    fun selectLayoutPackage(id: String) {
+        val normalized = id.trim().ifBlank { DEFAULT_LAYOUT_PACKAGE_ID }
+        if (keyboardPrefs.layoutPackage.getValue() != normalized) {
+            keyboardPrefs.layoutPackage.setValue(normalized)
+        }
+        applyLayoutPackagePreference()
+    }
+
     private fun loadKeyboardsForTheme(themeId: String, theme: Theme) {
-        val requested = keyboardPrefs.layoutPackage.getValue().trim()
-            .ifBlank { DEFAULT_LAYOUT_PACKAGE_ID }
+        val requested = normalizedLayoutPackagePreference()
+        lastAppliedLayoutPackagePreference = requested
         val loaded = loadLayoutPackageIntoState(requested)
             ?: if (requested != DEFAULT_LAYOUT_PACKAGE_ID) {
                 loadLayoutPackageIntoState(DEFAULT_LAYOUT_PACKAGE_ID)
@@ -332,8 +362,7 @@ object ThemeManager {
     }
 
     private fun invalidateLayoutCaches(): String {
-        val requested = keyboardPrefs.layoutPackage.getValue().trim()
-            .ifBlank { DEFAULT_LAYOUT_PACKAGE_ID }
+        val requested = normalizedLayoutPackagePreference()
         val id = requested.takeIf { LayoutPackageLoader.hasLayoutPackage(it) } ?: DEFAULT_LAYOUT_PACKAGE_ID
         LayoutPackageLoader.invalidateCache(id)
         KeyListLoader.invalidateCache(id)
