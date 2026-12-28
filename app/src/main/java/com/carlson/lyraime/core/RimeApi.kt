@@ -82,6 +82,17 @@ interface RimeApi {
 
     suspend fun clearComposition()
 
+    /** 当前 O 模式会话是否可以对选中候选查询异体字。 */
+    suspend fun canShowVariantAction(): Boolean
+
+    /** 建立一次异体字替换请求；componentIndex < 0 表示当前选中候选。 */
+    suspend fun beginVariantSession(componentIndex: Int = -1): VariantSession?
+
+    /** 确认替换。只改变 O 模式状态，不会直接上屏。 */
+    suspend fun applyVariantSession(requestId: Long, codePoint: Int): Boolean
+
+    suspend fun cancelVariantSession(requestId: Long)
+
     suspend fun getCaretPos(): Int
 
     suspend fun getRawInput(): String

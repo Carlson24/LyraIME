@@ -82,6 +82,9 @@ abstract class BaseInputView(
 
     val themedContext = context.withTheme(android.R.style.Theme_DeviceDefault_Settings)
 
+    /** 用户从候选长按菜单选择“异体字”。由具体输入视图打开面板。 */
+    protected open fun onVariantActionRequested() {}
+
     private var candidateActionMenu: ListPopupWindow? = null
 
     fun showCandidateActionMenu(idx: Int, text: String, view: View, global: Boolean, type: String = "") {
@@ -115,8 +118,15 @@ abstract class BaseInputView(
             .takeIf { it != Typeface.DEFAULT }
         service.lifecycleScope.launch {
             InputFeedbackManager.keyPressVibrate(view, longPress = true)
+            val variantAvailable =
+                runCatching {
+                    rime.runOnReady { canShowVariantAction() }
+                }.getOrDefault(false)
             val items = mutableListOf<CharSequence>()
             items.add(title)
+            if (variantAvailable) {
+                items.add(themedContext.getString(R.string.variant_character))
+            }
             if (popupActions.isNullOrEmpty()) {
                 items.add(themedContext.getString(R.string.forget_this_word))
             } else {
@@ -163,10 +173,15 @@ abstract class BaseInputView(
                 })
                 setOnItemClickListener { _, _, position, _ ->
                     dismissCandidateActionMenu()
-                    if (popupActions.isNullOrEmpty()) {
-                        rime.runIfReady { deleteCandidate(idx, global) }
+                    if (variantAvailable && position == 1) {
+                        onVariantActionRequested()
                     } else {
-                        handlePopupAction(popupActions[position - 1].action, idx, global)
+                        val actionPosition = position - 1 - if (variantAvailable) 1 else 0
+                        if (popupActions.isNullOrEmpty()) {
+                            rime.runIfReady { deleteCandidate(idx, global) }
+                        } else {
+                            handlePopupAction(popupActions[actionPosition].action, idx, global)
+                        }
                     }
                 }
                 setOnDismissListener {

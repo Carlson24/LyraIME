@@ -337,6 +337,7 @@
     <string name="no_color_to_select">當前沒有配色方案可選擇。</string>
     <string name="no_effect_to_select">當前沒有按鍵音效可選擇。</string>
     <string name="setup_channel">設定精靈</string>
+    <string name="variant_character">異體字</string>
     <string name="forget_this_word">忘記該詞</string>
     <string name="synchronization">同步</string>
     <string name="periodic_background_sync_time">後台同步時間</string>
@@ -1451,4 +1452,27 @@
     <string name="toolbar_popup_type_delete_confirm">刪除候選類型「%1$s」？</string>
     <string name="toolbar_popup_type_missing">候選類型不存在</string>
     <string name="toolbar_popup_type_page_title">%1$s 類型候選</string>
+    <string name="variant_panel_title">異體字</string>
+    <string name="variant_panel_subtitle">%1$s「%2$s」 · 不會直接上屏</string>
+    <string name="variant_action_result">替換目前結果</string>
+    <string name="variant_action_pending">作為部件</string>
+    <string name="variant_action_component">替換表達式中的部件</string>
+    <string name="variant_panel_choose_target">替換哪一部分</string>
+    <string name="variant_panel_empty_title">未收錄這個字的直接關聯字形</string>
+    <string name="variant_panel_empty_hint">目前字形仍可使用；也可以改選表達式裡的其他部件。</string>
+    <string name="variant_panel_current">目前字</string>
+    <string name="variant_panel_related">關聯字形</string>
+    <string name="variant_panel_missing_glyph">缺字</string>
+    <string name="variant_panel_selected">已選取</string>
+    <string name="variant_panel_cancel">取消</string>
+    <string name="variant_panel_processing">處理中…</string>
+    <string name="variant_panel_apply_result">替換結果</string>
+    <string name="variant_panel_apply_component">作為部件</string>
+    <string name="variant_panel_apply_replace_component">替換部件</string>
+    <string name="variant_panel_cd_target_component">表達式第 %1$d 個部件「%2$s」</string>
+    <string name="variant_panel_cd_current_target">，目前目標</string>
+    <string name="variant_panel_cd_current">目前字「%1$s」</string>
+    <string name="variant_panel_cd_related">關聯字形「%1$s」，第 %2$d 個，共 %3$d 個</string>
+    <string name="variant_panel_cd_selected">，已選取</string>
+    <string name="variant_panel_cd_missing">U+%1$04X</string>
 </resources>

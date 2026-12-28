@@ -700,8 +700,14 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
         }
     }
 
+    override fun onWindowHidden() {
+        inputView?.dismissVariantPanel()
+        super.onWindowHidden()
+    }
+
     override fun onFinishInputView(finishingInput: Boolean) {
         Timber.d("onFinishInputView: finishingInput=$finishingInput")
+        inputView?.dismissVariantPanel()
         inputView?.dismissCandidateActionMenu()
         KeyboardWindow.sidebarController?.clear()
         decorLocationUpdated = false
@@ -921,6 +927,7 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
         keyCode: Int,
         event: KeyEvent,
     ): Boolean {
+        if (inputView?.handleVariantPanelKey(event) == true) return true
         if (onSearchKeyListener?.invoke(event) == true) return true
         if (inputDeviceManager.evaluateOnKeyDown(event, this)) {
             decorLocationUpdated = false
@@ -932,7 +939,10 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
     override fun onKeyUp(
         keyCode: Int,
         event: KeyEvent,
-    ): Boolean = forwardKeyEvent(event) || super.onKeyUp(keyCode, event)
+    ): Boolean {
+        if (inputView?.handleVariantPanelKey(event) == true) return true
+        return forwardKeyEvent(event) || super.onKeyUp(keyCode, event)
+    }
 
     // Added in API level 14, deprecated in 29
     // it's needed because editors still use it even on API 36

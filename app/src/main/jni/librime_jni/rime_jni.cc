@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "frontend.h"
+#include "ids_reverse_variant_ui.h"
 #include "jni-utils.h"
 #include "objconv.h"
 #include "session.h"
@@ -265,6 +266,43 @@ class Rime {
     return result;
   }
 
+  bool variantUiAvailable() {
+    auto s = session();
+    return s && ids_reverse::IsVariantUiAvailable(s);
+  }
+
+  std::string beginVariantUi(int component_index) {
+    auto s = session();
+    if (!s) return {};
+    auto snapshot = ids_reverse::BeginVariantUi(s, component_index);
+    if (!snapshot.request_id) return {};
+    std::string out = std::to_string(snapshot.request_id);
+    out += "|" + std::to_string(static_cast<int>(snapshot.kind));
+    out += "|" + std::to_string(snapshot.base_cp) + "|" +
+           std::to_string(snapshot.target_index) + "|";
+    for (size_t i = 0; i < snapshot.components.size(); ++i) {
+      if (i) out += ",";
+      out += std::to_string(snapshot.components[i].index) + ":" +
+             std::to_string(snapshot.components[i].cp);
+    }
+    out += "|";
+    for (size_t i = 0; i < snapshot.variants.size(); ++i) {
+      if (i) out += ",";
+      out += std::to_string(snapshot.variants[i]);
+    }
+    return out;
+  }
+
+  bool applyVariantUi(uint64_t request_id, uint32_t cp) {
+    auto s = session();
+    return s && ids_reverse::ApplyVariantUi(s, request_id, cp);
+  }
+
+  void cancelVariantUi(uint64_t request_id) {
+    auto s = session();
+    if (s) ids_reverse::CancelVariantUi(s, request_id);
+  }
+
   bool selectDisambiguationChoice(uint64_t revision, size_t index) {
     auto* api = disambiguationApi();
     return api && api->select_syllable_graph_choice &&
@@ -358,6 +396,34 @@ Java_com_carlson_lyraime_core_Rime_startupRime(JNIEnv* env, jclass clazz,
 extern "C" JNIEXPORT void JNICALL
 Java_com_carlson_lyraime_core_Rime_exitRime(JNIEnv* env, jclass /* thiz */) {
   Rime::Instance().exit();
+}
+
+extern "C" JNIEXPORT jboolean JNICALL
+Java_com_carlson_lyraime_core_Rime_nativeVariantAvailable(JNIEnv* env, jclass) {
+  return Rime::Instance().variantUiAvailable() ? JNI_TRUE : JNI_FALSE;
+}
+
+extern "C" JNIEXPORT jstring JNICALL
+Java_com_carlson_lyraime_core_Rime_nativeVariantBegin(JNIEnv* env, jclass,
+                                                      jint component_index) {
+  return env->NewStringUTF(
+      Rime::Instance().beginVariantUi(component_index).c_str());
+}
+
+extern "C" JNIEXPORT jboolean JNICALL
+Java_com_carlson_lyraime_core_Rime_nativeVariantApply(JNIEnv* env, jclass,
+                                                      jlong request_id,
+                                                      jint code_point) {
+  return Rime::Instance().applyVariantUi(static_cast<uint64_t>(request_id),
+                                         static_cast<uint32_t>(code_point))
+             ? JNI_TRUE
+             : JNI_FALSE;
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_carlson_lyraime_core_Rime_nativeVariantCancel(JNIEnv* env, jclass,
+                                                       jlong request_id) {
+  Rime::Instance().cancelVariantUi(static_cast<uint64_t>(request_id));
 }
 
 // deployment

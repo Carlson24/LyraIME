@@ -337,6 +337,7 @@
     <string name="no_color_to_select">Currently there is no color scheme to select.</string>
     <string name="no_effect_to_select">Currently there is no key sound effect to select.</string>
     <string name="setup_channel">Setup Wizard</string>
+    <string name="variant_character">Variants</string>
     <string name="forget_this_word">Forget this word</string>
     <string name="synchronization">Synchronization</string>
     <string name="periodic_background_sync_time">Sync time</string>
@@ -1451,4 +1452,27 @@
     <string name="toolbar_popup_type_delete_confirm">Delete candidate type "%1$s"?</string>
     <string name="toolbar_popup_type_missing">Candidate type not found</string>
     <string name="toolbar_popup_type_page_title">%1$s candidate type</string>
+    <string name="variant_panel_title">Variants</string>
+    <string name="variant_panel_subtitle">%1$s “%2$s” · not committed automatically</string>
+    <string name="variant_action_result">Replace current result</string>
+    <string name="variant_action_pending">Use as component</string>
+    <string name="variant_action_component">Replace component</string>
+    <string name="variant_panel_choose_target">Replace which part</string>
+    <string name="variant_panel_empty_title">No directly related glyphs are recorded for this character</string>
+    <string name="variant_panel_empty_hint">The current glyph is still usable. You can also choose another component in the expression.</string>
+    <string name="variant_panel_current">Current glyph</string>
+    <string name="variant_panel_related">Related glyph</string>
+    <string name="variant_panel_missing_glyph">Missing glyph</string>
+    <string name="variant_panel_selected">Selected</string>
+    <string name="variant_panel_cancel">Cancel</string>
+    <string name="variant_panel_processing">Working…</string>
+    <string name="variant_panel_apply_result">Replace result</string>
+    <string name="variant_panel_apply_component">Use as component</string>
+    <string name="variant_panel_apply_replace_component">Replace component</string>
+    <string name="variant_panel_cd_target_component">Expression component %1$d “%2$s”</string>
+    <string name="variant_panel_cd_current_target">, current target</string>
+    <string name="variant_panel_cd_current">Current glyph “%1$s”</string>
+    <string name="variant_panel_cd_related">Related glyph “%1$s”, item %2$d of %3$d</string>
+    <string name="variant_panel_cd_selected">, selected</string>
+    <string name="variant_panel_cd_missing">U+%1$04X</string>
 </resources>

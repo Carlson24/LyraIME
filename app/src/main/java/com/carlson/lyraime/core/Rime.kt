@@ -298,6 +298,24 @@ class Rime :
         emitResponse()
     }
 
+    override suspend fun canShowVariantAction(): Boolean = withRimeContext {
+        nativeVariantAvailable()
+    }
+
+    override suspend fun beginVariantSession(componentIndex: Int): VariantSession? = withRimeContext {
+        parseVariantSession(nativeVariantBegin(componentIndex))
+    }
+
+    override suspend fun applyVariantSession(requestId: Long, codePoint: Int): Boolean = withRimeContext {
+        nativeVariantApply(requestId, codePoint).also { applied ->
+            if (applied) emitResponse()
+        }
+    }
+
+    override suspend fun cancelVariantSession(requestId: Long) = withRimeContext {
+        nativeVariantCancel(requestId)
+    }
+
     override suspend fun getRawInput(): String = withRimeContext {
         getRimeRawInput()
     }
@@ -713,6 +731,18 @@ class Rime :
         // testing
         @JvmStatic
         external fun simulateRimeKeySequence(keySequence: String): Boolean
+
+        @JvmStatic
+        external fun nativeVariantAvailable(): Boolean
+
+        @JvmStatic
+        external fun nativeVariantBegin(componentIndex: Int): String
+
+        @JvmStatic
+        external fun nativeVariantApply(requestId: Long, codePoint: Int): Boolean
+
+        @JvmStatic
+        external fun nativeVariantCancel(requestId: Long)
 
         @JvmStatic
         external fun getRimeRawInput(): String

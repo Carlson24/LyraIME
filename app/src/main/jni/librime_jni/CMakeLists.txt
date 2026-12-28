@@ -15,5 +15,6 @@ target_include_directories(
   "${CMAKE_BINARY_DIR}/librime/src"
   "${CMAKE_SOURCE_DIR}/librime/src"
   "${CMAKE_SOURCE_DIR}/librime-plugins/librime-disambiguation"
+  "${CMAKE_SOURCE_DIR}/librime-plugins/librime-ids-reverse/src"
   "${X11Keysym}"
   "${Opencc_INCLUDE_PATH}")

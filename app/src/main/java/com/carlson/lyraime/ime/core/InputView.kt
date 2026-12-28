@@ -15,6 +15,7 @@ import android.graphics.drawable.InsetDrawable
 import android.graphics.drawable.LayerDrawable
 import android.os.Build
 import android.os.SystemClock
+import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
@@ -55,6 +56,7 @@ import com.carlson.lyraime.ime.keyboard.KeyboardPrefs.isLandscapeMode
 import com.carlson.lyraime.ime.keyboard.KeyboardWindow
 import com.carlson.lyraime.ime.popup.PopupDelegate
 import com.carlson.lyraime.ime.symbol.LiquidWindow
+import com.carlson.lyraime.ime.variants.VariantPanelView
 import com.carlson.lyraime.ime.window.BoardWindowManager
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -1051,6 +1053,149 @@ class InputView(
     fun reloadColors() {
         keyboardBackground.imageDrawable = ColorManager.getDrawable("keyboard_background")
         keyboardWindow.invalidateAllCachedKeyColors()
+    }
+
+    private var variantPanel: VariantPanelView? = null
+    private var activeVariantRequest: Long? = null
+    private var variantPanelBusy = false
+
+    override fun onVariantActionRequested() {
+        openVariantPanel(-1)
+    }
+
+    private fun openVariantPanel(componentIndex: Int) {
+        if (variantPanelBusy) return
+        variantPanelBusy = true
+        service.lifecycleScope.launch {
+            val previous = activeVariantRequest
+            activeVariantRequest = null
+            val info =
+                try {
+                    rime.runOnReady {
+                        if (previous != null) cancelVariantSession(previous)
+                        beginVariantSession(componentIndex)
+                    }
+                } finally {
+                    variantPanelBusy = false
+                }
+            if (info == null) {
+                dismissVariantPanel()
+                return@launch
+            }
+            showVariantPanel(info)
+        }
+    }
+
+    private fun switchVariantTarget(componentIndex: Int) {
+        val previous = activeVariantRequest ?: return
+        if (variantPanelBusy) return
+        variantPanelBusy = true
+        variantPanel?.setBusy(true)
+        service.lifecycleScope.launch {
+            val info =
+                try {
+                    rime.runOnReady {
+                        cancelVariantSession(previous)
+                        beginVariantSession(componentIndex)
+                    }
+                } finally {
+                    variantPanelBusy = false
+                }
+            if (info == null) {
+                activeVariantRequest = null
+                hideVariantPanel()
+                return@launch
+            }
+            showVariantPanel(info)
+        }
+    }
+
+    private fun showVariantPanel(info: com.carlson.lyraime.core.VariantSession) {
+        activeVariantRequest = info.requestId
+        val panel = variantPanel ?: createVariantPanel().also {
+            variantPanel = it
+            keyboardView.addView(
+                it,
+                ConstraintLayout.LayoutParams(0, 0).apply {
+                    topToTop = ConstraintLayout.LayoutParams.PARENT_ID
+                    bottomToBottom = ConstraintLayout.LayoutParams.PARENT_ID
+                    startToStart = ConstraintLayout.LayoutParams.PARENT_ID
+                    endToEnd = ConstraintLayout.LayoutParams.PARENT_ID
+                },
+            )
+        }
+        panel.clear()
+        panel.bind(info)
+        panel.visibility = View.VISIBLE
+        panel.bringToFront()
+    }
+
+    private fun createVariantPanel(): VariantPanelView {
+        val panel =
+            VariantPanelView(
+                context,
+                VariantPanelView.Colors(
+                    background = ColorManager.getColor("keyboard_back_color"),
+                    text = ColorManager.getColor("candidate_text_color"),
+                    muted = ColorManager.getColor("comment_text_color"),
+                    accent = ColorManager.getColor("hilited_candidate_text_color"),
+                ),
+            )
+        panel.onCancel = { closeVariantPanel(cancel = true) }
+        panel.onApply = { session, cp ->
+            val id = activeVariantRequest
+            if (id != null && id == session.requestId && !variantPanelBusy) {
+                variantPanelBusy = true
+                panel.setBusy(true)
+                service.lifecycleScope.launch {
+                    val ok =
+                        try {
+                            rime.runOnReady { applyVariantSession(id, cp) }
+                        } finally {
+                            variantPanelBusy = false
+                        }
+                    if (ok) {
+                        activeVariantRequest = null
+                        hideVariantPanel()
+                    } else {
+                        panel.setBusy(false)
+                    }
+                }
+            }
+        }
+        panel.onSelectTarget = { index -> switchVariantTarget(index) }
+        return panel
+    }
+
+    private fun hideVariantPanel() {
+        variantPanel?.clear()
+        variantPanel?.visibility = View.GONE
+    }
+
+    private fun closeVariantPanel(cancel: Boolean) {
+        val id = activeVariantRequest
+        activeVariantRequest = null
+        hideVariantPanel()
+        if (cancel && id != null) {
+            service.lifecycleScope.launch {
+                rime.runOnReady { cancelVariantSession(id) }
+            }
+        }
+    }
+
+    fun dismissVariantPanel() {
+        if (activeVariantRequest != null || variantPanel?.visibility == View.VISIBLE) {
+            closeVariantPanel(cancel = true)
+        }
+    }
+
+    fun handleVariantPanelKey(event: KeyEvent): Boolean {
+        val open = activeVariantRequest != null || variantPanel?.visibility == View.VISIBLE
+        if (!open) return false
+        if (event.action == KeyEvent.ACTION_UP && event.keyCode == KeyEvent.KEYCODE_BACK) {
+            closeVariantPanel(cancel = true)
+        }
+        return true
     }
 
     override fun handleRimeMessage(it: RimeMessage<*>) {
