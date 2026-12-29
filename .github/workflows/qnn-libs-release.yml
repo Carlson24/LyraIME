@@ -1,0 +1,131 @@
+# SPDX-FileCopyrightText: 2026 Rime community
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+name: QNN Libraries Release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  QNN_SDK_VERSION: "2.53.40.261203"
+  RELEASE_TAG: qnnlib
+
+concurrency:
+  group: qnn-libs-release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Cache QNN SDK
+        id: qnn-sdk-cache
+        uses: actions/cache@v5
+        with:
+          path: ${{ runner.temp }}/qnn
+          key: qnn-sdk-${{ env.QNN_SDK_VERSION }}
+
+      - name: Download QNN SDK
+        if: steps.qnn-sdk-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p "$RUNNER_TEMP/qnn"
+          cd "$RUNNER_TEMP/qnn"
+          curl -fSL -o "v${QNN_SDK_VERSION}.zip" \
+            "https://softwarecenter.qualcomm.com/api/download/software/sdks/Qualcomm_AI_Runtime_Community/All/${QNN_SDK_VERSION}/v${QNN_SDK_VERSION}.zip"
+          unzip -q "v${QNN_SDK_VERSION}.zip"
+
+      - name: Package QNN variant libraries
+        run: |
+          set -euo pipefail
+          sdk_root="$RUNNER_TEMP/qnn/qairt/$QNN_SDK_VERSION"
+          universal_dir="$sdk_root/lib/aarch64-android"
+          out_dir="$RUNNER_TEMP/qnn-libs"
+
+          rm -rf "$out_dir"
+          mkdir -p "$out_dir"
+
+          shopt -s nullglob
+          hex_dirs=("$sdk_root"/lib/hexagon-v*)
+          if (( ${#hex_dirs[@]} == 0 )); then
+            echo "::error::No hexagon-v* variants found under $sdk_root/lib"
+            exit 1
+          fi
+
+          for hex_dir in "${hex_dirs[@]}"; do
+            [[ -d "$hex_dir" ]] || continue
+            variant="$(basename "$hex_dir")"
+            variant="${variant#hexagon-}"
+            if [[ ! "$variant" =~ ^v[0-9]+$ ]]; then
+              echo "Skipping non-variant directory: $(basename "$hex_dir")"
+              continue
+            fi
+
+            version="${variant#v}"
+            files=(
+              "$universal_dir/libQnnHtp.so"
+              "$universal_dir/libQnnSystem.so"
+              "$universal_dir/libQnnHtpPrepare.so"
+              "$universal_dir/libQnnHtpV${version}Stub.so"
+              "$hex_dir/unsigned/libQnnHtpV${version}Skel.so"
+            )
+
+            missing_files=()
+            for file in "${files[@]}"; do
+              if [[ ! -f "$file" ]]; then
+                missing_files+=("$(basename "$file")")
+              fi
+            done
+            if (( ${#missing_files[@]} > 0 )); then
+              echo "::warning::Skipping $variant: incomplete QNN libraries (missing: ${missing_files[*]})"
+              continue
+            fi
+
+            stage_dir="$RUNNER_TEMP/qnn-stage-$variant"
+            rm -rf "$stage_dir"
+            mkdir -p "$stage_dir"
+            cp -p "${files[@]}" "$stage_dir/"
+
+            zip_name="lyraime-qnn-${variant}-${QNN_SDK_VERSION}.zip"
+            (cd "$stage_dir" && zip -q -j "$out_dir/$zip_name" ./*.so)
+
+            expected="$(printf '%s\n' "${files[@]}" | xargs -n1 basename | sort)"
+            actual="$(unzip -Z1 "$out_dir/$zip_name" | sort)"
+            if [[ "$actual" != "$expected" ]]; then
+              echo "::error::Unexpected contents in $zip_name" >&2
+              diff <(printf '%s\n' "$expected") <(printf '%s\n' "$actual") >&2 || true
+              exit 1
+            fi
+
+            echo "Packaged $zip_name"
+          done
+
+          shopt -u nullglob
+          if ! compgen -G "$out_dir/lyraime-qnn-*.zip" >/dev/null; then
+            echo "::error::No QNN variant packages were created"
+            exit 1
+          fi
+
+          (cd "$out_dir" && sha256sum lyraime-qnn-*.zip > SHA256SUMS)
+          (cd "$out_dir" && sha256sum -c SHA256SUMS)
+          ls -lh "$out_dir"
+
+      - name: Publish to GitHub Release qnnlib
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          out_dir="$RUNNER_TEMP/qnn-libs"
+
+          if ! gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release create "$RELEASE_TAG" \
+              --target "$GITHUB_SHA" \
+              --title "QNN Runtime Libraries" \
+              --notes "Prebuilt Qualcomm QNN runtime libraries grouped by HTP variant (SDK ${QNN_SDK_VERSION})."
+          fi
+
+          gh release upload "$RELEASE_TAG" "$out_dir"/lyraime-qnn-*.zip "$out_dir/SHA256SUMS" --clobber
