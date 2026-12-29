@@ -4,9 +4,13 @@
  */
 package com.carlson.lyraime.ui.settings
 
+import android.Manifest
 import android.content.ComponentName
 import android.content.pm.PackageManager
+import android.os.Build
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -14,8 +18,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.core.content.ContextCompat
 import com.carlson.lyraime.BuildConfig
 import com.carlson.lyraime.R
+import com.carlson.lyraime.TrimeApplication
 import com.carlson.lyraime.data.prefs.AppPrefs
 import com.carlson.lyraime.ui.compose.components.DialogRowIcon
 import com.carlson.lyraime.ui.compose.components.SettingsList
@@ -138,16 +144,30 @@ fun ClipboardBasicSettingsScreen(onBack: () -> Unit) {
     val prefs = AppPrefs.defaultInstance().clipboard
     val context = LocalContext.current
     val screenshotWatch by prefs.clipboardScreenshotWatch.rememberPreferenceValue()
+    val imageReadPermission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        Manifest.permission.READ_MEDIA_IMAGES
+    } else {
+        Manifest.permission.READ_EXTERNAL_STORAGE
+    }
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        if (granted) {
+            (context.applicationContext as? TrimeApplication)?.startScreenshotWatcherIfEnabled()
+        } else {
+            prefs.clipboardScreenshotWatch.setValue(false)
+            Toast.makeText(context, R.string.clipboard_screenshot_permission_denied, Toast.LENGTH_SHORT).show()
+        }
+    }
 
     LaunchedEffect(screenshotWatch) {
         if (!screenshotWatch) return@LaunchedEffect
-        val granted = androidx.core.content.ContextCompat.checkSelfPermission(
+        val granted = ContextCompat.checkSelfPermission(
             context,
-            android.Manifest.permission.READ_MEDIA_IMAGES,
+            imageReadPermission,
         ) == PackageManager.PERMISSION_GRANTED
         if (!granted) {
-            prefs.clipboardScreenshotWatch.setValue(false)
-            Toast.makeText(context, R.string.clipboard_screenshot_permission_denied, Toast.LENGTH_SHORT).show()
+            permissionLauncher.launch(imageReadPermission)
         }
     }
 

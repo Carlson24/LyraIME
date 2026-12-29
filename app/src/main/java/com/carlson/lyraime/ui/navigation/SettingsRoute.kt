@@ -5,6 +5,7 @@
 package com.carlson.lyraime.ui.navigation
 
 import com.carlson.lyraime.ui.main.NavigationRoute
+import com.carlson.lyraime.util.FeatureSupport
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import top.yukonga.miuix.kmp.nav.core.NavKey
@@ -226,7 +227,7 @@ fun NavigationRoute.toSettingsRoute(): SettingsRoute = when (this) {
     NavigationRoute.Theme -> SettingsRoute.InputAppearance
     NavigationRoute.Clipboard -> SettingsRoute.Clipboard
     NavigationRoute.Advanced -> SettingsRoute.Advanced
-    NavigationRoute.Git -> SettingsRoute.Git
+    NavigationRoute.Git -> if (FeatureSupport.gitAndPlum) SettingsRoute.Git else SettingsRoute.Main
     NavigationRoute.CustomTaskSettings -> SettingsRoute.CustomTasks
     NavigationRoute.Developer -> SettingsRoute.Main
     NavigationRoute.About -> SettingsRoute.About

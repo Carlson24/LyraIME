@@ -55,6 +55,7 @@ import com.carlson.lyraime.ui.compose.prefs.rememberPreferenceValue
 import com.carlson.lyraime.ui.navigation.SettingsRoute
 import com.carlson.lyraime.ui.texteditor.FileBrowserActivity
 import com.carlson.lyraime.util.AppUtils
+import com.carlson.lyraime.util.FeatureSupport
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.FloatingNavigationBar
 import top.yukonga.miuix.kmp.basic.Icon
@@ -239,16 +240,18 @@ private fun LazyListScope.homeTabContent(
                         context.startActivity(Intent(context, FileBrowserActivity::class.java))
                     },
                 )
-                HomeRow(
-                    title = stringResource(R.string.git_title),
-                    icon = {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_baseline_git_branch_24),
-                            contentDescription = null,
-                        )
-                    },
-                    onClick = { onNavigate(SettingsRoute.Git) },
-                )
+                if (FeatureSupport.gitAndPlum) {
+                    HomeRow(
+                        title = stringResource(R.string.git_title),
+                        icon = {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_baseline_git_branch_24),
+                                contentDescription = null,
+                            )
+                        },
+                        onClick = { onNavigate(SettingsRoute.Git) },
+                    )
+                }
                 HomeRow(
                     title = stringResource(R.string.custom_title),
                     icon = { Icon(rememberSymbolPainter(MiuixIcons.Symbol.Download), null) },

@@ -5,8 +5,9 @@
 name: Nightly
 on:
   workflow_dispatch:
-  schedule:
-    - cron: "0 16 * * *" # UTC 16:00 / GMT+8 0:00, daily
+  push:
+    branches:
+      - lyraime
 
 env:
   CI_NAME: Nightly CI
@@ -41,7 +42,7 @@ jobs:
 
       - name: Compute build version name
         run: |
-          echo "BUILD_VERSION_NAME=$(git describe --tags --long --always --exclude=nightly)" >> $GITHUB_ENV
+          echo "BUILD_VERSION_NAME=$(git describe --tags --long --always --exclude=nightly --exclude=qnnlib)" >> $GITHUB_ENV
 
       - name: Cache QNN SDK
         id: qnn-sdk-cache
@@ -100,16 +101,6 @@ jobs:
       - name: Add JNI cache
         if: ${{ !steps.jni-cache.outputs.cache-hit }}
         run: cp -R app/build/intermediates/merged_native_libs/release/mergeReleaseNativeLibs/out/lib app/prebuilt
-
-      - name: Verify APK has no QNN DSP libraries
-        run: |
-          for apk in app/build/outputs/apk/release/*.apk; do
-            if unzip -l "$apk" | grep -qi 'libQnn'; then
-              echo "ERROR: APK contains QNN libraries: $apk"
-              exit 1
-            fi
-          done
-          echo "APK contains no QNN DSP libraries"
 
       - name: Rename APK
         run: |

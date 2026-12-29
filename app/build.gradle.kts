@@ -43,7 +43,7 @@ android {
 
     defaultConfig {
         applicationId = "com.carlson.lyraime"
-        minSdk = 34
+        minSdk = 30
         targetSdk = 37
         versionCode = LocalDate.now(ZoneId.of("Asia/Shanghai")).format(DateTimeFormatter.BASIC_ISO_DATE).toInt()
         versionName = "5.6.5"
@@ -321,7 +321,7 @@ dependencies {
     implementation(libs.miuix.nav)
     implementation(libs.miuix.icons.symbol)
 
-    // Git (JGit 7 requires Android 14 / API 34 APIs natively)
+    // Git (JGit 7 requires Android 14 / API 34 APIs natively; UI hidden below API 34)
     implementation(libs.jgit)
     implementation(libs.jgit.ssh.jsch) {
         exclude(group = "com.jcraft", module = "jsch")

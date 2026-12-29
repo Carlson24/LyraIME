@@ -5,6 +5,7 @@
 package com.carlson.lyraime.ui.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
@@ -56,6 +57,7 @@ import com.carlson.lyraime.ui.settings.UserDictSettingsScreen
 import com.carlson.lyraime.ui.settings.VoiceInputSettingsScreen
 import com.carlson.lyraime.ui.settings.dicttool.DictToolSettingsScreen
 import com.carlson.lyraime.ui.settings.rememberCustomTasksState
+import com.carlson.lyraime.util.FeatureSupport
 import top.yukonga.miuix.kmp.nav.core.NavController
 import top.yukonga.miuix.kmp.nav.core.NavDisplay
 import top.yukonga.miuix.kmp.nav.core.NavDisplayEffects
@@ -116,6 +118,11 @@ private val PopTransition: NavTransition = navGraphicsTransition(
         scaleX = 1f - 0.02f * progress
         scaleY = 1f - 0.02f * progress
     }
+}
+
+@Composable
+private fun UnsupportedFeatureRedirect(onBack: () -> Unit) {
+    LaunchedEffect(Unit) { onBack() }
 }
 
 @Composable
@@ -318,11 +325,17 @@ fun SettingsNavHost(
         entry<SettingsRoute.PackageList>(swipeDismiss = swipeDismiss) {
             PackageListSettingsScreen(
                 onBack = { nav.pop() },
-                onOpenPlum = { nav.push(SettingsRoute.Plum) },
+                onOpenPlum = {
+                    if (FeatureSupport.gitAndPlum) nav.push(SettingsRoute.Plum)
+                },
             )
         }
         entry<SettingsRoute.Plum>(swipeDismiss = swipeDismiss) {
-            PlumSettingsScreen(onBack = { nav.pop() })
+            if (FeatureSupport.gitAndPlum) {
+                PlumSettingsScreen(onBack = { nav.pop() })
+            } else {
+                UnsupportedFeatureRedirect(onBack = { nav.pop() })
+            }
         }
         entry<SettingsRoute.SchemaList>(swipeDismiss = swipeDismiss) {
             SchemaListSettingsScreen(onBack = { nav.pop() })
@@ -331,25 +344,45 @@ fun SettingsNavHost(
             UserDictSettingsScreen(onBack = { nav.pop() })
         }
         entry<SettingsRoute.Git>(swipeDismiss = swipeDismiss) {
-            GitHubScreen(
-                onBack = { nav.pop() },
-                onOpenRepo = { nav.push(SettingsRoute.GitRepo) },
-                onOpenHistory = { nav.push(SettingsRoute.GitHistory) },
-                onOpenCredentials = { nav.push(SettingsRoute.GitCredentials) },
-                onOpenAdvanced = { nav.push(SettingsRoute.GitAdvanced) },
-            )
+            if (FeatureSupport.gitAndPlum) {
+                GitHubScreen(
+                    onBack = { nav.pop() },
+                    onOpenRepo = { nav.push(SettingsRoute.GitRepo) },
+                    onOpenHistory = { nav.push(SettingsRoute.GitHistory) },
+                    onOpenCredentials = { nav.push(SettingsRoute.GitCredentials) },
+                    onOpenAdvanced = { nav.push(SettingsRoute.GitAdvanced) },
+                )
+            } else {
+                UnsupportedFeatureRedirect(onBack = { nav.pop() })
+            }
         }
         entry<SettingsRoute.GitRepo>(swipeDismiss = swipeDismiss) {
-            GitSectionScreen(section = GitSettingsSection.REPO, onBack = { nav.pop() })
+            if (FeatureSupport.gitAndPlum) {
+                GitSectionScreen(section = GitSettingsSection.REPO, onBack = { nav.pop() })
+            } else {
+                UnsupportedFeatureRedirect(onBack = { nav.pop() })
+            }
         }
         entry<SettingsRoute.GitHistory>(swipeDismiss = swipeDismiss) {
-            GitSectionScreen(section = GitSettingsSection.HISTORY, onBack = { nav.pop() })
+            if (FeatureSupport.gitAndPlum) {
+                GitSectionScreen(section = GitSettingsSection.HISTORY, onBack = { nav.pop() })
+            } else {
+                UnsupportedFeatureRedirect(onBack = { nav.pop() })
+            }
         }
         entry<SettingsRoute.GitCredentials>(swipeDismiss = swipeDismiss) {
-            GitSectionScreen(section = GitSettingsSection.CREDENTIALS, onBack = { nav.pop() })
+            if (FeatureSupport.gitAndPlum) {
+                GitSectionScreen(section = GitSettingsSection.CREDENTIALS, onBack = { nav.pop() })
+            } else {
+                UnsupportedFeatureRedirect(onBack = { nav.pop() })
+            }
         }
         entry<SettingsRoute.GitAdvanced>(swipeDismiss = swipeDismiss) {
-            GitSectionScreen(section = GitSettingsSection.ADVANCED, onBack = { nav.pop() })
+            if (FeatureSupport.gitAndPlum) {
+                GitSectionScreen(section = GitSettingsSection.ADVANCED, onBack = { nav.pop() })
+            } else {
+                UnsupportedFeatureRedirect(onBack = { nav.pop() })
+            }
         }
         entry<SettingsRoute.CustomTasks>(swipeDismiss = swipeDismiss) {
             CustomTasksSettingsScreen(

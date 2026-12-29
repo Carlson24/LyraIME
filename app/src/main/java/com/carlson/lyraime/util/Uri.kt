@@ -269,8 +269,15 @@ fun Context.openFolderInDocumentsUi(dir: File): Boolean {
     val intent = Intent(Intent.ACTION_VIEW).apply {
         setDataAndType(uri, DocumentsContract.Document.MIME_TYPE_DIR)
     }
-    val documentsUi = packageManager
-        .queryIntentActivities(intent, PackageManager.ResolveInfoFlags.of(0))
+
+    @Suppress("DEPRECATION")
+    val resolveInfos =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            packageManager.queryIntentActivities(intent, PackageManager.ResolveInfoFlags.of(0))
+        } else {
+            packageManager.queryIntentActivities(intent, 0)
+        }
+    val documentsUi = resolveInfos
         .firstOrNull {
             it.activityInfo.packageName.contains("documentsui", ignoreCase = true)
         }

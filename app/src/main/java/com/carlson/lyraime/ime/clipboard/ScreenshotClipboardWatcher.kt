@@ -262,9 +262,15 @@ class ScreenshotClipboardWatcher(
         return SCREENSHOT_MARKERS.any { marker -> marker in haystack }
     }
 
+    private fun imageReadPermission(): String = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        Manifest.permission.READ_MEDIA_IMAGES
+    } else {
+        Manifest.permission.READ_EXTERNAL_STORAGE
+    }
+
     private fun hasImageReadPermission(): Boolean = ContextCompat.checkSelfPermission(
         context,
-        Manifest.permission.READ_MEDIA_IMAGES,
+        imageReadPermission(),
     ) == PackageManager.PERMISSION_GRANTED
 
     private data class ScreenshotCandidate(

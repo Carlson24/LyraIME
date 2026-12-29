@@ -6,6 +6,7 @@ import com.carlson.lyraime.data.base.DataManager
 import com.carlson.lyraime.data.plum.PlumInstaller
 import com.carlson.lyraime.data.prefs.AppPrefs
 import com.carlson.lyraime.data.theme.LuaThemeBridge
+import com.carlson.lyraime.util.FeatureSupport
 import com.carlson.lyraime.util.appContext
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -203,7 +204,9 @@ object SchemaPackageManager {
             if (it.exists()) deleted = it.deleteRecursively() || deleted
         }
         PackageStateManager.removeState(packageId)
-        PlumInstaller.forget(appContext, packageId)
+        if (FeatureSupport.gitAndPlum) {
+            PlumInstaller.forget(appContext, packageId)
+        }
         return deleted
     }
 

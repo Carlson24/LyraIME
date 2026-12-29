@@ -298,6 +298,12 @@ class TrimeApplication : Application() {
         }
     }
 
+    fun startScreenshotWatcherIfEnabled() {
+        if (AppPrefs.defaultInstance().clipboard.clipboardScreenshotWatch.getValue()) {
+            startScreenshotWatcher()
+        }
+    }
+
     private fun startScreenshotWatcher() {
         if (screenshotWatcher == null) {
             screenshotWatcher = ScreenshotClipboardWatcher(

@@ -5,6 +5,7 @@
 package com.carlson.lyraime.ui.main
 
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -121,6 +122,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun checkNotificationPermission() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
         if (XXPermissions.isGranted(this, Permission.POST_NOTIFICATIONS)) {
             return
         }

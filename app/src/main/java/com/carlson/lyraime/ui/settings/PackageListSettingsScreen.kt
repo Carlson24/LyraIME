@@ -35,6 +35,7 @@ import com.carlson.lyraime.ui.compose.components.SettingsPage
 import com.carlson.lyraime.ui.compose.components.settingsSection
 import com.carlson.lyraime.ui.compose.prefs.rememberPreferenceValue
 import com.carlson.lyraime.ui.main.MainViewModel
+import com.carlson.lyraime.util.FeatureSupport
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
 import top.yukonga.miuix.kmp.basic.Icon
@@ -80,12 +81,14 @@ fun PackageListSettingsScreen(
         title = stringResource(R.string.packages_title),
         onBack = onBack,
         actions = {
-            IconButton(onClick = onOpenPlum) {
-                Icon(
-                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Store),
-                    contentDescription = stringResource(R.string.plum_title),
-                    modifier = Modifier.size(22.dp),
-                )
+            if (FeatureSupport.gitAndPlum) {
+                IconButton(onClick = onOpenPlum) {
+                    Icon(
+                        painter = rememberSymbolPainter(MiuixIcons.Symbol.Store),
+                        contentDescription = stringResource(R.string.plum_title),
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
             }
         },
     ) { padding ->
