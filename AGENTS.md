@@ -18,21 +18,21 @@ make release            # assembles release APK (auto-applies patches, needs key
 
 Java 25 is required (source/target compatibility and JVM target).
 
-## QNN DSP — pre-packaged
+## QNN DSP — downloaded at runtime
 
-QNN DSP libraries are **pre-packaged** into the APK during the build, from the local QNN SDK. They are never downloaded at runtime. The HTP variant is selected via `QNN_VARIANT`/`qnnVariant` (e.g. `v81` for SM8850); if it is not set, **no** QNN DSP libraries are packaged and built-in QNN voice is unavailable at runtime.
+QNN DSP libraries are **not packaged** into the APK. They are downloaded manually from the `qnnlib` GitHub Release in the voice input settings screen (only when the device SoC and native QNN build are supported). `QNN_SDK_ROOT`/`qnnSdkRoot` is still needed at build time to compile sherpa-onnx with QNN support via `SHERPA_ONNX_ENABLE_QNN`; it controls `BuildConfig.QNN_SUPPORTED`. If the QNN SDK is not available at build time, native QNN support is disabled and the downloaded runtime cannot be used.
 
-During a build with `QNN_SDK_ROOT`/`qnnSdkRoot` set, the `packageVoiceRuntimeLibs` task in `NativeBaseConventionPlugin` copies five libraries from the QNN SDK into the APK's `lib/arm64-v8a/` (for variant `vXX`):
+The downloaded package for variant `vXX` contains five libraries, unpacked to internal storage `filesDir/qnn/vXX/`:
 
 - `libQnnHtp.so` + `libQnnHtpV{XX}Stub.so` (from `lib/aarch64-android/`)
 - `libQnnHtpV{XX}Skel.so` (from `lib/hexagon-vXX/unsigned/`)
 - `libQnnSystem.so`, `libQnnHtpPrepare.so` (from `lib/aarch64-android/`)
 
-`libQnnHtpPrepare.so` enables **on-device context binary generation**: the QNN model is downloaded as `.so` model libs (`libencoder.so`/`libdecoder.so`/`libjoiner.so`, universal android-aarch64, punctuation variant), and sherpa-onnx generates the `encoder.bin`/`decoder.bin`/`joiner.bin` context binaries locally on first use. `libonnxruntime.so` is likewise pre-packaged (it is produced by the sherpa-onnx CMake build).
+The HTP variant is derived from `Build.SOC_MODEL` via `QnnSocMatcher`. Runtime packages are published by `.github/workflows/qnn-libs-release.yml` to the `qnnlib` Release as `lyraime-qnn-<variant>-<sdkVersion>.zip` and verified with the GitHub asset SHA256 digest.
+
+`libQnnHtpPrepare.so` enables **on-device context binary generation**: the QNN model is downloaded as `.so` model libs (`libencoder.so`/`libdecoder.so`/`libjoiner.so`, universal android-aarch64, punctuation variant), and sherpa-onnx generates the `encoder.bin`/`decoder.bin`/`joiner.bin` context binaries locally on first use. The `packageVoiceRuntimeLibs` task only pre-packages `libonnxruntime.so` (produced by the sherpa-onnx CMake build).
 
 The model files are kept on **internal storage** (`filesDir/voice-qnn/<chunk>ms`) because `dlopen` requires executable mappings that external/shared storage (noexec FUSE) does not allow.
-
-If the QNN SDK is not available at build time, the DSP libs are not packaged and built-in voice is unavailable; only third-party/AIDL voice input works.
 
 ## Native build (C++ / JNI)
 

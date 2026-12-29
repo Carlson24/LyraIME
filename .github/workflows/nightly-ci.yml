@@ -14,21 +14,7 @@ env:
 jobs:
   build:
     runs-on: ubuntu-24.04
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - variant: cpu
-            label: Cpu
-            qnn_variant: ""
-          - variant: v81
-            label: Qnnv81
-            qnn_variant: v81
-          - variant: v79
-            label: Qnnv79
-            qnn_variant: v79
     env:
-      QNN_VARIANT: ${{ matrix.qnn_variant }}
       GRADLE_OPTS: "-Dorg.gradle.internal.repository.max.retries=10 -Dorg.gradle.internal.repository.initial.backoff=2000"
     steps:
       - name: Checkout
@@ -36,15 +22,6 @@ jobs:
         with:
           submodules: recursive
           fetch-depth: 0
-
-      # The CPU build still compiles QNN support because QNN_SDK_ROOT is provided
-      # below, but it must not package any DSP libs: dropping qnnVariant leaves
-      # QnnDspManager without a variant, so the app runs in CPU mode at runtime.
-      - name: Disable QNN DSP packaging (CPU build)
-        if: matrix.variant == 'cpu'
-        run: |
-          sed -i '/^qnnVariant=/d; /^qnnSdkRoot=/d' gradle.properties
-          grep -E '^qnn' gradle.properties || echo "QNN DSP packaging disabled for CPU build"
 
       - name: Setup Java
         uses: actions/setup-java@v5
@@ -96,7 +73,7 @@ jobs:
         id: jni-cache
         with:
           path: "app/prebuilt"
-          key: ${{ runner.os }}-trime-jni-release-${{ matrix.variant }}-${{ steps.cache-hash.outputs.native-cache-hash }}
+          key: ${{ runner.os }}-trime-jni-release-${{ steps.cache-hash.outputs.native-cache-hash }}
 
       - name: Setup Keystore
         run: |
@@ -107,7 +84,7 @@ jobs:
           keyPassword=${{ secrets.KEY_PASSWORD }}
           EOF
 
-      - name: Build LyraIME (${{ matrix.label }})
+      - name: Build LyraIME
         run: |
           for attempt in 1 2 3; do
             if make release; then
@@ -124,27 +101,26 @@ jobs:
         if: ${{ !steps.jni-cache.outputs.cache-hit }}
         run: cp -R app/build/intermediates/merged_native_libs/release/mergeReleaseNativeLibs/out/lib app/prebuilt
 
-      - name: Verify CPU build has no QNN DSP libraries
-        if: matrix.variant == 'cpu'
+      - name: Verify APK has no QNN DSP libraries
         run: |
           for apk in app/build/outputs/apk/release/*.apk; do
             if unzip -l "$apk" | grep -qi 'libQnn'; then
-              echo "ERROR: CPU APK contains QNN libraries: $apk"
+              echo "ERROR: APK contains QNN libraries: $apk"
               exit 1
             fi
           done
-          echo "CPU APK contains no QNN DSP libraries"
+          echo "APK contains no QNN DSP libraries"
 
       - name: Rename APK
         run: |
           for f in app/build/outputs/apk/release/*.apk; do
-            mv "$f" "app/build/outputs/apk/release/LyraIME-${{ matrix.label }}-${BUILD_VERSION_NAME}.apk"
+            mv "$f" "app/build/outputs/apk/release/LyraIME-${BUILD_VERSION_NAME}.apk"
           done
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: lyraime-nightly-${{ matrix.variant }}
+          name: lyraime-nightly
           path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
 

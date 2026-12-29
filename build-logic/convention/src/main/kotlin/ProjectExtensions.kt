@@ -42,11 +42,6 @@ val Project.buildAbiOverride
 val Project.qnnSdkRoot
     get() = envOrPropOrNull("QNN_SDK_ROOT", "qnnSdkRoot")
 
-val Project.qnnVariant: String?
-    get() =
-        envOrPropOrNull("QNN_VARIANT", "qnnVariant")
-            ?.trim()?.lowercase()?.removePrefix("v")?.let { "v$it" }
-
 val Project.openccVersion: String
     get() = envOrPropOrNull("OPENCC_VERSION", "openccVersion")
         ?: error(

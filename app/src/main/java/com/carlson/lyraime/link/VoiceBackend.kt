@@ -20,9 +20,8 @@ enum class VoiceBackend {
 /**
  * Decides which backend the built-in voice engine should use.
  *
- * QNN is only attempted when the DSP runtime is packaged *and* the device SoC
- * matches the configured [com.carlson.lyraime.BuildConfig.QNN_VARIANT]. Any
- * initialization failure (wrong HTP arch, missing Skel, driver mismatch, ...)
+ * QNN is only attempted when the DSP runtime is installed for the device SoC.
+ * Any initialization failure (wrong HTP arch, missing Skel, driver mismatch, ...)
  * permanently disables QNN for this process so the next session goes straight
  * to CPU.
  */
@@ -31,7 +30,7 @@ object VoiceBackendSelector {
     private var qnnBroken = false
 
     fun qnnHardwareAvailable(): Boolean = Build.SUPPORTED_ABIS.firstOrNull() == "arm64-v8a" &&
-        QnnDspManager.isDeviceSupported()
+        QnnDspManager.isReady()
 
     fun qnnAvailable(): Boolean = qnnHardwareAvailable() && !qnnBroken
 

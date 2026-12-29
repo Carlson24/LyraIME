@@ -34,7 +34,7 @@ Android 的 Java/Kotlin 语言开发。Fork 自[同文输入法（Trime）](http
 
 在 Qualcomm Snapdragon 平台上，自动利用 NPU（QNN DSP）硬件加速语音识别：
 
-- 运行时自动检测设备 SoC 型号，按需下载对应的 QNN HTP 运行时库
+- 运行时检测设备 SoC 型号，在语音设置中手动下载对应的 QNN HTP 运行时库
 - 支持以下平台：
 
 | HTP 版本 | SoC |
@@ -57,8 +57,8 @@ Android 的 Java/Kotlin 语言开发。Fork 自[同文输入法（Trime）](http
 
 ## 下载
 
-> **注意**：APK 不内置 QNN DSP 库，首次使用 QNN 语音输入功能时会自动从 GitHub
-> Releases 下载对应平台的 HTP 库。
+> **注意**：APK 不内置 QNN DSP 库，可在语音输入设置中从 GitHub Releases 手动下载
+> 当前设备对应的 HTP 运行时库。
 
 - 稳定版 <br>
   [<img alt='Get it on F-Droid'
@@ -96,9 +96,9 @@ Android 的 Java/Kotlin 语言开发。Fork 自[同文输入法（Trime）](http
 
 如果无法启用上述设置，构建系统会自动使用复制替代。
 
-#### QNN SDK（可选，用于 NPU 加速）
+#### QNN SDK（可选，用于编译 NPU 支持）
 
-如需编译带 Qualcomm NPU 加速的版本，需设置 QNN SDK 路径：
+如需编译带 Qualcomm NPU 加速的版本，需设置 QNN SDK 路径（QNN 运行时库不随 APK 打包，由设置页手动下载）：
 
 ```bash
 export QNN_SDK_ROOT=$HOME/.local/share/Android/qairt/2.48.40.260702

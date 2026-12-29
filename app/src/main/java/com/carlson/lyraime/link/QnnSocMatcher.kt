@@ -8,7 +8,7 @@ package com.carlson.lyraime.link
 import java.util.Locale
 
 /**
- * Matches the device SoC against the SoCs supported by a packaged QNN variant.
+ * Matches the device SoC against the SoCs supported by a QNN runtime variant.
  *
  * `Build.SOC_MODEL` is not guaranteed to contain only the base part number. Some
  * devices report variant suffixes such as `SM8850P`, `SM8850L`, `SM8850-AC` or
@@ -18,10 +18,10 @@ import java.util.Locale
  */
 internal object QnnSocMatcher {
     /**
-     * SoCs whose Hexagon DSP arch matches each packaged QNN variant. The HTP
-     * backend is variant-specific: loading e.g. the v81 Skel on a v73 device makes
-     * QNN initialization fail (or abort in the native layer), so we only attempt
-     * QNN when the device SoC is in the whitelist for the configured variant.
+     * SoCs whose Hexagon DSP arch matches each QNN variant. The HTP backend is
+     * variant-specific: loading e.g. the v81 Skel on a v73 device makes QNN
+     * initialization fail (or abort in the native layer), so we only attempt QNN
+     * when the device SoC is in the whitelist for its variant.
      *
      * Entries are base models; suffix variants are handled by [normalize].
      */
@@ -33,7 +33,6 @@ internal object QnnSocMatcher {
             "v73" to setOf("SM8550"),
             "v69" to setOf("SM8450", "SM8475"),
             "v68" to setOf("SM8350"),
-            "v66" to setOf("SM8250"),
         )
 
     private val socBasePattern = Regex("^([A-Z]+\\d+)")
@@ -50,13 +49,19 @@ internal object QnnSocMatcher {
         return socBasePattern.find(upper)?.groupValues?.get(1)
     }
 
+    /** Returns the QNN runtime variant supported by [rawSoc], if any. */
+    fun variantForSoc(rawSoc: String?): String? {
+        val soc = normalize(rawSoc) ?: return null
+        return variantSocWhitelist.entries.firstOrNull { soc in it.value }?.key
+    }
+
     /** True only when [rawSoc] matches a SoC supported by [variant]. */
     fun isSupported(
         variant: String?,
         rawSoc: String?,
     ): Boolean {
-        val soc = normalize(rawSoc) ?: return false
         val whitelist = variantSocWhitelist[variant] ?: return false
+        val soc = normalize(rawSoc) ?: return false
         return soc in whitelist
     }
 }

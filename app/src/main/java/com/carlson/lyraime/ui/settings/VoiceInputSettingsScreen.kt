@@ -31,6 +31,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.carlson.lyraime.R
 import com.carlson.lyraime.data.prefs.AppPrefs
+import com.carlson.lyraime.link.QnnDspManager
 import com.carlson.lyraime.link.SherpaSpeechClient
 import com.carlson.lyraime.link.VoiceBackend
 import com.carlson.lyraime.link.VoiceBackendSelector
@@ -105,6 +106,11 @@ fun VoiceInputSettingsScreen(onBack: () -> Unit) {
     val preferredVoiceInput by prefs.preferredVoiceInput.rememberPreferenceValue()
     val aidlEnabled by prefs.asrkbAidlVoiceInputEnabled.rememberPreferenceValue()
     var modelVersion by remember { mutableIntStateOf(0) }
+    var qnnVersion by remember { mutableIntStateOf(0) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { qnnVersion++ }
+
+    val qnnVariant = remember { QnnDspManager.deviceVariant() }
+    val qnnInstalled = remember(qnnVersion) { QnnDspManager.isInstalled() }
 
     val installed = remember(modelVersion) { VoiceModelManager.checkModelFiles() }
     val installedSummary = remember(modelVersion, installed) {
@@ -125,6 +131,7 @@ fun VoiceInputSettingsScreen(onBack: () -> Unit) {
     var confirmDownload by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
     var confirmImport by remember { mutableStateOf(false) }
+    var confirmQnnRedownload by remember { mutableStateOf(false) }
     var downloadDialog by remember { mutableStateOf(false) }
     var downloadCompleted by remember { mutableStateOf(false) }
     var downloadJob by remember { mutableStateOf<Job?>(null) }
@@ -132,6 +139,13 @@ fun VoiceInputSettingsScreen(onBack: () -> Unit) {
     var indeterminate by remember { mutableStateOf(true) }
     var progressTitle by remember { mutableStateOf("") }
     var progressText by remember { mutableStateOf("") }
+    var qnnDownloadDialog by remember { mutableStateOf(false) }
+    var qnnDownloadCompleted by remember { mutableStateOf(false) }
+    var qnnDownloadJob by remember { mutableStateOf<Job?>(null) }
+    var qnnProgress by remember { mutableFloatStateOf(0f) }
+    var qnnIndeterminate by remember { mutableStateOf(true) }
+    var qnnProgressTitle by remember { mutableStateOf("") }
+    var qnnProgressText by remember { mutableStateOf("") }
 
     fun startDownload() {
         val downloadUrl = VoiceModelManager.getDownloadUrl()
@@ -195,6 +209,64 @@ fun VoiceInputSettingsScreen(onBack: () -> Unit) {
                     Toast.LENGTH_SHORT,
                 ).show()
             } finally {
+                modelVersion++
+            }
+        }
+    }
+
+    fun startQnnDownload(redownload: Boolean = false) {
+        val variant = qnnVariant ?: return
+        qnnProgressTitle = context.getString(R.string.voice_qnn_downloading)
+        qnnProgressText = context.getString(R.string.voice_qnn_download_action)
+        qnnProgress = 0f
+        qnnIndeterminate = true
+        qnnDownloadCompleted = false
+        qnnDownloadDialog = true
+        qnnDownloadJob = scope.launch {
+            try {
+                val libs = withContext(Dispatchers.IO) {
+                    QnnDspManager.downloadAndInstall(
+                        onProgress = { p, downloaded, total ->
+                            scope.launch(Dispatchers.Main) {
+                                qnnProgressText = formatDownloadStatus(context, p, downloaded, total)
+                                if (p < 0f) {
+                                    qnnIndeterminate = true
+                                } else {
+                                    qnnIndeterminate = false
+                                    qnnProgress = p.coerceIn(0f, 1f)
+                                }
+                            }
+                        },
+                        isCancelled = { qnnDownloadJob?.isActive != true },
+                        force = redownload,
+                    )
+                }
+                if (libs == null) {
+                    throw RuntimeException(context.getString(R.string.voice_qnn_download_failed))
+                }
+                withContext(Dispatchers.IO) { SherpaSpeechClient.resetEngine() }
+                qnnIndeterminate = false
+                qnnProgress = 1f
+                qnnProgressTitle = context.getString(R.string.voice_qnn_installed)
+                qnnProgressText = if (redownload) {
+                    context.getString(R.string.voice_qnn_redownload_restart_required)
+                } else {
+                    variant
+                }
+                qnnDownloadCompleted = true
+            } catch (_: CancellationException) {
+                qnnDownloadDialog = false
+            } catch (e: Exception) {
+                Timber.e(e, "QNN runtime download failed")
+                qnnDownloadDialog = false
+                Toast.makeText(
+                    context,
+                    e.message ?: context.getString(R.string.voice_qnn_download_failed),
+                    Toast.LENGTH_SHORT,
+                ).show()
+            } finally {
+                qnnDownloadJob = null
+                qnnVersion++
                 modelVersion++
             }
         }
@@ -292,6 +364,32 @@ fun VoiceInputSettingsScreen(onBack: () -> Unit) {
                     enabled = localVoiceEnabled && installed,
                 )
             }
+            if (qnnVariant != null) {
+                settingsSection(key = "voice-qnn") {
+                    ArrowPreference(
+                        title = stringResource(R.string.voice_qnn_runtime_title, qnnVariant),
+                        summary = stringResource(
+                            if (qnnInstalled) {
+                                R.string.voice_qnn_runtime_installed
+                            } else {
+                                R.string.voice_qnn_runtime_not_installed
+                            },
+                        ),
+                        startAction = { DialogRowIcon(MiuixIcons.Symbol.Download) },
+                        onClick = { startQnnDownload() },
+                        enabled = localVoiceEnabled && !qnnInstalled && qnnDownloadJob == null,
+                    )
+                    if (qnnInstalled) {
+                        ArrowPreference(
+                            title = stringResource(R.string.voice_qnn_redownload_action),
+                            summary = stringResource(R.string.voice_qnn_redownload_summary),
+                            startAction = { DialogRowIcon(MiuixIcons.Symbol.Download) },
+                            onClick = { confirmQnnRedownload = true },
+                            enabled = localVoiceEnabled && qnnDownloadJob == null,
+                        )
+                    }
+                }
+            }
         }
     }
 
@@ -341,6 +439,14 @@ fun VoiceInputSettingsScreen(onBack: () -> Unit) {
             onDismiss = { confirmDelete = false },
         )
     }
+    if (confirmQnnRedownload) {
+        ConfirmDialog(
+            title = stringResource(R.string.voice_qnn_redownload_title),
+            message = stringResource(R.string.voice_qnn_redownload_message),
+            onConfirm = { startQnnDownload(redownload = true) },
+            onDismiss = { confirmQnnRedownload = false },
+        )
+    }
     if (downloadDialog) {
         OverlayDialog(
             show = true,
@@ -382,6 +488,56 @@ fun VoiceInputSettingsScreen(onBack: () -> Unit) {
                             onClick = {
                                 downloadJob?.cancel()
                                 downloadDialog = false
+                            },
+                            modifier = Modifier.weight(1f),
+                            colors = ButtonDefaults.textButtonColorsPrimary(),
+                        )
+                    }
+                }
+            }
+        }
+    }
+    if (qnnDownloadDialog) {
+        OverlayDialog(
+            show = true,
+            title = qnnProgressTitle,
+            onDismissRequest = if (qnnDownloadCompleted) {
+                {
+                    qnnDownloadDialog = false
+                    qnnDownloadJob = null
+                }
+            } else {
+                null
+            },
+        ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Text(qnnProgressText)
+                Spacer(Modifier.height(12.dp))
+                LinearProgressIndicator(
+                    modifier = Modifier.fillMaxWidth(),
+                    progress = if (qnnIndeterminate) null else qnnProgress,
+                )
+                Spacer(Modifier.height(12.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    if (qnnDownloadCompleted) {
+                        TextButton(
+                            text = stringResource(android.R.string.ok),
+                            onClick = {
+                                qnnDownloadDialog = false
+                                qnnDownloadJob = null
+                            },
+                            modifier = Modifier.weight(1f),
+                            colors = ButtonDefaults.textButtonColorsPrimary(),
+                        )
+                    } else {
+                        TextButton(
+                            text = stringResource(android.R.string.cancel),
+                            onClick = {
+                                qnnDownloadJob?.cancel()
+                                qnnDownloadDialog = false
                             },
                             modifier = Modifier.weight(1f),
                             colors = ButtonDefaults.textButtonColorsPrimary(),

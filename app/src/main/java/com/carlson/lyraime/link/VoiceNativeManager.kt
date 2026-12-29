@@ -27,9 +27,9 @@ object VoiceNativeManager {
             }
         }
 
-        // DSP libs are only loaded on devices whose SoC matches the packaged QNN
-        // variant; a failed load must not break CPU-only inference.
-        if (!qnnDspLoaded && !VoiceBackendSelector.isQnnBroken() && QnnDspManager.isDeviceSupported()) {
+        // DSP libs are only loaded when the runtime for this device SoC has been
+        // installed from settings; a failed load must not break CPU-only inference.
+        if (!qnnDspLoaded && !VoiceBackendSelector.isQnnBroken() && QnnDspManager.isReady()) {
             try {
                 val dsp = QnnDspManager.getLibs()
                 if (dsp != null) {

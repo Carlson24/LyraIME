@@ -52,4 +52,17 @@ class QnnSocMatcherTest :
             QnnSocMatcher.isSupported(null, "SM8850P") shouldBe false
             QnnSocMatcher.isSupported("", "SM8850P") shouldBe false
         }
+
+        "resolves the QNN variant from the device SoC" {
+            QnnSocMatcher.variantForSoc("SM8850P") shouldBe "v81"
+            QnnSocMatcher.variantForSoc("sm8750") shouldBe "v79"
+            QnnSocMatcher.variantForSoc("SM8650-AB") shouldBe "v75"
+            QnnSocMatcher.variantForSoc("SM8550") shouldBe "v73"
+            QnnSocMatcher.variantForSoc("SM8450") shouldBe "v69"
+            QnnSocMatcher.variantForSoc("SM8475") shouldBe "v69"
+            QnnSocMatcher.variantForSoc("SM8350") shouldBe "v68"
+            QnnSocMatcher.variantForSoc("SM88501") shouldBe null
+            QnnSocMatcher.variantForSoc("unknown") shouldBe null
+            QnnSocMatcher.variantForSoc(null) shouldBe null
+        }
     })

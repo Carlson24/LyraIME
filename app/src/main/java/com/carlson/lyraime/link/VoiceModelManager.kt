@@ -243,6 +243,24 @@ object VoiceModelManager {
         }
 
         cleanupNonModelFiles(targetDir)
+        makeSharedLibsReadOnly(targetDir)
+    }
+
+    /**
+     * Downloads are mutable until installed; mark model `.so` files read-only so
+     * dynamic code loading also works on Android 17+ with targetSdk 37.
+     */
+    private fun makeSharedLibsReadOnly(dir: File) {
+        dir.walkTopDown()
+            .filter { it.isFile && it.name.endsWith(".so") }
+            .forEach { file ->
+                if (file.canWrite()) {
+                    file.setReadOnly()
+                }
+                check(!file.canWrite()) {
+                    "Voice model shared library is still writable: ${file.absolutePath}"
+                }
+            }
     }
 
     /**
@@ -279,6 +297,7 @@ object VoiceModelManager {
                     if (!child.renameTo(dest)) child.copyTo(dest, overwrite = true)
                 }
             }
+            makeSharedLibsReadOnly(target)
             Timber.i("Voice model: installed archive for backend=$backend (detected by content)")
             return backend
         } finally {
