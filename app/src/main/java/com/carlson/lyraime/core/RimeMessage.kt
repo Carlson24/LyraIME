@@ -5,6 +5,8 @@
 
 package com.carlson.lyraime.core
 
+import com.carlson.lyraime.ime.command.withCommandDisplayText
+
 sealed class RimeMessage<T>(
     open val data: T,
 ) {
@@ -195,7 +197,7 @@ sealed class RimeMessage<T>(
                 CompositionMessage(params[0] as CompositionProto)
 
             MessageType.Menu ->
-                CandidateMenuMessage(params[0] as MenuProto)
+                CandidateMenuMessage((params[0] as MenuProto).withCommandDisplayText())
 
             MessageType.Status ->
                 StatusMessage(params[0] as StatusProto)
@@ -206,7 +208,7 @@ sealed class RimeMessage<T>(
                         params[0] as Int,
                         params[1] as Int,
                         params[2] as Array<CandidateProto>,
-                    ),
+                    ).withCommandDisplayText(),
                 )
 
             MessageType.Key ->

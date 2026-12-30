@@ -9,6 +9,7 @@ import android.annotation.SuppressLint
 import android.app.Dialog
 import android.content.ClipData
 import android.content.ClipDescription
+import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
@@ -58,13 +59,18 @@ import com.carlson.lyraime.data.stats.InputStatsRepository
 import com.carlson.lyraime.data.theme.ColorManager
 import com.carlson.lyraime.data.theme.Theme
 import com.carlson.lyraime.data.theme.ThemeManager
+import com.carlson.lyraime.ime.command.CandidateCommand
+import com.carlson.lyraime.ime.command.CandidateCommandParser
 import com.carlson.lyraime.ime.composition.CandidatesView
 import com.carlson.lyraime.ime.composition.TargetTextSnapshot
 import com.carlson.lyraime.ime.keyboard.InputFeedbackManager
+import com.carlson.lyraime.ime.keyboard.KeyCode
 import com.carlson.lyraime.ime.keyboard.KeyboardWindow
 import com.carlson.lyraime.link.SherpaSpeechClient
 import com.carlson.lyraime.receiver.RimeIntentReceiver
 import com.carlson.lyraime.util.any
+import com.carlson.lyraime.util.buildIntentFromArgument
+import com.carlson.lyraime.util.customFormatDateTime
 import com.carlson.lyraime.util.forceShowSelf
 import com.carlson.lyraime.util.ignoreErrors
 import com.carlson.lyraime.util.monitorCursorAnchor
@@ -281,8 +287,13 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
     private fun handleRimeMessage(it: RimeMessage<*>) {
         when (it) {
             is RimeMessage.CommitTextMessage -> {
-                if (!it.data.text.isNullOrEmpty()) {
-                    commitText(it.data.text)
+                val text = it.data.text
+                if (!text.isNullOrEmpty()) {
+                    if (CandidateCommandParser.isCommandCandidate(text)) {
+                        handleCommandCandidate(text)
+                    } else {
+                        commitText(text)
+                    }
                 }
             }
 
@@ -352,6 +363,76 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
 
             else -> {}
         }
+    }
+
+    private fun handleCommandCandidate(text: String) {
+        val candidate = CandidateCommandParser.parse(text) ?: return
+        discardComposingTextForCommand()
+        when (val command = candidate.command) {
+            is CandidateCommand.Run -> runCandidateCommand(command.target)
+
+            is CandidateCommand.Send -> sendCandidateKey(command.keySpec)
+
+            is CandidateCommand.Toggle -> toggleCandidateOption(command.option)
+
+            is CandidateCommand.Date -> commitText(customFormatDateTime(command.pattern))
+
+            is CandidateCommand.Text -> if (command.text.isNotEmpty()) commitText(command.text)
+
+            is CandidateCommand.Unknown -> {
+                Timber.w("Unknown candidate command: ${command.name}(${command.argument})")
+            }
+        }
+    }
+
+    private fun runCandidateCommand(target: String) {
+        val intent =
+            buildIntentFromArgument(target) ?: run {
+                Timber.w("Unknown candidate command target: $target")
+                return
+            }
+        intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_HISTORY
+        runCatching { startActivity(intent) }
+            .onFailure { Timber.w(it, "Failed to run candidate command target: $target") }
+    }
+
+    private fun sendCandidateKey(keySpec: String) {
+        val (keyCode, modifiers) = KeyCode.parse(keySpec)
+        if (keyCode == 0) {
+            Timber.w("Invalid candidate command key sequence: $keySpec")
+            return
+        }
+        sendDownUpKeyEvent(keyCode, modifiers)
+    }
+
+    private fun toggleCandidateOption(option: String) {
+        if (option.isEmpty()) {
+            Timber.w("Empty candidate command option")
+            return
+        }
+        postRimeJob {
+            val current = getRuntimeOption(option)
+            setRuntimeOption(option, !current)
+        }
+    }
+
+    private fun discardComposingTextForCommand() {
+        currentInputConnection?.let { ic ->
+            runCatching {
+                ic.beginBatchEdit()
+                try {
+                    if (composingText.isNotEmpty()) {
+                        ic.setComposingText("", 1)
+                    }
+                    ic.finishComposingText()
+                } finally {
+                    ic.endBatchEdit()
+                }
+            }.onFailure { Timber.w(it, "discardComposingTextForCommand failed") }
+        }
+        composingText = ""
+        cursorComposingText = ""
+        scheduleFloatingSyncInputUpdate()
     }
 
     private fun replaceInputView(theme: Theme): InputView {

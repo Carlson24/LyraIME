@@ -14,6 +14,7 @@ import com.carlson.lyraime.data.packaging.PackageStateManager
 import com.carlson.lyraime.data.packaging.SchemaPackageManager
 import com.carlson.lyraime.data.prefs.AppPrefs
 import com.carlson.lyraime.data.theme.ThemeManager
+import com.carlson.lyraime.ime.command.withCommandDisplayText
 import com.carlson.lyraime.ime.core.InlinePreeditMode
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.BufferOverflow
@@ -352,7 +353,7 @@ class Rime :
         startIndex: Int,
         limit: Int,
     ): Array<CandidateProto> = withRimeContext {
-        getRimeCandidates(startIndex, limit)
+        getRimeCandidates(startIndex, limit).withCommandDisplayText()
     }
 
     override suspend fun setCandidatePagingMode(enabled: Boolean) = withRimeContext {

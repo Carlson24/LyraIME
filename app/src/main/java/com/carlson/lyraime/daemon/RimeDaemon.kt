@@ -18,6 +18,7 @@ import com.carlson.lyraime.core.lifecycleScope
 import com.carlson.lyraime.core.whenReady
 import com.carlson.lyraime.data.stats.InputStatsCandidateTracker
 import com.carlson.lyraime.data.stats.InputStatsRepository
+import com.carlson.lyraime.ime.command.CandidateCommandParser
 import com.carlson.lyraime.ui.main.LogActivity
 import com.carlson.lyraime.util.CrashLogExporter
 import com.carlson.lyraime.util.appContext
@@ -184,7 +185,7 @@ object RimeDaemon {
         }
         if (it is RimeMessage.CommitTextMessage) {
             val text = it.data.text
-            if (!text.isNullOrEmpty()) {
+            if (!text.isNullOrEmpty() && !CandidateCommandParser.isCommandCandidate(text)) {
                 val candidateType = InputStatsCandidateTracker.consumeType(text)
                 val status = realRime.statusCached
                 InputStatsRepository.recordRimeCommit(
