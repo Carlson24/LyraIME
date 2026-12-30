@@ -23,6 +23,18 @@ class CandidateCommandParserTest :
                 )
         }
 
+        "preserves icon markup in display text" {
+            val parsed =
+                CandidateCommandParser.parse(
+                    "\$CMD(\"['ic@file-document-outline'日志]\", \"ime.run(com.carlson.lyraime/.ui.main.LogActivity)\")",
+                )
+            parsed shouldBe
+                CommandCandidate(
+                    displayText = "['ic@file-document-outline'日志]",
+                    command = CandidateCommand.Run("com.carlson.lyraime/.ui.main.LogActivity"),
+                )
+        }
+
         "parses ime.send candidate" {
             val parsed =
                 CandidateCommandParser.parse(
@@ -57,6 +69,62 @@ class CandidateCommandParserTest :
                     displayText = "date",
                     command = CandidateCommand.Date("YYYY年MM月DD日 (E)"),
                 )
+        }
+
+        "resolves date candidate display text using the typed date pattern" {
+            val parsed =
+                CandidateCommandParser.parse(
+                    "\$CMD(\"date[yyyy年MM月dd日]\", \"type.date(yyyy年MM月dd日)\")",
+                )!!
+            var formattedPattern = ""
+            val display =
+                parsed.resolveDisplayText { pattern ->
+                    formattedPattern = pattern
+                    "2026年12月30日"
+                }
+            formattedPattern shouldBe "yyyy年MM月dd日"
+            display shouldBe "2026年12月30日"
+        }
+
+        "requires a complete date marker in the display text" {
+            listOf(
+                "date",
+                "date[yyyy年MM月dd日",
+                "date[]",
+                "date][yyyy",
+                "yyyy年MM月dd日",
+            ).forEach { label ->
+                label.hasCompleteDateMarker() shouldBe false
+                val parsed =
+                    CandidateCommandParser.parse(
+                        "\$CMD(\"$label\", \"type.date(yyyy年MM月dd日)\")",
+                    )!!
+                parsed.resolveDisplayText { error("formatter should not be called") } shouldBe label
+            }
+
+            listOf(
+                "date[yyyy年MM月dd日]",
+                "日期 date[yyyy-MM-dd]",
+                "prefix date[yyyy] suffix",
+            ).forEach { label ->
+                label.hasCompleteDateMarker() shouldBe true
+            }
+        }
+
+        "keeps display text for non-date commands" {
+            val parsed =
+                CandidateCommandParser.parse(
+                    "\$CMD(\"[日志]\", \"ime.run(com.carlson.lyraime/.ui.main.LogActivity)\")",
+                )!!
+            parsed.resolveDisplayText { error("formatter should not be called") } shouldBe "[日志]"
+        }
+
+        "falls back to original display text when date formatting fails" {
+            val parsed =
+                CandidateCommandParser.parse(
+                    "\$CMD(\"date[invalid]\", \"type.date(invalid)\")",
+                )!!
+            parsed.resolveDisplayText { error("bad pattern") } shouldBe "date[invalid]"
         }
 
         "decodes type.text escapes in the outer command string" {
@@ -171,5 +239,17 @@ class CandidateCommandParserTest :
 
             val plain = CandidateProto(text = "普通候选", comment = "", type = "", label = "1")
             plain.withCommandDisplayText() shouldBe plain
+        }
+
+        "replaces date candidate display text with formatted date" {
+            val command =
+                CandidateProto(
+                    text = "\$CMD(\"date[yyyy年MM月dd日]\", \"type.date(yyyy年MM月dd日)\")",
+                    comment = "",
+                    type = "js",
+                    label = "1",
+                )
+            command.withCommandDisplayText { "2026年12月30日" } shouldBe
+                command.copy(text = "2026年12月30日")
         }
     })

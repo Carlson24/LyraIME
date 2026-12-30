@@ -8,6 +8,7 @@ package com.carlson.lyraime.ime.command
 import com.carlson.lyraime.core.CandidateProto
 import com.carlson.lyraime.core.MenuProto
 import com.carlson.lyraime.core.RimeMessage
+import com.carlson.lyraime.util.customFormatDateTime
 
 sealed interface CandidateCommand {
     data class Run(
@@ -41,6 +42,23 @@ data class CommandCandidate(
     val command: CandidateCommand,
 )
 
+private val COMPLETE_DATE_MARKER = Regex("""date\[[^\[\]]+]""")
+
+fun String.hasCompleteDateMarker(): Boolean = COMPLETE_DATE_MARKER.containsMatchIn(this)
+
+fun CommandCandidate.resolveDisplayText(
+    formatDate: (String) -> String = ::customFormatDateTime,
+): String = when (val cmd = command) {
+    is CandidateCommand.Date ->
+        if (displayText.hasCompleteDateMarker()) {
+            runCatching { formatDate(cmd.pattern) }.getOrElse { displayText }
+        } else {
+            displayText
+        }
+
+    else -> displayText
+}
+
 object CandidateCommandParser {
     private const val PREFIX = "\$CMD("
     private const val HEX_DIGITS = "0123456789abcdefABCDEF"
@@ -73,7 +91,10 @@ object CandidateCommandParser {
         )
     }
 
-    fun displayText(candidate: String): String = parse(candidate)?.displayText ?: candidate
+    fun displayText(
+        candidate: String,
+        formatDate: (String) -> String = ::customFormatDateTime,
+    ): String = parse(candidate)?.resolveDisplayText(formatDate) ?: candidate
 
     fun isCommandCandidate(candidate: String): Boolean = parse(candidate) != null
 
@@ -166,29 +187,37 @@ object CandidateCommandParser {
     }
 }
 
-fun CandidateProto.withCommandDisplayText(): CandidateProto {
-    val displayText = CandidateCommandParser.displayText(text)
+fun CandidateProto.withCommandDisplayText(
+    formatDate: (String) -> String = ::customFormatDateTime,
+): CandidateProto {
+    val displayText = CandidateCommandParser.displayText(text, formatDate)
     return if (displayText == text) this else copy(text = displayText)
 }
 
-fun Array<CandidateProto>.withCommandDisplayText(): Array<CandidateProto> {
+fun Array<CandidateProto>.withCommandDisplayText(
+    formatDate: (String) -> String = ::customFormatDateTime,
+): Array<CandidateProto> {
     if (isEmpty()) return this
     var changed = false
     val mapped =
         map { candidate ->
-            val converted = candidate.withCommandDisplayText()
+            val converted = candidate.withCommandDisplayText(formatDate)
             if (converted !== candidate) changed = true
             converted
         }
     return if (changed) mapped.toTypedArray() else this
 }
 
-fun MenuProto.withCommandDisplayText(): MenuProto {
-    val mapped = candidates.withCommandDisplayText()
+fun MenuProto.withCommandDisplayText(
+    formatDate: (String) -> String = ::customFormatDateTime,
+): MenuProto {
+    val mapped = candidates.withCommandDisplayText(formatDate)
     return if (mapped === candidates) this else copy(candidates = mapped)
 }
 
-fun RimeMessage.CandidateListMessage.Data.withCommandDisplayText(): RimeMessage.CandidateListMessage.Data {
-    val mapped = candidates.withCommandDisplayText()
+fun RimeMessage.CandidateListMessage.Data.withCommandDisplayText(
+    formatDate: (String) -> String = ::customFormatDateTime,
+): RimeMessage.CandidateListMessage.Data {
+    val mapped = candidates.withCommandDisplayText(formatDate)
     return if (mapped === candidates) this else copy(candidates = mapped)
 }

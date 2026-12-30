@@ -19,6 +19,7 @@ import com.carlson.lyraime.data.theme.CandidateStyleResolver
 import com.carlson.lyraime.data.theme.ColorManager
 import com.carlson.lyraime.data.theme.FontManager
 import com.carlson.lyraime.data.theme.Theme
+import com.carlson.lyraime.ime.icon.buildIconText
 import com.carlson.lyraime.util.sp
 import splitties.dimensions.dp
 import splitties.views.dsl.core.Ui
@@ -64,11 +65,12 @@ class LabeledCandidateItemUi(
         val labelFg = if (highlighted) highlightLabelColor else labelColor
         val textFg = if (highlighted) highlightCandidateTextColor else textColor
         val commentFg = if (highlighted) highlightCommentTextColor else commentColor
+        val candidateText = buildIconText(ctx, candidate.text)
         root.text =
             buildSpannedString {
                 inSpanWith(labelFg, ctx.sp(labelSize.toFloat()), font) { append(candidate.label) }
                 append(" ")
-                inSpanWith(textFg, ctx.sp(textSize.toFloat()), font) { append(candidate.text) }
+                inSpanWith(textFg, ctx.sp(textSize.toFloat()), font) { append(candidateText) }
                 if (candidate.comment.isNotBlank()) {
                     append(" ")
                     inSpanWith(commentFg, ctx.sp(commentSize.toFloat()), font) { append(candidate.comment) }

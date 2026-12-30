@@ -31,6 +31,21 @@ $CMD("[中英]", "ime.toggle(ascii_mode)")
 $CMD("[你好]", "type.text(你好\n世界)")
 ```
 
+## 显示文本中的图标
+
+显示文本支持用单引号包裹的 `'ic@图标名'` 片段，在候选中内联显示图标，图标名前后的文本照常显示：
+
+```text
+$CMD("['ic@file-document-outline'日志]", "ime.run(com.carlson.lyraime/.ui.main.LogActivity)")
+$CMD("['ic@rotate-left'撤销]", "ime.send(Control+z)")
+$CMD("['ic@keyboard-close'中英]", "ime.toggle(ascii_mode)")
+```
+
+- 图标名与键盘主题的 `ic@...` 名称一致，使用相同的 Iconics / Community Material 图标体系，例如 `rotate-left`、`keyboard-close`、`archive-refresh-outline`。
+- 一个候选可以包含多个图标，图标之间和图标旁边都可以带文本。
+- 图标颜色跟随候选文字颜色和主题配色，高亮候选时同样跟随高亮文字颜色。
+- 无法识别的图标名会按原始文本显示，不会导致崩溃。
+
 ## 命令
 
 ### `ime.run(目标)`
@@ -62,7 +77,17 @@ ime.toggle(ascii_punct)
 
 ### `type.date(格式)`
 
-使用当前日期时间，按 ICU `SimpleDateFormat` 模式格式化后上屏。模式字符串原样传递，大小写语义遵循 ICU：
+使用当前日期时间，按 ICU `SimpleDateFormat` 模式格式化后上屏。日期候选的第一个参数必须包含完整的 `date[格式]` 标记，并显示按命令格式实时解析出的日期结果：
+
+```text
+$CMD("date[yyyy年MM月dd日]", "type.date(yyyy年MM月dd日)")
+```
+
+例如当前日期为 2026 年 12 月 30 日时，候选直接显示 `2026年12月30日`，而不是 `date[yyyy年MM月dd日]`。日期候选在候选刷新时按当前时间重新计算；格式化失败时回退显示第一个参数。
+
+如果第一个参数缺少完整的 `date[格式]` 标记（例如 `date`、`date[yyyy年MM月dd日` 或 `date[]`），即使命令是 `type.date(...)`，也不会被当作日期显示，候选保留原始的第一个参数。标记前后可以包含其他文本，例如 `日期 date[yyyy-MM-dd]`。选中候选时仍按 `type.date(...)` 命令执行。
+
+格式模式字符串原样传递，大小写语义遵循 ICU：
 
 | 含义 | 写法 |
 | --- | --- |

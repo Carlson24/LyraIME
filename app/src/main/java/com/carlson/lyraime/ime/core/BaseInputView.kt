@@ -40,6 +40,7 @@ import com.carlson.lyraime.data.theme.ThemeManager
 import com.carlson.lyraime.data.theme.ThemePrefs
 import com.carlson.lyraime.data.theme.ToolbarConfigResolver
 import com.carlson.lyraime.data.theme.model.ActionValue
+import com.carlson.lyraime.ime.icon.buildIconText
 import com.carlson.lyraime.ime.keyboard.InputFeedbackManager
 import com.carlson.lyraime.ime.keyboard.KeyCode
 import com.carlson.lyraime.ime.keyboard.KeyboardWindow
@@ -101,10 +102,11 @@ abstract class BaseInputView(
                 textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 16f, themedContext.resources.displayMetrics)
             }
         val availWidthPx = (popupWidthDp - 24) * density
+        val richText = buildIconText(themedContext, text)
         val title = buildSpannedString {
             bold {
                 color(highlightColor) {
-                    append(truncateText(text, popupWidthDp, textPaint, availWidthPx))
+                    append(truncateText(richText, popupWidthDp, textPaint, availWidthPx))
                 }
             }
         }
@@ -193,7 +195,7 @@ abstract class BaseInputView(
     }
 
     private fun truncateText(
-        text: String,
+        text: CharSequence,
         maxWidthDp: Int,
         paint: TextPaint,
         availWidthPx: Float,

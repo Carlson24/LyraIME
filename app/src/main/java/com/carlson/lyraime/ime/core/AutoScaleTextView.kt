@@ -9,11 +9,13 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Rect
+import android.text.Spanned
 import android.text.TextUtils
 import android.util.AttributeSet
 import android.view.Gravity
 import android.widget.TextView
 import androidx.core.graphics.withSave
+import com.carlson.lyraime.ime.icon.IconSpan
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.max
@@ -51,6 +53,14 @@ constructor(
     private var needsMeasureText = true
     private val fontMetrics = Paint.FontMetrics()
     private val textBounds = Rect()
+
+    private data class IconSegment(
+        val start: Int,
+        val end: Int,
+        val span: IconSpan,
+    )
+
+    private var iconSegments: List<IconSegment> = emptyList()
 
     private var needsCalculateTransform = true
     private var translateY = 0.0f
@@ -115,31 +125,76 @@ constructor(
         return measureTextBounds().width() + paddingLeft + paddingRight
     }
 
+    private fun collectIconSegments(): List<IconSegment> {
+        val spanned = text as? Spanned ?: return emptyList()
+        val spans = spanned.getSpans(0, spanned.length, IconSpan::class.java)
+        if (spans.isEmpty()) return emptyList()
+        return spans
+            .map { span ->
+                IconSegment(
+                    start = spanned.getSpanStart(span),
+                    end = spanned.getSpanEnd(span),
+                    span = span,
+                )
+            }
+            .filter { it.start in 0 until it.end && it.end <= text.length }
+            .sortedBy { it.start }
+    }
+
     private fun measureTextBounds(): Rect {
         if (needsMeasureText) {
             val paint = paint
             paint.getFontMetrics(fontMetrics)
-            val codePointCount = Character.codePointCount(text, 0, text.length)
-            if (codePointCount == 1) {
-                // use actual text bounds when there is only one "character",
-                // eg. full-width punctuation
-                CharArray(text.length).also {
-                    TextUtils.getChars(text, 0, text.length, it, 0)
-                    paint.getTextBounds(it, 0, text.length, textBounds)
+            val segments = collectIconSegments()
+            iconSegments = segments
+            if (segments.isNotEmpty()) {
+                var width = 0f
+                var last = 0
+                var iconTop = Float.POSITIVE_INFINITY
+                var iconBottom = Float.NEGATIVE_INFINITY
+                val iconSize = paint.textSize
+                val centerY = (fontMetrics.ascent + fontMetrics.descent) / 2f
+                segments.forEach { segment ->
+                    if (segment.start > last) {
+                        width += paint.measureText(text, last, segment.start)
+                    }
+                    width += segment.span.iconWidth(paint)
+                    iconTop = minOf(iconTop, centerY - iconSize / 2f)
+                    iconBottom = maxOf(iconBottom, centerY + iconSize / 2f)
+                    last = segment.end
                 }
-            } else {
-                val inkBounds = Rect()
-                paint.getTextBounds(text, 0, text.length, inkBounds)
+                if (last < text.length) {
+                    width += paint.measureText(text, last, text.length)
+                }
                 textBounds.set(
-                    // left =
                     0,
-                    // top =
-                    min(floor(fontMetrics.top).toInt(), inkBounds.top),
-                    // right =
-                    ceil(paint.measureText(text, 0, text.length)).toInt(),
-                    // bottom =
-                    max(ceil(fontMetrics.bottom).toInt(), inkBounds.bottom),
+                    floor(minOf(fontMetrics.top, iconTop)).toInt(),
+                    ceil(width).toInt(),
+                    ceil(maxOf(fontMetrics.bottom, iconBottom)).toInt(),
                 )
+            } else {
+                val codePointCount = Character.codePointCount(text, 0, text.length)
+                if (codePointCount == 1) {
+                    // use actual text bounds when there is only one "character",
+                    // eg. full-width punctuation
+                    CharArray(text.length).also {
+                        TextUtils.getChars(text, 0, text.length, it, 0)
+                        paint.getTextBounds(it, 0, text.length, textBounds)
+                    }
+                } else {
+                    val inkBounds = Rect()
+                    paint.getTextBounds(text, 0, text.length, inkBounds)
+                    textBounds.set(
+                        // left =
+                        0,
+                        // top =
+                        min(floor(fontMetrics.top).toInt(), inkBounds.top),
+                        // right =
+                        ceil(paint.measureText(text, 0, text.length)).toInt(),
+                        // bottom =
+                        max(ceil(fontMetrics.bottom).toInt(), inkBounds.bottom),
+                    )
+                }
             }
             needsMeasureText = false
         }
@@ -251,7 +306,25 @@ constructor(
             translate(scrollX.toFloat(), scrollY.toFloat())
             scale(textScaleX, textScaleY, 0f, translateY)
             translate(translateX, translateY)
-            drawText(text, 0, text.length, 0f, 0f, paint)
+            val segments = iconSegments
+            if (segments.isEmpty()) {
+                drawText(text, 0, text.length, 0f, 0f, paint)
+            } else {
+                var x = 0f
+                var last = 0
+                segments.forEach { segment ->
+                    if (segment.start > last) {
+                        drawText(text, last, segment.start, x, 0f, paint)
+                        x += paint.measureText(text, last, segment.start)
+                    }
+                    segment.span.drawIcon(this, x, 0f, paint)
+                    x += segment.span.iconWidth(paint)
+                    last = segment.end
+                }
+                if (last < text.length) {
+                    drawText(text, last, text.length, x, 0f, paint)
+                }
+            }
         }
     }
 

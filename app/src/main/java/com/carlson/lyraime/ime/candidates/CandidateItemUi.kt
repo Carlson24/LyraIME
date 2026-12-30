@@ -20,6 +20,7 @@ import com.carlson.lyraime.data.theme.FontManager
 import com.carlson.lyraime.data.theme.Theme
 import com.carlson.lyraime.data.theme.model.GeneralStyle
 import com.carlson.lyraime.ime.core.AutoScaleTextView
+import com.carlson.lyraime.ime.icon.buildIconText
 import com.carlson.lyraime.ime.keyboard.GestureFrame
 import com.carlson.lyraime.util.roundedRippleDrawable
 import splitties.dimensions.dp
@@ -264,7 +265,7 @@ class CandidateItemUi(
             label.setTextColor(lColor)
         }
 
-        text.text = item.text
+        text.text = buildIconText(ctx, item.text)
         text.setTextColor(tColor)
 
         val commentText = item.comment
