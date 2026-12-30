@@ -1464,12 +1464,8 @@
     <string name="toolbar_popup_type_delete_confirm">刪除候選類型「%1$s」？</string>
     <string name="toolbar_popup_type_missing">候選類型不存在</string>
     <string name="toolbar_popup_type_page_title">%1$s 類型候選</string>
-    <string name="variant_panel_title">異體字</string>
-    <string name="variant_panel_subtitle">%1$s「%2$s」 · 不會直接上屏</string>
-    <string name="variant_action_result">替換目前結果</string>
-    <string name="variant_action_pending">作為部件</string>
-    <string name="variant_action_component">替換表達式中的部件</string>
-    <string name="variant_panel_choose_target">替換哪一部分</string>
+    <string name="variant_panel_label_result">結果：%1$s</string>
+    <string name="variant_panel_label_component">部件：%1$s</string>
     <string name="variant_panel_empty_title">未收錄這個字的直接關聯字形</string>
     <string name="variant_panel_empty_hint">目前字形仍可使用；也可以改選表達式裡的其他部件。</string>
     <string name="variant_panel_current">目前字</string>

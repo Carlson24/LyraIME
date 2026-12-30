@@ -1464,12 +1464,8 @@
     <string name="toolbar_popup_type_delete_confirm">Delete candidate type "%1$s"?</string>
     <string name="toolbar_popup_type_missing">Candidate type not found</string>
     <string name="toolbar_popup_type_page_title">%1$s candidate type</string>
-    <string name="variant_panel_title">Variants</string>
-    <string name="variant_panel_subtitle">%1$s “%2$s” · not committed automatically</string>
-    <string name="variant_action_result">Replace current result</string>
-    <string name="variant_action_pending">Use as component</string>
-    <string name="variant_action_component">Replace component</string>
-    <string name="variant_panel_choose_target">Replace which part</string>
+    <string name="variant_panel_label_result">Result: %1$s</string>
+    <string name="variant_panel_label_component">Component: %1$s</string>
     <string name="variant_panel_empty_title">No directly related glyphs are recorded for this character</string>
     <string name="variant_panel_empty_hint">The current glyph is still usable. You can also choose another component in the expression.</string>
     <string name="variant_panel_current">Current glyph</string>

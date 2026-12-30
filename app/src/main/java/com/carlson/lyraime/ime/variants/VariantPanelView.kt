@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.text.TextPaint
 import android.text.TextUtils
 import android.util.TypedValue
 import android.view.Gravity
@@ -16,6 +17,7 @@ import android.widget.TextView
 import com.carlson.lyraime.R
 import com.carlson.lyraime.core.VariantSession
 import com.carlson.lyraime.core.VariantTargetKind
+import com.carlson.lyraime.data.theme.FontManager
 
 /**
  * O 模式内的异体字面板。只负责展示一次替换请求和收集选择，
@@ -40,6 +42,8 @@ class VariantPanelView(
     private var selectedCodePoint: Int? = null
     private var busy = false
     private var lastLayoutWidth = 0
+    private var baseTypeface: Typeface = FontManager.getTypeface()
+    private var boldTypeface: Typeface = Typeface.create(baseTypeface, Typeface.BOLD)
 
     private val content = LinearLayout(context)
 
@@ -95,66 +99,81 @@ class VariantPanelView(
     private fun render() {
         content.removeAllViews()
         val current = session ?: return
+        baseTypeface = FontManager.getTypeface()
+        boldTypeface = Typeface.create(baseTypeface, Typeface.BOLD)
 
         content.addView(
-            header(current),
+            topBar(current),
             LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT),
         )
-        if (current.components.isNotEmpty()) {
-            content.addView(
-                targetRow(current),
-                LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply {
-                    topMargin = dp(10)
-                },
-            )
-        }
+        content.addView(
+            divider(),
+            LayoutParams(LayoutParams.MATCH_PARENT, dp(1)).apply {
+                topMargin = dp(10)
+            },
+        )
         content.addView(
             glyphs(current),
             LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f).apply {
-                topMargin = dp(10)
+                topMargin = dp(8)
                 bottomMargin = dp(8)
             },
         )
         content.addView(
+            divider(),
+            LayoutParams(LayoutParams.MATCH_PARENT, dp(1)),
+        )
+        content.addView(
             footer(current),
-            LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT),
+            LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply {
+                topMargin = dp(10)
+            },
         )
     }
 
+    private fun topBar(current: VariantSession): View {
+        val row = LinearLayout(context).apply {
+            orientation = HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        row.addView(
+            header(current),
+            LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT),
+        )
+        if (current.components.isNotEmpty()) {
+            row.addView(
+                targetRow(current),
+                LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f).apply {
+                    leftMargin = dp(12)
+                },
+            )
+        }
+        return row
+    }
+
     private fun header(current: VariantSession): View {
-        val box = LinearLayout(context).apply {
-            orientation = VERTICAL
-        }
-        val title = TextView(context).apply {
-            text = context.getString(R.string.variant_panel_title)
+        val labelRes =
+            if (current.kind == VariantTargetKind.Result) {
+                R.string.variant_panel_label_result
+            } else {
+                R.string.variant_panel_label_component
+            }
+        return TextView(context).apply {
+            text = context.getString(labelRes, glyphOf(current.baseCodePoint))
             setTextColor(colors.text)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
-            setTypeface(typeface, Typeface.BOLD)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+            typeface = boldTypeface
         }
-        val baseGlyph = glyphOf(current.baseCodePoint)
-        val action = context.getString(actionLabel(current.kind))
-        val subtitle = TextView(context).apply {
-            text = context.getString(R.string.variant_panel_subtitle, action, baseGlyph)
-            setTextColor(colors.muted)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
-            setPadding(0, dp(2), 0, 0)
-        }
-        box.addView(title)
-        box.addView(subtitle)
-        return box
     }
 
     private fun targetRow(current: VariantSession): View {
-        val box = LinearLayout(context).apply {
-            orientation = VERTICAL
-        }
-        box.addView(label(context.getString(R.string.variant_panel_choose_target)))
         val scroll =
             HorizontalScrollView(context).apply {
                 isHorizontalScrollBarEnabled = false
             }
         val row = LinearLayout(context).apply {
             orientation = HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
         }
         current.components.forEachIndexed { componentPosition, target ->
             val selected =
@@ -162,6 +181,7 @@ class VariantPanelView(
                     current.targetIndex == target.index
             val chip = TextView(context).apply {
                 text = glyphOf(target.codePoint)
+                typeface = baseTypeface
                 gravity = Gravity.CENTER
                 setTextColor(if (selected) colors.background else colors.text)
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
@@ -193,8 +213,7 @@ class VariantPanelView(
             )
         }
         scroll.addView(row)
-        box.addView(scroll)
-        return box
+        return scroll
     }
 
     private fun glyphs(current: VariantSession): View {
@@ -214,6 +233,7 @@ class VariantPanelView(
                     setTextColor(colors.text)
                     setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
                     setPadding(dp(4), dp(8), dp(4), dp(4))
+                    typeface = baseTypeface
                 },
             )
             container.addView(
@@ -222,6 +242,7 @@ class VariantPanelView(
                     setTextColor(colors.muted)
                     setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
                     setPadding(dp(4), 0, dp(4), dp(8))
+                    typeface = baseTypeface
                 },
             )
         }
@@ -233,6 +254,7 @@ class VariantPanelView(
             GridLayout(context).apply {
                 columnCount = columns
             }
+        val glyphProbe = TextPaint().apply { typeface = baseTypeface }
         all.forEachIndexed { index, cp ->
             val isBase = index == 0
             val glyph = glyphOf(cp)
@@ -271,11 +293,11 @@ class VariantPanelView(
                     }
                 }
             }
-            val paint = TextView(context).paint
-            val hasGlyph = paint.hasGlyph(glyph)
+            val hasGlyph = glyphProbe.hasGlyph(glyph)
             val missingGlyph = context.getString(R.string.variant_panel_missing_glyph)
             val glyphView = TextView(context).apply {
                 text = if (hasGlyph) glyph else missingGlyph
+                typeface = baseTypeface
                 gravity = Gravity.CENTER
                 includeFontPadding = false
                 setTextColor(if (hasGlyph) colors.text else colors.muted)
@@ -291,6 +313,7 @@ class VariantPanelView(
                         selected -> context.getString(R.string.variant_panel_selected)
                         else -> context.getString(R.string.variant_panel_related)
                     }
+                typeface = baseTypeface
                 gravity = Gravity.CENTER
                 setTextColor(if (selected) colors.text else colors.muted)
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
@@ -352,18 +375,15 @@ class VariantPanelView(
         return row
     }
 
-    private fun label(text: String): TextView = TextView(context).apply {
-        this.text = text
-        setTextColor(colors.muted)
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
-        setPadding(0, 0, 0, dp(4))
+    private fun divider(): View = View(context).apply {
+        setBackgroundColor(withAlpha(colors.muted, 0.25f))
     }
 
     private fun actionButton(text: String, filled: Boolean): TextView = TextView(context).apply {
         this.text = text
+        typeface = boldTypeface
         gravity = Gravity.CENTER
         setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
-        setTypeface(typeface, Typeface.BOLD)
         setTextColor(if (filled) colors.background else colors.text)
         background =
             rounded(
@@ -371,12 +391,6 @@ class VariantPanelView(
                 stroke = if (filled) colors.text else withAlpha(colors.muted, 0.45f),
                 radius = dp(12),
             )
-    }
-
-    private fun actionLabel(kind: VariantTargetKind): Int = when (kind) {
-        VariantTargetKind.Result -> R.string.variant_action_result
-        VariantTargetKind.Pending -> R.string.variant_action_pending
-        VariantTargetKind.Component -> R.string.variant_action_component
     }
 
     private fun applyLabel(kind: VariantTargetKind): Int = when (kind) {
