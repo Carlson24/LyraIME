@@ -86,6 +86,23 @@ class CandidateCommandParserTest :
             display shouldBe "2026年12月30日"
         }
 
+        "preserves icon markup and surrounding text around a date marker" {
+            val parsed =
+                CandidateCommandParser.parse(
+                    "\$CMD(\"['ic@calendar' 日期: date[yyyy-MM-dd]]\", \"type.date(yyyy-MM-dd)\")",
+                )!!
+            parsed.resolveDisplayText { "2026-12-31" } shouldBe
+                "['ic@calendar' 日期: 2026-12-31]"
+        }
+
+        "replaces every complete date marker in display text" {
+            val parsed =
+                CandidateCommandParser.parse(
+                    "\$CMD(\"date[yyyy] - date[yyyy]\", \"type.date(yyyy)\")",
+                )!!
+            parsed.resolveDisplayText { "2026" } shouldBe "2026 - 2026"
+        }
+
         "requires a complete date marker in the display text" {
             listOf(
                 "date",
@@ -251,5 +268,15 @@ class CandidateCommandParserTest :
                 )
             command.withCommandDisplayText { "2026年12月30日" } shouldBe
                 command.copy(text = "2026年12月30日")
+
+            val iconCommand =
+                CandidateProto(
+                    text = "\$CMD(\"['ic@calendar'date[yyyy年MM月dd日]]\", \"type.date(yyyy年MM月dd日)\")",
+                    comment = "",
+                    type = "js",
+                    label = "1",
+                )
+            iconCommand.withCommandDisplayText { "2026年12月30日" } shouldBe
+                iconCommand.copy(text = "['ic@calendar'2026年12月30日]")
         }
     })

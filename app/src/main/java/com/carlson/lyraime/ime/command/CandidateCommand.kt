@@ -51,7 +51,12 @@ fun CommandCandidate.resolveDisplayText(
 ): String = when (val cmd = command) {
     is CandidateCommand.Date ->
         if (displayText.hasCompleteDateMarker()) {
-            runCatching { formatDate(cmd.pattern) }.getOrElse { displayText }
+            runCatching { formatDate(cmd.pattern) }
+                .getOrNull()
+                ?.let { formatted ->
+                    COMPLETE_DATE_MARKER.replace(displayText) { formatted }
+                }
+                ?: displayText
         } else {
             displayText
         }
