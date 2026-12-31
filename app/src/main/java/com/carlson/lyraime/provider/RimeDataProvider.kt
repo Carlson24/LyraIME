@@ -10,14 +10,17 @@ import android.graphics.Point
 import android.os.Build
 import android.os.CancellationSignal
 import android.os.ParcelFileDescriptor
+import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
 import android.provider.DocumentsContract.Root
 import android.provider.DocumentsProvider
 import android.webkit.MimeTypeMap
 import com.carlson.lyraime.R
+import com.carlson.lyraime.provider.AppDataDocumentStore.DataRoot
+import com.carlson.lyraime.provider.AppDataDocumentStore.DocumentNode
 import java.io.File
 import java.io.FileNotFoundException
-import java.io.IOException
+import com.carlson.lyraime.provider.AppDataDocumentId.Root as DataRootType
 
 class RimeDataProvider : DocumentsProvider() {
     companion object {
@@ -32,7 +35,7 @@ class RimeDataProvider : DocumentsProvider() {
                 "yaml",
             )
 
-        // path relative to baseDir that should be recognize as text files
+        // path relative to the external files dir that should be recognized as text files
         private val TEXT_FILES = emptyArray<String>()
 
         // The default columns to return information about a root if no specific
@@ -43,6 +46,7 @@ class RimeDataProvider : DocumentsProvider() {
                 Root.COLUMN_FLAGS,
                 Root.COLUMN_ICON,
                 Root.COLUMN_TITLE,
+                Root.COLUMN_SUMMARY,
                 Root.COLUMN_DOCUMENT_ID,
                 Root.COLUMN_MIME_TYPES,
             )
@@ -58,55 +62,70 @@ class RimeDataProvider : DocumentsProvider() {
                 Document.COLUMN_FLAGS,
                 Document.COLUMN_SIZE,
             )
-
-        private const val SEARCH_RESULTS_LIMIT = 50
     }
 
-    private lateinit var baseDir: File
-    private lateinit var docIdPrefix: String
-    private lateinit var textFilePaths: Array<String>
-
-    private val File.docId
-        get() = absolutePath.removePrefix(docIdPrefix)
-
-    private fun fileFromDocId(docId: String) = File(docIdPrefix, docId)
+    private lateinit var store: AppDataDocumentStore
+    private var textFilePaths: Array<String> = emptyArray()
 
     override fun onCreate(): Boolean {
-        baseDir = context!!.getExternalFilesDir(null) ?: return false
-        docIdPrefix = "${baseDir.parent}${File.separator}"
-        textFilePaths = Array(TEXT_FILES.size) { baseDir.resolve(TEXT_FILES[it]).absolutePath }
-        return true
+        val ctx = context ?: return false
+        val externalFilesDir = ctx.getExternalFilesDir(null)
+        val roots =
+            buildList {
+                externalFilesDir?.parentFile?.let { externalDataDir ->
+                    add(DataRoot(AppDataDocumentStore.ROOT_ID_EXTERNAL, DataRootType.EXTERNAL, externalDataDir))
+                }
+                add(
+                    DataRoot(
+                        AppDataDocumentStore.ROOT_ID_INTERNAL,
+                        DataRootType.INTERNAL,
+                        File(ctx.applicationInfo.dataDir),
+                    ),
+                )
+            }
+        store = AppDataDocumentStore(roots)
+        textFilePaths =
+            if (externalFilesDir == null) {
+                emptyArray()
+            } else {
+                Array(TEXT_FILES.size) { externalFilesDir.resolve(TEXT_FILES[it]).absolutePath }
+            }
+        return store.roots.isNotEmpty()
     }
 
-    override fun queryRoots(projection: Array<String>?) = MatrixCursor(projection ?: DEFAULT_ROOT_PROJECTION).apply {
-        newRow().apply {
-            add(Root.COLUMN_ROOT_ID, baseDir.docId)
-            add(
-                Root.COLUMN_FLAGS,
-                Root.FLAG_SUPPORTS_CREATE or Root.FLAG_LOCAL_ONLY or Root.FLAG_SUPPORTS_SEARCH or Root.FLAG_SUPPORTS_IS_CHILD,
-            )
-            add(Root.COLUMN_ICON, R.mipmap.ic_app_icon)
-            add(Root.COLUMN_TITLE, context!!.getString(R.string.trime_app_name))
-            add(Root.COLUMN_DOCUMENT_ID, baseDir.docId)
-            add(Root.COLUMN_MIME_TYPES, MIME_TYPE_WILDCARD)
+    override fun queryRoots(projection: Array<String>?): MatrixCursor = MatrixCursor(projection ?: DEFAULT_ROOT_PROJECTION).apply {
+        store.roots.forEach { root ->
+            newRow().apply {
+                add(Root.COLUMN_ROOT_ID, root.id)
+                add(
+                    Root.COLUMN_FLAGS,
+                    Root.FLAG_SUPPORTS_CREATE or
+                        Root.FLAG_LOCAL_ONLY or
+                        Root.FLAG_SUPPORTS_SEARCH or
+                        Root.FLAG_SUPPORTS_IS_CHILD,
+                )
+                add(Root.COLUMN_ICON, R.mipmap.ic_app_icon)
+                add(Root.COLUMN_TITLE, rootTitle(root))
+                add(Root.COLUMN_SUMMARY, root.dir.absolutePath)
+                add(Root.COLUMN_DOCUMENT_ID, store.rootDocumentId(root))
+                add(Root.COLUMN_MIME_TYPES, MIME_TYPE_WILDCARD)
+            }
         }
     }
 
     override fun queryDocument(
         documentId: String,
         projection: Array<out String>?,
-    ) = MatrixCursor(projection ?: DEFAULT_DOCUMENT_PROJECTION).apply {
-        newRowFromFile(fileFromDocId(documentId))
+    ): MatrixCursor = MatrixCursor(projection ?: DEFAULT_DOCUMENT_PROJECTION).apply {
+        newRowFromNode(store.resolveExisting(documentId))
     }
 
     override fun queryChildDocuments(
         parentDocumentId: String,
         projection: Array<String>?,
         sortOrder: String?,
-    ) = MatrixCursor(projection ?: DEFAULT_DOCUMENT_PROJECTION).apply {
-        fileFromDocId(parentDocumentId).listFiles()?.forEach {
-            newRowFromFile(it)
-        }
+    ): MatrixCursor = MatrixCursor(projection ?: DEFAULT_DOCUMENT_PROJECTION).apply {
+        store.children(parentDocumentId).forEach { newRowFromNode(it) }
     }
 
     override fun openDocument(
@@ -114,7 +133,7 @@ class RimeDataProvider : DocumentsProvider() {
         mode: String,
         signal: CancellationSignal?,
     ): ParcelFileDescriptor = ParcelFileDescriptor.open(
-        fileFromDocId(documentId),
+        store.resolveExisting(documentId).file,
         ParcelFileDescriptor.parseMode(mode),
     )
 
@@ -124,7 +143,7 @@ class RimeDataProvider : DocumentsProvider() {
         sizeHint: Point,
         signal: CancellationSignal?,
     ): AssetFileDescriptor {
-        val file = fileFromDocId(documentId)
+        val file = store.resolveExisting(documentId).file
         val pfd = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
         return AssetFileDescriptor(pfd, 0, file.length())
     }
@@ -135,68 +154,39 @@ class RimeDataProvider : DocumentsProvider() {
         mimeType: String,
         displayName: String,
     ): String {
-        val newFile = createAbstractFile(parentDocumentId, displayName)
-        try {
-            val ok =
-                if (mimeType == Document.MIME_TYPE_DIR) {
-                    newFile.mkdir()
-                } else {
-                    newFile.createNewFile()
-                }
-            if (!ok) {
-                throw FileNotFoundException("createDocument id=${newFile.path} failed")
-            }
-        } catch (e: IOException) {
-            throw FileNotFoundException("createDocument id=${newFile.path} failed: ${e.message}")
-        }
-        return newFile.docId
+        val parent = store.resolveExisting(parentDocumentId)
+        val node = store.create(parentDocumentId, mimeType == Document.MIME_TYPE_DIR, displayName)
+        notifyChanged(parent)
+        notifyRoot(node.root)
+        return node.docId
     }
 
     @Throws(FileNotFoundException::class)
     override fun deleteDocument(documentId: String) {
-        fileFromDocId(documentId).apply {
-            val ok =
-                if (isDirectory) {
-                    deleteRecursively()
-                } else {
-                    delete()
-                }
-            if (!ok) {
-                throw FileNotFoundException("deleteDocument id=$documentId failed")
-            }
-        }
+        val node = store.resolveExisting(documentId)
+        val parent = store.parentOf(node)
+        store.delete(documentId)
+        notifyChanged(parent)
+        notifyRoot(node.root)
     }
 
-    override fun getDocumentType(documentId: String): String = fileFromDocId(documentId).mimeType
+    override fun getDocumentType(documentId: String): String = store.resolveExisting(documentId).file.mimeType
 
     override fun isChildDocument(
         parentDocumentId: String,
         documentId: String,
-    ): Boolean = documentId.startsWith(parentDocumentId)
+    ): Boolean = store.isChildDocument(parentDocumentId, documentId)
 
     @Throws(FileNotFoundException::class)
     override fun copyDocument(
         sourceDocumentId: String,
         targetParentDocumentId: String,
     ): String {
-        val oldFile = fileFromDocId(sourceDocumentId)
-        val newFile = createAbstractFile(targetParentDocumentId, oldFile.name)
-        oldFile.apply {
-            try {
-                val ok =
-                    if (isDirectory) {
-                        copyRecursively(newFile)
-                    } else {
-                        copyTo(newFile).exists()
-                    }
-                if (!ok) {
-                    throw FileNotFoundException("copyDocument id=$sourceDocumentId to ${newFile.docId} failed")
-                }
-            } catch (e: Exception) {
-                throw FileNotFoundException("copyDocument id=$sourceDocumentId to ${newFile.docId} failed: ${e.message}")
-            }
-        }
-        return newFile.docId
+        val targetParent = store.resolveExisting(targetParentDocumentId)
+        val node = store.copy(sourceDocumentId, targetParentDocumentId)
+        notifyChanged(targetParent)
+        notifyRoot(node.root)
+        return node.docId
     }
 
     @Throws(FileNotFoundException::class)
@@ -204,13 +194,12 @@ class RimeDataProvider : DocumentsProvider() {
         documentId: String,
         displayName: String,
     ): String {
-        val oldFile = fileFromDocId(documentId)
-        val newFile = oldFile.resolveSibling(displayName)
-        if (newFile.exists()) {
-            throw FileNotFoundException("renameDocument id=$documentId to $displayName failed: target exists")
-        }
-        oldFile.renameTo(newFile)
-        return newFile.docId
+        val oldNode = store.resolveExisting(documentId)
+        val parent = store.parentOf(oldNode)
+        val newNode = store.rename(documentId, displayName)
+        notifyChanged(parent)
+        notifyRoot(oldNode.root)
+        return newNode.docId
     }
 
     @Throws(FileNotFoundException::class)
@@ -219,24 +208,53 @@ class RimeDataProvider : DocumentsProvider() {
         sourceParentDocumentId: String,
         targetParentDocumentId: String,
     ): String {
-        val oldFile = fileFromDocId(sourceDocumentId)
-        val newFile = createAbstractFile(targetParentDocumentId, oldFile.name)
-        oldFile.renameTo(newFile)
-        return newFile.docId
+        val oldNode = store.resolveExisting(sourceDocumentId)
+        val oldParent = store.parentOf(oldNode)
+        val targetParent = store.resolveExisting(targetParentDocumentId)
+        val newNode = store.move(sourceDocumentId, sourceParentDocumentId, targetParentDocumentId)
+        notifyChanged(oldParent, targetParent)
+        notifyRoot(oldNode.root, newNode.root)
+        return newNode.docId
     }
 
     @Throws(FileNotFoundException::class)
     override fun querySearchDocuments(
         rootId: String,
         query: String,
-        projection: Array<String>?,
-    ) = MatrixCursor(projection ?: DEFAULT_DOCUMENT_PROJECTION).apply {
-        val q = query.lowercase()
-        fileFromDocId(rootId)
-            .walk()
-            .filter { it.name.lowercase().contains(q) }
-            .take(SEARCH_RESULTS_LIMIT)
-            .forEach { newRowFromFile(it) }
+        projection: Array<out String>?,
+    ): MatrixCursor = MatrixCursor(projection ?: DEFAULT_DOCUMENT_PROJECTION).apply {
+        store.search(rootId, query).forEach { newRowFromNode(it) }
+    }
+
+    private fun rootShortTitle(type: DataRootType): String = context!!.getString(
+        when (type) {
+            DataRootType.EXTERNAL -> R.string.data_provider_root_external_title
+            DataRootType.INTERNAL -> R.string.data_provider_root_internal_title
+        },
+    )
+
+    private fun rootTitle(root: DataRoot): String = "${context!!.getString(R.string.trime_app_name)} · ${rootShortTitle(root.type)}"
+
+    private fun notifyChanged(
+        vararg nodes: DocumentNode?,
+    ) {
+        val ctx = context ?: return
+        val resolver = ctx.contentResolver
+        val authority = "${ctx.packageName}.provider"
+        nodes.filterNotNull().forEach { node ->
+            resolver.notifyChange(DocumentsContract.buildDocumentUri(authority, node.docId), null)
+        }
+    }
+
+    private fun notifyRoot(
+        vararg roots: DataRoot?,
+    ) {
+        val ctx = context ?: return
+        val resolver = ctx.contentResolver
+        val authority = "${ctx.packageName}.provider"
+        roots.filterNotNull().forEach { root ->
+            resolver.notifyChange(DocumentsContract.buildRootUri(authority, root.id), null)
+        }
     }
 
     private val File.mimeType: String
@@ -248,29 +266,18 @@ class RimeDataProvider : DocumentsProvider() {
                 else -> MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension) ?: MIME_TYPE_BIN
             }
 
-    private fun createAbstractFile(
-        parentDocumentId: String,
-        displayName: String,
-    ): File {
-        val parent = fileFromDocId(parentDocumentId)
-        var newFile = parent.resolve(displayName)
-        var noConflictId = 2
-        while (newFile.exists()) {
-            newFile = parent.resolve("$displayName ($noConflictId)")
-            noConflictId += 1
-        }
-        return newFile
-    }
-
     @Throws(FileNotFoundException::class)
-    private fun MatrixCursor.newRowFromFile(file: File) {
+    private fun MatrixCursor.newRowFromNode(node: DocumentNode) {
+        val file = node.file
         if (!file.exists()) {
             throw FileNotFoundException("File(path=${file.absolutePath}) not found")
         }
 
         val mimeType = file.mimeType
-        var flags =
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) Document.FLAG_SUPPORTS_COPY else 0
+        var flags = 0
+        if (!node.isRoot && Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            flags = flags or Document.FLAG_SUPPORTS_COPY
+        }
         if (file.canWrite()) {
             flags = flags or
                 if (file.isDirectory) {
@@ -279,7 +286,7 @@ class RimeDataProvider : DocumentsProvider() {
                     Document.FLAG_SUPPORTS_WRITE
                 }
         }
-        if (file.parentFile?.canWrite() == true) {
+        if (!node.isRoot && file.parentFile?.canWrite() == true) {
             flags = flags or
                 Document.FLAG_SUPPORTS_DELETE or
                 Document.FLAG_SUPPORTS_RENAME
@@ -292,9 +299,9 @@ class RimeDataProvider : DocumentsProvider() {
         }
 
         newRow().apply {
-            add(Document.COLUMN_DOCUMENT_ID, file.docId)
+            add(Document.COLUMN_DOCUMENT_ID, node.docId)
             add(Document.COLUMN_MIME_TYPE, mimeType)
-            add(Document.COLUMN_DISPLAY_NAME, file.name)
+            add(Document.COLUMN_DISPLAY_NAME, if (node.isRoot) rootShortTitle(node.root.type) else file.name)
             add(Document.COLUMN_LAST_MODIFIED, file.lastModified())
             add(Document.COLUMN_FLAGS, flags)
             add(Document.COLUMN_SIZE, file.length())

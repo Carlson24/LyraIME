@@ -1483,4 +1483,6 @@
     <string name="variant_panel_cd_related">關聯字形「%1$s」，第 %2$d 個，共 %3$d 個</string>
     <string name="variant_panel_cd_selected">，已選取</string>
     <string name="variant_panel_cd_missing">U+%1$04X</string>
+    <string name="data_provider_root_external_title">外部資料</string>
+    <string name="data_provider_root_internal_title">內部資料</string>
 </resources>

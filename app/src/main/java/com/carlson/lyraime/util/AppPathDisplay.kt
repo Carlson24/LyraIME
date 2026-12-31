@@ -10,6 +10,7 @@ import android.net.Uri
 import android.os.Environment
 import android.provider.DocumentsContract
 import com.carlson.lyraime.data.base.DataManager
+import com.carlson.lyraime.provider.AppDataDocumentId
 import java.io.File
 
 /**
@@ -67,9 +68,18 @@ object AppPathDisplay {
         val authority = uri.authority.orEmpty()
         return when {
             authority in ownAuthorities -> {
-                val filesDir = context.getExternalFilesDir(null)
-                val base = filesDir?.parentFile
-                if (base == null) docId else label(context, File(base, docId))
+                val parsed = runCatching { AppDataDocumentId.parse(docId) }.getOrNull()
+                when {
+                    parsed == null -> docId
+
+                    parsed.isNamespaced -> labelForAppData(context, parsed)
+
+                    else -> {
+                        val filesDir = context.getExternalFilesDir(null)
+                        val base = filesDir?.parentFile
+                        if (base == null) docId else label(context, File(base, parsed.relativePath))
+                    }
+                }
             }
 
             authority == "com.android.externalstorage.documents" -> {
@@ -84,5 +94,18 @@ object AppPathDisplay {
 
             else -> docId.substringAfter(':')
         }
+    }
+
+    private fun labelForAppData(
+        context: Context,
+        parsed: AppDataDocumentId.Parsed,
+    ): String {
+        val packageLabel = context.packageName.removePrefix("com.carlson.")
+        val rootLabel = when (parsed.root) {
+            AppDataDocumentId.Root.EXTERNAL -> "data"
+            AppDataDocumentId.Root.INTERNAL -> "internal"
+        }
+        val base = "$packageLabel/$rootLabel"
+        return if (parsed.relativePath.isEmpty()) base else "$base/${parsed.relativePath}"
     }
 }

@@ -1483,4 +1483,6 @@
     <string name="variant_panel_cd_related">Related glyph “%1$s”, item %2$d of %3$d</string>
     <string name="variant_panel_cd_selected">, selected</string>
     <string name="variant_panel_cd_missing">U+%1$04X</string>
+    <string name="data_provider_root_external_title">External data</string>
+    <string name="data_provider_root_internal_title">Internal data</string>
 </resources>
