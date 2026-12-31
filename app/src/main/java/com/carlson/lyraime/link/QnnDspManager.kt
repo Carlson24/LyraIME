@@ -29,10 +29,23 @@ object QnnDspManager {
     )
 
     private val installMutex = Mutex()
+    private val storeLock = Any()
 
     private fun rootDir(): File = File(appContext.filesDir, "qnn")
 
-    private fun libDir(variant: String): File = File(rootDir(), variant)
+    private fun workDir(): File = File(appContext.cacheDir, "qnn-work")
+
+    private fun storeFor(variant: String): QnnRuntimeStore = QnnRuntimeStore(variant, rootDir(), workDir())
+
+    private fun QnnRuntimeStore.Libs.toDspLibs(): DspLibs = DspLibs(
+        stub = stub,
+        skel = skel,
+        htp = htp,
+        system = system,
+        prepare = prepare,
+    )
+
+    private fun DspLibs.allFiles(): List<File> = listOf(stub, skel, htp, system, prepare)
 
     /** QNN runtime variant matching this device, or null when unsupported. */
     fun deviceVariant(): String? {
@@ -44,44 +57,11 @@ object QnnDspManager {
 
     fun isDeviceSupported(): Boolean = deviceVariant() != null
 
-    private fun DspLibs.allFiles(): List<File> = listOf(stub, skel, htp, system, prepare)
-
-    /**
-     * Android 17 rejects System.load() of writable files for apps targeting API 37+.
-     * Runtime libraries are immutable once installed, so clear all write bits and
-     * verify the check that the platform loader performs.
-     */
-    private fun requireReadOnly(files: Collection<File>) {
-        for (file in files) {
-            if (file.canWrite()) {
-                file.setReadOnly()
-            }
-            check(!file.canWrite()) {
-                "QNN runtime library is still writable: ${file.absolutePath}"
-            }
-        }
-    }
-
-    private fun dspLibsInDir(
-        variant: String,
-        dir: File,
-    ): DspLibs? {
-        val version = variant.removePrefix("v")
-        val libs =
-            DspLibs(
-                stub = File(dir, "libQnnHtpV${version}Stub.so"),
-                skel = File(dir, "libQnnHtpV${version}Skel.so"),
-                htp = File(dir, "libQnnHtp.so"),
-                system = File(dir, "libQnnSystem.so"),
-                prepare = File(dir, "libQnnHtpPrepare.so"),
-            )
-        val files = listOf(libs.stub, libs.skel, libs.htp, libs.system, libs.prepare)
-        return libs.takeIf { files.all { it.isFile } }
-    }
-
     fun getLibs(): DspLibs? {
         val variant = deviceVariant() ?: return null
-        return dspLibsInDir(variant, libDir(variant))
+        return synchronized(storeLock) {
+            storeFor(variant).getInstalledLibs()?.toDspLibs()
+        }
     }
 
     fun isInstalled(): Boolean = getLibs() != null
@@ -105,7 +85,8 @@ object QnnDspManager {
             }
 
             val archive = File(appContext.cacheDir, "qnn-runtime-$variant.zip")
-            val tempDir = File(rootDir(), ".tmp-$variant")
+            val stageDir = File(workDir(), "stage")
+            val store = storeFor(variant)
             try {
                 val asset =
                     ResourceUrls.findQnnLibAsset(variant)
@@ -113,8 +94,7 @@ object QnnDspManager {
                 val expectedSha256 = asset.sha256 ?: error("QNN runtime asset has no SHA256 digest")
 
                 withContext(Dispatchers.IO) {
-                    rootDir().mkdirs()
-                    tempDir.deleteRecursively()
+                    stageDir.deleteRecursively()
                     cleanupArchive(archive)
                     FileDownloader.download(
                         url = asset.downloadUrl,
@@ -123,39 +103,22 @@ object QnnDspManager {
                         onProgress = onProgress,
                         isCancelled = isCancelled,
                     )
-                    extractZip(archive, tempDir)
+                    extractZip(archive, stageDir)
                 }
 
-                val tempLibs =
-                    dspLibsInDir(variant, tempDir)
-                        ?: error("Downloaded QNN runtime package for $variant is incomplete")
-                requireReadOnly(tempLibs.allFiles())
-
-                val finalDir = libDir(variant)
-                val backupDir = File(rootDir(), ".backup-$variant")
-                backupDir.deleteRecursively()
-                if (finalDir.exists() && !finalDir.renameTo(backupDir)) {
-                    error("Failed to back up existing QNN runtime for $variant")
-                }
-                if (!tempDir.renameTo(finalDir)) {
-                    backupDir.renameTo(finalDir)
-                    error("Failed to move QNN runtime into place for $variant")
-                }
-                backupDir.deleteRecursively()
-
-                val libs = dspLibsInDir(variant, finalDir)
-                    ?: error("Installed QNN runtime for $variant is incomplete")
-                requireReadOnly(libs.allFiles())
+                val libs =
+                    synchronized(storeLock) {
+                        store.installFrom(stageDir)
+                    }
                 Timber.i("QNN runtime $variant ${if (force) "reinstalled" else "installed"}")
-                libs
+                libs.toDspLibs()
             } catch (e: CancellationException) {
-                tempDir.deleteRecursively()
                 throw e
             } catch (e: Throwable) {
-                tempDir.deleteRecursively()
                 Timber.e(e, "Failed to install QNN runtime for $variant")
                 null
             } finally {
+                stageDir.deleteRecursively()
                 cleanupArchive(archive)
             }
         }
@@ -171,7 +134,7 @@ object QnnDspManager {
 
     fun loadDsp(dsp: DspLibs) {
         // Also migrates installations created before files were made read-only.
-        requireReadOnly(dsp.allFiles())
+        requireQnnFilesReadOnly(dsp.allFiles())
         System.load(dsp.stub.absolutePath)
         System.load(dsp.htp.absolutePath)
         System.load(dsp.system.absolutePath)

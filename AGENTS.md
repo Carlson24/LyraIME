@@ -22,7 +22,7 @@ Java 25 is required (source/target compatibility and JVM target).
 
 QNN DSP libraries are **not packaged** into the APK. They are downloaded manually from the `qnnlib` GitHub Release in the voice input settings screen (only when the device SoC and native QNN build are supported). `QNN_SDK_ROOT`/`qnnSdkRoot` is still needed at build time to compile sherpa-onnx with QNN support via `SHERPA_ONNX_ENABLE_QNN`; it controls `BuildConfig.QNN_SUPPORTED`. If the QNN SDK is not available at build time, native QNN support is disabled and the downloaded runtime cannot be used.
 
-The downloaded package for variant `vXX` contains five libraries, unpacked to internal storage `filesDir/qnn/vXX/`:
+The downloaded package for variant `vXX` contains five libraries, unpacked directly to internal storage `filesDir/qnn/` (no `vXX` subdirectory):
 
 - `libQnnHtp.so` + `libQnnHtpV{XX}Stub.so` (from `lib/aarch64-android/`)
 - `libQnnHtpV{XX}Skel.so` (from `lib/hexagon-vXX/unsigned/`)
