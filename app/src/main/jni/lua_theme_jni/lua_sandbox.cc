@@ -142,10 +142,6 @@ void LuaThemeEngine::setupSandbox() {
     // Keep package.preload and package.searchers for module loading
   }
   lua_pop(L, 1);
-
-  // keep require and expose safe_require as a compatibility alias
-  lua_getglobal(L, "require");
-  lua_setglobal(L, "safe_require");
 }
 
 bool LuaThemeEngine::loadSchema(const std::string& source) {

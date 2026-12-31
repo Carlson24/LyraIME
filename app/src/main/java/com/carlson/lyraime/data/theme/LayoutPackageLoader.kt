@@ -75,10 +75,13 @@ object LayoutPackageLoader {
         return if (hasAssetPackage(id)) -1L else 0L
     }
 
-    private fun cacheFile(id: String): File = DataManager.layoutsDir.resolve("build/$id.json")
+    private fun cacheFile(id: String): File = DataManager.themeBuildDir.resolve("layout_$id.json")
+
+    private fun legacyCacheFile(id: String): File = DataManager.layoutsDir.resolve("build/$id.json")
 
     fun invalidateCache(id: String) {
         cacheFile(id).delete()
+        legacyCacheFile(id).delete()
     }
 
     private fun readCachedJson(file: File): JsonObject? = runCatching {

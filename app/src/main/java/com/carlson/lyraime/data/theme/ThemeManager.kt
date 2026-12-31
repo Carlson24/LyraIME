@@ -373,7 +373,7 @@ object ThemeManager {
         }
         KeyActionManager.resetCache()
         FontManager.resetCache()
-        ColorManager.switchTheme(newTheme, suppressFireChange = true)
+        ColorManager.switchTheme(newTheme, resolvedTheme.configId, suppressFireChange = true)
         LiquidData.init(newTheme)
         return newTheme
     }
@@ -432,7 +432,7 @@ object ThemeManager {
         KeyActionManager.resetCache()
         loadKeyboardsForTheme(resolvedTheme.configId, theme)
         FontManager.resetCache()
-        ColorManager.switchTheme(theme, suppressFireChange = true)
+        ColorManager.switchTheme(theme, resolvedTheme.configId, suppressFireChange = true)
         LiquidData.init(theme)
         _activeTheme = theme
         fireChange()

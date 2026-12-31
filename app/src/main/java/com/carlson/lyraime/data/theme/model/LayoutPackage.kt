@@ -11,7 +11,7 @@ import kotlinx.serialization.Serializable
  * Keys/layout definitions loaded independently from the visual theme.
  * Layout packages live under `<externalFilesDir>/themes/layouts/<id>/layouts.lua`
  * (or the built-in `themes/layouts/<id>/layouts.lua` asset directory), with
- * independent cache files under `<externalFilesDir>/themes/layouts/build/`.
+ * independent cache files under `<externalFilesDir>/themes/build/`.
  */
 @Serializable
 data class LayoutPackage(

@@ -43,7 +43,7 @@ object ThemeLoader {
 
     private fun latestUserMtime(): Long {
         val dir = DataManager.themesDir
-        val buildDir = dir.resolve("build")
+        val buildDir = DataManager.themeBuildDir
         val layoutsDir = DataManager.layoutsDir
         val themeMtime = dir.walkTopDown()
             .filter { it.isFile && !it.startsWith(buildDir) && !it.startsWith(layoutsDir) }
@@ -53,10 +53,13 @@ object ThemeLoader {
 
     fun sourceStamp(id: String): Long = if (userThemeFile(id) != null) latestUserMtime() else -1L
 
-    private fun cacheFile(id: String): File = DataManager.themesDir.resolve("build/$id.json")
+    private fun cacheFile(id: String): File = DataManager.themeBuildDir.resolve("theme_$id.json")
+
+    private fun legacyCacheFile(id: String): File = DataManager.themeBuildDir.resolve("$id.json")
 
     fun invalidateCache(id: String) {
         cacheFile(id).delete()
+        legacyCacheFile(id).delete()
     }
 
     fun hasUserTheme(id: String): Boolean = userThemeFile(id) != null

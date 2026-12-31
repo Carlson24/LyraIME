@@ -35,10 +35,13 @@ object KeyListLoader {
 
     fun hasKeyList(id: String): Boolean = userFile(id) != null || hasAssetFile(id)
 
-    private fun cacheFile(id: String): File = DataManager.layoutsDir.resolve("build/key_list_$id.json")
+    private fun cacheFile(id: String): File = DataManager.themeBuildDir.resolve("key_list_$id.json")
+
+    private fun legacyCacheFile(id: String): File = DataManager.layoutsDir.resolve("build/key_list_$id.json")
 
     fun invalidateCache(id: String) {
         cacheFile(id).delete()
+        legacyCacheFile(id).delete()
     }
 
     private fun sourceStamp(id: String): Long {

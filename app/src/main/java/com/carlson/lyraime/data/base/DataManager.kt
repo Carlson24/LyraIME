@@ -67,12 +67,25 @@ object DataManager {
 
     val themesDir = File(externalFilesDir, "themes").also { it.mkdirs() }
 
+    /** Cache files for themes and layout packages under `<externalFilesDir>/themes/build`. */
+    val themeBuildDir = File(themesDir, "build").also { it.mkdirs() }
+
     /** Keyboard layout packages and shared Lua modules under `<externalFilesDir>/themes/layouts`. */
     val layoutsDir = File(themesDir, "layouts")
 
     init {
         migrateLegacyLayoutsDir()
+        cleanupLegacyLayoutBuildDir()
         layoutsDir.mkdirs()
+    }
+
+    private fun cleanupLegacyLayoutBuildDir() {
+        val legacy = File(layoutsDir, "build")
+        if (!legacy.exists()) return
+        runCatching {
+            legacy.deleteRecursively()
+            Timber.i("Removed legacy layout build directory %s", legacy.absolutePath)
+        }.onFailure { Timber.w(it, "Failed to remove legacy layout build directory") }
     }
 
     private fun migrateLegacyLayoutsDir() {

@@ -24,7 +24,7 @@
    liquid_keyboards(t) 声明液态键盘分类列表
    merge(a, b)         深度合并两个表
    insert(t, pos, val) 在数组指定位置插入值
-   require(name)       加载主题相对模块（safe_require 为兼容别名）
+   require(name)       加载主题相对模块
 ]]
 
 ---@alias Color string
@@ -999,7 +999,7 @@
 ---@field popup_key_height? integer # 弹出按键高度
 ---@field content_padding? integer # 裁切边距
 ---@field vertical_gap? integer # 键盘行距
----@field background_folder? string # 背景图子目录
+---@field background_folder? string # 背景图子目录（主题目录与全局 backgrounds 均生效）
 ---@field enter_labels? EnterLabel # 回车键文本映射
 
 ---@class KeyboardRow
@@ -1254,7 +1254,3 @@ end
 ---@param name string
 ---@return any
 function require(name) return name end
-
----@param name string
----@return any
-function safe_require(name) return name end

@@ -624,7 +624,7 @@ return {
       ["fields"] = {
         ["background_folder"] = {
           ["default"] = "backgrounds",
-          ["description"] = "背景图子目录",
+          ["description"] = "背景图子目录（主题目录与全局 backgrounds 均生效）",
           ["type"] = "string"
         },
         ["border"] = {

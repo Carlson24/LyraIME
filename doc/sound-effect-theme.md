@@ -117,7 +117,7 @@ return {
 
 描述文件在 Lua 沙箱中执行，返回值会先转换为 JSON，再按照 `SoundEffect` 数据结构解析。字段名使用 `snake_case`。
 
-Lua 沙箱提供基础的 Lua 库，但禁用了 `io`、`debug`、`dofile` 和 `loadfile`。如果需要复用自己写的 Lua 模块，可以把模块放在 `files/themes/lib/` 下，并使用 `safe_require` 加载；普通的 `require` 在沙箱中不可用。描述文件没有返回值或返回 `nil` 时会被当作空配置，不会产生声音。
+Lua 沙箱提供基础的 Lua 库，但禁用了 `io`、`debug`、`dofile` 和 `loadfile`。如果需要复用自己写的 Lua 模块，可以把模块放在 `files/themes/lib/` 下，并使用 `require` 加载。描述文件没有返回值或返回 `nil` 时会被当作空配置，不会产生声音。
 
 ### 顶层字段
 

@@ -27,6 +27,7 @@ import com.carlson.lyraime.util.WeakHashSet
 import com.carlson.lyraime.util.isNightMode
 import com.caverock.androidsvg.SVG
 import timber.log.Timber
+import java.io.File
 import java.io.FileInputStream
 
 data class ResolvedKeyColors(
@@ -52,6 +53,7 @@ object ColorManager {
     )
 
     private lateinit var theme: Theme
+    private var activeThemeId: String = ""
     private val prefs = ThemeManager.prefs
     private var normalModeColor by prefs.normalModeColor
     private val followSystemDayNight by prefs.followSystemDayNight
@@ -181,6 +183,7 @@ object ColorManager {
     /** 每次切换主题后，都要调用此函数，初始化配色 */
     fun switchTheme(
         theme: Theme,
+        themeId: String,
         suppressFireChange: Boolean = false,
     ) {
         bitmapCache?.evictAll()
@@ -188,6 +191,7 @@ object ColorManager {
         colorCache.evictAll()
         keyStyleCache.clear()
         this.theme = theme
+        activeThemeId = themeId
         if (suppressFireChange) {
             _activeColorScheme = evaluateActiveColorScheme()
         } else {
@@ -354,12 +358,12 @@ object ColorManager {
         }
     }
 
-    private fun resolveImageFilePath(value: String): String {
-        val default = DataManager.themesDir.resolve("backgrounds/$backgroundFolder/$value")
-        if (default.exists()) return default.absolutePath
-        val fallback = DataManager.themesDir.resolve("backgrounds/$value")
-        return fallback.absolutePath
-    }
+    private fun resolveImageFilePath(value: String): String = resolveBackgroundImageFile(
+        DataManager.themesDir,
+        activeThemeId,
+        backgroundFolder,
+        value,
+    ).absolutePath
 
     private fun loadSvgBitmap(path: String): Bitmap? = try {
         val svg = SVG.getFromInputStream(FileInputStream(path))
@@ -405,4 +409,21 @@ object ColorManager {
     }
 
     private val SUPPORTED_IMG_FORMATS = arrayOf(".png", ".webp", ".jpg", ".gif", ".svg")
+}
+
+internal fun resolveBackgroundImageFile(
+    themesDir: File,
+    themeId: String,
+    backgroundFolder: String,
+    value: String,
+): File {
+    val themeBackgrounds = themesDir.resolve(themeId).resolve("backgrounds")
+    val globalBackgrounds = themesDir.resolve("backgrounds")
+    val candidates = listOf(
+        themeBackgrounds.resolve(backgroundFolder).resolve(value),
+        themeBackgrounds.resolve(value),
+        globalBackgrounds.resolve(backgroundFolder).resolve(value),
+        globalBackgrounds.resolve(value),
+    )
+    return candidates.firstOrNull { it.exists() } ?: candidates.last()
 }

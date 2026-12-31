@@ -270,7 +270,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
 | `popup_key_height` | int | `0` | 弹出按键高度 |
 | `content_padding` | int | `0` | 裁切边距 |
 | `vertical_gap` | int | `0` | 键盘行距 |
-| `background_folder` | string | `backgrounds` | 背景图子目录 |
+| `background_folder` | string | `backgrounds` | 背景图子目录（主题目录与全局 backgrounds 均生效） |
 | `enter_labels` | EnterLabel | — | 回车键文本映射 |
 
 ## KeyboardRow

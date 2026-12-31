@@ -13,9 +13,6 @@
     "io": "disable",
     "package": "default"
   },
-  "runtime.special": {
-    "safe_require": "require"
-  },
   "runtime.path": ["NekoCatppuccin/?.lua", "NekoCatppuccin/?/init.lua", "?.lua", "?/init.lua"],
   "diagnostics.severity": {
     "undefined-field": "Warning",
@@ -41,7 +38,6 @@
     "fg",
     "merge",
     "insert",
-    "safe_require",
     "key_list",
     "liquid_keyboards"
   ],
