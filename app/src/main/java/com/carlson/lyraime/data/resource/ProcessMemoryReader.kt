@@ -133,7 +133,6 @@ object ProcessMemoryReader {
             ResourceFeature.VOICE to listOf(
                 File(filesDir, "voice-qnn"),
                 File(filesDir, "voice-cpu"),
-                DataManager.voiceDataDir,
             ).flatMap(::resourcePathVariants),
             ResourceFeature.THEME_FONTS to listOf(
                 DataManager.themesDir,

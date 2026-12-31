@@ -68,7 +68,6 @@ object StorageUsageProvider {
         dir(StorageCategory.USER_DATA, DataManager.userDataBaseDir)
         dir(StorageCategory.USER_DATA, DataManager.defaultDataDir)
         VoiceModelManager.storageRoots().forEach { dir(StorageCategory.VOICE_MODELS, it) }
-        dir(StorageCategory.VOICE_MODELS, DataManager.voiceDataDir)
         dir(StorageCategory.THEMES_FONTS, DataManager.themesDir)
         dir(StorageCategory.THEMES_FONTS, DataManager.layoutsDir)
         dir(StorageCategory.THEMES_FONTS, DataManager.fontsDir)

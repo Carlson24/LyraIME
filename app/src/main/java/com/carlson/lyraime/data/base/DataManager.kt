@@ -140,8 +140,6 @@ object DataManager {
     val sharedDataDir: File
         get() = File(externalFilesDir, "shared").also { it.mkdirs() }
 
-    val voiceDataDir = File(externalFilesDir, "voice").also { it.mkdirs() }
-
     val userDataBaseDir: File
         get() {
             val configured = File(prefs.profile.userDataDir.getValue())
@@ -155,7 +153,7 @@ object DataManager {
     private fun File.isUsableUserDataDir(): Boolean = runCatching {
         val path = canonicalPath
         val roots = listOf(externalFilesDir, appContext.filesDir).map { it.canonicalPath }
-        val reserved = listOf(themesDir, layoutsDir, voiceDataDir, sharedDataDir, fontsDir, logsDir).map { it.canonicalPath }
+        val reserved = listOf(themesDir, layoutsDir, sharedDataDir, fontsDir, logsDir).map { it.canonicalPath }
         if (roots.any { path == it }) return false
         if (reserved.any { path == it || path.startsWith("$it${File.separator}") }) return false
         roots.any { path.startsWith("$it${File.separator}") }
