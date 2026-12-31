@@ -83,12 +83,11 @@ class ColorSchemeTest :
         }
 
         "builtin per-key fallback chains resolve to global roles" {
-            val fallbacks = ThemeBuiltinFallbacks.colorFallbacks
             fun chain(key: String): List<String> {
                 val result = mutableListOf(key)
                 var current = key
                 while (true) {
-                    current = fallbacks[current] ?: break
+                    current = BuiltinColorFallbacks.fallbackFor(current) ?: break
                     result += current
                 }
                 return result
@@ -133,13 +132,22 @@ class ColorSchemeTest :
         }
 
         "builtin fallback chain is acyclic" {
-            val fallbacks = ThemeBuiltinFallbacks.colorFallbacks
-            for (start in fallbacks.keys) {
+            val suffixes = listOf(
+                "key_back_color",
+                "key_text_color",
+                "key_symbol_color",
+                "key_border_color",
+                "hilited_key_back_color",
+                "hilited_key_text_color",
+                "hilited_key_symbol_color",
+            )
+            val keyRoles = ThemeBuiltinKeyStyles.parents.keys.flatMap { id -> suffixes.map { "${id}_$it" } }
+            for (start in ThemeBuiltinFallbacks.colorFallbacks.keys + keyRoles) {
                 val seen = mutableSetOf<String>()
                 var current = start
                 while (true) {
                     if (!seen.add(current)) error("Cycle in builtin fallback chain at $current")
-                    val next = fallbacks[current] ?: break
+                    val next = BuiltinColorFallbacks.fallbackFor(current) ?: break
                     current = next
                 }
             }

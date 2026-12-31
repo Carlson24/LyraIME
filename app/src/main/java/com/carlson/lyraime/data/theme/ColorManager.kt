@@ -5,30 +5,18 @@
 package com.carlson.lyraime.data.theme
 
 import android.content.res.Configuration
-import android.content.res.Resources
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.NinePatch
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
-import android.graphics.drawable.NinePatchDrawable
 import androidx.annotation.ColorInt
 import androidx.collection.LruCache
-import androidx.core.graphics.drawable.toDrawable
 import androidx.core.math.MathUtils
-import com.carlson.lyraime.data.base.DataManager
 import com.carlson.lyraime.data.theme.model.ActionValue
 import com.carlson.lyraime.data.theme.model.ColorScheme
 import com.carlson.lyraime.util.ColorUtils
-import com.carlson.lyraime.util.NinePatchBitmapFactory
 import com.carlson.lyraime.util.WeakHashSet
 import com.carlson.lyraime.util.isNightMode
-import com.caverock.androidsvg.SVG
 import timber.log.Timber
-import java.io.File
-import java.io.FileInputStream
 
 data class ResolvedKeyColors(
     val back: String,
@@ -54,39 +42,29 @@ object ColorManager {
 
     private lateinit var theme: Theme
     private var activeThemeId: String = ""
-    private val prefs = ThemeManager.prefs
-    private var normalModeColor by prefs.normalModeColor
-    private val followSystemDayNight by prefs.followSystemDayNight
-    private val backgroundFolder get() = theme.generalStyle.backgroundFolder
-
+    private var prefs: ThemePrefs? = null
     private var isNightMode = false
 
     private val colorCache = LruCache<String, Int>(128)
     private val keyStyleCache = mutableMapOf<String, ResolvedKeyColors>()
+    private val drawableLoader = ThemeDrawableLoader()
+
+    private var colorResolver: ColorResolver? = null
 
     private lateinit var _activeColorScheme: ColorScheme
 
     var activeColorScheme: ColorScheme
         get() = _activeColorScheme
         private set(value) {
-            if (this::_activeColorScheme.isInitialized && _activeColorScheme == value) return
-            _activeColorScheme = value
-            keyStyleCache.clear()
-            fireChange()
+            applyColorScheme(value)
         }
 
-    private val builtinFallbackColors get() = ThemeBuiltinFallbacks.colorFallbacks
+    val activeColorSchemeOrNull: ColorScheme?
+        get() = if (::_activeColorScheme.isInitialized) _activeColorScheme else null
 
-    private var bitmapCache: LruCache<String, Bitmap>? = null
-    private var gradientDrawableCache: LruCache<Int, GradientDrawable>? = null
+    private val backgroundFolder get() = theme.generalStyle.backgroundFolder
 
-    fun bitmapCacheStats(): BitmapCacheStats? {
-        val cache = bitmapCache ?: return null
-        return BitmapCacheStats(
-            bytes = cache.size().toLong().coerceAtLeast(0L) * 1024L,
-            entryCount = cache.snapshot().size,
-        )
-    }
+    fun bitmapCacheStats(): BitmapCacheStats? = drawableLoader.stats()
 
     fun interface OnColorChangeListener {
         fun onColorChange(theme: Theme)
@@ -106,78 +84,54 @@ object ColorManager {
         onChangeListeners.forEach { it.onColorChange(theme) }
     }
 
-    private fun colorScheme(id: String): ColorScheme? = theme.colorSchemes.find { it.id == id }
+    fun bindPrefs(themePrefs: ThemePrefs) {
+        prefs = themePrefs
+    }
+
+    private fun applyColorScheme(
+        scheme: ColorScheme,
+        forceFire: Boolean = false,
+    ) {
+        val old = if (::_activeColorScheme.isInitialized) _activeColorScheme else null
+        _activeColorScheme = scheme
+        colorResolver = if (::theme.isInitialized) ColorResolver(theme, scheme) else null
+        if (old != scheme) {
+            keyStyleCache.clear()
+            if (forceFire || old != null) fireChange()
+        } else if (forceFire) {
+            keyStyleCache.clear()
+            fireChange()
+        }
+    }
 
     fun init(configuration: Configuration) {
         isNightMode = configuration.isNightMode()
-        activeColorScheme = evaluateActiveColorScheme()
+        drawableLoader.init()
+        applyColorScheme(evaluateActiveColorScheme())
+    }
 
-        val maxMemory = Runtime.getRuntime().maxMemory() / 1024
-        val cacheSize = maxMemory / 8
-        bitmapCache =
-            object : LruCache<String, Bitmap>(cacheSize.toInt()) {
-                override fun sizeOf(
-                    key: String,
-                    value: Bitmap,
-                ): Int = value.byteCount / 1024
-            }
-        gradientDrawableCache =
-            object : LruCache<Int, GradientDrawable>(32) {}
+    fun refreshColorScheme() {
+        if (!::theme.isInitialized) return
+        colorCache.evictAll()
+        applyColorScheme(evaluateActiveColorScheme())
     }
 
     fun onSystemNightModeChange(isNight: Boolean) {
         isNightMode = isNight
         colorCache.evictAll()
-        activeColorScheme = evaluateActiveColorScheme()
-    }
-
-    private fun defaultSchemeForMode(night: Boolean): ColorScheme? {
-        val want = if (night) "dark" else "light"
-        val configuredId = if (night) theme.appearance.dark else theme.appearance.light
-        if (configuredId.isNotEmpty()) {
-            colorScheme(configuredId)?.let { return it }
-        }
-        val base = colorScheme(normalModeColor) ?: colorScheme("default") ?: theme.colorSchemes.firstOrNull() ?: return null
-        val baseAppearance = base.appearance.lowercase()
-        if (baseAppearance == want) return base
-        if (baseAppearance.isNotEmpty() && baseAppearance != want) {
-            base.pair.takeIf { it.isNotEmpty() }?.let { colorScheme(it) }?.let { return it }
-        }
-        base.pair.takeIf { it.isNotEmpty() }?.let { colorScheme(it) }?.let { pair ->
-            if (pair.appearance.equals(want, ignoreCase = true)) return pair
-        }
-        return base
-    }
-
-    private fun schemeForMode(
-        scheme: ColorScheme,
-        night: Boolean,
-    ): ColorScheme? {
-        val want = if (night) "dark" else "light"
-        val appearance = scheme.appearance.lowercase()
-        if (appearance == want) return scheme
-        if (appearance.isNotEmpty() && appearance != want) {
-            scheme.pair.takeIf { it.isNotEmpty() }?.let { colorScheme(it) }?.let { return it }
-            defaultSchemeForMode(night)?.let { return it }
-        }
-        val pair = scheme.pair.takeIf { it.isNotEmpty() }?.let { colorScheme(it) }
-        if (pair != null && pair.appearance.equals(want, ignoreCase = true)) return pair
-        return null
+        applyColorScheme(evaluateActiveColorScheme())
     }
 
     private fun evaluateActiveColorScheme(): ColorScheme {
-        val selected = if (followSystemDayNight) {
-            val userScheme = colorScheme(normalModeColor)
-            val defaultModeScheme = defaultSchemeForMode(isNightMode)
-            if (userScheme != null) {
-                schemeForMode(userScheme, isNightMode) ?: defaultModeScheme ?: userScheme
-            } else {
-                defaultModeScheme
-            }
-        } else {
-            colorScheme(normalModeColor)
-        }
-        return selected ?: colorScheme("default") ?: theme.colorSchemes.firstOrNull() ?: ColorScheme("default")
+        val themePrefs = prefs
+        val normalModeColor = themePrefs?.normalModeColor?.getValue() ?: "default"
+        val followSystemDayNight = themePrefs?.followSystemDayNight?.getValue() ?: false
+        return ColorSchemeSelector.evaluate(
+            theme = theme,
+            normalModeColor = normalModeColor,
+            followSystemDayNight = followSystemDayNight,
+            night = isNightMode,
+        )
     }
 
     /** 每次切换主题后，都要调用此函数，初始化配色 */
@@ -186,44 +140,39 @@ object ColorManager {
         themeId: String,
         suppressFireChange: Boolean = false,
     ) {
-        bitmapCache?.evictAll()
-        gradientDrawableCache?.evictAll()
+        drawableLoader.evictAll()
         colorCache.evictAll()
         keyStyleCache.clear()
         this.theme = theme
         activeThemeId = themeId
-        if (suppressFireChange) {
-            _activeColorScheme = evaluateActiveColorScheme()
-        } else {
-            activeColorScheme = evaluateActiveColorScheme()
+        val scheme = evaluateActiveColorScheme()
+        _activeColorScheme = scheme
+        colorResolver = ColorResolver(theme, scheme)
+        if (!suppressFireChange) {
+            keyStyleCache.clear()
+            fireChange()
         }
     }
 
     fun setColorScheme(scheme: ColorScheme) {
         colorCache.evictAll()
-        activeColorScheme = scheme
-        normalModeColor = scheme.id
-    }
-
-    private fun paletteValue(token: String): String? {
-        val paletteName = activeColorScheme.palette
-        if (paletteName.isEmpty()) return null
-        val palette = theme.palettes[paletteName] ?: return null
-        return palette[token]
+        applyColorScheme(scheme)
+        prefs?.normalModeColor?.setValue(scheme.id)
     }
 
     @ColorInt
     private fun resolveColor(key: String): Int = colorCache.get(key) ?: run {
+        val resolver = colorResolver
         val color =
             try {
-                resolveValue(key) { value ->
-                    if (SUPPORTED_IMG_FORMATS.any { value.endsWith(it, ignoreCase = true) }) {
-                        throw IllegalArgumentException(
-                            "Color key '$key' resolved to image file '$value' - use a color, not an image",
-                        )
-                    }
-                    ColorUtils.parseColor(value)
+                if (resolver == null) throw IllegalArgumentException("Color resolver not initialized")
+                val value = resolver.resolveTarget(key)
+                if (SUPPORTED_IMAGE_FORMATS.any { value.endsWith(it, ignoreCase = true) }) {
+                    throw IllegalArgumentException(
+                        "Color key '$key' resolved to image file '$value' - use a color, not an image",
+                    )
                 }
+                ColorUtils.parseColor(value)
             } catch (e: IllegalArgumentException) {
                 if (e.message?.contains("image file") == true) throw e
                 try {
@@ -238,58 +187,11 @@ object ColorManager {
     }
 
     private fun resolveDrawable(key: String): Drawable? {
-        val drawable =
-            try {
-                resolveValue(key) { value ->
-                    parseDrawable(value)
-                }
-            } catch (_: IllegalArgumentException) {
-                parseDrawable(key)
-            }
-        return drawable
+        val resolver = colorResolver ?: return null
+        return drawableLoader.resolveDrawable(resolver, activeThemeId, backgroundFolder, key)
     }
 
-    private inline fun <T> resolveValue(
-        key: String,
-        parser: (String) -> T,
-    ): T {
-        var currentKey = key
-        val visited = mutableSetOf<String>()
-
-        while (true) {
-            if (!visited.add(currentKey)) {
-                throw IllegalArgumentException("Color reference cycle at '$currentKey'")
-            }
-            val target = activeColorScheme.colors[currentKey]
-            if (!target.isNullOrEmpty()) {
-                paletteValue(target)?.let { return parser(it) }
-                if (activeColorScheme.colors.containsKey(target) ||
-                    builtinFallbackColors.containsKey(target)
-                ) {
-                    currentKey = target
-                    continue
-                }
-                return parser(target)
-            }
-            paletteValue(currentKey)?.let { return parser(it) }
-            val fallback = builtinFallbackColors[currentKey]
-            if (!fallback.isNullOrEmpty()) {
-                currentKey = fallback
-                continue
-            }
-            throw IllegalArgumentException("$key not found")
-        }
-    }
-
-    private fun isColorResolvable(key: String): Boolean {
-        if (key.isEmpty()) return false
-        if (activeColorScheme.colors.containsKey(key)) return true
-        if (paletteValue(key) != null) return true
-        if (builtinFallbackColors.containsKey(key)) return true
-        if (key.startsWith("#") || key.startsWith("0x") || key.startsWith("0X")) return true
-        if (SUPPORTED_IMG_FORMATS.any { key.endsWith(it, ignoreCase = true) }) return true
-        return false
-    }
+    private fun isColorResolvable(key: String): Boolean = colorResolver?.isResolvable(key) ?: false
 
     fun resolveKeyStyle(
         styleName: String,
@@ -312,72 +214,6 @@ object ColorManager {
         )
         keyStyleCache[cacheKey] = result
         return result
-    }
-
-    private fun parseDrawable(value: String): Drawable? {
-        if (value.isEmpty()) return null
-        if (SUPPORTED_IMG_FORMATS.any { value.endsWith(it) }) {
-            val path = resolveImageFilePath(value)
-            if (value.endsWith(".svg")) {
-                val bitmap =
-                    bitmapCache?.get(path)
-                        ?: loadSvgBitmap(path)?.also {
-                            bitmapCache?.put(path, it)
-                        } ?: return null
-                return bitmap.toDrawable(Resources.getSystem())
-            }
-            val bitmap =
-                bitmapCache?.get(path)
-                    ?: BitmapFactory.decodeFile(path)?.also {
-                        bitmapCache?.put(path, it)
-                    } ?: return null
-            if (path.endsWith(".9.png")) {
-                val chunk = bitmap.ninePatchChunk
-                return if (NinePatch.isNinePatchChunk(chunk)) {
-                    // for compiled nine patch image
-                    NinePatchDrawable(Resources.getSystem(), bitmap, chunk, null, null)
-                } else {
-                    // for source nine patch image
-                    NinePatchBitmapFactory.createNinePatchDrawable(Resources.getSystem(), bitmap)
-                }
-            }
-            return bitmap.toDrawable(Resources.getSystem())
-        } else {
-            val color =
-                try {
-                    ColorUtils.parseColor(value)
-                } catch (_: Exception) {
-                    Color.TRANSPARENT
-                }
-            val cached = gradientDrawableCache?.get(color)
-            return cached?.constantState?.newDrawable()
-                ?: GradientDrawable().apply {
-                    setColor(color)
-                    gradientDrawableCache?.put(color, this)
-                }
-        }
-    }
-
-    private fun resolveImageFilePath(value: String): String = resolveBackgroundImageFile(
-        DataManager.themesDir,
-        activeThemeId,
-        backgroundFolder,
-        value,
-    ).absolutePath
-
-    private fun loadSvgBitmap(path: String): Bitmap? = try {
-        val svg = SVG.getFromInputStream(FileInputStream(path))
-        val docWidth = svg.documentWidth
-        val docHeight = svg.documentHeight
-        val width = if (docWidth > 0f) docWidth.toInt() else 256
-        val height = if (docHeight > 0f) docHeight.toInt() else 256
-        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bitmap)
-        svg.renderToCanvas(canvas)
-        bitmap
-    } catch (e: Exception) {
-        Timber.w(e, "Failed to load SVG: $path")
-        null
     }
 
     @ColorInt
@@ -407,23 +243,4 @@ object ColorManager {
 
         else -> drawable?.also { it.alpha = MathUtils.clamp(alpha, 0, 255) }
     }
-
-    private val SUPPORTED_IMG_FORMATS = arrayOf(".png", ".webp", ".jpg", ".gif", ".svg")
-}
-
-internal fun resolveBackgroundImageFile(
-    themesDir: File,
-    themeId: String,
-    backgroundFolder: String,
-    value: String,
-): File {
-    val themeBackgrounds = themesDir.resolve(themeId).resolve("backgrounds")
-    val globalBackgrounds = themesDir.resolve("backgrounds")
-    val candidates = listOf(
-        themeBackgrounds.resolve(backgroundFolder).resolve(value),
-        themeBackgrounds.resolve(value),
-        globalBackgrounds.resolve(backgroundFolder).resolve(value),
-        globalBackgrounds.resolve(value),
-    )
-    return candidates.firstOrNull { it.exists() } ?: candidates.last()
 }

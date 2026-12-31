@@ -6,9 +6,6 @@
 package com.carlson.lyraime.data.theme
 
 import android.content.res.Configuration
-import android.os.Handler
-import android.os.Looper
-import android.widget.Toast
 import androidx.annotation.Keep
 import com.carlson.lyraime.data.base.DataManager
 import com.carlson.lyraime.data.prefs.AppPrefs
@@ -28,14 +25,24 @@ import timber.log.Timber
 const val DEFAULT_THEME_ID = "catppuccin"
 
 /** Layout package packaged inside the APK and used as the final keyboard fallback. */
-const val DEFAULT_LAYOUT_PACKAGE_ID = DEFAULT_THEME_ID
+const val DEFAULT_LAYOUT_PACKAGE_ID = "catppuccin"
 
 private const val FALLBACK_THEME_ID = "fallback"
 internal const val BUILTIN_THEMES_ASSET_DIR = "themes"
 
+data class ThemeLoadError(
+    val kind: String,
+    val id: String,
+    val message: String,
+)
+
 object ThemeManager {
     fun interface OnThemeChangeListener {
         fun onThemeChange(theme: Theme)
+    }
+
+    fun interface OnLoadErrorListener {
+        fun onLoadError(error: ThemeLoadError)
     }
 
     fun getAllThemes(): List<ThemeItem> {
@@ -50,7 +57,8 @@ object ThemeManager {
     var activeTheme: Theme
         get() {
             if (!::_activeTheme.isInitialized) {
-                _activeTheme = evaluateActiveTheme()
+                val resolved = resolveSelectedTheme()
+                applyResolvedTheme(resolved, persistSelection = false)
             }
             return _activeTheme
         }
@@ -60,7 +68,19 @@ object ThemeManager {
             fireChange()
         }
 
+    private var currentAppearance: ActiveAppearance? = null
+
+    val activeAppearance: ActiveAppearance
+        get() {
+            if (!::_activeTheme.isInitialized) {
+                val resolved = resolveSelectedTheme()
+                applyResolvedTheme(resolved, persistSelection = false)
+            }
+            return currentAppearance ?: createFallbackAppearance()
+        }
+
     private val onChangeListeners = WeakHashSet<OnThemeChangeListener>()
+    private val loadErrorListeners = WeakHashSet<OnLoadErrorListener>()
 
     fun addOnChangedListener(listener: OnThemeChangeListener) {
         onChangeListeners.add(listener)
@@ -70,8 +90,25 @@ object ThemeManager {
         onChangeListeners.remove(listener)
     }
 
+    fun addOnLoadErrorListener(listener: OnLoadErrorListener) {
+        loadErrorListeners.add(listener)
+    }
+
+    fun removeOnLoadErrorListener(listener: OnLoadErrorListener) {
+        loadErrorListeners.remove(listener)
+    }
+
     private fun fireChange() {
         onChangeListeners.forEach { it.onThemeChange(_activeTheme) }
+    }
+
+    private fun reportLoadError(
+        kind: String,
+        id: String,
+        e: Throwable,
+    ) {
+        val message = e.toThemeError().format()
+        loadErrorListeners.forEach { it.onLoadError(ThemeLoadError(kind, id, message)) }
     }
 
     val prefs = AppPrefs.defaultInstance().registerProvider(::ThemePrefs)
@@ -80,9 +117,18 @@ object ThemeManager {
     @Keep
     private val themePrefsChangeListener =
         PreferenceDelegateProvider.OnChangeListener { key ->
-            if (key == ThemePrefs.THEME_FONT_LIST) {
-                FontManager.resetCache()
-                if (::_activeTheme.isInitialized) fireChange()
+            when (key) {
+                ThemePrefs.THEME_FONT_LIST -> {
+                    FontManager.resetCache()
+                    if (::_activeTheme.isInitialized) fireChange()
+                }
+
+                ThemePrefs.NORMAL_MODE_COLOR, ThemePrefs.FOLLOW_SYSTEM_DAY_NIGHT -> {
+                    if (::_activeTheme.isInitialized) {
+                        ColorManager.refreshColorScheme()
+                        updateAppearanceColorScheme()
+                    }
+                }
             }
         }
 
@@ -92,7 +138,7 @@ object ThemeManager {
             when (key) {
                 AppPrefs.Keyboard.KEYBOARD_ORDER -> {
                     if (!suppressKeyboardOrderListener) {
-                        reorderKeyboardJsons()
+                        reorderKeyboards()
                         if (::_activeTheme.isInitialized) fireChange()
                     }
                 }
@@ -108,20 +154,28 @@ object ThemeManager {
             }
         }
 
+    private val colorChangeListener =
+        ColorManager.OnColorChangeListener {
+            updateAppearanceColorScheme()
+        }
+
     init {
+        ColorManager.bindPrefs(prefs)
+        ColorManager.addOnChangedListener(colorChangeListener)
         prefs.registerOnChangeListener(themePrefsChangeListener)
         keyboardPrefs.registerOnChangeListener(keyboardPrefsChangeListener)
     }
 
-    private fun reorderKeyboardJsons() {
+    private fun reorderKeyboards() {
         cachedSelectableKeyboardNames = null
-        if (keyboardJsons.isEmpty()) return
-        val orderedNames = orderKeyboardNames(keyboardOrder, keyboardJsons.keys)
-        val current = LinkedHashMap(keyboardJsons)
-        keyboardJsons.clear()
+        if (keyboards.isEmpty()) return
+        val orderedNames = orderKeyboardNames(keyboardOrder, keyboards.keys)
+        val current = LinkedHashMap(keyboards)
+        keyboards.clear()
         for (name in orderedNames) {
-            keyboardJsons[name] = current.getValue(name)
+            keyboards[name] = current.getValue(name)
         }
+        publishAppearance()
     }
 
     private data class ResolvedTheme(
@@ -130,18 +184,17 @@ object ThemeManager {
     )
 
     private val themeCache = mutableMapOf<String, Pair<Long, Theme>>()
-    private val layoutPackageCache = mutableMapOf<String, Pair<Long, LoadedLayoutPackage>>()
+    private val layoutPackageCache = mutableMapOf<String, Pair<Long, LayoutPackageBundle>>()
     private var activeThemeConfigId = DEFAULT_THEME_ID
-    private var lastAppliedLayoutPackagePreference: String? = null
+    private var appliedLayoutPackageRequest: String? = null
 
-    private val keyboardJsons = linkedMapOf<String, String>()
-    private val keyboardCache = mutableMapOf<String, TextKeyboard>()
+    private val keyboards = linkedMapOf<String, TextKeyboard>()
     private var activeDynamicOriginals: Map<String, String> = emptyMap()
     private var cachedSelectableKeyboardNames: List<String>? = null
     private var suppressKeyboardOrderListener = false
     private val keyboardOrder: List<String>
         get() = decodeKeyboardOrder(keyboardPrefs.keyboardOrder.getValue())
-    val keyboardNames: List<String> get() = orderKeyboardNames(keyboardOrder, keyboardJsons.keys)
+    val keyboardNames: List<String> get() = orderKeyboardNames(keyboardOrder, keyboards.keys)
 
     /**
      * 用户可见布局列表：保留旧过滤行为，带 `dynamic_original` 的内部动态布局
@@ -162,13 +215,7 @@ object ThemeManager {
     var activeLiquidKeyboards: List<LiquidKeyboard.Keyboard> = emptyList()
         private set
 
-    fun getKeyboard(name: String): TextKeyboard? {
-        keyboardCache[name]?.let { return it }
-        val json = keyboardJsons[name] ?: return null
-        return Theme.json.decodeFromString<TextKeyboard>(json).also {
-            keyboardCache[name] = it
-        }
-    }
+    fun getKeyboard(name: String): TextKeyboard? = keyboards[name]
 
     private fun loadThemeByIdOrNull(id: String): Theme? {
         val stamp = ThemeLoader.sourceStamp(id)
@@ -182,16 +229,7 @@ object ThemeManager {
             ThemeLoader.loadRawThemeJson(id, useCache = true)
         } catch (e: Exception) {
             Timber.e(e, "Failed to load theme '$id'")
-            if (id != DEFAULT_THEME_ID) {
-                val message = e.toThemeError().format()
-                Handler(Looper.getMainLooper()).post {
-                    Toast.makeText(
-                        appContext,
-                        "Failed to load theme '$id': $message",
-                        Toast.LENGTH_LONG,
-                    ).show()
-                }
-            }
+            if (id != DEFAULT_THEME_ID) reportLoadError("theme", id, e)
             return null
         }
 
@@ -199,6 +237,7 @@ object ThemeManager {
             ThemeActionResolver.resolve(raw)
         } catch (e: Exception) {
             Timber.e(e, "Failed to resolve actions for theme '$id'")
+            if (id != DEFAULT_THEME_ID) reportLoadError("theme", id, e)
             return null
         }
 
@@ -211,10 +250,11 @@ object ThemeManager {
         Theme.json.decodeFromJsonElement<Theme>(resolvedObj)
     } catch (e: Exception) {
         Timber.e(e, "Failed to parse theme JSON for '$id'")
+        if (id != DEFAULT_THEME_ID) reportLoadError("theme", id, e)
         null
     }
 
-    private fun loadLayoutPackage(id: String): LoadedLayoutPackage? {
+    private fun loadLayoutPackage(id: String): LayoutPackageBundle? {
         if (!LayoutPackageLoader.hasLayoutPackage(id)) {
             Timber.w("Layout package '$id' not found")
             return null
@@ -224,38 +264,30 @@ object ThemeManager {
             if (cachedStamp == stamp) return cachedPackage
         }
         return try {
-            LayoutPackageLoader.loadPackage(id).also {
+            LayoutPackageLoader.loadBundle(id).also {
                 layoutPackageCache[id] = stamp to it
             }
         } catch (e: Exception) {
             Timber.e(e, "Failed to load layout package '$id'")
-            if (id != DEFAULT_LAYOUT_PACKAGE_ID) {
-                val message = e.toThemeError().format()
-                Handler(Looper.getMainLooper()).post {
-                    Toast.makeText(
-                        appContext,
-                        "Failed to load layout package '$id': $message",
-                        Toast.LENGTH_LONG,
-                    ).show()
-                }
-            }
+            if (id != DEFAULT_LAYOUT_PACKAGE_ID) reportLoadError("layout package", id, e)
             null
         }
     }
 
-    private fun loadLayoutPackageIntoState(id: String): LoadedLayoutPackage? {
-        val pkg = loadLayoutPackage(id) ?: return null
-        keyboardJsons.clear()
-        keyboardCache.clear()
+    private fun loadLayoutPackageIntoState(id: String): LayoutPackageBundle? {
+        val bundle = loadLayoutPackage(id) ?: return null
+        val pkg = bundle.layoutPackage
+        keyboards.clear()
         activeDynamicOriginals = pkg.dynamicOriginals
         cachedSelectableKeyboardNames = null
         val orderedNames = orderKeyboardNames(keyboardOrder, pkg.keyboards.keys)
         for (name in orderedNames) {
-            keyboardJsons[name] = pkg.keyboards.getValue(name)
+            keyboards[name] = pkg.keyboards.getValue(name)
         }
         sanitizeKeyboardOrderPreference()
-        loadLayoutAuxData(pkg.id)
-        return pkg
+        activeKeyList = bundle.keyList
+        activeLiquidKeyboards = bundle.liquidKeyboards
+        return bundle
     }
 
     /** 移除历史偏好中当前布局包的内部动态布局 id，保留原始布局与其余排序项。 */
@@ -273,25 +305,16 @@ object ThemeManager {
         cachedSelectableKeyboardNames = null
     }
 
-    private fun loadLayoutAuxData(id: String) {
-        activeKeyList = runCatching { KeyListLoader.loadKeyList(id) }
-            .onFailure { Timber.e(it, "Failed to load key list for layout package '$id'") }
-            .getOrDefault(KeyList())
-        activeLiquidKeyboards = runCatching { LiquidKeyboardLoader.loadLiquidKeyboards(id) }
-            .onFailure { Timber.e(it, "Failed to load liquid keyboards for layout package '$id'") }
-            .getOrDefault(emptyList())
-    }
-
     private fun normalizedLayoutPackagePreference(): String = keyboardPrefs.layoutPackage.getValue().trim().ifBlank { DEFAULT_LAYOUT_PACKAGE_ID }
 
     private fun applyLayoutPackagePreference() {
         if (!::_activeTheme.isInitialized) return
         val requested = normalizedLayoutPackagePreference()
-        if (requested == lastAppliedLayoutPackagePreference) return
+        if (requested == appliedLayoutPackageRequest && currentAppearance != null) return
         loadKeyboardsForTheme(activeThemeConfigId, _activeTheme)
         KeyActionManager.resetCache()
         LiquidData.init(_activeTheme)
-        lastAppliedLayoutPackagePreference = requested
+        publishAppearance()
         fireChange()
     }
 
@@ -309,16 +332,15 @@ object ThemeManager {
 
     private fun loadKeyboardsForTheme(themeId: String, theme: Theme) {
         val requested = normalizedLayoutPackagePreference()
-        lastAppliedLayoutPackagePreference = requested
-        val loaded = loadLayoutPackageIntoState(requested)
+        appliedLayoutPackageRequest = requested
+        val bundle = loadLayoutPackageIntoState(requested)
             ?: if (requested != DEFAULT_LAYOUT_PACKAGE_ID) {
                 loadLayoutPackageIntoState(DEFAULT_LAYOUT_PACKAGE_ID)
             } else {
                 null
             }
-        if (loaded == null) {
-            keyboardJsons.clear()
-            keyboardCache.clear()
+        if (bundle == null) {
+            keyboards.clear()
             activeDynamicOriginals = emptyMap()
             cachedSelectableKeyboardNames = null
             activeLayoutPackageId = requested
@@ -326,6 +348,7 @@ object ThemeManager {
             activeLiquidKeyboards = emptyList()
             Timber.e("Unable to load layout package '$requested' or fallback '$DEFAULT_LAYOUT_PACKAGE_ID'")
         } else {
+            val loaded = bundle.layoutPackage
             if (loaded.id != requested) {
                 Timber.w("Layout package '$requested' unavailable, fallback to '${loaded.id}'")
             }
@@ -357,26 +380,90 @@ object ThemeManager {
     private fun createFallbackTheme(): Theme = Theme(
         name = "Fallback",
         generalStyle = GeneralStyle(),
+        colorSchemes = listOf(
+            com.carlson.lyraime.data.theme.model.ColorScheme(
+                id = "default",
+                name = "Default",
+                appearance = "light",
+                colors = mapOf(
+                    "text_color" to "#000000",
+                    "back_color" to "#FFFFFF",
+                ),
+            ),
+        ),
     )
 
-    private fun evaluateActiveTheme(): Theme {
+    private fun resolveSelectedTheme(): ResolvedTheme {
         val rawSelectedThemeId = prefs.selectedTheme.getValue()
         val selectedThemeId = rawSelectedThemeId
             .takeUnless { it.isBlank() || it == FALLBACK_THEME_ID }
             ?: DEFAULT_THEME_ID
-        val resolvedTheme = getThemeById(selectedThemeId)
-        val newTheme = resolvedTheme.theme
-        activeThemeConfigId = resolvedTheme.configId
-        loadKeyboardsForTheme(resolvedTheme.configId, newTheme)
-        if (resolvedTheme.configId != FALLBACK_THEME_ID && resolvedTheme.configId != rawSelectedThemeId) {
-            prefs.selectedTheme.setValue(resolvedTheme.configId)
-        }
-        KeyActionManager.resetCache()
-        FontManager.resetCache()
-        ColorManager.switchTheme(newTheme, resolvedTheme.configId, suppressFireChange = true)
-        LiquidData.init(newTheme)
-        return newTheme
+        return getThemeById(selectedThemeId)
     }
+
+    private fun applyResolvedTheme(
+        resolved: ResolvedTheme,
+        persistSelection: Boolean,
+    ) {
+        val theme = resolved.theme
+        activeThemeConfigId = resolved.configId
+        KeyActionManager.resetCache()
+        loadKeyboardsForTheme(resolved.configId, theme)
+        FontManager.resetCache()
+        val currentColor = prefs.normalModeColor.getValue()
+        val normalizedColor = ColorSchemeSelector.normalizeNormalModeColor(theme, currentColor)
+        if (normalizedColor != currentColor) {
+            prefs.normalModeColor.setValue(normalizedColor)
+        }
+        ColorManager.switchTheme(theme, resolved.configId, suppressFireChange = true)
+        LiquidData.init(theme)
+        _activeTheme = theme
+        publishAppearance()
+        if (persistSelection && resolved.configId != FALLBACK_THEME_ID) {
+            if (prefs.selectedTheme.getValue() != resolved.configId) {
+                prefs.selectedTheme.setValue(resolved.configId)
+            }
+        }
+    }
+
+    private fun publishAppearance() {
+        if (!::_activeTheme.isInitialized) return
+        currentAppearance =
+            ActiveAppearance(
+                themeId = activeThemeConfigId,
+                layoutPackageId = activeLayoutPackageId,
+                theme = _activeTheme,
+                colorScheme = ColorManager.activeColorSchemeOrNull ?: ColorSchemeSelector.evaluate(
+                    _activeTheme,
+                    prefs.normalModeColor.getValue(),
+                    prefs.followSystemDayNight.getValue(),
+                    false,
+                ),
+                keyboards = LinkedHashMap(keyboards),
+                keyList = activeKeyList,
+                liquidKeyboards = activeLiquidKeyboards,
+            )
+    }
+
+    private fun updateAppearanceColorScheme() {
+        val current = currentAppearance ?: return
+        currentAppearance = current.copy(colorScheme = ColorManager.activeColorScheme)
+    }
+
+    private fun createFallbackAppearance(): ActiveAppearance = ActiveAppearance(
+        themeId = FALLBACK_THEME_ID,
+        layoutPackageId = DEFAULT_LAYOUT_PACKAGE_ID,
+        theme = createFallbackTheme(),
+        colorScheme = ColorSchemeSelector.evaluate(
+            createFallbackTheme(),
+            prefs.normalModeColor.getValue(),
+            prefs.followSystemDayNight.getValue(),
+            false,
+        ),
+        keyboards = emptyMap(),
+        keyList = KeyList(),
+        liquidKeyboards = emptyList(),
+    )
 
     fun initNative() {
         try {
@@ -389,7 +476,8 @@ object ThemeManager {
             Timber.e(e, "nativeInit FAILED")
             throw e
         }
-        _activeTheme = evaluateActiveTheme()
+        val resolved = resolveSelectedTheme()
+        applyResolvedTheme(resolved, persistSelection = true)
     }
 
     fun init(configuration: Configuration) {
@@ -401,8 +489,6 @@ object ThemeManager {
         val requested = normalizedLayoutPackagePreference()
         val id = requested.takeIf { LayoutPackageLoader.hasLayoutPackage(it) } ?: DEFAULT_LAYOUT_PACKAGE_ID
         LayoutPackageLoader.invalidateCache(id)
-        KeyListLoader.invalidateCache(id)
-        LiquidKeyboardLoader.invalidateCache(id)
         layoutPackageCache.remove(id)
         return id
     }
@@ -413,6 +499,7 @@ object ThemeManager {
         loadKeyboardsForTheme(activeThemeConfigId, theme)
         KeyActionManager.resetCache()
         LiquidData.init(theme)
+        publishAppearance()
         fireChange()
     }
 
@@ -426,18 +513,8 @@ object ThemeManager {
             ThemeLoader.invalidateCache(configId)
             themeCache.remove(configId)
         }
-        val resolvedTheme = getThemeById(configId)
-        val theme = resolvedTheme.theme
-        activeThemeConfigId = resolvedTheme.configId
-        KeyActionManager.resetCache()
-        loadKeyboardsForTheme(resolvedTheme.configId, theme)
-        FontManager.resetCache()
-        ColorManager.switchTheme(theme, resolvedTheme.configId, suppressFireChange = true)
-        LiquidData.init(theme)
-        _activeTheme = theme
+        val resolved = getThemeById(configId)
+        applyResolvedTheme(resolved, persistSelection = true)
         fireChange()
-        if (resolvedTheme.configId != FALLBACK_THEME_ID) {
-            prefs.selectedTheme.setValue(resolvedTheme.configId)
-        }
     }
 }

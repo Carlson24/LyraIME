@@ -6,19 +6,17 @@
 package com.carlson.lyraime.data.theme
 
 import com.carlson.lyraime.data.base.DataManager
+import com.carlson.lyraime.data.theme.model.KeyList
 import com.carlson.lyraime.data.theme.model.LayoutPackage
+import com.carlson.lyraime.data.theme.model.LiquidKeyboard
+import com.carlson.lyraime.data.theme.model.TextKeyboard
 import com.carlson.lyraime.util.appContext
-import com.carlson.lyraime.util.ignoreErrors
-import kotlinx.serialization.encodeToString
-import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.decodeFromJsonElement
-import kotlinx.serialization.json.jsonObject
 import timber.log.Timber
 import java.io.File
-import kotlin.concurrent.thread
 
 data class LayoutPackageItem(
     val id: String,
@@ -28,9 +26,16 @@ data class LayoutPackageItem(
 data class LoadedLayoutPackage(
     val id: String,
     val name: String,
-    val keyboards: Map<String, String>,
+    val keyboards: Map<String, TextKeyboard>,
     /** 布局 id -> 非空 dynamic_original；用于过滤内部动态布局。 */
     val dynamicOriginals: Map<String, String> = emptyMap(),
+)
+
+data class LayoutPackageBundle(
+    val layoutPackage: LoadedLayoutPackage,
+    val keyList: KeyList = KeyList(),
+    val liquidKeyboards: List<LiquidKeyboard.Keyboard> = emptyList(),
+    val auxErrors: Map<String, Throwable> = emptyMap(),
 )
 
 internal fun latestSharedLibMtime(dirs: List<File>): Long = dirs
@@ -44,7 +49,6 @@ object LayoutPackageLoader {
     private const val ASSET_DIR = "themes/layouts"
     private const val CACHE_VERSION = 4
     private const val CACHE_VERSION_KEY = "_cache_version"
-    private val namePattern = Regex("""layout_package\s*\{[\s\S]*?name\s*=\s*"([^"]*)"""")
 
     private fun userPackageDir(id: String): File? = DataManager.layoutsDir.resolve(id).takeIf { it.isDirectory }
 
@@ -67,10 +71,7 @@ object LayoutPackageLoader {
 
     fun sourceStamp(id: String): Long {
         userPackageDir(id)?.let { dir ->
-            val packageMtime = dir.walkTopDown()
-                .filter { it.isFile }
-                .maxOfOrNull { it.lastModified() } ?: 0L
-            return maxOf(packageMtime, sharedLibMtime())
+            return maxOf(latestFileModifiedTime(dir), sharedLibMtime())
         }
         return if (hasAssetPackage(id)) -1L else 0L
     }
@@ -80,39 +81,27 @@ object LayoutPackageLoader {
     private fun legacyCacheFile(id: String): File = DataManager.layoutsDir.resolve("build/$id.json")
 
     fun invalidateCache(id: String) {
-        cacheFile(id).delete()
-        legacyCacheFile(id).delete()
+        LuaArtifactLoader.invalidateCache(cacheFile(id), listOf(legacyCacheFile(id)))
+        KeyListLoader.invalidateCache(id)
+        LiquidKeyboardLoader.invalidateCache(id)
     }
 
-    private fun readCachedJson(file: File): JsonObject? = runCatching {
-        val root = themeJsonFormat.parseToJsonElement(file.readText()).jsonObject
+    private fun cachedName(id: String): String? {
+        val file = cacheFile(id)
+        if (!file.exists() || file.lastModified() < sourceStamp(id)) return null
+        val root = LuaArtifactLoader.readCachedMetadata(file) ?: return null
         val version = (root[CACHE_VERSION_KEY] as? JsonPrimitive)?.contentOrNull?.toIntOrNull()
-        if (version != CACHE_VERSION) return@runCatching null
-        JsonObject(root.filterKeys { it != CACHE_VERSION_KEY })
-    }.getOrNull()
-
-    private fun writeCachedJson(file: File, json: JsonObject) {
-        val cacheJson = JsonObject(json + (CACHE_VERSION_KEY to JsonPrimitive(CACHE_VERSION)))
-        val content = themeJsonFormat.encodeToString(JsonElement.serializer(), cacheJson)
-        thread(name = "layout-cache-write", priority = Thread.MIN_PRIORITY) {
-            ignoreErrors {
-                file.parentFile?.mkdirs()
-                file.writeText(content)
-            }
-        }
-    }
-
-    private fun readPackageText(id: String): String? {
-        userPackageFile(id)?.let { return it.readText() }
-        if (!hasAssetPackage(id)) return null
-        return runCatching {
-            appContext.assets.open("$ASSET_DIR/$id/layouts.lua").use { it.readBytes().decodeToString() }
-        }.getOrNull()
+        if (version != CACHE_VERSION) return null
+        return (root["name"] as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() }
     }
 
     fun displayName(id: String): String {
-        val text = readPackageText(id) ?: return id
-        return namePattern.find(text)?.groupValues?.getOrNull(1)?.ifBlank { id } ?: id
+        cachedName(id)?.let { return it }
+        if (!hasLayoutPackage(id)) return id
+        return runCatching { loadPackage(id, useCache = true).name }.getOrElse {
+            Timber.w(it, "Failed to read layout package display name for '$id'")
+            id
+        }
     }
 
     fun listLayoutPackages(): List<LayoutPackageItem> {
@@ -128,38 +117,22 @@ object LayoutPackageLoader {
     }
 
     private fun loadRawJson(id: String, useCache: Boolean): JsonObject {
-        val userFile = userPackageFile(id)
-        val cache = cacheFile(id)
-        if (useCache && userFile != null) {
-            val latest = sourceStamp(id)
-            if (cache.exists() && cache.lastModified() >= latest) {
-                readCachedJson(cache)?.let { return it }
-            }
+        if (!hasLayoutPackage(id)) {
+            throw IllegalArgumentException("Layout package '$id' not found")
         }
-
-        val own: JsonObject = try {
-            val jsonStr = if (userFile != null) {
-                LuaThemeBridge.nativeLoadLayoutPackage(userFile.absolutePath)
-            } else {
-                val assetPath = "$ASSET_DIR/$id/layouts.lua"
-                val source = appContext.assets.open(assetPath).use { it.readBytes() }
-                LuaThemeBridge.nativeLoadLayoutPackageFromBytes(source, "@$assetPath")
-            }
-            val element = themeJsonFormat.parseToJsonElement(jsonStr)
-            element as? JsonObject
-                ?: throw IllegalArgumentException("Layout package '$id' root must be a JSON object")
-        } catch (e: Exception) {
-            if (useCache && userFile != null && cache.exists()) {
-                Timber.w(e, "Failed to execute layout package '$id', using stale cache")
-                readCachedJson(cache)?.let { return it }
-            }
-            throw e
-        }
-
-        if (useCache && userFile != null) {
-            writeCachedJson(cache, own)
-        }
-        return own
+        val config = LuaArtifactConfig(
+            id = id,
+            label = "layout package",
+            userEntry = userPackageFile(id),
+            assetEntryPath = "$ASSET_DIR/$id/layouts.lua",
+            cacheFile = cacheFile(id),
+            legacyCacheFiles = listOf(legacyCacheFile(id)),
+            cacheVersion = CACHE_VERSION,
+            sourceStamp = { sourceStamp(id) },
+            executeUser = { LuaThemeBridge.nativeLoadLayoutPackage(it.absolutePath) },
+            executeAsset = { bytes, name -> LuaThemeBridge.nativeLoadLayoutPackageFromBytes(bytes, name) },
+        )
+        return LuaArtifactLoader.loadObject(config, useCache)
     }
 
     fun loadPackage(id: String, useCache: Boolean = true): LoadedLayoutPackage {
@@ -168,15 +141,9 @@ object LayoutPackageLoader {
         }
         val resolved = ThemeActionResolver.resolve(loadRawJson(id, useCache))
         val pkg = themeJsonFormat.decodeFromJsonElement<LayoutPackage>(resolved)
-        val keyboardsObj = resolved["keyboards"] as? JsonObject ?: JsonObject(emptyMap())
-        val keyboards = keyboardsObj.toSortedMap().mapValues { (_, element) ->
-            themeJsonFormat.encodeToString(JsonElement.serializer(), element)
-        }
-        val dynamicOriginals = keyboardsObj.mapNotNull { (keyboardId, element) ->
-            val original = ((element as? JsonObject)?.get("dynamic_original") as? JsonPrimitive)
-                ?.contentOrNull
-                ?.takeIf { it.isNotEmpty() }
-                ?: return@mapNotNull null
+        val keyboards = pkg.keyboards.toSortedMap()
+        val dynamicOriginals = keyboards.mapNotNull { (keyboardId, keyboard) ->
+            val original = keyboard.dynamicOriginal.takeIf { it.isNotEmpty() } ?: return@mapNotNull null
             keyboardId to original
         }.toMap()
         return LoadedLayoutPackage(
@@ -184,6 +151,37 @@ object LayoutPackageLoader {
             name = pkg.name.ifBlank { id },
             keyboards = keyboards,
             dynamicOriginals = dynamicOriginals,
+        )
+    }
+
+    fun loadBundle(id: String, useCache: Boolean = true): LayoutPackageBundle {
+        val pkg = loadPackage(id, useCache)
+        val auxErrors = linkedMapOf<String, Throwable>()
+        val keyList = if (KeyListLoader.hasKeyList(id)) {
+            runCatching { KeyListLoader.loadKeyList(id, useCache) }
+                .onFailure {
+                    Timber.e(it, "Failed to load key list for layout package '$id'")
+                    auxErrors["key_list"] = it
+                }
+                .getOrDefault(KeyList())
+        } else {
+            KeyList()
+        }
+        val liquidKeyboards = if (LiquidKeyboardLoader.hasLiquidKeyboards(id)) {
+            runCatching { LiquidKeyboardLoader.loadLiquidKeyboards(id, useCache) }
+                .onFailure {
+                    Timber.e(it, "Failed to load liquid keyboards for layout package '$id'")
+                    auxErrors["liquid_keyboards"] = it
+                }
+                .getOrDefault(emptyList())
+        } else {
+            emptyList()
+        }
+        return LayoutPackageBundle(
+            layoutPackage = pkg,
+            keyList = keyList,
+            liquidKeyboards = liquidKeyboards,
+            auxErrors = auxErrors,
         )
     }
 }

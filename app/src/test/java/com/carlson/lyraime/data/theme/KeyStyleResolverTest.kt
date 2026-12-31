@@ -15,7 +15,7 @@ import io.kotest.matchers.shouldBe
 class KeyStyleResolverTest :
     StringSpec({
         val builtinResolvable: (String) -> Boolean = { key ->
-            ThemeBuiltinFallbacks.colorFallbacks.containsKey(key)
+            BuiltinColorFallbacks.contains(key)
         }
 
         "builtin styles exist without theme key_styles" {
@@ -53,7 +53,7 @@ class KeyStyleResolverTest :
 
         "explicit theme key_styles override builtin styles" {
             val resolvable: (String) -> Boolean = { key ->
-                key == "custom_q_back" || ThemeBuiltinFallbacks.colorFallbacks.containsKey(key)
+                key == "custom_q_back" || BuiltinColorFallbacks.contains(key)
             }
             val themeStyles = mapOf(
                 "q" to KeyStyle(back = "custom_q_back"),
@@ -66,7 +66,7 @@ class KeyStyleResolverTest :
 
         "explicit style can extend a builtin style or theme default" {
             val resolvable: (String) -> Boolean = { key ->
-                ThemeBuiltinFallbacks.colorFallbacks.containsKey(key) || key == "custom_default_back"
+                BuiltinColorFallbacks.contains(key) || key == "custom_default_back"
             }
             val themeStyles = mapOf(
                 "default" to KeyStyle(back = "custom_default_back"),
@@ -129,7 +129,7 @@ class KeyStyleResolverTest :
 
         "derived style uses theme custom key_styles and resolves ascii symbol roles" {
             val resolvable: (String) -> Boolean = { key ->
-                key == "custom_q_back" || ThemeBuiltinFallbacks.colorFallbacks.containsKey(key)
+                key == "custom_q_back" || BuiltinColorFallbacks.contains(key)
             }
             val themeStyles = mapOf(
                 "q" to KeyStyle(back = "custom_q_back"),

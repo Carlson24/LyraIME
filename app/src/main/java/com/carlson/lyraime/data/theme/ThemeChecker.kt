@@ -107,27 +107,20 @@ object ThemeChecker {
                 message = "Layout package '$layoutPackageId' not found",
             )
         } else {
-            runCatching { LayoutPackageLoader.loadPackage(layoutPackageId, useCache = false) }
+            runCatching { LayoutPackageLoader.loadBundle(layoutPackageId, useCache = false) }
+                .onSuccess { bundle ->
+                    for ((name, error) in bundle.auxErrors) {
+                        issues += ThemeCheckIssue(
+                            stage = ThemeCheckStage.KEYBOARD,
+                            detail = "$layoutPackageId:$name",
+                            message = error.toThemeError().format(),
+                        )
+                    }
+                }
                 .onFailure { e ->
                     issues += ThemeCheckIssue(
                         stage = ThemeCheckStage.KEYBOARD,
                         detail = layoutPackageId,
-                        message = e.toThemeError().format(),
-                    )
-                }
-            runCatching { KeyListLoader.loadKeyList(layoutPackageId, useCache = false) }
-                .onFailure { e ->
-                    issues += ThemeCheckIssue(
-                        stage = ThemeCheckStage.KEYBOARD,
-                        detail = "$layoutPackageId:key_list",
-                        message = e.toThemeError().format(),
-                    )
-                }
-            runCatching { LiquidKeyboardLoader.loadLiquidKeyboards(layoutPackageId, useCache = false) }
-                .onFailure { e ->
-                    issues += ThemeCheckIssue(
-                        stage = ThemeCheckStage.KEYBOARD,
-                        detail = "$layoutPackageId:liquid_keyboards",
                         message = e.toThemeError().format(),
                     )
                 }

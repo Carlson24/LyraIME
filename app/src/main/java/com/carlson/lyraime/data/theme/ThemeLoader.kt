@@ -7,18 +7,13 @@ package com.carlson.lyraime.data.theme
 
 import com.carlson.lyraime.data.base.DataManager
 import com.carlson.lyraime.util.appContext
-import com.carlson.lyraime.util.ignoreErrors
 import kotlinx.coroutines.CancellationException
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.jsonObject
-import timber.log.Timber
 import java.io.File
-import kotlin.concurrent.thread
 
 /**
  * Loads raw theme JSON from user files or bundled assets, resolves `extends`
@@ -26,8 +21,9 @@ import kotlin.concurrent.thread
  * cache of the merged/deduped JSON.
  */
 object ThemeLoader {
-    private const val CACHE_VERSION = 7
+    private const val CACHE_VERSION = 8
     private const val CACHE_VERSION_KEY = "_cache_version"
+    private const val METADATA_EXTENDS_KEY = "_theme_extends"
 
     private fun userThemeFile(id: String): File? {
         val root = DataManager.themesDir.resolve("$id.lua")
@@ -41,59 +37,59 @@ object ThemeLoader {
         true
     }.getOrDefault(false)
 
-    private fun latestUserMtime(): Long {
-        val dir = DataManager.themesDir
-        val buildDir = DataManager.themeBuildDir
-        val layoutsDir = DataManager.layoutsDir
-        val themeMtime = dir.walkTopDown()
-            .filter { it.isFile && !it.startsWith(buildDir) && !it.startsWith(layoutsDir) }
-            .maxOfOrNull { it.lastModified() } ?: 0L
-        return maxOf(themeMtime, LayoutPackageLoader.sharedLibMtime())
-    }
-
-    fun sourceStamp(id: String): Long = if (userThemeFile(id) != null) latestUserMtime() else -1L
-
     private fun cacheFile(id: String): File = DataManager.themeBuildDir.resolve("theme_$id.json")
 
     private fun legacyCacheFile(id: String): File = DataManager.themeBuildDir.resolve("$id.json")
 
+    private fun ownThemeStamp(id: String): Long {
+        val entry = userThemeFile(id) ?: return 0L
+        val themeDir = DataManager.themesDir.resolve(id)
+        return if (themeDir.isDirectory && entry.startsWith(themeDir)) {
+            latestFileModifiedTime(themeDir)
+        } else {
+            entry.lastModified()
+        }
+    }
+
+    private fun cachedParentIds(id: String): List<String> {
+        val cache = cacheFile(id)
+        if (!cache.exists()) return emptyList()
+        val root = LuaArtifactLoader.readCachedMetadata(cache) ?: return emptyList()
+        val version = (root[CACHE_VERSION_KEY] as? JsonPrimitive)?.contentOrNull?.toIntOrNull()
+        if (version != CACHE_VERSION) return emptyList()
+        val extends = root[METADATA_EXTENDS_KEY] as? JsonArray ?: return emptyList()
+        return extends.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }.filter { it.isNotBlank() }
+    }
+
+    private fun dependencyStamp(
+        id: String,
+        visiting: MutableSet<String>,
+    ): Long {
+        if (!visiting.add(id)) return 0L
+        try {
+            val entry = userThemeFile(id) ?: return -1L
+            var stamp = maxOf(ownThemeStamp(id), LayoutPackageLoader.sharedLibMtime())
+            for (parentId in cachedParentIds(id)) {
+                if (userThemeFile(parentId) != null) {
+                    stamp = maxOf(stamp, dependencyStamp(parentId, visiting))
+                }
+            }
+            return stamp
+        } finally {
+            visiting.remove(id)
+        }
+    }
+
+    fun sourceStamp(id: String): Long {
+        if (userThemeFile(id) == null) return -1L
+        return dependencyStamp(id, mutableSetOf())
+    }
+
     fun invalidateCache(id: String) {
-        cacheFile(id).delete()
-        legacyCacheFile(id).delete()
+        LuaArtifactLoader.invalidateCache(cacheFile(id), listOf(legacyCacheFile(id)))
     }
 
     fun hasUserTheme(id: String): Boolean = userThemeFile(id) != null
-
-    private fun readCachedJson(file: File): JsonObject? = runCatching {
-        val root = themeJsonFormat.parseToJsonElement(file.readText()).jsonObject
-        val version = (root[CACHE_VERSION_KEY] as? JsonPrimitive)?.contentOrNull?.toIntOrNull()
-        if (version != CACHE_VERSION) return@runCatching null
-        JsonObject(root.filterKeys { it != CACHE_VERSION_KEY })
-    }.getOrNull()
-
-    private fun writeCachedJson(file: File, json: JsonObject) {
-        val cacheJson = JsonObject(json + (CACHE_VERSION_KEY to JsonPrimitive(CACHE_VERSION)))
-        val content = themeJsonFormat.encodeToString(JsonElement.serializer(), cacheJson)
-        thread(name = "theme-cache-write", priority = Thread.MIN_PRIORITY) {
-            ignoreErrors {
-                file.parentFile?.mkdirs()
-                file.writeText(content)
-            }
-        }
-    }
-
-    private fun executeTheme(id: String, userFile: File?): JsonObject {
-        val jsonStr = if (userFile != null) {
-            LuaThemeBridge.nativeLoadTheme(userFile.absolutePath)
-        } else {
-            val assetPath = "$BUILTIN_THEMES_ASSET_DIR/$id.lua"
-            val source = appContext.assets.open(assetPath).use { it.readBytes() }
-            LuaThemeBridge.nativeLoadThemeFromBytes(source, "@$assetPath")
-        }
-        val element = themeJsonFormat.parseToJsonElement(jsonStr)
-        return element as? JsonObject
-            ?: throw IllegalArgumentException("Theme '$id' root must be a JSON object")
-    }
 
     internal fun parseParentIds(raw: JsonObject): List<String> {
         val extendsElement = raw["extends"] ?: return emptyList()
@@ -176,36 +172,38 @@ object ThemeLoader {
                 "Theme inheritance cycle: " + (stack + id).joinToString(" -> "),
             )
         }
-        if (userThemeFile(id) == null && !assetExists(id)) {
+        val userFile = userThemeFile(id)
+        if (userFile == null && !assetExists(id)) {
             throw IllegalArgumentException("Theme '$id' not found")
         }
 
         stack.add(id)
         try {
-            val userFile = userThemeFile(id)
-            val cache = cacheFile(id)
-            if (useCache && userFile != null) {
-                val latest = latestUserMtime()
-                if (cache.exists() && cache.lastModified() >= latest) {
-                    readCachedJson(cache)?.let { return it }
-                }
-            }
-
-            val own: JsonObject = try {
-                executeTheme(id, userFile)
-            } catch (e: Exception) {
-                if (useCache && userFile != null && cache.exists()) {
-                    Timber.w(e, "Failed to execute theme '$id', using stale cache")
-                    readCachedJson(cache)?.let { return it }
-                }
-                throw e
-            }
-
-            val resolved = resolveExtends(id, own, useCache, stack, checkCancelled)
-            if (useCache && userFile != null) {
-                writeCachedJson(cache, resolved)
-            }
-            return resolved
+            var parentIds: List<String> = emptyList()
+            val config = LuaArtifactConfig(
+                id = id,
+                label = "theme",
+                userEntry = userFile,
+                assetEntryPath = "$BUILTIN_THEMES_ASSET_DIR/$id.lua",
+                cacheFile = cacheFile(id),
+                legacyCacheFiles = listOf(legacyCacheFile(id)),
+                cacheVersion = CACHE_VERSION,
+                sourceStamp = { sourceStamp(id) },
+                executeUser = { LuaThemeBridge.nativeLoadTheme(it.absolutePath) },
+                executeAsset = { bytes, name -> LuaThemeBridge.nativeLoadThemeFromBytes(bytes, name) },
+                checkCancelled = checkCancelled,
+                postProcess = { element ->
+                    val own = element as JsonObject
+                    parentIds = parseParentIds(own)
+                    resolveExtends(id, own, useCache, stack, checkCancelled)
+                },
+                cacheMetadata = {
+                    mapOf(
+                        METADATA_EXTENDS_KEY to JsonArray(parentIds.map { JsonPrimitive(it) }),
+                    )
+                },
+            )
+            return LuaArtifactLoader.loadObject(config, useCache)
         } finally {
             stack.removeAt(stack.lastIndex)
         }

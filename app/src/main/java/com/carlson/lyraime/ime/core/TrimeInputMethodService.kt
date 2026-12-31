@@ -201,6 +201,14 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
             }
         }
 
+    @Keep
+    private val onThemeLoadErrorListener =
+        ThemeManager.OnLoadErrorListener { error ->
+            ContextCompat.getMainExecutor(this).execute {
+                toast("Failed to load ${error.kind} '${error.id}': ${error.message}")
+            }
+        }
+
     private fun invalidateInputViewColors(theme: Theme) {
         navBarManager.evaluate(window.window!!, inputDeviceManager.useVirtualKeyboard)
         inputView?.reloadColors()
@@ -273,6 +281,7 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
         prefs.preedit.registerOnChangeListener(preeditChangeListener)
         ThemeManager.init(resources.configuration)
         ThemeManager.addOnChangedListener(onThemeChangeListener)
+        ThemeManager.addOnLoadErrorListener(onThemeLoadErrorListener)
         ColorManager.addOnChangedListener(onColorChangeListener)
         InputFeedbackManager.init(this)
         registerReceiver()
@@ -477,6 +486,7 @@ open class TrimeInputMethodService : LifecycleInputMethodService() {
         prefs.candidates.unregisterOnChangeListener(recreateCandidatesViewListener)
         prefs.preedit.unregisterOnChangeListener(preeditChangeListener)
         ThemeManager.removeOnChangedListener(onThemeChangeListener)
+        ThemeManager.removeOnLoadErrorListener(onThemeLoadErrorListener)
         ColorManager.removeOnChangedListener(onColorChangeListener)
         super.onDestroy()
         unregisterReceiver(rimeIntentReceiver)

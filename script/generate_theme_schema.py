@@ -89,13 +89,12 @@ def lua_value(value: Any, indent: int = 0) -> str:
 
 
 def expand_color_fallbacks(schema: dict[str, Any]) -> dict[str, str]:
-    fallbacks = dict(schema.get("fallback_colors", {}))
-    suffixes = schema.get("key_color_suffixes", [])
-    for key_id, parent in schema.get("key_color_styles", {}).items():
-        for suffix in suffixes:
-            target = suffix if parent == "default" else f"{parent}_{suffix}"
-            fallbacks[f"{key_id}_{suffix}"] = target
-    return fallbacks
+    """Return the semantic fallback table.
+
+    Per-key fallbacks are derived at runtime from `key_color_styles` and
+    `key_color_suffixes`, so they no longer need to be expanded into Kotlin.
+    """
+    return dict(schema.get("fallback_colors", {}))
 
 
 def key_color_role_lines(schema: dict[str, Any]) -> list[str]:
