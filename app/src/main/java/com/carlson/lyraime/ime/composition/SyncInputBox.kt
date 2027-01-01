@@ -29,6 +29,7 @@ import com.carlson.lyraime.data.theme.model.ToolBar
 import com.carlson.lyraime.ime.bar.ui.ToolButton
 import splitties.dimensions.dp
 import kotlin.math.abs
+import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
 
@@ -61,8 +62,12 @@ class SyncInputBox(
 
     private val lineHeightPx: Int
         get() {
-            val measured = mirrorTextView.lineHeight
-            return if (measured > 0) measured else (mirrorTextView.paint.fontMetrics.bottom - mirrorTextView.paint.fontMetrics.top).toInt()
+            // TextView lays out text with includeFontPadding, which uses the
+            // font's full top/bottom metrics. TextView.lineHeight only reports
+            // descent - ascent, so using it alone clips descenders.
+            val metrics = mirrorTextView.paint.fontMetrics
+            val fullHeight = ceil((metrics.bottom - metrics.top).toDouble()).toInt()
+            return max(mirrorTextView.lineHeight, fullHeight)
         }
 
     private val oneLineHeightPx: Int
@@ -87,6 +92,7 @@ class SyncInputBox(
         mirrorTextView.apply {
             setTextColor(textColor)
             typeface = FontManager.getTypeface()
+            includeFontPadding = true
             gravity = Gravity.TOP or Gravity.START
             maxLines = 1
             setTextIsSelectable(false)
