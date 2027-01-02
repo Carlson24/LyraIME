@@ -7,13 +7,43 @@
 
 package com.carlson.lyraime.data.theme
 
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.CancellationException
 import java.io.File
 import java.nio.file.Files
 
 class ThemeArtifactLoaderTest :
     StringSpec({
+        "loads artifact when cancellation check returns false and cancels only when true" {
+            val root = Files.createTempDirectory("theme-artifact-cancel").toFile()
+            try {
+                val entry = File(root, "entry.jsonnet").apply { writeText("{}") }
+                val cache = File(root, "cache.json")
+                fun config(isCancelled: () -> Boolean) = ThemeArtifactConfig(
+                    id = "test",
+                    label = "theme",
+                    userEntry = entry,
+                    assetEntryPath = null,
+                    cacheFile = cache,
+                    legacyCacheFiles = emptyList(),
+                    cacheVersion = 1,
+                    sourceStamp = { 0L },
+                    executeUser = { """{"name":"Test"}""" },
+                    executeAsset = { _, _ -> "{}" },
+                    checkCancelled = isCancelled,
+                )
+
+                ThemeArtifactLoader.loadObject(config { false }, useCache = false).keys shouldBe setOf("name")
+                shouldThrow<CancellationException> {
+                    ThemeArtifactLoader.loadObject(config { true }, useCache = false)
+                }
+            } finally {
+                root.deleteRecursively()
+            }
+        }
+
         "latest file modified time handles single files and directories" {
             val root = Files.createTempDirectory("theme-artifact-stamp").toFile()
             try {

@@ -23,7 +23,6 @@ import android.util.LruCache
 import android.view.KeyEvent
 import com.carlson.lyraime.daemon.RimeDaemon
 import com.carlson.lyraime.data.prefs.AppPrefs
-import com.carlson.lyraime.data.theme.ColorManager
 import com.carlson.lyraime.data.theme.FontManager
 import com.carlson.lyraime.data.theme.model.TextKeyboard
 import com.carlson.lyraime.ime.core.TrimeInputMethodService
@@ -46,10 +45,10 @@ class KeyView(
 ) : GestureFrame(context) {
 
     private val service: TrimeInputMethodService
-        get() = keyboardView.service
+        get() = keyboardView.service ?: error("KeyView service is unavailable in preview")
 
     private val popup: PopupDelegate
-        get() = keyboardView.popup
+        get() = keyboardView.popup ?: error("KeyView popup is unavailable in preview")
 
     private val schemaDisplayName: String
         get() = RimeDaemon.getFirstSessionOrNull()?.run {
@@ -320,7 +319,7 @@ class KeyView(
     private fun resolveLabelSegments(): List<TextKeyboard.LabelSegment> = key.getLabelSegments()
         .let { segs ->
             if (segs.firstOrNull()?.text == "enter_labels") {
-                listOf(TextKeyboard.LabelSegment(text = keyboardView.labelEnter))
+                listOf(segs.first().copy(text = keyboardView.labelEnter))
             } else {
                 segs
             }
@@ -586,7 +585,7 @@ class KeyView(
         spec: String,
         fallback: Int,
     ): Int = try {
-        ColorManager.getColor(spec)
+        keyboardView.colorSource.getColor(spec)
     } catch (_: Exception) {
         try {
             Color.parseColor(if (spec.startsWith("#")) spec else "#$spec")
@@ -651,7 +650,7 @@ class KeyView(
         val dir = k.keyShadowDirection ?: keyboard.keyShadowDirection ?: return
         if (dir.isEmpty()) return
 
-        val color = ColorManager.getColor("key_shadow_color")
+        val color = keyboardView.colorSource.getColor("key_shadow_color")
         val shadowDp = dp(radius)
         val (dx, dy) = Keyboard.shadowDirectionToOffset(dir, shadowDp)
 

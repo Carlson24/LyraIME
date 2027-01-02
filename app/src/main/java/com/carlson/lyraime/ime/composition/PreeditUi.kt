@@ -17,8 +17,9 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.text.buildSpannedString
 import com.carlson.lyraime.core.CompositionProto
-import com.carlson.lyraime.data.theme.ColorManager
 import com.carlson.lyraime.data.theme.FontManager
+import com.carlson.lyraime.data.theme.RuntimeThemeColorSource
+import com.carlson.lyraime.data.theme.ThemeColorSource
 import splitties.views.dsl.core.Ui
 import splitties.views.dsl.core.add
 import splitties.views.dsl.core.lParams
@@ -29,9 +30,10 @@ open class PreeditUi(
     fontSize: Float,
     private val setupPreeditView: (TextView.() -> Unit)? = null,
     private val onMoveCursor: ((Int) -> Unit)? = null,
+    colorSource: ThemeColorSource = RuntimeThemeColorSource,
 ) : Ui {
-    private val textColor = ColorManager.getColor("text_color")
-    private val highlightTextColor = ColorManager.getColor("hilited_text_color")
+    private val textColor = colorSource.getColor("text_color")
+    private val highlightTextColor = colorSource.getColor("hilited_text_color")
 
     val preedit =
         view(::PreeditTextView) {

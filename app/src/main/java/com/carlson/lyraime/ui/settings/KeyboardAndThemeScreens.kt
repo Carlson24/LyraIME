@@ -43,6 +43,7 @@ import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.AiWriting
+import top.yukonga.miuix.kmp.icon.symbol.Edit
 import top.yukonga.miuix.kmp.icon.symbol.ErrorCorrection
 import top.yukonga.miuix.kmp.icon.symbol.HapticIntensity
 import top.yukonga.miuix.kmp.icon.symbol.Keyboard
@@ -191,7 +192,10 @@ fun InputKeyboardScreen(
 }
 
 @Composable
-fun InputKeyboardLayoutScreen(onBack: () -> Unit) {
+fun InputKeyboardLayoutScreen(
+    onBack: () -> Unit,
+    onOpenLayoutEditor: () -> Unit = {},
+) {
     val keyboardPrefs = AppPrefs.defaultInstance().keyboard
     val layoutPackage by keyboardPrefs.layoutPackage.rememberPreferenceValue()
     var layoutPackages by remember { mutableStateOf<List<LayoutPackageItem>>(emptyList()) }
@@ -226,6 +230,12 @@ fun InputKeyboardLayoutScreen(onBack: () -> Unit) {
                     startAction = { DialogRowIcon(MiuixIcons.Symbol.Keyboard) },
                     onClick = { showKeyboardOrderDialog = true },
                     holdDownState = showKeyboardOrderDialog,
+                )
+                ArrowPreference(
+                    title = stringResource(R.string.layout_editor),
+                    summary = stringResource(R.string.layout_editor_summary),
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Edit) },
+                    onClick = onOpenLayoutEditor,
                 )
                 PreferenceRows(
                     keyboardPrefs,
@@ -342,6 +352,7 @@ fun InputKeyboardLiquidScreen(
 fun InputAppearanceScreen(
     onBack: () -> Unit,
     onOpenThemeFonts: () -> Unit,
+    onOpenThemeEditor: () -> Unit = {},
 ) {
     val prefs = ThemeManager.prefs
     val selectedTheme by prefs.selectedTheme.rememberPreferenceValue()
@@ -363,7 +374,7 @@ fun InputAppearanceScreen(
     val selectedThemeName = themes.firstOrNull { it.configId == selectedTheme }?.name ?: selectedTheme
     val colorSchemes = ThemeManager.activeTheme.colorSchemes
     val activeColor = ColorManager.activeColorScheme
-    val colorName = colorSchemes.firstOrNull { it.id == activeColor.id }?.colors?.get("name") ?: activeColor.id
+    val colorName = colorSchemes.firstOrNull { it.id == activeColor.id }?.name?.takeIf { it.isNotBlank() } ?: activeColor.id
     val appearanceSectionTitle = stringResource(R.string.appearance_section)
     val appearancePreferenceKeys = remember {
         buildSet {
@@ -423,6 +434,12 @@ fun InputAppearanceScreen(
                     },
                     startAction = { DialogRowIcon(MiuixIcons.Symbol.Underline) },
                     onClick = onOpenThemeFonts,
+                )
+                ArrowPreference(
+                    title = stringResource(R.string.theme_editor),
+                    summary = stringResource(R.string.theme_editor_summary),
+                    startAction = { DialogRowIcon(MiuixIcons.Symbol.Edit) },
+                    onClick = onOpenThemeEditor,
                 )
                 ArrowPreference(
                     title = stringResource(R.string.theme_check),

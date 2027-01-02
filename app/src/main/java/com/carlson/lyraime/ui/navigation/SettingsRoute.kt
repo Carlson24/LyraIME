@@ -62,6 +62,10 @@ sealed interface SettingsRoute : NavKey {
     @Serializable
     data object InputKeyboardLayout : SettingsRoute
 
+    @SerialName("layout_editor")
+    @Serializable
+    data object LayoutEditor : SettingsRoute
+
     @SerialName("input_keyboard_behavior")
     @Serializable
     data object InputKeyboardBehavior : SettingsRoute
@@ -141,6 +145,10 @@ sealed interface SettingsRoute : NavKey {
     @SerialName("theme_fonts")
     @Serializable
     data object ThemeFonts : SettingsRoute
+
+    @SerialName("theme_editor")
+    @Serializable
+    data object ThemeEditor : SettingsRoute
 
     @SerialName("preedit")
     @Serializable

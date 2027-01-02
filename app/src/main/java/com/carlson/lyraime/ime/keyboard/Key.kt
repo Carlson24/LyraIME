@@ -11,9 +11,10 @@ import android.graphics.drawable.Drawable
 import android.view.KeyEvent
 import androidx.annotation.ColorInt
 import com.carlson.lyraime.daemon.RimeDaemon
-import com.carlson.lyraime.data.theme.ColorManager
 import com.carlson.lyraime.data.theme.KeyActionManager
 import com.carlson.lyraime.data.theme.ResolvedKeyColors
+import com.carlson.lyraime.data.theme.RuntimeThemeColorSource
+import com.carlson.lyraime.data.theme.ThemeColorSource
 import com.carlson.lyraime.data.theme.model.ActionValue
 import com.carlson.lyraime.data.theme.model.GeneralStyle
 import com.carlson.lyraime.data.theme.model.TextKeyboard
@@ -24,17 +25,24 @@ import splitties.bitflags.hasFlag
 class Key(
     private val parent: Keyboard,
     initialConfig: TextKeyboard.TextKey? = null,
+    private val colorSource: ThemeColorSource = RuntimeThemeColorSource,
 ) {
     private var selfConfig: TextKeyboard.TextKey? = initialConfig
 
     var index: Int = -1
 
+    val configuredStyle: String
+        get() = selfConfig?.style.orEmpty()
+
+    val configuredClick: ActionValue?
+        get() = selfConfig?.actions?.click
+
     private fun resolveColors(config: TextKeyboard.TextKey?): ResolvedKeyColors = runCatching {
-        ColorManager.resolveKeyStyle(
+        colorSource.resolveKeyStyle(
             config?.style.orEmpty(),
             config?.actions?.click,
         )
-    }.getOrElse { ColorManager.resolveKeyStyle("default") }
+    }.getOrElse { colorSource.resolveKeyStyle("default") }
 
     private var resolvedKeyColors: ResolvedKeyColors = resolveColors(initialConfig)
 
@@ -61,6 +69,7 @@ class Key(
     var gap = 0
     var row = 0
     var column = 0
+    var layoutColumn = 0
 
     var extraWidthLeft = 0
     var extraWidthRight = 0
@@ -122,27 +131,27 @@ class Key(
         src: TextKeyboard.TextKey.() -> String,
         fallback: String,
     ): Int = selfConfig?.let {
-        runCatching { ColorManager.getColor(src(it)) }.getOrNull()
-    } ?: ColorManager.getColor(fallback)
+        runCatching { colorSource.getColor(src(it)) }.getOrNull()
+    } ?: colorSource.getColor(fallback)
 
     // get color from common color schemes or just fallback to default color
     private fun getColor(
         key: String,
         @ColorInt default: Int,
-    ): Int = runCatching { ColorManager.getColor(key) }.getOrDefault(default)
+    ): Int = runCatching { colorSource.getColor(key) }.getOrDefault(default)
 
     private fun getDrawable(
         src: TextKeyboard.TextKey.() -> String,
         fallback: String,
     ) = selfConfig?.let {
-        if (src(it).isEmpty()) null else runCatching { ColorManager.getDrawable(src(it)) }.getOrNull()
-    } ?: ColorManager.getDrawable(fallback)
+        if (src(it).isEmpty()) null else runCatching { colorSource.getDrawable(src(it)) }.getOrNull()
+    } ?: colorSource.getDrawable(fallback)
 
     private val keyBackgroundDelegate = ResettableLazy { getDrawable({ keyBackColor }, resolvedKeyColors.back) }
     private val keyBackground: Drawable? by keyBackgroundDelegate
-    private val offKeyBackgroundDelegate = ResettableLazy { ColorManager.getDrawable(resolvedKeyColors.offBack) }
+    private val offKeyBackgroundDelegate = ResettableLazy { colorSource.getDrawable(resolvedKeyColors.offBack) }
     private val offKeyBackground: Drawable? by offKeyBackgroundDelegate
-    private val onKeyBackgroundDelegate = ResettableLazy { ColorManager.getDrawable(resolvedKeyColors.onBack) }
+    private val onKeyBackgroundDelegate = ResettableLazy { colorSource.getDrawable(resolvedKeyColors.onBack) }
     private val onKeyBackground: Drawable? by onKeyBackgroundDelegate
 
     private val keyTextColorDelegate = ResettableLazy { getColor({ keyTextColor }, resolvedKeyColors.text) }
@@ -159,9 +168,9 @@ class Key(
     private val onKeySymbolColor: Int by onKeySymbolColorDelegate
     private val hlKeyBackgroundDelegate = ResettableLazy { getDrawable({ hlKeyBackColor }, resolvedKeyColors.pressedBack) }
     private val hlKeyBackground: Drawable? by hlKeyBackgroundDelegate
-    private val hlOffKeyBackgroundDelegate = ResettableLazy { ColorManager.getDrawable("hilited_off_key_back_color") }
+    private val hlOffKeyBackgroundDelegate = ResettableLazy { colorSource.getDrawable("hilited_off_key_back_color") }
     private val hlOffKeyBackground: Drawable? by hlOffKeyBackgroundDelegate
-    private val hlOnKeyBackgroundDelegate = ResettableLazy { ColorManager.getDrawable("hilited_on_key_back_color") }
+    private val hlOnKeyBackgroundDelegate = ResettableLazy { colorSource.getDrawable("hilited_on_key_back_color") }
     private val hlOnKeyBackground: Drawable? by hlOnKeyBackgroundDelegate
     private val hlKeyTextColorDelegate = ResettableLazy { getColor({ hlKeyTextColor }, resolvedKeyColors.pressedText) }
     private val hlKeyTextColor: Int by hlKeyTextColorDelegate
@@ -179,11 +188,11 @@ class Key(
     private val keyBorderColorDelegate = ResettableLazy {
         val perKey = keyBorderColor
         if (perKey != null) {
-            runCatching { ColorManager.getColor(perKey) }.getOrDefault(
-                getColor(resolvedKeyColors.border, ColorManager.getColor("key_border_color")),
+            runCatching { colorSource.getColor(perKey) }.getOrDefault(
+                getColor(resolvedKeyColors.border, colorSource.getColor("key_border_color")),
             )
         } else {
-            getColor(resolvedKeyColors.border, ColorManager.getColor("key_border_color"))
+            getColor(resolvedKeyColors.border, colorSource.getColor("key_border_color"))
         }
     }
     val keyBorderColorValue: Int by keyBorderColorDelegate

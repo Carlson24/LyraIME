@@ -58,7 +58,9 @@ import com.carlson.lyraime.ui.settings.ToolbarTopEditorScreen
 import com.carlson.lyraime.ui.settings.UserDictSettingsScreen
 import com.carlson.lyraime.ui.settings.VoiceInputSettingsScreen
 import com.carlson.lyraime.ui.settings.dicttool.DictToolSettingsScreen
+import com.carlson.lyraime.ui.settings.layouteditor.LayoutEditorScreen
 import com.carlson.lyraime.ui.settings.rememberCustomTasksState
+import com.carlson.lyraime.ui.settings.themeeditor.ThemeEditorScreen
 import com.carlson.lyraime.util.FeatureSupport
 import top.yukonga.miuix.kmp.nav.core.NavController
 import top.yukonga.miuix.kmp.nav.core.NavDisplay
@@ -181,7 +183,13 @@ fun SettingsNavHost(
             )
         }
         entry<SettingsRoute.InputKeyboardLayout>(swipeDismiss = swipeDismiss) {
-            InputKeyboardLayoutScreen(onBack = { nav.pop() })
+            InputKeyboardLayoutScreen(
+                onBack = { nav.pop() },
+                onOpenLayoutEditor = { nav.push(SettingsRoute.LayoutEditor) },
+            )
+        }
+        entry<SettingsRoute.LayoutEditor>(swipeDismiss = NavSwipeDirection.None) {
+            LayoutEditorScreen(onBack = { nav.pop() })
         }
         entry<SettingsRoute.InputKeyboardBehavior>(swipeDismiss = swipeDismiss) {
             InputKeyboardBehaviorScreen(onBack = { nav.pop() })
@@ -202,6 +210,7 @@ fun SettingsNavHost(
             InputAppearanceScreen(
                 onBack = { nav.pop() },
                 onOpenThemeFonts = { nav.push(SettingsRoute.ThemeFonts) },
+                onOpenThemeEditor = { nav.push(SettingsRoute.ThemeEditor) },
             )
         }
         entry<SettingsRoute.InputCandidates>(swipeDismiss = swipeDismiss) {
@@ -262,6 +271,9 @@ fun SettingsNavHost(
         }
         entry<SettingsRoute.ThemeFonts>(swipeDismiss = swipeDismiss) {
             ThemeFontsScreen(onBack = { nav.pop() })
+        }
+        entry<SettingsRoute.ThemeEditor>(swipeDismiss = swipeDismiss) {
+            ThemeEditorScreen(onBack = { nav.pop() })
         }
         entry<SettingsRoute.Preedit>(swipeDismiss = swipeDismiss) {
             PreeditSettingsScreen(onBack = { nav.pop() })

@@ -27,7 +27,7 @@ object ThemeLoader {
     private const val CACHE_VERSION_KEY = "_cache_version"
     private const val METADATA_EXTENDS_KEY = "_theme_extends"
 
-    private fun userThemeFile(id: String): File? {
+    internal fun userThemeFile(id: String): File? {
         val root = DataManager.themesDir.resolve("$id.jsonnet")
         if (root.exists()) return root
         val nested = DataManager.themesDir.resolve("$id/theme.jsonnet")

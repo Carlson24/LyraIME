@@ -17,9 +17,10 @@ import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import com.carlson.lyraime.core.CandidateProto
 import com.carlson.lyraime.data.theme.CandidateStyleResolver
-import com.carlson.lyraime.data.theme.ColorManager
 import com.carlson.lyraime.data.theme.FontManager
+import com.carlson.lyraime.data.theme.RuntimeThemeColorSource
 import com.carlson.lyraime.data.theme.Theme
+import com.carlson.lyraime.data.theme.ThemeColorSource
 import com.carlson.lyraime.data.theme.model.GeneralStyle
 import com.carlson.lyraime.ime.core.AutoScaleTextView
 import com.carlson.lyraime.ime.icon.buildIconText
@@ -54,6 +55,7 @@ class CandidateItemUi(
     private val theme: Theme,
     var contentGravity: Int = Gravity.CENTER,
     private val showLabel: Boolean = true,
+    colorSource: ThemeColorSource = RuntimeThemeColorSource,
 ) : Ui {
 
     private val textSize = theme.generalStyle.fonts.candidate
@@ -61,14 +63,14 @@ class CandidateItemUi(
 
     private val font = FontManager.getTypeface()
 
-    private val textColor = ColorManager.getColor("candidate_text_color")
-    private val commentColor = ColorManager.getColor("comment_text_color")
-    private val labelColor = ColorManager.getColor("label_color")
+    private val textColor = colorSource.getColor("candidate_text_color")
+    private val commentColor = colorSource.getColor("comment_text_color")
+    private val labelColor = colorSource.getColor("label_color")
 
-    private val hlCommentColor = ColorManager.getColor("hilited_comment_text_color")
-    private val hlTextColor = ColorManager.getColor("hilited_candidate_text_color")
-    private val hlLabelColor = ColorManager.getColor("hilited_label_color")
-    private val hlBackColor = ColorManager.getColor("hilited_candidate_back_color")
+    private val hlCommentColor = colorSource.getColor("hilited_comment_text_color")
+    private val hlTextColor = colorSource.getColor("hilited_candidate_text_color")
+    private val hlLabelColor = colorSource.getColor("hilited_label_color")
+    private val hlBackColor = colorSource.getColor("hilited_candidate_back_color")
 
     private val candidateStyle = CandidateStyleResolver.resolve(theme)
     private val commentPosition = candidateStyle.commentPosition

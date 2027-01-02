@@ -61,7 +61,7 @@ class KeyAction(
                 "click" -> true
 
                 // 点击锁定
-                "ascii_long" -> !rime.run { statusCached }.isAsciiMode
+                "ascii_long" -> !(rime?.run { statusCached.isAsciiMode } ?: false)
 
                 // 英文长按锁定，中文点击锁定
                 else -> false
@@ -78,22 +78,24 @@ class KeyAction(
     var popupLabel: String = ""
         private set
 
-    private val rime get() = RimeDaemon.getFirstSessionOrNull()!!
+    private val rime get() = RimeDaemon.getFirstSessionOrNull()
+
+    private fun isRimeAsciiMode(): Boolean = rime?.run { statusCached.isAsciiMode } ?: false
 
     // 获取空格键的schemaName，处理初始化时可能为空的情况
-    private fun getSpaceKeySchemaName(): String = rime.run {
+    private fun getSpaceKeySchemaName(): String = rime?.run {
         statusCached.schemaName.ifEmpty {
             // 如果schemaName为空，尝试使用schemaId作为显示名称
             schemaCached.schemaId.takeIf { it.isNotEmpty() && it != ".default" } ?: ""
         }
-    }
+    }?.takeIf { it.isNotEmpty() } ?: "Rime"
 
     private fun adjustCase(
         str: String,
         keyboard: Keyboard,
     ): String {
-        val status = rime.run { statusCached }
-        return if (str.length == 1 && (keyboard.isShifted || (!status.isAsciiMode && keyboard.isLabelUppercase))) {
+        val upper = keyboard.isShifted || (!isRimeAsciiMode() && keyboard.isLabelUppercase)
+        return if (str.length == 1 && upper) {
             str.uppercase()
         } else {
             str
@@ -104,8 +106,7 @@ class KeyAction(
         segments: List<TextKeyboard.LabelSegment>,
         keyboard: Keyboard,
     ): List<TextKeyboard.LabelSegment> {
-        val status = rime.run { statusCached }
-        val upper = keyboard.isShifted || (!status.isAsciiMode && keyboard.isLabelUppercase)
+        val upper = keyboard.isShifted || (!isRimeAsciiMode() && keyboard.isLabelUppercase)
         return if (upper) {
             segments.map { seg -> if (seg.text.length == 1) seg.copy(text = seg.text.uppercase()) else seg }
         } else {
@@ -117,9 +118,10 @@ class KeyAction(
 
     fun getLabelSegments(keyboard: Keyboard): List<TextKeyboard.LabelSegment> {
         if (states.isNotEmpty() && toggle.isNotEmpty()) {
-            return listOf(TextKeyboard.LabelSegment(text = states[if (rime.run { getRuntimeOption(toggle) }) 1 else 0]))
+            val toggled = rime?.run { getRuntimeOption(toggle) } ?: false
+            return listOf(TextKeyboard.LabelSegment(text = states[if (toggled) 1 else 0]))
         }
-        if (asciiLabel.any { it.text.isNotEmpty() } && rime.run { statusCached }.isAsciiMode) {
+        if (asciiLabel.any { it.text.isNotEmpty() } && isRimeAsciiMode()) {
             return asciiLabel
         }
         // 仅在为空格键且 label 为空时才去查询 schema 名称，先检查键码以减少无谓计算

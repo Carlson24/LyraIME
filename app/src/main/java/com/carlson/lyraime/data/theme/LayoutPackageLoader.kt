@@ -237,6 +237,16 @@ object LayoutPackageLoader {
         return ThemeArtifactLoader.loadObject(config, useCache)
     }
 
+    /** Loads the expanded layout package as an editable model, preserving package metadata. */
+    fun loadEditablePackage(id: String): LayoutPackage {
+        if (!hasLayoutPackage(id)) {
+            throw IllegalArgumentException("Layout package '$id' not found")
+        }
+        val expanded = expandLayoutInheritance(loadRawJson(id, useCache = false))
+        ThemeSchemaValidator.validateLayoutPackage(expanded)
+        return themeJsonFormat.decodeFromJsonElement<LayoutPackage>(expanded)
+    }
+
     fun loadPackage(id: String, useCache: Boolean = true): LoadedLayoutPackage {
         if (!hasLayoutPackage(id)) {
             throw IllegalArgumentException("Layout package '$id' not found")

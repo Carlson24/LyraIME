@@ -84,7 +84,7 @@ object ThemeChecker {
         checkCancelled(isCancelled)
         runCatching { themeJsonFormat.decodeFromJsonElement<Theme>(raw) }
             .onFailure { e ->
-                issues += ThemeCheckIssue(ThemeCheckStage.THEME, message = e.toThemeError().format())
+                issues += ThemeCheckIssue(stage = ThemeCheckStage.THEME, message = e.toThemeError().format())
             }
 
         val layoutPackageId = AppPrefs.defaultInstance().keyboard.layoutPackage.getValue()

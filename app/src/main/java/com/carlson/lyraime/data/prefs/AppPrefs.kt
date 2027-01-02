@@ -611,8 +611,15 @@ class AppPrefs(
             const val LIQUID_ROWS = "keyboard_liquid_rows"
             const val LIQUID_BOTTOM_PADDING = "keyboard_liquid_bottom_padding"
             const val LIQUID_CATEGORY_ORDER = "keyboard_liquid_category_order"
+            const val LAYOUT_EDITOR_LONG_PRESS_ACTION = "layout_editor_long_press_action"
 
             const val DEFAULT_LAYOUT_PACKAGE = "catppuccin"
+        }
+
+        enum class LayoutEditorLongPressAction {
+            POPUP_MENU,
+            DRAG_SORT,
+            NONE,
         }
 
         enum class LandscapeMode(override val stringRes: Int) : PreferenceDelegateEnum {
@@ -865,6 +872,11 @@ class AppPrefs(
             R.string.manual_layout_mode_summary,
             icon = MiuixIcons.Symbol.Keyboard,
         )
+
+        val layoutEditorLongPressAction = enum(
+            LAYOUT_EDITOR_LONG_PRESS_ACTION,
+            LayoutEditorLongPressAction.POPUP_MENU,
+        ).apply { register() }
     }
 
     class Candidates(

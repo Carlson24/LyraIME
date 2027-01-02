@@ -14,8 +14,10 @@ import android.view.KeyEvent
 import android.view.WindowInsets
 import com.carlson.lyraime.data.prefs.AppPrefs
 import com.carlson.lyraime.data.theme.ResolvedSidebarStyle
+import com.carlson.lyraime.data.theme.RuntimeThemeColorSource
 import com.carlson.lyraime.data.theme.SidebarStyleResolver
 import com.carlson.lyraime.data.theme.Theme
+import com.carlson.lyraime.data.theme.ThemeColorSource
 import com.carlson.lyraime.data.theme.model.TextKeyboard
 import com.carlson.lyraime.ime.keyboard.KeyboardPrefs.isLandscapeMode
 import com.carlson.lyraime.ime.sidebar.SidebarLayout
@@ -34,6 +36,12 @@ internal object KeyboardPending {
     var allowedWidth: Int = 0
 }
 
+data class KeyboardRowBounds(
+    val row: Int,
+    val top: Int,
+    val bottom: Int,
+)
+
 /** 從YAML中加載鍵盤配置，包含多個[按鍵][Key]。  */
 @Suppress("ktlint:standard:property-naming")
 class Keyboard(
@@ -41,6 +49,7 @@ class Keyboard(
     private val theme: Theme,
     private val selfConfig: TextKeyboard? = null,
     layoutHeightPx: Int? = null,
+    private val colorSource: ThemeColorSource = RuntimeThemeColorSource,
 ) {
 
     /** 按鍵默認水平間距  */
@@ -117,33 +126,7 @@ class Keyboard(
                 return KeyboardPending.containerWidth
             }
 
-            val padding = AppPrefs.defaultInstance().keyboard.run {
-                if (context.isLandscapeMode()) {
-                    keyboardSidePaddingLandscape.getValue()
-                } else {
-                    keyboardSidePadding.getValue()
-                }
-            }
-
-            val totalPadding = 2 * padding
-
-            val safeWidth = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                val windowMetrics = context.windowManager.maximumWindowMetrics
-                val insets = windowMetrics.windowInsets.getInsetsIgnoringVisibility(
-                    WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout(),
-                )
-                val displayWidth = context.resources.displayMetrics.widthPixels
-                val windowWidth = windowMetrics.bounds.width() - insets.left - insets.right
-                if (windowWidth < displayWidth - context.dp(1)) displayWidth else windowWidth
-            } else {
-                @Suppress("DEPRECATION")
-                val size = Point()
-                @Suppress("DEPRECATION")
-                context.windowManager.defaultDisplay.getSize(size)
-                size.x
-            }
-
-            val width = safeWidth - context.dp(totalPadding)
+            val width = resolveKeyboardAllowedWidth(context)
             KeyboardPending.allowedWidth = width
             return width
         }
@@ -192,6 +175,9 @@ class Keyboard(
         get() = resolvedSidebarStyle.roundCorner ?: roundCorner
 
     val asciiKeyboard: String? = selfConfig?.asciiKeyboard // 英文鍵盤
+
+    var rowBounds: List<KeyboardRowBounds> = emptyList()
+        private set
 
     fun recalculateLayout(width: Int) {
         if (width <= 0 || mKeys.isEmpty()) return
@@ -288,11 +274,13 @@ class Keyboard(
 
             // ------ per-row key width distribution and Key creation ------
             val spacers = mutableListOf<Triple<Int, Int, Int>>()
+            val bounds = mutableListOf<KeyboardRowBounds>()
             var yPos = topMarginPx
 
             for (rowIdx in 0 until rowCount) {
                 val row = rows[rowIdx]
                 val currentRowHeight = rowHeightsPx[rowIdx]
+                bounds += KeyboardRowBounds(rowIdx, yPos, yPos + currentRowHeight)
                 val keys = row.keys
 
                 if (keys.isEmpty()) {
@@ -383,7 +371,7 @@ class Keyboard(
                         splitInserted = true // prevent double-insertion
                     }
 
-                    val key = Key(this, textKey)
+                    val key = Key(this, textKey, colorSource)
 
                     key.keyTextOffsetX = firstNonZero(textKey.offset.text.x, selfConfig.offset.text.x, theme.generalStyle.offset.text.x)
                     key.keyTextOffsetY = firstNonZero(textKey.offset.text.y, selfConfig.offset.text.y, theme.generalStyle.offset.text.y)
@@ -404,6 +392,7 @@ class Keyboard(
                     key.height = currentRowHeight
                     key.row = rowIdx
                     key.column = column
+                    key.layoutColumn = i
 
                     column++
                     xPos += key.width
@@ -417,6 +406,7 @@ class Keyboard(
 
                 yPos += currentRowHeight
             }
+            rowBounds = bounds
 
             // Expand keypress area to edge by distributing spacer widths to neighbors
             if (expandKeypressArea && spacers.isNotEmpty()) {
@@ -681,4 +671,32 @@ class Keyboard(
             return Pair(dx, dy)
         }
     }
+}
+
+/** Default allowed keyboard width calculation shared by IME and theme preview. */
+internal fun resolveKeyboardAllowedWidth(context: Context): Int {
+    val padding = AppPrefs.defaultInstance().keyboard.run {
+        if (context.isLandscapeMode()) {
+            keyboardSidePaddingLandscape.getValue()
+        } else {
+            keyboardSidePadding.getValue()
+        }
+    }
+    val totalPadding = 2 * padding
+    val safeWidth = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        val windowMetrics = context.windowManager.maximumWindowMetrics
+        val insets = windowMetrics.windowInsets.getInsetsIgnoringVisibility(
+            WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout(),
+        )
+        val displayWidth = context.resources.displayMetrics.widthPixels
+        val windowWidth = windowMetrics.bounds.width() - insets.left - insets.right
+        if (windowWidth < displayWidth - context.dp(1)) displayWidth else windowWidth
+    } else {
+        @Suppress("DEPRECATION")
+        val size = Point()
+        @Suppress("DEPRECATION")
+        context.windowManager.defaultDisplay.getSize(size)
+        size.x
+    }
+    return safeWidth - context.dp(totalPadding)
 }

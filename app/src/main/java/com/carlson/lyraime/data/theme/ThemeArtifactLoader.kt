@@ -89,7 +89,9 @@ internal object ThemeArtifactLoader {
         root: ThemeArtifactRoot,
         useCache: Boolean,
     ): JsonElement {
-        config.checkCancelled?.invoke()?.let { throw CancellationException("${config.label} loading cancelled") }
+        if (config.checkCancelled?.invoke() == true) {
+            throw CancellationException("${config.label} loading cancelled")
+        }
 
         val userEntry = config.userEntry
         val cacheFile = config.cacheFile

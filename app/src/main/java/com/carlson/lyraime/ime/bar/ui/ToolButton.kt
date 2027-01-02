@@ -19,9 +19,10 @@ import android.widget.LinearLayout
 import androidx.annotation.ColorInt
 import androidx.annotation.DrawableRes
 import com.carlson.lyraime.daemon.RimeDaemon
-import com.carlson.lyraime.data.theme.ColorManager
 import com.carlson.lyraime.data.theme.FontManager
 import com.carlson.lyraime.data.theme.KeyActionManager
+import com.carlson.lyraime.data.theme.RuntimeThemeColorSource
+import com.carlson.lyraime.data.theme.ThemeColorSource
 import com.carlson.lyraime.data.theme.model.ToolBar
 import com.carlson.lyraime.ime.keyboard.GestureFrame
 import com.carlson.lyraime.ime.keyboard.KeyboardWindow
@@ -67,13 +68,24 @@ class ToolButton : GestureFrame {
         private set
     private lateinit var config: ToolBar.Button
     private var toggleKey: String? = null
+    private var colorSource: ThemeColorSource = RuntimeThemeColorSource
 
-    constructor(context: Context, @DrawableRes icon: Int) : super(context) {
+    constructor(
+        context: Context,
+        @DrawableRes icon: Int,
+        colorSource: ThemeColorSource = RuntimeThemeColorSource,
+    ) : super(context) {
+        this.colorSource = colorSource
         config = ToolBar.Button()
         setupContent(ContentType.ICON_ONLY, icon = icon)
     }
 
-    constructor(context: Context, config: ToolBar.Button) : super(context) {
+    constructor(
+        context: Context,
+        config: ToolBar.Button,
+        colorSource: ThemeColorSource = RuntimeThemeColorSource,
+    ) : super(context) {
+        this.colorSource = colorSource
         initFromConfig(config)
     }
 
@@ -90,7 +102,7 @@ class ToolButton : GestureFrame {
     }
 
     fun setIconTint(@ColorInt color: Int?) {
-        image.imageTintList = ColorStateList.valueOf(color ?: ColorManager.getColor("candidate_text_color"))
+        image.imageTintList = ColorStateList.valueOf(color ?: colorSource.getColor("candidate_text_color"))
     }
 
     fun setIconScale(scale: Float) {
@@ -203,10 +215,10 @@ class ToolButton : GestureFrame {
     private fun applyMultiIconColors() {
         val foreground = config.foreground
         val normalColor = foreground.normal.takeIf { it.isNotEmpty() }
-            ?.let(ColorManager::getColor) ?: ColorManager.getColor("candidate_text_color")
+            ?.let(colorSource::getColor) ?: colorSource.getColor("candidate_text_color")
 
         val highlightColor = foreground.highlight.takeIf { it.isNotEmpty() }
-            ?.let(ColorManager::getColor) ?: ColorManager.getColor("hilited_candidate_text_color")
+            ?.let(colorSource::getColor) ?: colorSource.getColor("hilited_candidate_text_color")
         val colorStateList = ColorStateList(
             arrayOf(intArrayOf(android.R.attr.state_pressed), intArrayOf()),
             intArrayOf(highlightColor, normalColor),
@@ -225,10 +237,10 @@ class ToolButton : GestureFrame {
     private fun applyColors() {
         val foreground = config.foreground
         val normalColor = foreground.normal.takeIf { it.isNotEmpty() }
-            ?.let(ColorManager::getColor) ?: ColorManager.getColor("candidate_text_color")
+            ?.let(colorSource::getColor) ?: colorSource.getColor("candidate_text_color")
 
         val highlightColor = foreground.highlight.takeIf { it.isNotEmpty() }
-            ?.let(ColorManager::getColor) ?: ColorManager.getColor("hilited_candidate_text_color")
+            ?.let(colorSource::getColor) ?: colorSource.getColor("hilited_candidate_text_color")
         val colorStateList = ColorStateList(
             arrayOf(intArrayOf(android.R.attr.state_pressed), intArrayOf()),
             intArrayOf(highlightColor, normalColor),
@@ -258,7 +270,7 @@ class ToolButton : GestureFrame {
     private fun getActiveStyle(): String {
         val optionStyles = config.foreground.optionStyles
         if (toggleKey != null && optionStyles.size == 2) {
-            val rime = RimeDaemon.getFirstSessionOrNull()!!
+            val rime = RimeDaemon.getFirstSessionOrNull() ?: return config.foreground.style
             val toggleOn = rime.run { getRuntimeOption(toggleKey!!) }
             return optionStyles[if (toggleOn) 1 else 0]
         }
@@ -270,7 +282,7 @@ class ToolButton : GestureFrame {
 
         when {
             style.matches(IMAGE_PATTERN) -> {
-                ColorManager.getDrawable(style)?.let { setupContent(ContentType.LOCAL_IMAGE, drawable = it) }
+                colorSource.getDrawable(style)?.let { setupContent(ContentType.LOCAL_IMAGE, drawable = it) }
                     ?: setupFallbackContent(config)
             }
 
@@ -291,9 +303,9 @@ class ToolButton : GestureFrame {
         }
 
         val bg = config.background
-        val normalColor = bg.normal.takeIf { it.isNotEmpty() }?.let(ColorManager::getColor) ?: 0
-        val highlightColor = bg.highlight.takeIf { it.isNotEmpty() }?.let(ColorManager::getColor)
-            ?: ColorManager.getColor("hilited_candidate_button_color")
+        val normalColor = bg.normal.takeIf { it.isNotEmpty() }?.let(colorSource::getColor) ?: 0
+        val highlightColor = bg.highlight.takeIf { it.isNotEmpty() }?.let(colorSource::getColor)
+            ?: colorSource.getColor("hilited_candidate_button_color")
 
         val vInset = dp(bg.verticalInset)
         val hInset = dp(bg.horizontalInset)

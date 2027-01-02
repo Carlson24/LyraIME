@@ -11,7 +11,9 @@ import android.content.Context
 import androidx.annotation.DrawableRes
 import androidx.core.view.children
 import com.carlson.lyraime.data.theme.CandidateStyleResolver
+import com.carlson.lyraime.data.theme.RuntimeThemeColorSource
 import com.carlson.lyraime.data.theme.Theme
+import com.carlson.lyraime.data.theme.ThemeColorSource
 import com.carlson.lyraime.data.theme.ToolbarConfigResolver
 import com.carlson.lyraime.data.theme.model.ActionValue
 import com.carlson.lyraime.data.theme.model.ToolBar
@@ -28,6 +30,7 @@ class ButtonsBarUi(
     override val ctx: Context,
     private val theme: Theme,
     private val onButtonClick: ((ActionValue, Boolean) -> Unit)? = null,
+    private val colorSource: ThemeColorSource = RuntimeThemeColorSource,
 ) : Ui {
     override val root = view(::FlexboxLayout) {
         alignItems = AlignItems.CENTER
@@ -43,7 +46,7 @@ class ButtonsBarUi(
         buttonConfig: ToolBar.Button?,
         @DrawableRes icon: Int = 0,
     ): ToolButton = if (buttonConfig != null) {
-        ToolButton(ctx, buttonConfig).apply {
+        ToolButton(ctx, buttonConfig, colorSource).apply {
             setOnClickListener { onButtonClick?.invoke(buttonConfig.action, isRepeatContinuation) }
             val longPressAction = buttonConfig.longPressAction
             if (!longPressAction.isBlank) {
@@ -54,7 +57,7 @@ class ButtonsBarUi(
             }
         }
     } else {
-        ToolButton(ctx, icon).apply {
+        ToolButton(ctx, icon, colorSource).apply {
             setOnClickListener { onButtonClick?.invoke(ActionValue.Direct(""), false) }
         }
     }
