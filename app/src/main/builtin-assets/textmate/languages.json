@@ -6,9 +6,19 @@
       "grammar": "textmate/grammars/ini.tmLanguage.json"
     },
     {
+      "name": "javascript",
+      "scopeName": "source.js",
+      "grammar": "textmate/grammars/javascript.tmLanguage.json"
+    },
+    {
       "name": "json",
       "scopeName": "source.json",
       "grammar": "textmate/grammars/json.tmLanguage.json"
+    },
+    {
+      "name": "jsonnet",
+      "scopeName": "source.jsonnet",
+      "grammar": "textmate/grammars/jsonnet.tmLanguage.json"
     },
     {
       "name": "lua",

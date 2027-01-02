@@ -27,7 +27,7 @@ object TextFileSupport {
     private val KNOWN_TEXT_EXTENSIONS = setOf(
         "txt", "md", "markdown", "rst", "log",
         "conf", "config", "ini", "cfg", "properties",
-        "yaml", "yml", "toml", "json", "json5",
+        "yaml", "yml", "toml", "json", "json5", "jsonnet", "libsonnet",
         "xml", "html", "htm", "css",
         "lua", "py", "sh", "bash", "zsh", "fish",
         "js", "ts", "kt", "java", "c", "cpp", "h", "hpp",
@@ -93,8 +93,10 @@ object TextFileSupport {
 
     fun detectScopeName(displayName: String): String? = when (extensionOf(displayName)) {
         "lua" -> "source.lua"
+        "js", "mjs", "cjs" -> "source.js"
         "yaml", "yml" -> "source.yaml"
         "json", "json5" -> "source.json"
+        "jsonnet", "libsonnet" -> "source.jsonnet"
         "sh", "bash", "zsh" -> "source.shell"
         "md", "markdown" -> "text.html.markdown"
         "ini", "conf", "config", "cfg", "properties", "toml" -> "source.ini"
