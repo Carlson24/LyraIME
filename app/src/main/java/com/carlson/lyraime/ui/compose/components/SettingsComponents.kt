@@ -22,7 +22,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
@@ -31,6 +34,7 @@ import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.SmallTitle
+import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Back
@@ -203,10 +207,46 @@ fun SettingsInfoRow(
     modifier: Modifier = Modifier,
     startAction: @Composable (() -> Unit)? = null,
 ) {
-    top.yukonga.miuix.kmp.basic.BasicComponent(
+    BasicComponent(
         modifier = modifier,
         title = title,
         summary = summary,
         startAction = startAction,
+    )
+}
+
+/** Clickable settings row showing the current value on the right without a trailing arrow. */
+@Composable
+fun SettingsValueRow(
+    title: String,
+    value: String,
+    modifier: Modifier = Modifier,
+    startAction: @Composable (() -> Unit)? = null,
+    onClick: (() -> Unit)? = null,
+    holdDownState: Boolean = false,
+    enabled: Boolean = true,
+) {
+    val valueColor = if (enabled) {
+        MiuixTheme.colorScheme.onSurfaceVariantActions
+    } else {
+        MiuixTheme.colorScheme.disabledOnSecondaryVariant
+    }
+    BasicComponent(
+        modifier = modifier,
+        title = title,
+        startAction = startAction,
+        endActions = {
+            Text(
+                text = value,
+                modifier = Modifier.weight(1f, fill = false),
+                fontSize = MiuixTheme.textStyles.body2.fontSize,
+                color = valueColor,
+                textAlign = TextAlign.End,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+        onClick = onClick,
+        holdDownState = holdDownState,
+        enabled = enabled,
     )
 }
