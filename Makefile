@@ -1,4 +1,5 @@
-# SPDX-FileCopyrightText: 2015 - 2024 Rime community
+# SPDX-FileCopyrightText: 2015 - 2026 Rime community
+# SPDX-FileCopyrightText: 2026 LyraIME Contributors
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -18,7 +19,8 @@ endif
 .PHONY: all clean build debug spotlessCheck spotlessApply clang-format-lint clang-format style-lint \
 style-apply patch-apply release install translate ndk android
 
-all: release
+all: patch-apply
+	$(GRADLEW) :app:assembleRelease :app:assembleDebug
 
 clean:
 	rm -rf build app/build app/.cxx/
@@ -63,7 +65,9 @@ reuse:
 	 --recursive --skip-unrecognised \
 	 --merge-copyrights \
 	 --copyright="Rime community" \
-	 --license="GPL-3.0-or-later" .
+	 --copyright="LyraIME Contributors" \
+	 --license="GPL-3.0-or-later" \
+	 --skip-existing .
 	# remove binary file
 	find . -type f -name "*.license" -delete
 	# checkout ignore file

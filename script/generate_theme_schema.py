@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 # SPDX-FileCopyrightText: 2015 - 2026 Rime community
+# SPDX-FileCopyrightText: 2026 LyraIME Contributors
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
+# REUSE-IgnoreStart
 """Generate Lua validator data, LuaLS stubs and defaults docs from theme-schema.json."""
 
 from __future__ import annotations
@@ -25,6 +27,7 @@ OUTPUTS = {
 }
 
 HEADER = """-- SPDX-FileCopyrightText: 2015 - 2026 Rime community
+-- SPDX-FileCopyrightText: 2026 LyraIME Contributors
 --
 -- SPDX-License-Identifier: GPL-3.0-or-later
 --
@@ -364,6 +367,7 @@ def build_defaults(schema: dict[str, Any]) -> str:
     lines: list[str] = []
     lines.append("<!--")
     lines.append("SPDX-FileCopyrightText: 2015 - 2026 Rime community")
+    lines.append("SPDX-FileCopyrightText: 2026 LyraIME Contributors")
     lines.append("")
     lines.append("SPDX-License-Identifier: GPL-3.0-or-later")
     lines.append("-->")
@@ -411,6 +415,8 @@ def build_kotlin_fallbacks(schema: dict[str, Any]) -> str:
     lines = [
         "/*",
         " * SPDX-FileCopyrightText: 2015 - 2026 Rime community",
+        " * SPDX-FileCopyrightText: 2026 LyraIME Contributors",
+        " *",
         " * SPDX-License-Identifier: GPL-3.0-or-later",
         " *",
         " * 本文件由 script/generate_theme_schema.py 根据 schema/theme-schema.json 自动生成。",
@@ -437,6 +443,8 @@ def build_kotlin_key_styles(schema: dict[str, Any]) -> str:
     lines = [
         "/*",
         " * SPDX-FileCopyrightText: 2015 - 2026 Rime community",
+        " * SPDX-FileCopyrightText: 2026 LyraIME Contributors",
+        " *",
         " * SPDX-License-Identifier: GPL-3.0-or-later",
         " *",
         " * 本文件由 script/generate_theme_schema.py 根据 schema/theme-schema.json 自动生成。",
@@ -496,3 +504,4 @@ def main() -> int:
 
 if __name__ == "__main__":
     sys.exit(main())
+# REUSE-IgnoreEnd

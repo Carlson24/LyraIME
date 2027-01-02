@@ -1,3 +1,8 @@
+# SPDX-FileCopyrightText: 2015 - 2026 Rime community
+# SPDX-FileCopyrightText: 2026 LyraIME Contributors
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 # Download pre-built onnxruntime shared libraries for Android.
 # Uses SHERPA_ONNX_ONNXRUNTIME_VERSION from outer scope (default 1.27.0).
 # Downloads the shared package which includes the full set of headers

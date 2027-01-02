@@ -1,4 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  ~ SPDX-FileCopyrightText: 2015 - 2026 Rime community
+  ~ SPDX-FileCopyrightText: 2026 LyraIME Contributors
+  ~
+  ~ SPDX-License-Identifier: GPL-3.0-or-later
+  -->
+
 <resources>
     <!-- WaveLineView 自定义属性（与说点啥/小企鹅保持一致） -->
     <declare-styleable name="WaveLineView">

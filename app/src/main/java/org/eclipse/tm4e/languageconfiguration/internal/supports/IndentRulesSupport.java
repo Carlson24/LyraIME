@@ -5,6 +5,8 @@
  * available under the terms of the Eclipse Public License 2.0
  * which is available at https://www.eclipse.org/legal/epl-2.0/
  *
+ * SPDX-FileCopyrightText: Copyright (c) 2024 Vegard IT GmbH and others.
+ *
  * SPDX-License-Identifier: EPL-2.0
  *
  * Initial code from https://github.com/microsoft/vscode/

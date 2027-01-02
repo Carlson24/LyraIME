@@ -1,0 +1,39 @@
+version = 1
+
+[[annotations]]
+path = [
+  "README.md",
+  "CHANGELOG.md",
+  "AUTHORS",
+  ".git-blame-ignore-revs",
+  ".idea/copyright/**",
+  "app/licenses/libraries/*.json",
+  "app/schemas/**/*.json",
+  "app/src/main/builtin-assets/theme/theme_schema.json",
+  "app/src/main/builtin-assets/zi.csv",
+  "app/src/main/ic_app_icon-playstore.png",
+  "app/src/main/res/mipmap-*/ic_app_icon*.png",
+  "app/src/test/assets/*.json",
+  "doc/.luarc.json",
+  "doc/command-candidates.md",
+  "doc/sound-effect-theme.md",
+  "fastlane/metadata/android/**/*.png",
+  "fastlane/metadata/android/**/*.txt",
+  "patches/*.patch",
+  "schema/theme-schema.json",
+]
+precedence = "aggregate"
+SPDX-FileCopyrightText = [
+  "2015 - 2026 Rime community",
+  "2026 LyraIME Contributors",
+]
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+[[annotations]]
+path = [
+  "gradle/wrapper/**",
+  "build-logic/gradle/wrapper/**",
+]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "Copyright 2015 the original authors"
+SPDX-License-Identifier = "Apache-2.0"

@@ -1,5 +1,7 @@
 /*
  * SPDX-FileCopyrightText: 2015 - 2026 Rime community
+ * SPDX-FileCopyrightText: 2026 LyraIME Contributors
+ *
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * 本文件由 script/generate_theme_schema.py 根据 schema/theme-schema.json 自动生成。

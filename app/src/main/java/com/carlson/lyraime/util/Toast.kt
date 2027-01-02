@@ -1,6 +1,9 @@
-// SPDX-FileCopyrightText: 2015 - 2024 Rime community
-//
-// SPDX-License-Identifier: GPL-3.0-or-later
+/*
+ * SPDX-FileCopyrightText: 2015 - 2026 Rime community
+ * SPDX-FileCopyrightText: 2026 LyraIME Contributors
+ *
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 
 // Adapted from https://github.com/fcitx5-android/fcitx5-android/blob/59558c5b624359455911082b10750f4dcbd10fe8/app/src/main/java/org/fcitx/fcitx5/android/utils/Toast.kt
 package com.carlson.lyraime.util

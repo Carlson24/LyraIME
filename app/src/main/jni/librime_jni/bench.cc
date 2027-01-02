@@ -1,6 +1,9 @@
-// SPDX-FileCopyrightText: 2015 - 2026 Rime community
-//
-// SPDX-License-Identifier: GPL-3.0-or-later
+/*
+ * SPDX-FileCopyrightText: 2015 - 2026 Rime community
+ * SPDX-FileCopyrightText: 2026 LyraIME Contributors
+ *
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 
 // JNI wrapper around the rime_bench workload. The benchmark runs inside a
 // dedicated ":bench" app process, so it can call setup/initialize/finalize

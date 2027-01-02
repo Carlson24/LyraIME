@@ -1,4 +1,11 @@
 /*
+ * SPDX-FileCopyrightText: 2015 - 2026 Rime community
+ * SPDX-FileCopyrightText: 2026 LyraIME Contributors
+ *
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+/*
  * Minimal external AIDL client to link with BiBi Keyboard (asr-keyboard)
  * via raw Binder transact calls (push PCM mode).
  */

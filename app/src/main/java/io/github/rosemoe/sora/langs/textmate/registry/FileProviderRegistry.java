@@ -1,4 +1,7 @@
 /*
+ * SPDX-FileCopyrightText: Copyright (C) 2020-2024 Rosemoe
+ * SPDX-License-Identifier: LGPL-2.1-or-later
+ *
  *    sora-editor - the awesome code editor for Android
  *    https://github.com/Rosemoe/sora-editor
  *    Copyright (C) 2020-2024  Rosemoe
