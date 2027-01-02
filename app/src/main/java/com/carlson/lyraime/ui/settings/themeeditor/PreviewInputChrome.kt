@@ -240,7 +240,7 @@ private fun createPreviewPreeditBackground(
     centered: Boolean,
 ): GradientDrawable {
     val prefs = AppPrefs.defaultInstance().preedit
-    val radius = context.dp(prefs.topEndRadius.getValue().coerceAtLeast(0).toFloat()).toFloat()
+    val radius = context.dp(prefs.topEndRadius.getValue().coerceAtLeast(0).toFloat())
     return GradientDrawable().apply {
         cornerRadii = when {
             centered -> floatArrayOf(radius, radius, radius, radius, 0f, 0f, 0f, 0f)
