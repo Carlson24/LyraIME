@@ -9,7 +9,7 @@ package com.carlson.lyraime.data.soundeffect
 
 import com.carlson.lyraime.data.base.DataManager
 import com.carlson.lyraime.data.prefs.AppPrefs
-import com.carlson.lyraime.data.theme.LuaThemeBridge
+import com.carlson.lyraime.data.theme.JsonnetThemeBridge
 import com.carlson.lyraime.ime.keyboard.InputFeedbackManager
 import timber.log.Timber
 import java.io.File
@@ -20,15 +20,15 @@ object SoundEffectManager {
         get() = DataManager.themesDir.resolve("soundeffect").also { it.mkdirs() }
 
     private fun listSounds(): MutableList<SoundEffect> {
-        fun list(dir: File) = dir.listFiles { f -> f.name.endsWith(".sound.lua") }.orEmpty().toList()
+        fun list(dir: File) = dir.listFiles { f -> f.name.endsWith(".sound.jsonnet") }.orEmpty().toList()
         val files = list(userDir)
         return files
             .mapNotNull decode@{ f ->
                 val effect = try {
-                    val json = LuaThemeBridge.nativeLoadSoundEffect(f.absolutePath)
+                    val json = JsonnetThemeBridge.nativeEvalFile(f.absolutePath)
                     val result = com.carlson.lyraime.data.theme.Theme.json.decodeFromString<SoundEffect>(json)
                     if (result.name.isEmpty()) {
-                        result.copy(name = f.nameWithoutExtension.removeSuffix(".sound"))
+                        result.copy(name = f.name.removeSuffix(".sound.jsonnet"))
                     } else {
                         result
                     }

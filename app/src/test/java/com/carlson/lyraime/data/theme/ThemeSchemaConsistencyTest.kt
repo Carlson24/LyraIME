@@ -31,6 +31,7 @@ import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
+import io.kotest.matchers.string.shouldContain
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
@@ -172,26 +173,17 @@ class ThemeSchemaConsistencyTest :
             }
         }
 
-        "generated LuaLS stubs document all schema shapes and new types" {
-            val dsl = File(repoRoot, "doc/theme-dsl.lua").readText()
+        "generated schema documentation covers all schema shapes" {
+            val defaults = File(repoRoot, "doc/theme-defaults.md").readText()
             for (shapeName in shapes.keys) {
-                dsl.contains("---@class $shapeName") shouldBe true
+                val shape = shapes.getValue(shapeName).jsonObject
+                if (shape["fields"]?.jsonObject?.isEmpty() == true) continue
+                defaults.contains("## $shapeName") shouldBe true
             }
-            dsl.contains("---@alias Palette table<string, string>") shouldBe true
-            dsl.contains("---@class SchemeColors") shouldBe true
-            dsl.contains("---@field back_color Color") shouldBe true
-            dsl.contains("---@field key_back_color? Color") shouldBe true
-            dsl.contains("---@field colors? SchemeColors") shouldBe true
-            dsl.contains("---@field palettes? Palettes") shouldBe true
-            dsl.contains("---@field keyboard_order? string[]") shouldBe false
-            dsl.contains("---@field auto_caps? boolean") shouldBe false
-            dsl.contains("---@field q_key_back_color? Color") shouldBe true
-            dsl.contains("---@field func_key_back_color? Color") shouldBe true
-            dsl.contains("---@field enter_key_back_color? Color") shouldBe true
-            (dsl.contains("---@field light_scheme?") shouldBe false)
-            (dsl.contains("---@field dark_scheme?") shouldBe false)
-            dsl.contains("function action(t) return t end") shouldBe true
-            dsl.contains("function key(t) return t end") shouldBe true
+            val dsl = File(repoRoot, "doc/theme-dsl.jsonnet").readText()
+            dsl shouldContain "palette"
+            dsl shouldContain "key_styles"
+            (dsl.contains("preset_keyboards")) shouldBe false
         }
     })
 

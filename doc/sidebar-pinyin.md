@@ -7,7 +7,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
 
 # 侧栏拼音布局与原生拼音索引
 
-侧栏模式由键盘主题的 `sidebar_mode`、`sidebar_layout`、`key_xlit` 等字段配置，格式见 `doc/theme-dsl.lua`。
+侧栏模式由键盘主题的 `sidebar_mode`、`sidebar_layout`、`key_xlit` 等字段配置，格式见 `doc/theme-dsl.jsonnet`。
 
 侧栏候选优先使用 librime 的原生拼音索引：
 

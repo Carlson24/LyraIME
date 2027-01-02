@@ -3,6 +3,10 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
+[submodule "jsonnet"]
+	path = app/src/main/jni/jsonnet
+	url = https://github.com/google/jsonnet.git
+	ignore = dirty
 [submodule "OpenCC"]
 	path = app/src/main/jni/OpenCC
 	url = https://github.com/BYVoid/OpenCC.git

@@ -73,7 +73,7 @@ object DataManager {
     /** Cache files for themes and layout packages under `<externalFilesDir>/themes/build`. */
     val themeBuildDir = File(themesDir, "build").also { it.mkdirs() }
 
-    /** Keyboard layout packages and shared Lua modules under `<externalFilesDir>/themes/layouts`. */
+    /** Keyboard layout packages and shared Jsonnet modules under `<externalFilesDir>/themes/layouts`. */
     val layoutsDir = File(themesDir, "layouts")
 
     init {

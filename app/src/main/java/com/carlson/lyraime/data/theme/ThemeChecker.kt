@@ -16,9 +16,8 @@ import kotlinx.serialization.json.jsonPrimitive
 
 enum class ThemeCheckStage {
     FILE,
-    LUA,
+    JSONNET,
     SCHEMA,
-    REFERENCE,
     THEME,
     KEYBOARD,
 }
@@ -50,7 +49,7 @@ object ThemeChecker {
         val issues = mutableListOf<ThemeCheckIssue>()
         checkCancelled(isCancelled)
 
-        val assetPath = "$BUILTIN_THEMES_ASSET_DIR/$configId.lua"
+        val assetPath = "$BUILTIN_THEMES_ASSET_DIR/$configId.jsonnet"
         val hasAsset = runCatching {
             appContext.assets.open(assetPath).close()
             true
@@ -70,21 +69,10 @@ object ThemeChecker {
         }
         checkCancelled(isCancelled)
 
-        val resolved = try {
-            ThemeActionResolver.resolve(raw)
-        } catch (e: Exception) {
-            issues += ThemeCheckIssue(
-                stage = ThemeCheckStage.REFERENCE,
-                message = e.toThemeError().format(),
-            )
-            return ThemeCheckResult(configId, issues)
-        }
-        checkCancelled(isCancelled)
-
-        val themeName = resolved.themeNameOrNull() ?: configId
+        val themeName = raw.themeNameOrNull() ?: configId
 
         try {
-            ThemeSchemaValidator.validate(resolved)
+            ThemeSchemaValidator.validate(raw)
         } catch (e: Exception) {
             issues += ThemeCheckIssue(
                 stage = ThemeCheckStage.SCHEMA,
@@ -94,7 +82,7 @@ object ThemeChecker {
         }
 
         checkCancelled(isCancelled)
-        runCatching { themeJsonFormat.decodeFromJsonElement<Theme>(resolved) }
+        runCatching { themeJsonFormat.decodeFromJsonElement<Theme>(raw) }
             .onFailure { e ->
                 issues += ThemeCheckIssue(ThemeCheckStage.THEME, message = e.toThemeError().format())
             }
@@ -142,7 +130,7 @@ object ThemeChecker {
         }
         val stage = when (parsed.stage) {
             "validate", "encode" -> ThemeCheckStage.SCHEMA
-            "load", "exec" -> ThemeCheckStage.LUA
+            "load", "exec" -> ThemeCheckStage.JSONNET
             else -> ThemeCheckStage.THEME
         }
         return ThemeCheckIssue(stage = stage, message = parsed.format())

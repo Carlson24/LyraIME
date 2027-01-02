@@ -14,7 +14,7 @@ path = [
   "app/src/main/ic_app_icon-playstore.png",
   "app/src/main/res/mipmap-*/ic_app_icon*.png",
   "app/src/test/assets/*.json",
-  "doc/.luarc.json",
+  "doc/theme-dsl.jsonnet",
   "doc/command-candidates.md",
   "doc/sound-effect-theme.md",
   "fastlane/metadata/android/**/*.png",

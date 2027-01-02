@@ -14,15 +14,15 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.decodeFromJsonElement
 import java.io.File
 
-/** Loads `<themes>/layouts/<id>/liquid_keyboards.lua` independently from the keyboard layout package. */
+/** Loads `<themes>/layouts/<id>/liquid_keyboards.jsonnet` independently from the keyboard layout package. */
 object LiquidKeyboardLoader {
     private const val ASSET_DIR = "themes/layouts"
-    private const val CACHE_VERSION = 1
+    private const val CACHE_VERSION = 2
 
-    private fun userFile(id: String): File? = DataManager.layoutsDir.resolve("$id/liquid_keyboards.lua").takeIf { it.isFile }
+    private fun userFile(id: String): File? = DataManager.layoutsDir.resolve("$id/liquid_keyboards.jsonnet").takeIf { it.isFile }
 
     private fun hasAssetFile(id: String): Boolean = runCatching {
-        appContext.assets.open("$ASSET_DIR/$id/liquid_keyboards.lua").close()
+        appContext.assets.open("$ASSET_DIR/$id/liquid_keyboards.jsonnet").close()
         true
     }.getOrDefault(false)
 
@@ -33,26 +33,26 @@ object LiquidKeyboardLoader {
     private fun legacyCacheFile(id: String): File = DataManager.layoutsDir.resolve("build/liquid_keyboards_$id.json")
 
     fun invalidateCache(id: String) {
-        LuaArtifactLoader.invalidateCache(cacheFile(id), listOf(legacyCacheFile(id)))
+        ThemeArtifactLoader.invalidateCache(cacheFile(id), listOf(legacyCacheFile(id)))
     }
 
     private fun loadRawArray(id: String, useCache: Boolean): JsonArray {
         if (!hasLiquidKeyboards(id)) {
             throw IllegalArgumentException("Liquid keyboards '$id' not found")
         }
-        val config = LuaArtifactConfig(
+        val config = ThemeArtifactConfig(
             id = id,
             label = "liquid keyboards",
             userEntry = userFile(id),
-            assetEntryPath = "$ASSET_DIR/$id/liquid_keyboards.lua",
+            assetEntryPath = "$ASSET_DIR/$id/liquid_keyboards.jsonnet",
             cacheFile = cacheFile(id),
             legacyCacheFiles = listOf(legacyCacheFile(id)),
             cacheVersion = CACHE_VERSION,
             sourceStamp = { LayoutPackageLoader.sourceStamp(id) },
-            executeUser = { LuaThemeBridge.nativeLoadLiquidKeyboards(it.absolutePath) },
-            executeAsset = { bytes, name -> LuaThemeBridge.nativeLoadLiquidKeyboardsFromBytes(bytes, name) },
+            executeUser = { JsonnetThemeBridge.nativeEvalFile(it.absolutePath) },
+            executeAsset = { bytes, name -> JsonnetThemeBridge.nativeEvalSource(bytes, name) },
         )
-        return LuaArtifactLoader.loadArray(config, useCache)
+        return ThemeArtifactLoader.loadArray(config, useCache)
     }
 
     fun loadLiquidKeyboards(
@@ -60,9 +60,9 @@ object LiquidKeyboardLoader {
         useCache: Boolean = true,
     ): List<LiquidKeyboard.Keyboard> {
         if (!hasLiquidKeyboards(id)) return emptyList()
-        val decoded = themeJsonFormat.decodeFromJsonElement<List<LiquidKeyboard.Keyboard>>(
-            loadRawArray(id, useCache),
-        )
+        val raw = loadRawArray(id, useCache)
+        ThemeSchemaValidator.validateLiquidKeyboards(raw)
+        val decoded = themeJsonFormat.decodeFromJsonElement<List<LiquidKeyboard.Keyboard>>(raw)
         val seen = mutableSetOf<String>()
         decoded.forEachIndexed { index, entry ->
             if (entry.id.isBlank()) {

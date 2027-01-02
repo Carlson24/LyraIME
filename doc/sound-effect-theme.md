@@ -9,10 +9,10 @@ SPDX-License-Identifier: GPL-3.0-or-later
 
 音效主题用于自定义按键按下时播放的声音。一个音效主题由两部分组成：
 
-- 一个 `.sound.lua` 描述文件；
+- 一个 `.sound.jsonnet` 描述文件；
 - 若干音频文件。
 
-描述文件会在 Lua 沙箱中执行，它的返回值会被转换为音效配置。音效主题放在 `files/themes/` 中即可使用，不需要重新编译 APK。
+描述文件由 Jsonnet 求值，它的结果会被转换为音效配置。音效主题放在 `files/themes/` 中即可使用，不需要重新编译 APK。
 
 ## 快速开始
 
@@ -26,24 +26,24 @@ SPDX-License-Identifier: GPL-3.0-or-later
    Android/data/com.carlson.lyraime/files/themes/soundeffect/
    ```
 
-3. 在 `themes/soundeffect/` 下创建描述文件 `my.sound.lua`，并准备音频文件：
+3. 在 `themes/soundeffect/` 下创建描述文件 `my.sound.jsonnet`，并准备音频文件：
 
    ```text
    Android/data/com.carlson.lyraime/files/
    └── themes/
        └── soundeffect/
-           ├── my.sound.lua
+           ├── my.sound.jsonnet
            └── my/
                └── click.ogg
    ```
 
    描述文件内容：
 
-   ```lua
-   return {
-       name = "我的音效",
-       folder = "my",
-       sound = { "click.ogg" },
+   ```jsonnet
+   {
+       name: "我的音效",
+       folder: "my",
+       sound: ["click.ogg"],
    }
    ```
 
@@ -64,7 +64,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
 <应用文件目录>/
 └── themes/
     └── soundeffect/
-        ├── typewriter.sound.lua
+        ├── typewriter.sound.jsonnet
         ├── typewriter/
         │   ├── key_1.ogg
         │   ├── key_2.ogg
@@ -72,7 +72,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
         │   ├── space.ogg
         │   ├── enter.ogg
         │   └── backspace.ogg
-        └── melody.sound.lua
+        └── melody.sound.jsonnet
 ```
 
 `folder` 表示音频所在的子目录，相对于 `themes/soundeffect/`。它不是从描述文件名自动推导出来的；如果音频放在子目录中，需要显式设置 `folder`。
@@ -81,7 +81,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
 
 ```text
 themes/soundeffect/
-├── simple.sound.lua
+├── simple.sound.jsonnet
 └── click.ogg
 ```
 
@@ -93,13 +93,13 @@ themes/soundeffect/
 |---|---|
 | 描述文件位置 | `<应用文件目录>/themes/soundeffect/` |
 | 扫描方式 | 只扫描该目录的第一层，不会递归扫描子目录 |
-| 文件后缀 | 必须是 `.sound.lua` |
-| 默认显示名 | 文件名去掉 `.sound.lua`，例如 `my.sound.lua` 默认显示为 `my` |
+| 文件后缀 | 必须是 `.sound.jsonnet` |
+| 默认显示名 | 文件名去掉 `.sound.jsonnet`，例如 `my.sound.jsonnet` 默认显示为 `my` |
 | 音频位置 | `<应用文件目录>/themes/soundeffect/<folder>/<文件名>` |
 
 注意：
 
-- `my.sound.lua` 可以正常加载；`my.lua`、`my.sound.yaml` 不会被当作音效主题读取。
+- `my.sound.jsonnet` 可以正常加载；`my.jsonnet`、`my.sound.yaml` 不会被当作音效主题读取。
 - 描述文件必须直接放在 `themes/soundeffect/` 下，放在子目录中不会出现在音效选择列表里。
 - 音频文件名区分大小写，`Click.ogg` 和 `click.ogg` 是两个不同的文件。
 - 建议使用 ASCII 文件名，例如字母、数字和下划线，避免路径和编码问题。
@@ -107,29 +107,29 @@ themes/soundeffect/
 
 ## 描述文件格式
 
-`.sound.lua` 不是键盘主题文件，不需要调用 `theme()`、`style()`、`keyboard()` 等全局函数。它只需要在顶层返回一个 Lua table：
+`.sound.jsonnet` 不是键盘主题文件，不需要调用 `theme()`、`style()`、`keyboard()` 等辅助函数。它只需要直接返回一个 Jsonnet 对象：
 
-```lua
-return {
-    name = "示例音效",
-    folder = "example",
-    sound = { "a.ogg", "b.ogg" },
+```jsonnet
+{
+    name: "示例音效",
+    folder: "example",
+    sound: ["a.ogg", "b.ogg"],
 }
 ```
 
-描述文件在 Lua 沙箱中执行，返回值会先转换为 JSON，再按照 `SoundEffect` 数据结构解析。字段名使用 `snake_case`。
+描述文件由 Jsonnet 求值后直接按照 `SoundEffect` 数据结构解析。字段名使用 `snake_case`。
 
-Lua 沙箱提供基础的 Lua 库，但禁用了 `io`、`debug`、`dofile` 和 `loadfile`。如果需要复用自己写的 Lua 模块，可以把模块放在 `files/themes/lib/` 下，并使用 `require` 加载。描述文件没有返回值或返回 `nil` 时会被当作空配置，不会产生声音。
+Jsonnet 支持 `local` 变量、函数、对象继承与 `import`。如果需要复用自己写的模块，可以把 `.libsonnet` 文件放在 `files/themes/lib/` 下，并通过 `import` 加载；出于安全考虑，import 只允许访问主题目录内的文件。无法求值或结果不是对象时会被跳过，不会产生声音。
 
 ### 顶层字段
 
 | 字段 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
-| `name` | string | `""` | 显示名称。为空时使用文件名去掉 `.sound.lua` 后的部分 |
+| `name` | string | `""` | 显示名称。为空时使用文件名去掉 `.sound.jsonnet` 后的部分 |
 | `sound` | string[] | `[]` | 音频文件名列表，索引从 0 开始 |
 | `folder` | string | `""` | 音频子目录，相对于 `themes/soundeffect/` |
 | `melody` | string[] | `[]` | 按键旋律，按顺序循环播放，优先级高于 `keyset` |
-| `keyset` | table[] | `[]` | 按键到音效的映射规则列表 |
+| `keyset` | object[] | `[]` | 按键到音效的映射规则列表 |
 
 ### `keyset` 字段
 
@@ -147,12 +147,12 @@ Lua 沙箱提供基础的 Lua 库，但禁用了 `io`、`debug`、`dofile` 和 `
 
 `in_order` 必须写成下划线形式。内部使用 SnakeCase 命名策略，写成 `inOrder` 会被忽略，并回退为默认值 `false`：
 
-```lua
--- 正确
-local correct = { keys = { "KEYCODE_A" }, in_order = true, sounds = { 0, 1, 2 } }
+```jsonnet
+// 正确
+local correct = { keys: ["KEYCODE_A"], in_order: true, sounds: [0, 1, 2] };
 
--- 错误：inOrder 不会生效
-local wrong = { keys = { "KEYCODE_A" }, inOrder = true, sounds = { 0, 1, 2 } }
+// 错误：inOrder 不会生效
+local wrong = { keys: ["KEYCODE_A"], inOrder: true, sounds: [0, 1, 2] };
 ```
 
 ## 音效匹配与播放规则
@@ -172,15 +172,15 @@ local wrong = { keys = { "KEYCODE_A" }, inOrder = true, sounds = { 0, 1, 2 } }
 
 `melody` 是一个音频文件名列表，每次按键播放其中一项，然后前进到下一项。播放进度在多次按键之间保持，输入视图关闭时重置。
 
-```lua
-return {
-    name = "小星星",
-    folder = "twinkle",
-    sound = { "do.ogg", "re.ogg", "mi.ogg", "fa.ogg", "sol.ogg", "la.ogg" },
-    melody = {
+```jsonnet
+{
+    name: "小星星",
+    folder: "twinkle",
+    sound: ["do.ogg", "re.ogg", "mi.ogg", "fa.ogg", "sol.ogg", "la.ogg"],
+    melody: [
         "do.ogg", "do.ogg", "sol.ogg", "sol.ogg",
         "la.ogg", "la.ogg", "sol.ogg",
-    },
+    ],
 }
 ```
 
@@ -194,17 +194,17 @@ return {
 
 `keyset` 中的规则按书写顺序匹配，第一个匹配成功的规则生效。因此，特殊按键规则应放在通用规则前面。
 
-```lua
-return {
-    name = "打字机",
-    folder = "typewriter",
-    sound = { "key.ogg", "space.ogg", "enter.ogg", "backspace.ogg" },
-    keyset = {
-        { keys = { "KEYCODE_SPACE" }, sounds = { 1 } },
-        { keys = { "KEYCODE_ENTER" }, sounds = { 2 } },
-        { keys = { "KEYCODE_DEL" }, sounds = { 3 } },
-        { min = "KEYCODE_A", max = "KEYCODE_Z", in_order = true, sounds = { 0 } },
-    },
+```jsonnet
+{
+    name: "打字机",
+    folder: "typewriter",
+    sound: ["key.ogg", "space.ogg", "enter.ogg", "backspace.ogg"],
+    keyset: [
+        { keys: ["KEYCODE_SPACE"], sounds: [1] },
+        { keys: ["KEYCODE_ENTER"], sounds: [2] },
+        { keys: ["KEYCODE_DEL"], sounds: [3] },
+        { min: "KEYCODE_A", max: "KEYCODE_Z", in_order: true, sounds: [0] },
+    ],
 }
 ```
 
@@ -242,8 +242,8 @@ return {
 
 当按键范围在 Android 键码中是连续的时候，可以使用范围写法。例如字母 A 到 Z、数字 0 到 9 都是连续的：
 
-```lua
-local rule = { min = "KEYCODE_A", max = "KEYCODE_Z", in_order = true, sounds = { 0, 1, 2 } }
+```jsonnet
+local rule = { min: "KEYCODE_A", max: "KEYCODE_Z", in_order: true, sounds: [0, 1, 2] };
 ```
 
 如果按键组在键码上不连续，建议改用 `keys` 明确列出，避免匹配到无关按键。
@@ -252,9 +252,9 @@ local rule = { min = "KEYCODE_A", max = "KEYCODE_Z", in_order = true, sounds = {
 
 `sounds` 中的数字是 `sound` 列表的索引，从 0 开始：
 
-```lua
-local sound = { "a.ogg", "b.ogg", "c.ogg" }
--- sounds = { 0, 2 } 表示使用 a.ogg 和 c.ogg
+```jsonnet
+local sound = ["a.ogg", "b.ogg", "c.ogg"];
+// sounds: [0, 2] 表示使用 a.ogg 和 c.ogg
 ```
 
 注意：
@@ -271,12 +271,12 @@ local sound = { "a.ogg", "b.ogg", "c.ogg" }
 
 例如，下面的规则让 A、B、C 依次使用三种声音：
 
-```lua
+```jsonnet
 local rule = {
-    keys = { "KEYCODE_A", "KEYCODE_B", "KEYCODE_C" },
-    in_order = true,
-    sounds = { 0, 1, 2 },
-}
+    keys: ["KEYCODE_A", "KEYCODE_B", "KEYCODE_C"],
+    in_order: true,
+    sounds: [0, 1, 2],
+};
 ```
 
 ### 播放条件与缓存
@@ -296,12 +296,12 @@ local rule = {
 
 ### 示例一：所有按键使用同一个声音
 
-```lua
--- themes/soundeffect/simple.sound.lua
-return {
-    name = "单音",
-    folder = "simple",
-    sound = { "click.ogg" },
+```jsonnet
+// themes/soundeffect/simple.sound.jsonnet
+{
+    name: "单音",
+    folder: "simple",
+    sound: ["click.ogg"],
 }
 ```
 
@@ -311,16 +311,16 @@ return {
 
 ```text
 themes/soundeffect/
-├── simple.sound.lua
+├── simple.sound.jsonnet
 └── simple/
     └── click.ogg
 ```
 
 ### 示例二：不同按键使用不同声音
 
-```lua
--- themes/soundeffect/typewriter.sound.lua
-local letters = {
+```jsonnet
+// themes/soundeffect/typewriter.sound.jsonnet
+local letters = [
     "KEYCODE_A", "KEYCODE_B", "KEYCODE_C", "KEYCODE_D",
     "KEYCODE_E", "KEYCODE_F", "KEYCODE_G", "KEYCODE_H",
     "KEYCODE_I", "KEYCODE_J", "KEYCODE_K", "KEYCODE_L",
@@ -328,29 +328,29 @@ local letters = {
     "KEYCODE_Q", "KEYCODE_R", "KEYCODE_S", "KEYCODE_T",
     "KEYCODE_U", "KEYCODE_V", "KEYCODE_W", "KEYCODE_X",
     "KEYCODE_Y", "KEYCODE_Z",
-}
+];
 
-return {
-    name = "打字机",
-    folder = "typewriter",
-    sound = {
+{
+    name: "打字机",
+    folder: "typewriter",
+    sound: [
         "key_1.ogg",
         "key_2.ogg",
         "key_3.ogg",
         "space.ogg",
         "enter.ogg",
         "backspace.ogg",
-    },
-    keyset = {
-        { keys = { "KEYCODE_SPACE" }, sounds = { 3 } },
-        { keys = { "KEYCODE_ENTER" }, sounds = { 4 } },
-        { keys = { "KEYCODE_DEL" }, sounds = { 5 } },
+    ],
+    keyset: [
+        { keys: ["KEYCODE_SPACE"], sounds: [3] },
+        { keys: ["KEYCODE_ENTER"], sounds: [4] },
+        { keys: ["KEYCODE_DEL"], sounds: [5] },
         {
-            keys = letters,
-            in_order = true,
-            sounds = { 0, 1, 2 },
+            keys: letters,
+            in_order: true,
+            sounds: [0, 1, 2],
         },
-    },
+    ],
 }
 ```
 
@@ -364,42 +364,39 @@ return {
 
 ### 示例三：按键旋律
 
-```lua
--- themes/soundeffect/twinkle.sound.lua
-return {
-    name = "小星星",
-    folder = "twinkle",
-    sound = {
+```jsonnet
+// themes/soundeffect/twinkle.sound.jsonnet
+{
+    name: "小星星",
+    folder: "twinkle",
+    sound: [
         "do.ogg",
         "re.ogg",
         "mi.ogg",
         "fa.ogg",
         "sol.ogg",
         "la.ogg",
-    },
-    melody = {
+    ],
+    melody: [
         "do.ogg", "do.ogg", "sol.ogg", "sol.ogg",
         "la.ogg", "la.ogg", "sol.ogg",
-    },
+    ],
 }
 ```
 
 每按一次键播放旋律中的下一个音，输入视图关闭后从头开始。
 
-### 示例四：用 Lua 生成声音列表
+### 示例四：用 Jsonnet 生成声音列表
 
-```lua
--- themes/soundeffect/scale.sound.lua
-local sound = {}
-for i = 1, 8 do
-    sound[i] = string.format("tone_%d.ogg", i)
-end
+```jsonnet
+// themes/soundeffect/scale.sound.jsonnet
+local sound = ["tone_%d.ogg" % i for i in std.range(1, 8)];
 
-return {
-    name = "音阶",
-    folder = "scale",
-    sound = sound,
-    melody = sound,
+{
+    name: "音阶",
+    folder: "scale",
+    sound: sound,
+    melody: sound,
 }
 ```
 
@@ -407,7 +404,7 @@ return {
 
 ```text
 themes/soundeffect/
-├── scale.sound.lua
+├── scale.sound.jsonnet
 └── scale/
     ├── tone_1.ogg
     ├── tone_2.ogg
@@ -443,22 +440,17 @@ themes/soundeffect/
 
 ### 与键盘布局绑定
 
-键盘主题中的每个 `preset_keyboards` 布局都可以通过 `sound_theme` 绑定一个音效主题：
+键盘布局包中的每个键盘都可以通过 `sound_theme` 绑定一个音效主题：
 
-```lua
-preset_keyboards = {
-  default = keyboard {
-    sound_theme = "typewriter",
-    -- ...
-  },
-  number = keyboard {
-    sound_theme = "scale",
-    -- ...
-  },
+```jsonnet
+// 布局包 layouts.jsonnet 中对应键盘的字段
+{
+  sound_theme: "typewriter",
+  // ...
 }
 ```
 
-- `sound_theme` 填写音效主题的 `name`（或描述文件名去掉 `.sound.lua` 后的默认名称），不是音频文件名。
+- `sound_theme` 填写音效主题的 `name`（或描述文件名去掉 `.sound.jsonnet` 后的默认名称），不是音频文件名。
 - 切换到绑定了 `sound_theme` 的布局时，自动使用该音效主题；即使设置中的“使用自定义按键音效”处于关闭状态，也会启用自定义音效。
 - “按键声音”总开关和“按键音量”仍然有效。
 - 切换到没有绑定 `sound_theme` 的布局时，恢复为用户在设置中选择的音效主题。
@@ -473,13 +465,13 @@ preset_keyboards = {
 adb logcat | grep -i SoundEffectManager
 ```
 
-常见日志包括 Lua 语法错误、返回值不是 table、JSON 解析失败等。
+常见日志包括 Jsonnet 语法或运行时错误、返回值不是对象、JSON 解析失败等。
 
 ### 常见问题
 
 | 现象 | 排查方向 |
 |---|---|
-| 音效选择列表中没有新主题 | 确认文件以 `.sound.lua` 结尾，且直接位于 `themes/soundeffect/` 下；检查 Lua 语法和日志 |
+| 音效选择列表中没有新主题 | 确认文件以 `.sound.jsonnet` 结尾，且直接位于 `themes/soundeffect/` 下；检查 Jsonnet 语法和日志 |
 | 列表中有主题但按键无声 | 检查是否开启“使用自定义按键音效”、音量是否为 0、音频文件路径和文件名是否正确 |
 | 绑定布局后没有使用对应音效 | 检查 `sound_theme` 是否与音效主题的 `name` 一致，以及当前是否已切换到该布局 |
 | 只有部分按键有声音 | 检查 `keyset` 规则顺序、`keys` 键名是否带 `KEYCODE_` 前缀，以及 `min`/`max` 是否覆盖目标按键 |
@@ -493,7 +485,7 @@ adb logcat | grep -i SoundEffectManager
 ## 实现说明
 
 - 音效主题目录固定为 `<应用文件目录>/themes/soundeffect/`，即 `Android/data/com.carlson.lyraime/files/themes/soundeffect/`。
-- 当前实现只扫描 `.sound.lua`，旧版 YAML 音效配置不会再被加载。
+- 当前实现只扫描 `.sound.jsonnet`，旧版 YAML/Lua 音效配置不会再被加载。
 - `name` 会作为当前选择的持久化值使用；修改名称后，需要在设置中重新选择。
 
 相关源码：
@@ -501,12 +493,12 @@ adb logcat | grep -i SoundEffectManager
 - [`SoundEffect.kt`](../app/src/main/java/com/carlson/lyraime/data/soundeffect/SoundEffect.kt)：音效数据结构与按键匹配逻辑
 - [`SoundEffectManager.kt`](../app/src/main/java/com/carlson/lyraime/data/soundeffect/SoundEffectManager.kt)：扫描、解析、选择音效
 - [`InputFeedbackManager.kt`](../app/src/main/java/com/carlson/lyraime/ime/keyboard/InputFeedbackManager.kt)：`SoundPool` 加载与播放
-- [`lua_sandbox.cc`](../app/src/main/jni/lua_theme_jni/lua_sandbox.cc)：Lua 沙箱和描述文件执行
+- [`jsonnet_theme_jni.cc`](../app/src/main/jni/jsonnet_theme_jni/jsonnet_theme_jni.cc)：Jsonnet 求值和描述文件执行
 
 ## 制作检查清单
 
-- [ ] 描述文件以 `.sound.lua` 结尾，并且位于 `files/themes/soundeffect/` 第一层
-- [ ] 顶层使用了 `return { ... }`
+- [ ] 描述文件以 `.sound.jsonnet` 结尾，并且位于 `files/themes/soundeffect/` 第一层
+- [ ] 顶层直接返回一个 Jsonnet 对象 `{ ... }`
 - [ ] `name` 唯一，且没有和已有音效重名
 - [ ] `folder` 指向正确的音频子目录
 - [ ] `sound` 中的每个文件名都能找到对应音频

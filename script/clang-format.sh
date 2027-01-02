@@ -8,6 +8,8 @@
 # clang format options
 method="-i"
 
+shopt -s nullglob
+
 while getopts "in" option; do
 	case "${option}" in
 	i) # format code
@@ -27,13 +29,17 @@ done
 native_path=(
 	"app/src/main/jni/librime_jni/*.h"
 	"app/src/main/jni/librime_jni/*.cc"
-	"app/src/main/jni/lua_theme_jni/*h"
-	"app/src/main/jni/lua_theme_jni/*cc"
+	"app/src/main/jni/jsonnet_theme_jni/*.h"
+	"app/src/main/jni/jsonnet_theme_jni/*.cc"
 )
 
 # iterate over all files in current entry
 for entry in "${native_path[@]}"; do
-	clang-format --verbose ${method} -style='file' ${entry}
+	matches=($entry)
+	if [ "${#matches[@]}" -eq 0 ]; then
+		continue
+	fi
+	clang-format --verbose ${method} -style='file' "${matches[@]}"
 	if [ "$?" -ne 0 ]; then
 		echo "please format the code: make style-apply"
 		exit 1

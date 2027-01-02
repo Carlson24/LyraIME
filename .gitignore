@@ -490,3 +490,5 @@ app/opencc-v*-resources.zip
 # kotlin
 .kotlin
 
+# local jsonnet/theme investigation temp directory
+jsonnet-tmp/

@@ -20,19 +20,19 @@ class ThemeCheckerTest :
         val repoRoot = File("..").canonicalFile
         val schema = Json.parseToJsonElement(File(repoRoot, "schema/theme-schema.json").readText()).jsonObject
 
-        "structured Lua error includes path and source line" {
+        "structured theme error includes path and source line" {
             val raw =
-                """{"error":{"stage":"validate","message":"unknown field 'click'; use actions.click","path":"preset_keyboards.default.rows[0].keys[0].click","source":"themes/MyTheme.lua","line":42}}"""
+                """{"error":{"stage":"validate","message":"unknown field 'click'; use actions.click","path":"preset_keyboards.default.rows[0].keys[0].click","source":"themes/MyTheme.jsonnet","line":42}}"""
             val parsed = parseThemeError(raw)
             parsed shouldBe ParsedThemeError(
                 stage = "validate",
                 message = "unknown field 'click'; use actions.click",
                 path = "preset_keyboards.default.rows[0].keys[0].click",
-                source = "themes/MyTheme.lua",
+                source = "themes/MyTheme.jsonnet",
                 line = 42,
             )
             parsed!!.format() shouldContain "preset_keyboards.default.rows[0].keys[0].click"
-            parsed.format() shouldContain "themes/MyTheme.lua:42"
+            parsed.format() shouldContain "themes/MyTheme.jsonnet:42"
         }
 
         "plain exception falls back to readable message" {
@@ -94,7 +94,7 @@ class ThemeCheckerTest :
                 ThemeSchemaValidator.validate(presetKeys, schema)
             }
             presetError.message.orEmpty() shouldContain "preset_keys"
-            presetError.message.orEmpty() shouldContain "action { ... }"
+            presetError.message.orEmpty() shouldContain "local variables"
 
             val oldKeyboards = Json.parseToJsonElement(
                 """{"name":"t","preset_keyboards":{"default":{"rows":[{"keys":[{"click":"q"}]}]}}}""",

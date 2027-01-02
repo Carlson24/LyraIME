@@ -122,10 +122,11 @@ open class NativeBaseConventionPlugin : Plugin<Project> {
         val qnnMacrosHeader = project.file("src/main/jni/sherpa-onnx/sherpa-onnx/csrc/qnn/macros.h")
         val rimeApiH = project.file("src/main/jni/librime/src/rime_api.h")
         val luaCmake = project.file("src/main/jni/librime-plugins/librime-lua/CMakeLists.txt")
+        val jsonnetStdlibCmake = project.file("src/main/jni/jsonnet/stdlib/CMakeLists.txt")
         val applyPatches =
             project.tasks.register("applyNativePatches") {
                 group = "native"
-                description = "Apply patches required for native build (sherpa-onnx-qnn + librime-custom + librime-plugins)"
+                description = "Apply patches required for native build (sherpa-onnx-qnn + librime-custom + librime-plugins + jsonnet)"
                 doLast {
                     ProcessBuilder(
                         "git",
@@ -145,11 +146,18 @@ open class NativeBaseConventionPlugin : Plugin<Project> {
                         "--directory=$jniDir/librime-plugins/librime-lua",
                         "patches/librime-lua.patch",
                     ).directory(rootDir).inheritIO().start().waitFor()
+                    ProcessBuilder(
+                        "git",
+                        "apply",
+                        "--directory=$jniDir/jsonnet",
+                        "patches/jsonnet-crosscompile.patch",
+                    ).directory(rootDir).inheritIO().start().waitFor()
                 }
                 outputs.upToDateWhen {
                     (qnnMacrosHeader.exists() && qnnMacrosHeader.readText().contains("QNN fatal error")) &&
                         (rimeApiH.exists() && rimeApiH.readText().contains("char* type;")) &&
-                        (luaCmake.exists() && luaCmake.readText().contains("lua-utf8"))
+                        (luaCmake.exists() && luaCmake.readText().contains("lua-utf8")) &&
+                        (jsonnetStdlibCmake.exists() && jsonnetStdlibCmake.readText().contains("to_c_array.py"))
                 }
             }
 

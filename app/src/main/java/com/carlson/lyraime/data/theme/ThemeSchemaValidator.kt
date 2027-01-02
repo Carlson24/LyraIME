@@ -19,9 +19,8 @@ import kotlinx.serialization.json.jsonPrimitive
 
 /**
  * Strict structural validator driven by the generated `theme/theme_schema.json`
- * asset. The Lua sandbox performs the same validation while loading theme
- * sources; this validator is used by [ThemeChecker] on the resolved/merged
- * JSON (including cached and inherited themes).
+ * asset. Used while loading and checking Jsonnet-evaluated theme artifacts,
+ * including cached and inherited themes.
  */
 object ThemeSchemaValidator {
     private val schemaJson = Json { ignoreUnknownKeys = true }

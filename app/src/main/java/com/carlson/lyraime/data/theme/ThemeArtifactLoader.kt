@@ -22,12 +22,12 @@ import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 
-internal enum class LuaArtifactRoot {
+internal enum class ThemeArtifactRoot {
     OBJECT,
     ARRAY,
 }
 
-internal data class LuaArtifactConfig(
+internal data class ThemeArtifactConfig(
     val id: String,
     val label: String,
     val userEntry: File?,
@@ -44,16 +44,16 @@ internal data class LuaArtifactConfig(
 )
 
 /**
- * Shared loader/cache implementation for Lua-backed theme artifacts (themes,
+ * Shared loader/cache implementation for Jsonnet-backed theme artifacts (themes,
  * layout packages, key lists and liquid keyboard catalogs).
  */
-internal object LuaArtifactLoader {
+internal object ThemeArtifactLoader {
     private const val CACHE_VERSION_KEY = "_cache_version"
     private const val CACHE_ITEMS_KEY = "items"
 
     private val cacheWriter =
         Executors.newSingleThreadExecutor { runnable ->
-            Thread(runnable, "lua-artifact-cache").apply {
+            Thread(runnable, "theme-artifact-cache").apply {
                 isDaemon = true
                 priority = Thread.MIN_PRIORITY
             }
@@ -62,14 +62,14 @@ internal object LuaArtifactLoader {
     private val cacheGenerations = ConcurrentHashMap<String, Long>()
 
     fun loadObject(
-        config: LuaArtifactConfig,
+        config: ThemeArtifactConfig,
         useCache: Boolean,
-    ): JsonObject = load(config, LuaArtifactRoot.OBJECT, useCache) as JsonObject
+    ): JsonObject = load(config, ThemeArtifactRoot.OBJECT, useCache) as JsonObject
 
     fun loadArray(
-        config: LuaArtifactConfig,
+        config: ThemeArtifactConfig,
         useCache: Boolean,
-    ): JsonArray = load(config, LuaArtifactRoot.ARRAY, useCache) as JsonArray
+    ): JsonArray = load(config, ThemeArtifactRoot.ARRAY, useCache) as JsonArray
 
     fun invalidateCache(
         cacheFile: File,
@@ -85,8 +85,8 @@ internal object LuaArtifactLoader {
     }.getOrNull()
 
     private fun load(
-        config: LuaArtifactConfig,
-        root: LuaArtifactRoot,
+        config: ThemeArtifactConfig,
+        root: ThemeArtifactRoot,
         useCache: Boolean,
     ): JsonElement {
         config.checkCancelled?.invoke()?.let { throw CancellationException("${config.label} loading cancelled") }
@@ -121,8 +121,8 @@ internal object LuaArtifactLoader {
     }
 
     private fun execute(
-        config: LuaArtifactConfig,
-        root: LuaArtifactRoot,
+        config: ThemeArtifactConfig,
+        root: ThemeArtifactRoot,
     ): JsonElement {
         val jsonStr = if (config.userEntry != null) {
             config.executeUser(config.userEntry)
@@ -140,36 +140,36 @@ internal object LuaArtifactLoader {
 
     private fun requireRoot(
         element: JsonElement,
-        root: LuaArtifactRoot,
-        config: LuaArtifactConfig,
+        root: ThemeArtifactRoot,
+        config: ThemeArtifactConfig,
     ): JsonElement = when (root) {
-        LuaArtifactRoot.OBJECT ->
+        ThemeArtifactRoot.OBJECT ->
             element as? JsonObject
                 ?: throw IllegalArgumentException("${config.label.replaceFirstChar(Char::uppercase)} '${config.id}' root must be a JSON object")
 
-        LuaArtifactRoot.ARRAY ->
+        ThemeArtifactRoot.ARRAY ->
             element as? JsonArray
                 ?: throw IllegalArgumentException("${config.label.replaceFirstChar(Char::uppercase)} '${config.id}' root must be a JSON array")
     }
 
     private fun readCached(
         file: File,
-        config: LuaArtifactConfig,
-        root: LuaArtifactRoot,
+        config: ThemeArtifactConfig,
+        root: ThemeArtifactRoot,
     ): JsonElement? = runCatching {
         val obj = themeJsonFormat.parseToJsonElement(file.readText()).jsonObject
         val version = (obj[CACHE_VERSION_KEY] as? JsonPrimitive)?.contentOrNull?.toIntOrNull()
         if (version != config.cacheVersion) return@runCatching null
         when (root) {
-            LuaArtifactRoot.OBJECT -> JsonObject(obj.filterKeys { !it.startsWith("_") })
-            LuaArtifactRoot.ARRAY -> obj[CACHE_ITEMS_KEY] as? JsonArray ?: return@runCatching null
+            ThemeArtifactRoot.OBJECT -> JsonObject(obj.filterKeys { !it.startsWith("_") })
+            ThemeArtifactRoot.ARRAY -> obj[CACHE_ITEMS_KEY] as? JsonArray ?: return@runCatching null
         }
     }.getOrNull()
 
     private fun writeCached(
         file: File,
-        config: LuaArtifactConfig,
-        root: LuaArtifactRoot,
+        config: ThemeArtifactConfig,
+        root: ThemeArtifactRoot,
         value: JsonElement,
     ) {
         val metadata = buildMap<String, JsonElement> {
@@ -177,8 +177,8 @@ internal object LuaArtifactLoader {
             putAll(config.cacheMetadata())
         }
         val cacheJson = when (root) {
-            LuaArtifactRoot.OBJECT -> JsonObject((value as JsonObject) + metadata)
-            LuaArtifactRoot.ARRAY -> JsonObject(metadata + (CACHE_ITEMS_KEY to value))
+            ThemeArtifactRoot.OBJECT -> JsonObject((value as JsonObject) + metadata)
+            ThemeArtifactRoot.ARRAY -> JsonObject(metadata + (CACHE_ITEMS_KEY to value))
         }
         val content = themeJsonFormat.encodeToString(JsonElement.serializer(), cacheJson)
         val generation = cacheGenerations[file.absolutePath] ?: 0L

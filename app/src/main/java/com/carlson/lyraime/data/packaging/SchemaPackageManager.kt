@@ -12,12 +12,8 @@ import com.carlson.lyraime.core.SchemaItem
 import com.carlson.lyraime.data.base.DataManager
 import com.carlson.lyraime.data.plum.PlumInstaller
 import com.carlson.lyraime.data.prefs.AppPrefs
-import com.carlson.lyraime.data.theme.LuaThemeBridge
 import com.carlson.lyraime.util.FeatureSupport
 import com.carlson.lyraime.util.appContext
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import timber.log.Timber
 import java.io.File
 
@@ -132,9 +128,8 @@ object SchemaPackageManager {
         ?.map { file ->
             val id = file.nameWithoutExtension.removeSuffix(".schema")
             val name = runCatching {
-                val json = LuaThemeBridge.nativeParseYaml(file.absolutePath, "schema.name")
-                com.carlson.lyraime.data.theme.Theme.json.decodeFromString<String>(json)
-            }.getOrDefault(id)
+                YamlPath.readString(file, "schema.name")
+            }.getOrNull()?.takeIf { it.isNotBlank() } ?: id
             SchemaItem(id = id, name = name)
         }
         ?.sortedBy { it.name }
@@ -164,9 +159,10 @@ object SchemaPackageManager {
             return emptySet()
         }
         return try {
-            val json = LuaThemeBridge.nativeParseYaml(customFile.absolutePath, "patch.schema_list")
-            val arr = com.carlson.lyraime.data.theme.Theme.json.parseToJsonElement(json).jsonArray
-            arr.mapNotNull { it.jsonObject["schema"]?.jsonPrimitive?.content }.toSet()
+            YamlPath.read(customFile, "patch.schema_list")
+                .let { it as? List<*> ?: emptyList<Any?>() }
+                .mapNotNull { (it as? Map<*, *>)?.get("schema") as? String }
+                .toSet()
         } catch (e: Exception) {
             Timber.w(e, "getEnabledSchemaIds: failed to parse $customFile")
             emptySet()

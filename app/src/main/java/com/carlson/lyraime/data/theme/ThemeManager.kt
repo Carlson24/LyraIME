@@ -235,15 +235,15 @@ object ThemeManager {
             return null
         }
 
-        val resolved = try {
-            ThemeActionResolver.resolve(raw)
+        try {
+            ThemeSchemaValidator.validate(raw)
         } catch (e: Exception) {
-            Timber.e(e, "Failed to resolve actions for theme '$id'")
+            Timber.e(e, "Failed to validate theme '$id'")
             if (id != DEFAULT_THEME_ID) reportLoadError("theme", id, e)
             return null
         }
 
-        return parseResolvedTheme(resolved, id)?.also {
+        return parseResolvedTheme(raw, id)?.also {
             themeCache[id] = stamp to it
         }
     }
@@ -469,10 +469,12 @@ object ThemeManager {
 
     fun initNative() {
         try {
-            val stdlib = appContext.assets.open("theme/theme_stdlib.lua").use { it.readBytes().decodeToString() }
-            val schema = appContext.assets.open("theme/theme_schema.lua").use { it.readBytes().decodeToString() }
-            // Shared Lua search path includes <themes>/lib and <themes>/layouts/lib.
-            LuaThemeBridge.nativeInit(DataManager.layoutsDir.absolutePath, DataManager.themesDir.absolutePath, stdlib, schema)
+            val stdlib = appContext.assets.open("theme/lyra.libsonnet").use { it.readBytes().decodeToString() }
+            JsonnetThemeBridge.nativeInit(
+                DataManager.themesDir.absolutePath,
+                DataManager.layoutsDir.absolutePath,
+                stdlib,
+            )
             Timber.d("nativeInit succeeded")
         } catch (e: Throwable) {
             Timber.e(e, "nativeInit FAILED")

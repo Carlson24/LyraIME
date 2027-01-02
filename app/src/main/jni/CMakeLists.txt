@@ -31,17 +31,25 @@ option(YAML_CPP_BUILD_TESTS "Build yaml-cpp tests" OFF)
 option(YAML_CPP_INSTALL "Install yaml-cpp" OFF)
 add_subdirectory(yaml-cpp)
 
-# ---- lua55 (lua theme) ----
-set(LUA55_DIR
-    "${CMAKE_SOURCE_DIR}/librime-plugins/librime-lua-deps/lua5.5")
-file(GLOB LUA55_SOURCES "${LUA55_DIR}/*.c")
-list(FILTER LUA55_SOURCES EXCLUDE REGEX "/(lua|luac)\\.c$")
-add_library(lua55 STATIC ${LUA55_SOURCES})
-target_include_directories(lua55 PUBLIC "${LUA55_DIR}")
-target_link_libraries(lua55 PRIVATE lyraime-reproducible-build)
-
-set(RAPIDJSON_INCLUDE_DIR
-    "${CMAKE_SOURCE_DIR}/OpenCC/deps/rapidjson-1.1.0")
+# ---- jsonnet (theme engine) ----
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+set(PYTHON_EXECUTABLE "${Python3_EXECUTABLE}")
+set(BUILD_JSONNET OFF CACHE BOOL "Build jsonnet CLI" FORCE)
+set(BUILD_JSONNETFMT OFF CACHE BOOL "Build jsonnetfmt CLI" FORCE)
+set(BUILD_TESTS OFF CACHE BOOL "Build jsonnet tests" FORCE)
+set(BUILD_STATIC_LIBS ON CACHE BOOL "Build static libjsonnet" FORCE)
+set(BUILD_SHARED_LIBS OFF CACHE BOOL "Build shared libjsonnet" FORCE)
+set(BUILD_MAN_PAGES OFF CACHE BOOL "Build jsonnet man pages" FORCE)
+add_subdirectory(jsonnet)
+set_target_properties(jsonnet_obj_static PROPERTIES POSITION_INDEPENDENT_CODE ON)
+# The Jsonnet interpreter is performance-sensitive even in debug packages.
+target_compile_options(
+  jsonnet_obj_static PRIVATE
+  "$<$<CONFIG:Debug>:-O2>"
+  "-ffile-prefix-map=${CMAKE_CURRENT_SOURCE_DIR}=.")
+target_compile_options(
+  jsonnet_static PRIVATE
+  "-ffile-prefix-map=${CMAKE_CURRENT_SOURCE_DIR}=.")
 
 # ---- rime (snappy, leveldb, marisa, opencc, boost, rime, librime_jni) ----
 include(Boost)
@@ -82,8 +90,8 @@ include(Rime)
 
 add_subdirectory(librime_jni)
 
-# ---- lua_theme_jni ----
-add_subdirectory(lua_theme_jni)
+# ---- jsonnet_theme_jni ----
+add_subdirectory(jsonnet_theme_jni)
 
 # ---- sherpa-onnx (voice ASR with optional QNN) ----
 # Download the onnxruntime shared libs up front so that libonnxruntime.so is

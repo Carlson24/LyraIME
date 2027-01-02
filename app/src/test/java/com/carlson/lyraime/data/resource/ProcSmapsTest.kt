@@ -52,7 +52,7 @@ class ProcSmapsTest :
                 7f005000-7f006000 r--p 00000000 fd:01 1004 /fonts/custom font.ttf
                 Pss:                 50 kB
 
-                7f006000-7f007000 r--p 00000000 fd:01 1006 /themes/night.lua
+                7f006000-7f007000 r--p 00000000 fd:01 1006 /themes/night.jsonnet
                 Pss:                 10 kB
 
                 7f007000-7f008000 r-xp 00000000 fd:01 1007 /system/lib64/libc.so

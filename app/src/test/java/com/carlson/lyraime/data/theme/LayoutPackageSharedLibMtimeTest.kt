@@ -19,11 +19,11 @@ class LayoutPackageSharedLibMtimeTest :
             try {
                 val shared = File(root, "lib/actions").apply { mkdirs() }
                 val legacy = File(root, "layouts/lib").apply { mkdirs() }
-                File(legacy, "layout_metrics.lua").apply {
+                File(legacy, "layout_metrics.libsonnet").apply {
                     writeText("-- old")
                     setLastModified(10_000L)
                 }
-                File(shared, "init.lua").apply {
+                File(shared, "init.libsonnet").apply {
                     writeText("-- new")
                     setLastModified(60_000L)
                 }

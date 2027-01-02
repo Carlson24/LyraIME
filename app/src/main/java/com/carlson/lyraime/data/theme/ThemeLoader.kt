@@ -23,19 +23,19 @@ import java.io.File
  * cache of the merged/deduped JSON.
  */
 object ThemeLoader {
-    private const val CACHE_VERSION = 8
+    private const val CACHE_VERSION = 9
     private const val CACHE_VERSION_KEY = "_cache_version"
     private const val METADATA_EXTENDS_KEY = "_theme_extends"
 
     private fun userThemeFile(id: String): File? {
-        val root = DataManager.themesDir.resolve("$id.lua")
+        val root = DataManager.themesDir.resolve("$id.jsonnet")
         if (root.exists()) return root
-        val nested = DataManager.themesDir.resolve("$id/theme.lua")
+        val nested = DataManager.themesDir.resolve("$id/theme.jsonnet")
         return if (nested.exists()) nested else null
     }
 
     private fun assetExists(id: String): Boolean = runCatching {
-        appContext.assets.open("$BUILTIN_THEMES_ASSET_DIR/$id.lua").close()
+        appContext.assets.open("$BUILTIN_THEMES_ASSET_DIR/$id.jsonnet").close()
         true
     }.getOrDefault(false)
 
@@ -56,7 +56,7 @@ object ThemeLoader {
     private fun cachedParentIds(id: String): List<String> {
         val cache = cacheFile(id)
         if (!cache.exists()) return emptyList()
-        val root = LuaArtifactLoader.readCachedMetadata(cache) ?: return emptyList()
+        val root = ThemeArtifactLoader.readCachedMetadata(cache) ?: return emptyList()
         val version = (root[CACHE_VERSION_KEY] as? JsonPrimitive)?.contentOrNull?.toIntOrNull()
         if (version != CACHE_VERSION) return emptyList()
         val extends = root[METADATA_EXTENDS_KEY] as? JsonArray ?: return emptyList()
@@ -88,7 +88,7 @@ object ThemeLoader {
     }
 
     fun invalidateCache(id: String) {
-        LuaArtifactLoader.invalidateCache(cacheFile(id), listOf(legacyCacheFile(id)))
+        ThemeArtifactLoader.invalidateCache(cacheFile(id), listOf(legacyCacheFile(id)))
     }
 
     fun hasUserTheme(id: String): Boolean = userThemeFile(id) != null
@@ -182,17 +182,17 @@ object ThemeLoader {
         stack.add(id)
         try {
             var parentIds: List<String> = emptyList()
-            val config = LuaArtifactConfig(
+            val config = ThemeArtifactConfig(
                 id = id,
                 label = "theme",
                 userEntry = userFile,
-                assetEntryPath = "$BUILTIN_THEMES_ASSET_DIR/$id.lua",
+                assetEntryPath = "$BUILTIN_THEMES_ASSET_DIR/$id.jsonnet",
                 cacheFile = cacheFile(id),
                 legacyCacheFiles = listOf(legacyCacheFile(id)),
                 cacheVersion = CACHE_VERSION,
                 sourceStamp = { sourceStamp(id) },
-                executeUser = { LuaThemeBridge.nativeLoadTheme(it.absolutePath) },
-                executeAsset = { bytes, name -> LuaThemeBridge.nativeLoadThemeFromBytes(bytes, name) },
+                executeUser = { JsonnetThemeBridge.nativeEvalFile(it.absolutePath) },
+                executeAsset = { bytes, name -> JsonnetThemeBridge.nativeEvalSource(bytes, name) },
                 checkCancelled = checkCancelled,
                 postProcess = { element ->
                     val own = element as JsonObject
@@ -205,7 +205,7 @@ object ThemeLoader {
                     )
                 },
             )
-            return LuaArtifactLoader.loadObject(config, useCache)
+            return ThemeArtifactLoader.loadObject(config, useCache)
         } finally {
             stack.removeAt(stack.lastIndex)
         }
